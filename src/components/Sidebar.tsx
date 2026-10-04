@@ -29,6 +29,8 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   activeSubTab?: string;
+  alertsByView?: Record<string, number>;
+  alertsBySubTab?: Record<string, number>;
 }
 
 interface NavSubItem {

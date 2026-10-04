@@ -113,9 +113,17 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
           className="relative p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
-          title="Notifications"
+          title={todayNotificationCount > 0 ? `${todayNotificationCount} active farm notifications` : 'Notifications'}
         >
           <Bell className="w-5 h-5 text-current" />
+          {todayNotificationCount > 0 && (
+            <span
+              id="header-notification-badge"
+              className="absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-[#1A1A18] shadow-xs animate-pulse"
+            >
+              {todayNotificationCount > 99 ? '99+' : todayNotificationCount}
+            </span>
+          )}
         </button>
 
         {/* Profile Avatar + "Hi, Owner" + Chevron Down */}

@@ -26,7 +26,11 @@ import {
 } from 'lucide-react';
 import { StatCard } from './StatCard';
 
-export const FinancialTrackingModule: React.FC = () => {
+interface FinancialTrackingModuleProps {
+  initialView?: 'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment';
+}
+
+export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = ({ initialView = 'all' }) => {
   const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName } = useFarm();
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -38,7 +42,15 @@ export const FinancialTrackingModule: React.FC = () => {
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
   // Filter & Search state
-  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment'>(initialView);
+
+  // Sync activeFilter with initialView if prop updates
+  React.useEffect(() => {
+    if (initialView) {
+      setActiveFilter(initialView);
+    }
+  }, [initialView]);
+
   const [searchQuery, setSearchQuery] = useState('');
 
   // New Expense form state

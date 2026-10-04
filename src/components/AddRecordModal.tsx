@@ -34,7 +34,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   } = useFarm();
   const { showToast } = useToast();
   const { currency, weightUnit, milkUnit, formatCurrency } = useUnits();
-  const [recordType, setRecordType] = useState<RecordType>(defaultType);
+  const [recordType, setRecordType] = useState<RecordType>(defaultType === 'kid_growth' ? 'goat' : defaultType);
   const [isExcelOpen, setIsExcelOpen] = useState(false);
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -401,11 +401,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">
             Record Type
           </label>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 p-1 bg-stone-100 rounded-xl">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-stone-100 rounded-xl">
             {(
               [
                 { type: 'goat', label: 'Goat', icon: '📋' },
-                { type: 'kid_growth', label: 'Kid', icon: '🍼' },
                 { type: 'breeding', label: 'Breed', icon: '🧬' },
                 { type: 'health', label: 'Health', icon: '💊' },
                 { type: 'milk', label: 'Milk', icon: '🥛' },

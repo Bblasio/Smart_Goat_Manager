@@ -35,9 +35,21 @@ import {
   Legend
 } from 'recharts';
 
-export const ReportsView: React.FC = () => {
+interface ReportsViewProps {
+  initialTab?: 'sales' | 'expenses' | 'analytics';
+}
+
+export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }) => {
   const { farmName, user, goats, breeding, sales, expenses, health, milk, workers } = useFarm();
   const { currency, weightUnit, formatCurrency, formatWeight } = useUnits();
+
+  const [activeSection, setActiveSection] = useState<'sales' | 'expenses' | 'analytics'>(initialTab);
+
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveSection(initialTab);
+    }
+  }, [initialTab]);
 
   // Collapsible section states
   const [expandFinancialTracking, setExpandFinancialTracking] = useState(true);
@@ -479,273 +491,336 @@ export const ReportsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Title & Action Bar (screen only) */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 mb-2">
-            <BrainCircuit className="w-3.5 h-3.5" />
-            Farm Analytics Engine
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
-            {farmName} — Farm Reports & Analytics
-          </h2>
-          <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
-            Production analytics, anomaly detection, gestation calendars, and revenue projections.
-          </p>
-        </div>
+      {/* 3 Main Sections matching requirements: Sales, Expenses, Analytical reports */}
+      <div className="no-print flex items-center gap-2 p-1.5 bg-stone-100 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-x-auto text-xs sm:text-sm font-bold">
+        <button
+          type="button"
+          id="tab-reports-sales"
+          onClick={() => setActiveSection('sales')}
+          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeSection === 'sales'
+              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4 text-emerald-600" />
+          <span>Sales & Revenue ({sales.length})</span>
+        </button>
 
-        {/* Download & Print Report Actions:
-            - <600px: Stack to a single vertical column, full-width buttons
-            - 600px - 1099px: Wrap into a 2x2 grid
-            - >=1100px: One clean horizontal flex row
-        */}
-        <div className="shrink-0 w-full min-[1100px]:w-auto grid grid-cols-1 sm:grid-cols-2 min-[1100px]:flex min-[1100px]:items-center gap-2">
-          <button
-            id="btn-generate-duration-report"
-            type="button"
-            onClick={() => setIsReportModalOpen(true)}
-            className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-            title="Generate custom duration report (Yesterday, Today, Specific Day, 2 Days, 1 Month) for Sales, Expenses, Milk, or Summary"
-          >
-            <FileText className="w-4 h-4 shrink-0" />
-            <span className="truncate">Generate Duration Report</span>
-          </button>
+        <button
+          type="button"
+          id="tab-reports-expenses"
+          onClick={() => setActiveSection('expenses')}
+          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeSection === 'expenses'
+              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+          }`}
+        >
+          <DollarSign className="w-4 h-4 text-amber-600" />
+          <span>Expenses ({expenses.length})</span>
+        </button>
 
-          {/* Print Button */}
-          <button
-            id="btn-print-report"
-            type="button"
-            onClick={() => setIsReportModalOpen(true)}
-            className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-            title="Open printable report document with farm branding"
-          >
-            <Printer className="w-4 h-4 shrink-0" />
-            <span className="truncate">Print Report</span>
-          </button>
-
-          <button
-            id="btn-export-herd-health-csv"
-            type="button"
-            onClick={() => handleDownloadReport('herd_health')}
-            className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors"
-            title="Download herd livestock and health records in CSV format"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            <span className="truncate">Export Herd & Health (CSV)</span>
-          </button>
-
-          <div className="relative inline-block text-left w-full min-[1100px]:w-auto">
-            <button
-              id="btn-toggle-export-menu"
-              type="button"
-              onClick={() => setShowExportMenu(!showExportMenu)}
-              className="w-full min-[1100px]:w-auto px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs sm:text-sm font-semibold rounded-xl border border-stone-200 dark:border-stone-700 shadow-xs transition-colors flex items-center justify-center gap-1.5"
-              aria-label="More CSV export options"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>More Exports</span>
-              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-            </button>
-
-            {showExportMenu && (
-              <div
-                id="export-options-menu"
-                className="absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-2xl shadow-xl z-20 py-2 text-xs font-medium animate-fade-in"
-              >
-                <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider">
-                  CSV Export Options
-                </div>
-                <button
-                  type="button"
-                  id="btn-export-herd-health-menu"
-                  onClick={() => handleDownloadReport('herd_health')}
-                  className="w-full px-4 py-2.5 text-left text-emerald-900 dark:text-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 flex items-center gap-2.5"
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <div>
-                    <div className="font-bold text-emerald-950 dark:text-emerald-200">Herd & Health Records (Combined)</div>
-                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400">All livestock tags, weights, and health checkups</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-herd-only-csv"
-                  onClick={() => handleDownloadReport('herd')}
-                  className="w-full px-4 py-2 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
-                >
-                  <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <div>
-                    <div className="font-semibold text-stone-900 dark:text-stone-100">Herd Inventory Only</div>
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400">Goat tag numbers, breeds, weights & statuses</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-health-only-csv"
-                  onClick={() => handleDownloadReport('health')}
-                  className="w-full px-4 py-2 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
-                >
-                  <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <div>
-                    <div className="font-semibold text-stone-900 dark:text-stone-100">Health & Veterinary Records Only</div>
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400">Diagnoses, treatments, clinical status & vet logs</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-all-csv"
-                  onClick={() => handleDownloadReport('all')}
-                  className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-stone-500" />
-                  <div>
-                    <div className="font-semibold text-stone-900">Complete Farm Dossier</div>
-                    <div className="text-[11px] text-stone-500">All herd, sales, breeding, expenses & health data</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-financial-csv"
-                  onClick={() => handleDownloadReport('financial')}
-                  className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
-                >
-                  <DollarSign className="w-4 h-4 text-stone-500" />
-                  <div>
-                    <div className="font-semibold text-stone-900">Financial Ledger & Expenses (P&L)</div>
-                    <div className="text-[11px] text-stone-500">Feed, vet, equipment costs vs sales revenue</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-sales-csv"
-                  onClick={() => handleDownloadReport('sales')}
-                  className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
-                >
-                  <TrendingUp className="w-4 h-4 text-stone-500" />
-                  <div>
-                    <div className="font-semibold text-stone-900">Sales & Valuation Only</div>
-                    <div className="text-[11px] text-stone-500">Financial transactions and buyer log</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  id="btn-export-gestation-csv"
-                  onClick={() => handleDownloadReport('gestation')}
-                  className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
-                >
-                  <Calendar className="w-4 h-4 text-stone-500" />
-                  <div>
-                    <div className="font-semibold text-stone-900">Breeding & Gestation Calendar</div>
-                    <div className="text-[11px] text-stone-500">Sire, dam, mating & expected delivery</div>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <button
+          type="button"
+          id="tab-reports-analytics"
+          onClick={() => setActiveSection('analytics')}
+          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeSection === 'analytics'
+              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+          }`}
+        >
+          <BrainCircuit className="w-4 h-4 text-blue-600" />
+          <span>Analytical Reports</span>
+        </button>
       </div>
 
-      {downloadSuccess && (
-        <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-semibold animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{downloadSuccess}</span>
-        </div>
-      )}
-
-      {/* 0. FINANCIAL TRACKING & OPERATIONAL LEDGER (FEED, VET, EQUIPMENT VS SALES) */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          id="btn-toggle-financial-tracking"
-          onClick={() => setExpandFinancialTracking(!expandFinancialTracking)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">📊</span>
+      {/* ------------------------------------------------------------- */}
+      {/* 1. SALES SECTION: Sales records list, highest sales, add sale */}
+      {/* ------------------------------------------------------------- */}
+      {activeSection === 'sales' && (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-stone-900">
-                Financial Tracking & Operational Expenses (Feed, Vet, Equipment)
-              </h3>
-              <p className="text-xs text-stone-500">
-                Live ledger tracking operating costs and sales revenue with summary balance table
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 mb-2">
+                <TrendingUp className="w-3.5 h-3.5" />
+                Livestock Commercial Valuation
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
+                Sales Records & Commercial Revenue
+              </h2>
+              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
+                View verified herd sales, highest individual animal valuations, and add sales records.
               </p>
             </div>
           </div>
-          {expandFinancialTracking ? (
-            <ChevronUp className="w-5 h-5 text-stone-400" />
-          ) : (
-            <ChevronDown className="w-5 h-5 text-stone-400" />
-          )}
-        </button>
 
-        {expandFinancialTracking && (
-          <div className="p-6 pt-3 border-t border-stone-100">
-            <FinancialTrackingModule />
+          {/* Highest Sales & Valuation Leaderboard */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <button
+              onClick={() => setExpandHighestSales(!expandHighestSales)}
+              className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-xl">💰</span>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Highest Sales & Valuation</h3>
+                  <p className="text-xs text-stone-500">Top-performing individual goat transactions</p>
+                </div>
+              </div>
+              {expandHighestSales ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
+            </button>
+
+            {expandHighestSales && (
+              <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
+                {topSale && (
+                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 text-emerald-900 dark:text-emerald-300 text-sm font-semibold">
+                    <Award className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span>
+                      🏆 Top sale record: {formatCurrency(topSale.price)} for Goat {topSale.goat_id} ({topSale.buyer_name || 'Verified Buyer'})
+                    </span>
+                  </div>
+                )}
+
+                {topSales.length > 0 ? (
+                  <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                    <table className="w-full text-left text-sm record-table-grid">
+                      <thead className="bg-stone-50 dark:bg-stone-800/80 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+                        <tr>
+                          <th className="px-5 py-3">Rank</th>
+                          <th className="px-5 py-3">Goat ID</th>
+                          <th className="px-5 py-3">Price ({currency})</th>
+                          <th className="px-5 py-3">Buyer Name</th>
+                          <th className="px-5 py-3">Sale Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-stone-900">
+                        {topSales.map((s, idx) => (
+                          <tr key={s.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
+                            <td className="px-5 py-3 text-xs font-bold text-stone-400 font-mono">
+                              #{idx + 1}
+                            </td>
+                            <td className="px-5 py-3 font-bold text-stone-900 dark:text-stone-100">{s.goat_id}</td>
+                            <td className="px-5 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                              {formatCurrency(s.price)}
+                            </td>
+                            <td className="px-5 py-3 text-stone-600 dark:text-stone-300">{s.buyer_name || '—'}</td>
+                            <td className="px-5 py-3 text-stone-500 font-mono text-xs">{s.sale_date || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-stone-400 text-sm py-4">No sales recorded yet.</p>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* 1. HIGHEST SALES SECTION */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandHighestSales(!expandHighestSales)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">💰</span>
+          {/* Sales Transaction Ledger & Add Sale Modal */}
+          <FinancialTrackingModule initialView="revenue" />
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* 2. EXPENSES SECTION: Operational expenses & Add Expense       */}
+      {/* ------------------------------------------------------------- */}
+      {activeSection === 'expenses' && (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-stone-900">Highest Sales & Valuation</h3>
-              <p className="text-xs text-stone-500">Top-performing individual goat transactions</p>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 mb-2">
+                <DollarSign className="w-3.5 h-3.5" />
+                Operational Disbursements
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
+                Farm Operating Expenses
+              </h2>
+              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
+                View all operational expenses across Feed, Vet Care, Equipment, and Labor. Add any expense not directly ordered from food and supply.
+              </p>
             </div>
           </div>
-          {expandHighestSales ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
 
-        {expandHighestSales && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
-            {topSale && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3 text-emerald-900 text-sm font-semibold">
-                <Award className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span>
-                  🏆 Top sale record: {formatCurrency(topSale.price)} for Goat {topSale.goat_id} ({topSale.buyer_name || 'Verified Buyer'})
-                </span>
-              </div>
-            )}
+          {/* Full Expenses Tracking & Ledger with Add Expense Modal */}
+          <FinancialTrackingModule initialView="expense" />
+        </div>
+      )}
 
-            {topSales.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                <table className="w-full text-left text-sm record-table-grid">
-                  <thead className="bg-stone-50 dark:bg-stone-800/80 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
-                    <tr>
-                      <th className="px-5 py-3">Rank</th>
-                      <th className="px-5 py-3">Goat ID</th>
-                      <th className="px-5 py-3">Price ({currency})</th>
-                      <th className="px-5 py-3">Buyer Name</th>
-                      <th className="px-5 py-3">Sale Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white dark:bg-stone-900">
-                    {topSales.map((s, idx) => (
-                      <tr key={s.id} className="hover:bg-stone-50/50">
-                        <td className="px-5 py-3 text-xs font-bold text-stone-400 font-mono">
-                          #{idx + 1}
-                        </td>
-                        <td className="px-5 py-3 font-bold text-stone-900">{s.goat_id}</td>
-                        <td className="px-5 py-3 font-semibold text-emerald-700">
-                          {formatCurrency(s.price)}
-                        </td>
-                        <td className="px-5 py-3 text-stone-600">{s.buyer_name || '—'}</td>
-                        <td className="px-5 py-3 text-stone-500 font-mono text-xs">{s.sale_date || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+      {/* ------------------------------------------------------------- */}
+      {/* 3. ANALYTICAL REPORTS: Predictions, Anomalies, Forecasts, Dossier */}
+      {/* ------------------------------------------------------------- */}
+      {activeSection === 'analytics' && (
+        <div className="space-y-6">
+          {/* Title & Action Bar (screen only) */}
+          <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 mb-2">
+                <BrainCircuit className="w-3.5 h-3.5" />
+                Farm Analytics Engine
               </div>
-            ) : (
-              <p className="text-stone-400 text-sm py-4">No sales recorded yet.</p>
-            )}
+              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
+                {farmName} — Analytical Reports & Projections
+              </h2>
+              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
+                Production analytics, anomaly detection, gestation calendars, and revenue projections.
+              </p>
+            </div>
+
+            {/* Download & Print Report Actions */}
+            <div className="shrink-0 w-full min-[1100px]:w-auto grid grid-cols-1 sm:grid-cols-2 min-[1100px]:flex min-[1100px]:items-center gap-2">
+              <button
+                id="btn-generate-duration-report"
+                type="button"
+                onClick={() => setIsReportModalOpen(true)}
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                title="Generate custom duration report (Yesterday, Today, Specific Day, 2 Days, 1 Month) for Sales, Expenses, Milk, or Summary"
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                <span className="truncate">Generate Duration Report</span>
+              </button>
+
+              <button
+                id="btn-print-report"
+                type="button"
+                onClick={() => setIsReportModalOpen(true)}
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                title="Open printable report document with farm branding"
+              >
+                <Printer className="w-4 h-4 shrink-0" />
+                <span className="truncate">Print Report</span>
+              </button>
+
+              <button
+                id="btn-export-herd-health-csv"
+                type="button"
+                onClick={() => handleDownloadReport('herd_health')}
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors"
+                title="Download herd livestock and health records in CSV format"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span className="truncate">Export Herd & Health (CSV)</span>
+              </button>
+
+              <div className="relative inline-block text-left w-full min-[1100px]:w-auto">
+                <button
+                  id="btn-toggle-export-menu"
+                  type="button"
+                  onClick={() => setShowExportMenu(!showExportMenu)}
+                  className="w-full min-[1100px]:w-auto px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs sm:text-sm font-semibold rounded-xl border border-stone-200 dark:border-stone-700 shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                  aria-label="More CSV export options"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>More Exports</span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                </button>
+
+                {showExportMenu && (
+                  <div
+                    id="export-options-menu"
+                    className="absolute right-0 mt-2 w-72 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-2xl shadow-xl z-20 py-2 text-xs font-medium animate-fade-in"
+                  >
+                    <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider">
+                      CSV Export Options
+                    </div>
+                    <button
+                      type="button"
+                      id="btn-export-herd-health-menu"
+                      onClick={() => handleDownloadReport('herd_health')}
+                      className="w-full px-4 py-2.5 text-left text-emerald-900 dark:text-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 flex items-center gap-2.5"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <div>
+                        <div className="font-bold text-emerald-950 dark:text-emerald-200">Herd & Health Records (Combined)</div>
+                        <div className="text-[11px] text-emerald-700 dark:text-emerald-400">All livestock tags, weights, and health checkups</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-herd-only-csv"
+                      onClick={() => handleDownloadReport('herd')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
+                    >
+                      <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <div>
+                        <div className="font-semibold text-stone-900 dark:text-stone-100">Herd Inventory Only</div>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400">Goat tag numbers, breeds, weights & statuses</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-health-only-csv"
+                      onClick={() => handleDownloadReport('health')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
+                    >
+                      <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <div>
+                        <div className="font-semibold text-stone-900 dark:text-stone-100">Health & Veterinary Records Only</div>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400">Diagnoses, treatments, clinical status & vet logs</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-all-csv"
+                      onClick={() => handleDownloadReport('all')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-stone-500" />
+                      <div>
+                        <div className="font-semibold text-stone-900">Complete Farm Dossier</div>
+                        <div className="text-[11px] text-stone-500">All herd, sales, breeding, expenses & health data</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-financial-csv"
+                      onClick={() => handleDownloadReport('financial')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
+                    >
+                      <DollarSign className="w-4 h-4 text-stone-500" />
+                      <div>
+                        <div className="font-semibold text-stone-900">Financial Ledger & Expenses (P&L)</div>
+                        <div className="text-[11px] text-stone-500">Feed, vet, equipment costs vs sales revenue</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-sales-csv"
+                      onClick={() => handleDownloadReport('sales')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
+                    >
+                      <TrendingUp className="w-4 h-4 text-stone-500" />
+                      <div>
+                        <div className="font-semibold text-stone-900">Sales & Valuation Only</div>
+                        <div className="text-[11px] text-stone-500">Financial transactions and buyer log</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-export-gestation-csv"
+                      onClick={() => handleDownloadReport('gestation')}
+                      className="w-full px-4 py-2.5 text-left text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 border-t border-stone-100"
+                    >
+                      <Calendar className="w-4 h-4 text-stone-500" />
+                      <div>
+                        <div className="font-semibold text-stone-900">Breeding & Gestation Calendar</div>
+                        <div className="text-[11px] text-stone-500">Sire, dam, mating & expected delivery</div>
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+
+          {downloadSuccess && (
+            <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-semibold animate-fade-in">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{downloadSuccess}</span>
+            </div>
+          )}
 
       {/* 2. PREDICTED BIRTH DATES (GESTATION TRACKER) */}
       <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
@@ -1072,6 +1147,8 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
       </div>
+    </div>
+  )}
 
       {/* Printable Report Footer */}
       <div className="hidden print:block mt-8 pt-4 border-t border-stone-300 text-stone-600 text-center text-xs">

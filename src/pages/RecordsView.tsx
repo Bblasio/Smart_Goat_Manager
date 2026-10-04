@@ -856,37 +856,246 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     handleExportData(activeTab, 'csv', data);
   };
 
+  // -------------------------------------------------------------
+  // HERD RECORDS: FARM STAFFS (Specific items only, no tabs above)
+  // -------------------------------------------------------------
+  if ((activeTab as string) === 'workers') {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
+        {/* Farm Staffs Page Header */}
+        <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+              <Users className="w-4 h-4" />
+              <span>Herd Records &bull; Farm Staffs</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
+              Farm Staffs &amp; Workers
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
+              Active employees, caretakers, veterinary assistants, and operational personnel registered at {farmName || 'Smart Goat Farm'}.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="btn-add-worker-main"
+            onClick={() => onOpenAddModal('worker')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-center"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Staff / Worker</span>
+          </button>
+        </div>
+
+        {/* Search Toolbar */}
+        <div className="flex items-center gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              id="input-worker-search"
+              placeholder="Search staff by name, phone contact, or assigned area..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-9 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Workers Table */}
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+            <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+                <tr>
+                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Full Name</th>
+                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Phone Contact</th>
+                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Assigned Facility / Area</th>
+                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
+                {filteredWorkers.length > 0 ? (
+                  filteredWorkers.map((item, index) => {
+                    const isEven = index % 2 === 1;
+                    return (
+                      <tr
+                        key={item.id}
+                        className={`transition-colors ${
+                          isEven ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900'
+                        } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
+                      >
+                        <td className="px-6 py-3.5 font-bold text-stone-900 dark:text-stone-100">{item.full_name}</td>
+                        <td className="px-6 py-3.5 text-stone-600 dark:text-stone-400 font-mono text-xs sm:text-sm">
+                          {item.phone || <span className="italic text-stone-400 text-xs font-normal">&mdash;</span>}
+                        </td>
+                        <td className="px-6 py-3.5 text-stone-700 dark:text-stone-300 text-xs sm:text-sm">
+                          {item.location || <span className="italic text-stone-400 text-xs font-normal">&mdash;</span>}
+                        </td>
+                        <td className="px-6 py-3.5 text-right">
+                          <button
+                            id={`btn-del-worker-${item.id}`}
+                            onClick={async () => {
+                              try {
+                                await deleteWorker(item.id);
+                                showToast('Worker record deleted', 'info');
+                              } catch (err: any) {
+                                showToast(err?.message || 'Failed to delete worker record', 'error');
+                              }
+                            }}
+                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                            title="Delete record"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
+                      No worker records found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // HERD RECORDS: KIDS (Specific items only, no adult tabs above)
+  // -------------------------------------------------------------
+  if ((activeTab as string) === 'kids') {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
+        {/* Kids Registry Page Header */}
+        <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+              <GoatKidIcon className="w-4 h-4 text-amber-600" />
+              <span>Herd Records &bull; Kids</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
+              Kids Registry &amp; Nursery
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
+              Track newborn kids, nursing stages, weaning progress, weight development trajectories, and nursery care at {farmName || 'Smart Goat Farm'}. New kids are added directly from Breeding Management when a kidding is recorded.
+            </p>
+          </div>
+        </div>
+
+        {/* Kids Tracker Component */}
+        <KidGrowthTracker />
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // REDIRECTIONS FOR SECTIONS MOVED TO DEDICATED MODULES
+  // -------------------------------------------------------------
+  if ((activeTab as string) === 'breeding') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <Calendar className="w-12 h-12 text-emerald-600 mx-auto" />
+          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Breeding Records</h2>
+          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
+            Breeding cycles, buck conditioning, doe flushing, mating rosters, and pregnancy watchlists are maintained under the dedicated Breeding Management page.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('breeding_estimator')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            <span>Open Breeding Management</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if ((activeTab as string) === 'health') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <HeartPulse className="w-12 h-12 text-emerald-600 mx-auto" />
+          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Health &amp; Vet Records</h2>
+          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
+            Health inspections, clinical treatments, vaccination schedules, and mortality tracking are maintained under the dedicated Health &amp; Vet page.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('health_vet')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            <span>Open Health &amp; Vet Page</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if ((activeTab as string) === 'sales' || (activeTab as string) === 'milk') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <DollarSign className="w-12 h-12 text-emerald-600 mx-auto" />
+          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Sales &amp; Milk Production Records</h2>
+          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
+            Commercial goat sales, milk yield recording, operating expenses, and analytical reports are maintained under the Financials &amp; Reports page.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('reports')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            <span>Open Financials &amp; Reports</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // HERD RECORDS: GOATS REGISTRY (Contains all animals on the farm)
+  // -------------------------------------------------------------
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Top Banner and Navigation Tabs via HerdRecordsHeaderTemplate */}
-      <HerdRecordsHeaderTemplate
-        farmName={farmName || 'Lula'}
-        userName={user?.owner_name || user?.manager_name || 'User'}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onOpenAddRecord={() => onOpenAddModal(activeTab === 'kids' ? 'kid_growth' : activeTab === 'advisor' ? 'goat' : (activeTab as RecordType))}
-        onOpenExcelUpload={() => handleOpenTabExcelUpload(activeTab === 'advisor' ? 'goats' : (activeTab as any))}
-        onOpenReport={() => setIsReportModalOpen(true)}
-        onOpenNotificationModal={onOpenNotificationModal}
-        activeTab={activeTab}
-        onSelectTab={(id) => {
-          setActiveTab(id as any);
-          setSearchQuery('');
-          setGoatStatusFilter('all');
-          setGoatHealthFilter('all');
-          setGoatBreedFilter('all');
-        }}
-        tabs={[
-          { id: 'goats', label: 'Goats (Adults)', count: goats.length },
-          { id: 'kids', label: 'Kids & Nursery', count: kidGrowthRecords.length },
-          { id: 'breeding', label: 'Breeding', count: breeding.length },
-          { id: 'health', label: 'Health', count: health.length },
-          { id: 'milk', label: 'Milk Yield', count: milk.length },
-          { id: 'sales', label: 'Sales', count: sales.length },
-          { id: 'workers', label: 'Workers', count: workers.length },
-          { id: 'advisor', label: 'Farm Insights' },
-        ]}
-      />
+      {/* Clean Goats Registry Header */}
+      <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+            <Tag className="w-4 h-4" />
+            <span>Herd Records &bull; Goats Registry</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
+            Goats Registry
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
+            Official caprine herd register containing all livestock on the farm ({goats.length} total animals) with complete pedigree and live status.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-medium text-stone-600 dark:text-stone-300 shadow-2xs shrink-0 self-start sm:self-center">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span>Synced with cloud ledger</span>
+        </div>
+      </div>
 
       {/* Action Toolbar & Filters */}
       <div className="flex flex-col gap-3">
@@ -900,13 +1109,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 <input
                   id="input-record-search"
                   type="text"
-                  placeholder={
-                    activeTab === 'goats'
-                      ? 'Search tag, breed, or name...'
-                      : activeTab === 'health'
-                      ? 'Search tag or diagnosis...'
-                      : `Search ${activeTab}...`
-                  }
+                  placeholder="Search tag, breed, or name..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-9 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
@@ -929,31 +1132,15 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 <button
                   type="button"
                   id="btn-tab-add-manually"
-                  onClick={() => onOpenAddModal(activeTab === 'kids' ? 'kid_growth' : (activeTab as RecordType))}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+                  onClick={() => onOpenAddModal('goat')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>
-                    {activeTab === 'goats'
-                      ? 'Add Goat'
-                      : activeTab === 'kids'
-                      ? 'Register Kid'
-                      : activeTab === 'breeding'
-                      ? 'Add Breeding'
-                      : activeTab === 'health'
-                      ? 'Add Health'
-                      : activeTab === 'milk'
-                      ? 'Record Milk'
-                      : activeTab === 'sales'
-                      ? 'Add Sale'
-                      : activeTab === 'workers'
-                      ? 'Add Worker'
-                      : 'Add Record'}
-                  </span>
+                  <span>Add Goat</span>
                 </button>
 
                 {/* Import Dropdown */}
-                {(activeTab === 'goats' || activeTab === 'breeding' || activeTab === 'health' || activeTab === 'milk') && (
+                {activeTab === 'goats' && (
                   <div className="relative" ref={importMenuRef}>
                     <button
                       type="button"
@@ -1263,81 +1450,6 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 )}
               </div>
             )}
-
-            {/* Quick Status Filter Pills for Health */}
-            {activeTab === 'health' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 flex items-center gap-1 mr-1">
-                    <Filter className="w-3 h-3 text-stone-400" />
-                    Status:
-                  </span>
-                  {[
-                    { id: 'all', label: 'All Records', count: health.length },
-                    {
-                      id: 'Healthy',
-                      label: 'Healthy',
-                      count: healthFilterCounts.Healthy,
-                    },
-                    {
-                      id: 'Under Treatment',
-                      label: 'Under Treatment / Sick',
-                      count: healthFilterCounts['Under Treatment'],
-                    },
-                    {
-                      id: 'Pregnancy Check',
-                      label: 'Pregnancy / Ultrasound',
-                      count: healthFilterCounts['Pregnancy Check'],
-                    },
-                    {
-                      id: 'Critical',
-                      label: 'Critical',
-                      count: healthFilterCounts.Critical,
-                    },
-                  ].map(pill => (
-                    <button
-                      key={pill.id}
-                      id={`pill-health-status-${pill.id.replace(/\s+/g, '-').toLowerCase()}`}
-                      onClick={() => setHealthStatusFilter(pill.id as any)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                        healthStatusFilter === pill.id
-                          ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
-                          : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
-                      }`}
-                    >
-                      <span>{pill.label}</span>
-                      <span
-                        className={`text-[10px] px-1 rounded-full ${
-                          healthStatusFilter === pill.id
-                            ? 'bg-emerald-800 text-white'
-                            : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300'
-                        }`}
-                      >
-                        {pill.count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 text-xs text-stone-500">
-                  <span>
-                    Showing <strong className="text-stone-800">{filteredHealth.length}</strong> of{' '}
-                    <strong className="text-stone-800">{health.length}</strong> health records
-                  </span>
-                  {(searchQuery || healthStatusFilter !== 'all') && (
-                    <button
-                      onClick={() => {
-                        setSearchQuery('');
-                        setHealthStatusFilter('all');
-                      }}
-                      className="text-xs text-emerald-700 hover:underline font-medium"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -1568,13 +1680,6 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             onViewGoatRecord={onSelectGoatRecord}
           />
         </>
-      )}
-
-      {/* TAB: KIDS & NURSERY */}
-      {activeTab === 'kids' && (
-        <div className="space-y-6">
-          <KidGrowthTracker />
-        </div>
       )}
 
       {/* TAB 2: BREEDING */}

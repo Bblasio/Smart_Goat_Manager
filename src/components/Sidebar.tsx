@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { formatActiveDurationCompact } from '../utils/dateHelper';
 import {
   LayoutGrid,
   ClipboardList,
@@ -12,15 +11,15 @@ import {
   TrendingUp,
   Package,
   Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronRight,
+  ChevronDown,
   LucideIcon
 } from 'lucide-react';
 import { AppView } from '../types';
 
 interface SidebarProps {
   activeTab: AppView;
-  setActiveTab: (tab: AppView) => void;
+  setActiveTab: (tab: AppView, subTab?: string) => void;
   onOpenAddModal?: () => void;
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
@@ -29,99 +28,130 @@ interface SidebarProps {
   dueGoatsCount?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  activeSubTab?: string;
 }
 
-interface NavItemConfig {
+interface NavSubItem {
+  id: string;
+  label: string;
+}
+
+interface NavGroupItem {
   id: AppView;
   label: string;
   icon: LucideIcon;
   badge?: string;
-  badgeClass?: string;
+  subItems?: NavSubItem[];
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   setActiveTab,
-  onOpenAddModal: _onOpenAddModal,
   mobileOpen,
   setMobileOpen,
-  onOpenNotificationModal: _onOpenNotificationModal,
   todayNotificationCount = 0,
   dueGoatsCount = 0,
   isCollapsed = false,
-  onToggleCollapse,
+  activeSubTab,
 }) => {
-  const {
-    farmName,
-    daysActive,
-    user,
-    firebaseUser,
-    isDemoMode,
-    resetToSampleData,
-    feeds,
-    medications,
-  } = useFarm();
-
-  const [logoFailed, setLogoFailed] = useState(false);
-
-  useEffect(() => {
-    setLogoFailed(false);
-  }, [user?.logo_url]);
+  const { farmName, isDemoMode, resetToSampleData, feeds, medications } = useFarm();
 
   const lowStockCount =
     (feeds?.filter(f => f.quantity <= f.min_threshold).length || 0) +
     (medications?.filter(m => m.quantity <= m.min_threshold).length || 0);
 
-  // Group 1 — Overview: Dashboard, Task
-  const group1Items: NavItemConfig[] = [
+  // Track expanded state of group menus (default: active tab's group is open)
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    breeding_estimator: true,
+    records: false,
+    health_vet: false,
+    feed_supply: false,
+    reports: false,
+  });
+
+  // Keep active group expanded when activeTab changes
+  useEffect(() => {
+    if (activeTab) {
+      setExpandedGroups(prev => ({
+        ...prev,
+        [activeTab]: true,
+      }));
+    }
+  }, [activeTab]);
+
+  const toggleGroup = (groupId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedGroups(prev => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  };
+
+  // Hierarchical Navigation matching user requested arrangement:
+  // Dashboard & Settings are defined direct items; operational areas are expandable with sub-pages!
+  const navItems: NavGroupItem[] = [
     {
       id: 'dashboard',
       label: 'Dashboard',
       icon: LayoutGrid,
     },
     {
-      id: 'tasks',
-      label: 'Task',
-      icon: CheckSquare,
-      badge: todayNotificationCount > 0 ? `${todayNotificationCount}` : undefined,
-      badgeClass: todayNotificationCount > 0 ? 'bg-rose-600 text-white' : undefined,
-    },
-  ];
-
-  // Group 2 — Operations & Herd: Feeds & Suppy, Breeding Estimator, Farm records, Health
-  const group2Items: NavItemConfig[] = [
-    {
-      id: 'feed_supply',
-      label: 'Feeds & Suppy',
-      icon: Package,
-      badge: lowStockCount > 0 ? `${lowStockCount} ALERT${lowStockCount > 1 ? 'S' : ''}` : undefined,
-      badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+      id: 'records',
+      label: 'Herd Records',
+      icon: ClipboardList,
+      subItems: [
+        { id: 'goats', label: 'Goats Registry' },
+        { id: 'kids', label: 'Kids' },
+        { id: 'workers', label: 'Farm Staffs' },
+      ],
     },
     {
       id: 'breeding_estimator',
-      label: 'Breeding Estimator',
+      label: 'Breeding Management',
       icon: Calendar,
-      badge: dueGoatsCount > 0 ? `${dueGoatsCount} DUE` : undefined,
-      badgeClass: dueGoatsCount > 0 ? 'bg-rose-600 text-white font-bold animate-pulse shadow-2xs' : undefined,
-    },
-    {
-      id: 'records',
-      label: 'Farm records',
-      icon: ClipboardList,
+      badge: dueGoatsCount > 0 ? `${dueGoatsCount} Due` : undefined,
+      subItems: [
+        { id: 'pre_breeding', label: 'Pre-Breeding Preparation' },
+        { id: 'mating_breeding', label: 'Mating & Breeding' },
+        { id: 'pregnancy_kidding', label: 'Pregnancy & Kidding' },
+      ],
     },
     {
       id: 'health_vet',
-      label: 'Health',
+      label: 'Health & Vet',
       icon: Stethoscope,
+      subItems: [
+        { id: 'checkups', label: 'Health Check ups' },
+        { id: 'vaccinations', label: 'Vaccination Schedule' },
+        { id: 'treatments', label: 'Medical Treatment' },
+        { id: 'mortality', label: 'Mortality' },
+      ],
     },
-  ];
-
-  // Group 3 — Reports & Settings
-  const group3Items: NavItemConfig[] = [
+    {
+      id: 'feed_supply',
+      label: 'Feed & Supply',
+      icon: Package,
+      badge: lowStockCount > 0 ? `${lowStockCount} Low` : undefined,
+      subItems: [
+        { id: 'feeds', label: 'Feed Stockpile' },
+        { id: 'meds', label: 'Medication Inventory' },
+      ],
+    },
     {
       id: 'reports',
-      label: 'Reports',
+      label: 'Financials & Reports',
       icon: TrendingUp,
+      subItems: [
+        { id: 'sales', label: 'Sales Records' },
+        { id: 'expenses', label: 'Expenses' },
+        { id: 'analytical', label: 'Analytical Reports' },
+      ],
+    },
+    {
+      id: 'tasks',
+      label: 'Tasks',
+      icon: CheckSquare,
+      badge: todayNotificationCount > 0 ? `${todayNotificationCount}` : undefined,
     },
     {
       id: 'settings',
@@ -130,78 +160,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  const renderNavButton = (item: NavItemConfig) => {
-    const isActive = activeTab === item.id;
-    const Icon = item.icon;
-    const isCountBadge = item.badge ? /^\d+$/.test(item.badge.trim()) : false;
-
-    return (
-      <button
-        key={item.id}
-        type="button"
-        id={`nav-left-${item.id}`}
-        onClick={() => {
-          setActiveTab(item.id);
-          setMobileOpen(false);
-        }}
-        title={item.label}
-        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-all border cursor-pointer ${
-          isActive
-            ? 'bg-[#143c2c] text-white border-emerald-600/40 shadow-xs font-semibold'
-            : 'bg-transparent hover:bg-stone-800/70 text-stone-300 hover:text-white border-transparent font-medium'
-        }`}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <Icon
-            className={`w-4.5 h-4.5 shrink-0 transition-colors ${
-              isActive ? 'text-white' : 'text-stone-400 group-hover:text-white'
-            }`}
-            strokeWidth={1.75}
-          />
-          <span className="text-xs truncate">{item.label}</span>
-        </div>
-
-        {item.badge && isCountBadge && (
-          <span
-            className={`shrink-0 items-center justify-center min-w-[20px] h-5 rounded-full text-[10.5px] font-bold px-1.5 flex ${
-              item.badgeClass || (isActive ? 'bg-emerald-700 text-white' : 'bg-stone-800 text-stone-300')
-            }`}
-          >
-            {item.badge}
-          </span>
-        )}
-
-        {item.badge && !isCountBadge && (
-          <span
-            className={`shrink-0 rounded-full text-[10px] uppercase font-semibold leading-none px-2 py-1 inline-block ${
-              item.badgeClass || (isActive ? 'bg-emerald-800 text-white' : 'bg-stone-800 text-stone-300')
-            }`}
-          >
-            {item.badge}
-          </span>
-        )}
-      </button>
-    );
-  };
-
   return (
     <>
-      {/* Mobile Drawer Backdrop (< 768px) with z-40 to overlay content */}
+      {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="no-print fixed inset-0 bg-stone-950/75 z-40 md:hidden backdrop-blur-xs transition-opacity"
+          className="no-print fixed inset-0 bg-stone-950/70 z-40 md:hidden backdrop-blur-xs transition-opacity"
           aria-hidden="true"
         />
       )}
 
-      {/* Navigation Sidebar Pane:
-          - Mobile: Slide-out drawer
-          - Desktop: Smooth slide animation in or out (w-64)
-      */}
+      {/* Sidebar Navigation Drawer styled with system default neutral colors */}
       <aside
-        aria-label="Application Sidebar"
-        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-64 max-w-[85vw] bg-[#0e1512] text-stone-100 flex flex-col justify-between border-r border-stone-800 transition-transform duration-300 ease-in-out ${
+        aria-label="Application Navigation"
+        className={`no-print fixed top-16 bottom-0 left-0 z-40 w-64 max-w-[85vw] bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 flex flex-col justify-between border-r border-stone-200 dark:border-stone-800 transition-transform duration-300 ease-in-out select-none ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : isCollapsed
@@ -209,116 +182,118 @@ export const Sidebar: React.FC<SidebarProps> = ({
             : '-translate-x-full md:translate-x-0'
         }`}
       >
-        {/* Top Header / Branding with Minimizing Button ON the Navigation Pane */}
-        <div className="p-3 border-b border-stone-800/90 shrink-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {user?.logo_url && !logoFailed ? (
-                <img
-                  src={user.logo_url}
-                  alt={farmName}
-                  onError={() => setLogoFailed(true)}
-                  className="w-8 h-8 rounded-lg object-cover border border-emerald-500/40 shadow-xs shrink-0"
-                />
-              ) : (
-                <div className="w-8 h-8 rounded-lg overflow-hidden border border-emerald-500/40 shadow-xs bg-stone-800 shrink-0">
-                  <img src="/app.png" alt={farmName} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <div className="min-w-0">
-                <h1 className="font-bold text-white text-sm tracking-tight truncate leading-tight">
-                  {farmName}
-                </h1>
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  <span title={`${daysActive} total days active`}>
-                    {formatActiveDurationCompact(daysActive)} active
-                  </span>
-                </div>
-              </div>
-            </div>
+        {/* Navigation Items List */}
+        <div className="flex-1 overflow-y-auto py-2 space-y-0.5 scrollbar-thin scrollbar-thumb-stone-200 dark:scrollbar-thumb-stone-800">
+          {navItems.map(item => {
+            const hasSub = item.subItems && item.subItems.length > 0;
+            const isParentActive = activeTab === item.id;
+            const isExpanded = expandedGroups[item.id] ?? false;
+            const Icon = item.icon;
 
-            {/* Actions on Navigation Pane: Minimizing & Mobile Close */}
-            <div className="flex items-center gap-1 shrink-0">
-              {onToggleCollapse && (
+            return (
+              <div key={item.id} className="w-full">
+                {/* Main Item Row */}
                 <button
                   type="button"
-                  id="btn-sidebar-collapse-toggle"
-                  onClick={onToggleCollapse}
-                  className="hidden md:flex p-1.5 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Close sidebar ([ or ⌘B)"
-                  aria-label="Close sidebar"
+                  id={`nav-item-${item.id}`}
+                  onClick={() => {
+                    if (hasSub) {
+                      // Toggle expand and navigate to first subItem if not on this section
+                      if (!isParentActive) {
+                        setActiveTab(item.id, item.subItems![0].id);
+                        setExpandedGroups(prev => ({ ...prev, [item.id]: true }));
+                      } else {
+                        setExpandedGroups(prev => ({ ...prev, [item.id]: !prev[item.id] }));
+                      }
+                    } else {
+                      setActiveTab(item.id);
+                      setMobileOpen(false);
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors cursor-pointer text-sm sm:text-[15px] ${
+                    isParentActive
+                      ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-50 dark:hover:bg-stone-850 font-normal'
+                  }`}
                 >
-                  <PanelLeftClose className="w-4 h-4" />
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <Icon className={`w-5 h-5 shrink-0 ${isParentActive ? 'text-stone-900 dark:text-white' : 'text-stone-400 dark:text-stone-500'}`} strokeWidth={1.8} />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {item.badge && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-stone-950 leading-none">
+                        {item.badge}
+                      </span>
+                    )}
+
+                    {hasSub && (
+                      <span
+                        onClick={(e) => toggleGroup(item.id, e)}
+                        className="p-1 hover:bg-stone-200/60 dark:hover:bg-stone-700/60 rounded transition-transform"
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={2} />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={2} />
+                        )}
+                      </span>
+                    )}
+                  </div>
                 </button>
-              )}
 
-              {/* Mobile Close Button (< md only) */}
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="md:hidden p-1.5 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 focus:outline-none"
-                aria-label="Close Navigation"
-              >
-                <X className="w-5 h-5" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
+                {/* Sub-Items */}
+                {hasSub && isExpanded && (
+                  <div className="bg-stone-50/70 dark:bg-stone-950/40 py-1 border-y border-stone-100 dark:border-stone-800/80">
+                    {item.subItems!.map(sub => {
+                      const isSubActive = isParentActive && activeSubTab === sub.id;
+
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          id={`nav-sub-${item.id}-${sub.id}`}
+                          onClick={() => {
+                            setActiveTab(item.id, sub.id);
+                            setMobileOpen(false);
+                          }}
+                          className={`w-full flex items-center pl-11 pr-4 py-2 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
+                            isSubActive
+                              ? 'bg-stone-200/70 dark:bg-stone-800 text-stone-950 dark:text-white font-semibold border-l-3 border-stone-900 dark:border-stone-100 shadow-2xs'
+                              : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/60 dark:hover:bg-stone-800/50 font-normal'
+                          }`}
+                        >
+                          <span className="truncate">{sub.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Primary Navigation Links with Section Grouping */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-3">
-          <div className="space-y-1">
-            {group1Items.map(renderNavButton)}
-          </div>
-
-          <div className="pt-2 border-t border-stone-800/80 space-y-1">
-            <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">
-              Herd Operations
-            </div>
-            {group2Items.map(renderNavButton)}
-          </div>
-
-          <div className="pt-2 border-t border-stone-800/80 space-y-1">
-            <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">
-              Management
-            </div>
-            {group3Items.map(renderNavButton)}
-          </div>
-        </div>
-
-        {/* Bottom Bar: Reset Demo Records only if in demo mode */}
-        {isDemoMode && (
-          <div className="border-t border-stone-800 bg-[#0a0f0d] p-2.5 shrink-0">
+        {/* Bottom Section: Reset Data (Demo only) & Footer Copyright */}
+        <div className="border-t border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/60 p-3.5 shrink-0 space-y-2">
+          {isDemoMode && (
             <button
               type="button"
-              id="btn-sidebar-reset-data"
               onClick={resetToSampleData}
               title="Reset Sample Records"
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-800 text-xs font-medium transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs sm:text-sm font-medium transition-colors cursor-pointer border border-stone-200 dark:border-stone-700 shadow-2xs"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-stone-400" strokeWidth={1.75} />
-              <span>Reset Demo Records</span>
+              <RotateCcw className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+              <span>Reset Sample Records</span>
             </button>
-          </div>
-        )}
-      </aside>
+          )}
 
-      {/* Expand button when Navigation Pane is Minimized (Owned by Navigation Pane, not on the page) */}
-      {isCollapsed && onToggleCollapse && (
-        <div className="no-print fixed top-3 left-3 z-40 hidden md:block">
-          <button
-            type="button"
-            id="btn-sidebar-expand-toggle"
-            onClick={onToggleCollapse}
-            className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#0e1512] hover:bg-stone-800 text-stone-300 hover:text-white border border-stone-800 shadow-md transition-all cursor-pointer group"
-            title="Open sidebar ([ or ⌘B)"
-            aria-label="Open sidebar"
-          >
-            <PanelLeftOpen className="w-5 h-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-          </button>
+          <div className="px-1 text-xs text-stone-400 dark:text-stone-500 font-mono truncate">
+            &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
+          </div>
         </div>
-      )}
+      </aside>
     </>
   );
 };

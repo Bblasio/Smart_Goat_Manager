@@ -50,28 +50,12 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [breedFilter, setBreedFilter] = useState<string>('all');
   const [sortField, setSortField] = useState<'tag' | 'breed' | 'dob' | 'birth_weight' | 'status' | 'adg'>('tag');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-  const [showAddModal, setShowAddModal] = useState(false);
   const [showWeanModal, setShowWeanModal] = useState(false);
   const [selectedKid, setSelectedKid] = useState<KidGrowthRecord | null>(null);
   const [selectedTrajectoryKid, setSelectedTrajectoryKid] = useState<KidGrowthRecord | null>(null);
   const [selectedPedigreeKid, setSelectedPedigreeKid] = useState<KidGrowthRecord | null>(null);
 
-  // New Kid Form State
   const todayStr = new Date().toISOString().split('T')[0];
-  const [newTag, setNewTag] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newGender, setNewGender] = useState<'Male' | 'Female'>('Male');
-  const [newBreed, setNewBreed] = useState('Boer');
-  const [newDob, setNewDob] = useState(todayStr);
-  const [newDamTag, setNewDamTag] = useState('');
-  const [newDamName, setNewDamName] = useState('');
-  const [newSireTag, setNewSireTag] = useState('');
-  const [newSireName, setNewSireName] = useState('');
-  const [newBirthWeight, setNewBirthWeight] = useState('3.8');
-  const [newThirtyDayWeight, setNewThirtyDayWeight] = useState('');
-  const [newTargetWeaningWeight, setNewTargetWeaningWeight] = useState('15.0');
-  const [newStatus, setNewStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained'>('Nursing');
-  const [newNotes, setNewNotes] = useState('');
 
   // Wean / Update Weight Form State
   const [weanDate, setWeanDate] = useState(todayStr);
@@ -194,85 +178,6 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   ).length;
   const onTargetRate = weanedKids > 0 ? Math.round((onTargetWeaned / weanedKids) * 100) : 0;
 
-  // Handle Add Kid Submit
-  const handleAddKidSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTag.trim() || !newBreed.trim()) return;
-
-    const cleanTag = newTag.trim().toUpperCase();
-    const cleanName = newName.trim() || undefined;
-    const cleanBreed = newBreed.trim();
-    const birthWeight = parseFloat(newBirthWeight) || 3.5;
-
-    if (newStatus === 'Retained') {
-      const existingGoat = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
-      if (!existingGoat) {
-        await addGoat({
-          tag_number: cleanTag,
-          name: cleanName,
-          breed: cleanBreed,
-          gender: newGender,
-          dob: newDob,
-          weight_kg: birthWeight,
-          status: 'Active',
-          dam_tag: newDamTag.trim() || undefined,
-          sire_tag: newSireTag.trim() || undefined,
-        });
-      }
-    } else {
-      await addKidGrowthRecord({
-        kid_tag: cleanTag,
-        kid_name: cleanName,
-        gender: newGender,
-        breed: cleanBreed,
-        dob: newDob,
-        dam_tag: newDamTag.trim() || undefined,
-        dam_name: newDamName.trim() || undefined,
-        sire_tag: newSireTag.trim() || undefined,
-        sire_name: newSireName.trim() || undefined,
-        birth_weight_kg: birthWeight,
-        thirty_day_weight_kg: newThirtyDayWeight ? parseFloat(newThirtyDayWeight) : undefined,
-        target_weaning_weight_kg: newTargetWeaningWeight ? parseFloat(newTargetWeaningWeight) : 15.0,
-        status: newStatus,
-        notes: newNotes.trim() || undefined,
-      });
-    }
-
-    // If dam tag was specified, find and update any active breeding schedule to 'Delivered'
-    if (newDamTag.trim()) {
-      const cleanDam = newDamTag.trim().toUpperCase();
-      const activeBreeding = breeding.find(
-        b => b.female_id.trim().toUpperCase() === cleanDam && (b.status === 'Active' || !b.status)
-      );
-      if (activeBreeding) {
-        await updateBreeding(activeBreeding.id, {
-          status: 'Delivered',
-          actual_birth_date: newDob,
-          kids_born: (activeBreeding.kids_born || 0) + 1,
-          kid_tags: Array.from(new Set([...(activeBreeding.kid_tags || []), cleanTag])),
-        });
-      }
-      const damGoat = goats.find(
-        g =>
-          g.tag_number.trim().toUpperCase() === cleanDam ||
-          g.id === cleanDam ||
-          (g.name && g.name.trim().toUpperCase() === cleanDam)
-      );
-      if (damGoat) {
-        await updateGoat(damGoat.id, { status: 'Active' });
-      }
-    }
-
-    showToast(`Kid ${cleanTag} ${newStatus === 'Retained' ? 'enrolled directly into adult herd' : 'registered in nursery'}.`, 'success');
-
-    // Reset Form
-    setNewTag('');
-    setNewName('');
-    setNewNotes('');
-    setNewThirtyDayWeight('');
-    setShowAddModal(false);
-  };
-
   // Open Log Weight / Wean Modal
   const openWeanModal = (kid: KidGrowthRecord) => {
     setSelectedKid(kid);
@@ -379,21 +284,10 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 Kid Growth & Weaning Tracker
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Track birth weights, 30-day milestones, weaning progress, and Average Daily Gain (ADG)
+                Track birth weights, 30-day milestones, weaning progress, and Average Daily Gain (ADG). Enrolled directly from breeding kiddings.
               </p>
             </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 transition-colors shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Register New Kid</span>
-          </button>
         </div>
       </div>
 
@@ -507,19 +401,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             <h4 className="text-base font-medium text-stone-700 dark:text-stone-300">
               No kid records found
             </h4>
-            <p className="text-xs text-stone-400 max-w-sm mx-auto">
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto leading-relaxed">
               {searchQuery || statusFilter !== 'all'
                 ? 'Try adjusting your search terms or filters.'
-                : 'Start tracking young livestock growth and weaning metrics by registering a new kid.'}
+                : 'New kids are added and registered directly from Breeding Management when a kidding delivery is logged.'}
             </p>
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register First Kid</span>
-            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -756,223 +642,6 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           </div>
         )}
       </div>
-
-      {/* Modal: Register New Kid */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
-              <div className="flex items-center gap-2">
-                <PawPrint className="w-5 h-5 text-amber-600" />
-                <h3 className="text-lg font-medium text-stone-900 dark:text-white">
-                  Register Newborn or Nursery Kid
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-stone-400 hover:text-stone-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAddKidSubmit} className="space-y-4 text-xs font-medium">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Kid Tag Number *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTag}
-                    onChange={e => setNewTag(e.target.value)}
-                    placeholder="e.g. KD-204"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white uppercase focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Kid Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={newName}
-                    onChange={e => setNewName(e.target.value)}
-                    placeholder="e.g. Penny"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Gender *
-                  </label>
-                  <select
-                    value={newGender}
-                    onChange={e => setNewGender(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                  >
-                    <option value="Male">Male (Buck)</option>
-                    <option value="Female">Female (Doe)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Breed *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newBreed}
-                    onChange={e => setNewBreed(e.target.value)}
-                    placeholder="e.g. Boer, Kalahari, Saanen"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Date of Birth (DOB) *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={newDob}
-                    onChange={e => setNewDob(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              {/* Pedigree */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Dam Tag (Mother Doe)
-                  </label>
-                  <input
-                    type="text"
-                    value={newDamTag}
-                    onChange={e => setNewDamTag(e.target.value)}
-                    placeholder="e.g. GT-101"
-                    className="w-full px-3.5 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Sire Tag (Father Buck)
-                  </label>
-                  <input
-                    type="text"
-                    value={newSireTag}
-                    onChange={e => setNewSireTag(e.target.value)}
-                    placeholder="e.g. GT-002"
-                    className="w-full px-3.5 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              {/* Weights */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Birth Weight (kg) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    required
-                    value={newBirthWeight}
-                    onChange={e => setNewBirthWeight(e.target.value)}
-                    placeholder="3.5"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    30-Day Weight (kg)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={newThirtyDayWeight}
-                    onChange={e => setNewThirtyDayWeight(e.target.value)}
-                    placeholder="Optional"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Target Weaning (kg)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={newTargetWeaningWeight}
-                    onChange={e => setNewTargetWeaningWeight(e.target.value)}
-                    placeholder="15.0"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                  Status
-                </label>
-                <select
-                  value={newStatus}
-                  onChange={e => setNewStatus(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                >
-                  <option value="Nursing">Nursing</option>
-                  <option value="Weaned">Weaned</option>
-                  <option value="Retained">Retained for Breeding</option>
-                  <option value="Sold">Sold</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                  Notes / Observations
-                </label>
-                <textarea
-                  rows={2}
-                  value={newNotes}
-                  onChange={e => setNewNotes(e.target.value)}
-                  placeholder="Vigor, colostrum intake, creep feeding notes..."
-                  className="w-full px-3.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-stone-100 dark:border-stone-800">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-xs transition-colors"
-                >
-                  Save Kid Record
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Log Weight / Wean */}
       {showWeanModal && selectedKid && (

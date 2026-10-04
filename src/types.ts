@@ -12,6 +12,16 @@ export interface GoatRecord {
   dam_tag?: string;
   sire_tag?: string;
   photo_url?: string;
+  death_date?: string;
+  death_cause?: string;
+  death_notes?: string;
+  // Pre-breeding preparation
+  flushing_status?: 'Not Started' | 'In Progress' | 'Completed';
+  flushing_start_date?: string;
+  buck_conditioning_status?: 'Not Started' | 'In Progress' | 'Ready';
+  buck_conditioning_start_date?: string;
+  bcs_score?: number;
+  scrotal_circumference_cm?: number;
 }
 
 export interface RegisteredKidSummary {
@@ -24,6 +34,9 @@ export interface RegisteredKidSummary {
   notes?: string;
 }
 
+export type ConceptionStatus = 'Pending' | 'Suspected' | 'Confirmed' | 'Failed';
+export type MatingMethod = 'Natural' | 'Hand-mated' | 'Pasture-mated' | 'Artificial Insemination';
+
 export interface BreedingRecord {
   id: string;
   female_id: string;
@@ -32,6 +45,10 @@ export interface BreedingRecord {
   expected_birth: string;
   gestation_days?: number;
   status?: 'Active' | 'Delivered' | 'Failed';
+  conception_status?: ConceptionStatus;
+  confirmation_date?: string;
+  mating_method?: MatingMethod;
+  breed?: string;
   actual_birth_date?: string;
   kids_born?: number;
   kid_tags?: string[];
@@ -45,12 +62,14 @@ export interface HealthRecord {
   condition: string;
   treatment: string;
   checkup_date: string;
-  checkup_type?: 'Routine' | 'Pregnancy Check' | 'Vaccination' | 'Deworming' | 'Illness';
-  status?: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation';
+  checkup_type?: 'Routine' | 'Pregnancy Check' | 'Vaccination' | 'Deworming' | 'Illness' | 'Mortality';
+  status?: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased';
   is_pregnant?: boolean;
   fetal_age_days?: number;
   custom_gestation_days?: number;
   vet_name?: string;
+  mortality_cause?: string;
+  notes?: string;
 }
 
 export interface SaleRecord {
@@ -174,4 +193,35 @@ export interface MedicationRecord {
   cost_per_unit?: number;
   last_restocked?: string;
   notes?: string;
+}
+
+export type DoeBodyCondition = 'Under' | 'Moderate' | 'Good';
+export type DoeFlushingStatus = 'Not started' | 'Ongoing' | 'Complete';
+
+export interface DoeFlushingRecord {
+  id: string;
+  doe_tag: string;
+  start_date: string;
+  end_date: string;
+  feeding_program: string;
+  body_condition: DoeBodyCondition;
+  status: DoeFlushingStatus;
+  notes?: string;
+  created_at?: string;
+}
+
+export type BuckBodyCondition = 'Under' | 'Good' | 'Over';
+export type BuckHealthStatus = 'Healthy' | 'Under observation' | 'Flagged';
+export type BuckBreedingReadiness = 'Not started' | 'Conditioning' | 'Ready';
+
+export interface BuckConditioningRecord {
+  id: string;
+  buck_tag: string;
+  start_date: string;
+  end_date: string;
+  body_condition: BuckBodyCondition;
+  health_status: BuckHealthStatus;
+  breeding_readiness: BuckBreedingReadiness;
+  notes?: string;
+  created_at?: string;
 }

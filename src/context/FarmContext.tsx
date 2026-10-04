@@ -641,7 +641,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Sync full profile if present
     const profile = userData.user_profile || userData.profile;
     if (profile) {
-      const cloudFarmName = profile.farm_name || profile.farmName || 'Smart Goat Farm';
+      const cloudFarmName = profile.farm_name || profile.farmName || 'Lula Farm';
       setUser(prev => {
         const updated: FarmUser = {
           uid: prev?.uid || uid,
@@ -3472,7 +3472,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         authLoading,
         isDemoMode,
-        farmName: user?.farm_name || (isDemoMode ? 'Sunny Ridge Goat Farm' : 'Smart Goat Farm'),
+        farmName: user?.farm_name || (isDemoMode ? 'Lula Farm' : 'Lula Farm'),
         daysActive,
         syncStatus,
         syncError,

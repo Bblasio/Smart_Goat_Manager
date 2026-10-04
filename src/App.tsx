@@ -169,6 +169,9 @@ const MainLayout: React.FC = () => {
   };
 
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
+  const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
+  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'meds' | 'alerts'>('feeds');
+  const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
   const [recordsSearchQuery, setRecordsSearchQuery] = useState('');
@@ -186,6 +189,15 @@ const MainLayout: React.FC = () => {
     setIsSettingsDrilledIn(false);
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);
+    }
+    if (newTab === 'health_vet' && subTab) {
+      setHealthInitialTab(subTab as any);
+    }
+    if (newTab === 'feed_supply' && subTab) {
+      setFeedInitialTab(subTab as any);
+    }
+    if (newTab === 'reports' && subTab) {
+      setReportsInitialTab(subTab as any);
     }
     if (newTab === activeTab && (!subTab || subTab === recordsInitialTab)) return;
     if (mobileSidebarOpen) setMobileSidebarOpen(false);
@@ -351,7 +363,7 @@ const MainLayout: React.FC = () => {
               />
             )}
 
-            {activeTab === 'feed_supply' && <FeedSupplyView />}
+            {activeTab === 'feed_supply' && <FeedSupplyView initialTab={feedInitialTab} />}
 
             {activeTab === 'breeding_estimator' && (
               <BreedingEstimatorView onNavigate={handleNavigate} />
@@ -372,10 +384,11 @@ const MainLayout: React.FC = () => {
               <HealthCareView
                 onNavigate={handleNavigate}
                 onOpenAddModal={() => handleOpenAddModal('health')}
+                initialTab={healthInitialTab}
               />
             )}
 
-            {activeTab === 'reports' && <ReportsView />}
+            {activeTab === 'reports' && <ReportsView initialTab={reportsInitialTab} />}
 
             {activeTab === 'settings' && (
               <SettingsView

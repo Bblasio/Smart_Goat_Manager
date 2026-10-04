@@ -108,6 +108,14 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   const totalHealthAlertsCount = activeHealthAlerts.length + quarantineGoats;
 
+  // Herd Mortality Rate Benchmark (<8% annual target)
+  const totalHerdRegistered = goats.length;
+  const deceasedGoatsCount = goats.filter(g => g.status === 'Dead').length;
+  const annualMortalityRate = totalHerdRegistered > 0
+    ? Number(((deceasedGoatsCount / totalHerdRegistered) * 100).toFixed(1))
+    : 0;
+  const isMortalityOnTarget = annualMortalityRate <= 8.0;
+
   // Daily Milk Yield & Production
   const todayStr = today.toISOString().split('T')[0];
   const todayMilkYield = milk
@@ -212,35 +220,33 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 3: Recent Health Alerts */}
+        {/* Metric 3: Health & Mortality Benchmark */}
         <StatCard
           id="summary-recent-health-alerts"
-          onClick={onNavigateToTasks || onNavigateToHealth}
-          variant={totalHealthAlertsCount > 0 ? 'rose' : 'default'}
-          label="Recent Health Alerts"
+          onClick={onNavigateToHealth || onNavigateToTasks}
+          variant={totalHealthAlertsCount > 0 || !isMortalityOnTarget ? 'rose' : 'default'}
+          label="Health & Mortality"
           value={totalHealthAlertsCount}
           unit={totalHealthAlertsCount > 0 ? 'active flags' : 'all healthy'}
           icon={totalHealthAlertsCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-          iconBgColor={totalHealthAlertsCount > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
+          iconBgColor={totalHealthAlertsCount > 0 || !isMortalityOnTarget ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
           footer={
-            totalHealthAlertsCount > 0 ? (
-              <div className="text-[#A32D2D] dark:text-[#F09595] font-medium flex items-center justify-between">
-                <span className="truncate">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className={isMortalityOnTarget ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-semibold' : 'text-[#A32D2D] dark:text-[#F09595] font-bold'}>
+                  Mortality: {annualMortalityRate}% {isMortalityOnTarget ? '(✓ <8% Target Met)' : '(⚠️ Exceeds 8%)'}
+                </span>
+                <span className="text-[#0F6E56] dark:text-[#5DCAA5] group-hover:underline text-[11px] font-semibold shrink-0 ml-1 flex items-center">
+                  Health <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                </span>
+              </div>
+              {totalHealthAlertsCount > 0 && (
+                <div className="text-[11px] text-[#A32D2D] dark:text-[#F09595] font-medium truncate">
                   {quarantineGoats > 0 ? `${quarantineGoats} quarantined • ` : ''}
                   {activeHealthAlerts.length > 0 ? `${activeHealthAlerts.length} medical issues` : 'Isolation active'}
-                </span>
-                <span className="text-[#A32D2D] dark:text-[#F09595] group-hover:underline shrink-0 ml-1">
-                  Tasks →
-                </span>
-              </div>
-            ) : (
-              <div className="text-[#3B6D11] dark:text-[#97C459] font-medium flex items-center justify-between">
-                <span>100% Herd bio-security clear</span>
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] group-hover:underline">
-                  Tasks →
-                </span>
-              </div>
-            )
+                </div>
+              )}
+            </div>
           }
         />
 

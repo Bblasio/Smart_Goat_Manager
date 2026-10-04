@@ -197,6 +197,10 @@ export const initialBreeding: BreedingRecord[] = [
     expected_birth: '2026-09-21',
     gestation_days: 150,
     status: 'Active',
+    conception_status: 'Confirmed',
+    confirmation_date: '2026-05-28',
+    mating_method: 'Hand-mated',
+    breed: 'Galla',
     notes: 'Natural mating; doe showing strong udder development.',
   },
   {
@@ -207,6 +211,10 @@ export const initialBreeding: BreedingRecord[] = [
     expected_birth: '2026-10-12',
     gestation_days: 150,
     status: 'Active',
+    conception_status: 'Confirmed',
+    confirmation_date: '2026-07-15',
+    mating_method: 'Natural',
+    breed: 'Boer',
     notes: 'Ultrasound confirmed twin fetus on 2026-07-15.',
   },
   {
@@ -217,6 +225,9 @@ export const initialBreeding: BreedingRecord[] = [
     expected_birth: '2026-10-30',
     gestation_days: 150,
     status: 'Active',
+    conception_status: 'Pending',
+    mating_method: 'Pasture-mated',
+    breed: 'Anglo-Nubian',
     notes: 'First-time dam (primiparous).',
   },
   {
@@ -227,6 +238,9 @@ export const initialBreeding: BreedingRecord[] = [
     expected_birth: '2026-12-07',
     gestation_days: 150,
     status: 'Active',
+    conception_status: 'Suspected',
+    mating_method: 'Natural',
+    breed: 'Saanen',
     notes: 'Pen breeding protocol.',
   }
 ];

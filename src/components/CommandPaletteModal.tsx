@@ -119,9 +119,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const navigationItems: { id: AppView; title: string; category: 'Navigation'; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard', title: 'Executive Dashboard', category: 'Navigation', icon: LayoutDashboard },
     { id: 'records', title: 'Herd & Farm Records', category: 'Navigation', icon: ClipboardList },
-    { id: 'health_vet', title: 'Veterinary & Health Logs', category: 'Navigation', icon: Stethoscope },
+    { id: 'health_vet', title: 'Health', category: 'Navigation', icon: Stethoscope },
     { id: 'tasks', title: 'Tasks & Daily Schedules', category: 'Navigation', icon: CheckSquare },
-    { id: 'breeding_estimator', title: 'Breeding Cycle Estimator', category: 'Navigation', icon: Baby },
+    { id: 'breeding_estimator', title: 'Breeding', category: 'Navigation', icon: Baby },
     { id: 'feed_supply', title: 'Feed & Supply Inventory', category: 'Navigation', icon: Package },
     { id: 'reports', title: 'Reports & Forecasts', category: 'Navigation', icon: TrendingUp },
     { id: 'settings', title: 'Settings', category: 'Navigation', icon: Settings },

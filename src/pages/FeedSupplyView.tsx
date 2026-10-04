@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
@@ -51,6 +51,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
   const { currency, formatCurrency } = useUnits();
 
   const [activeTab, setActiveTab] = useState<'feeds' | 'meds' | 'alerts'>(initialTab);
+
+  // Keep activeTab in sync if parent navigates to a subTab
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFeedCategory, setSelectedFeedCategory] = useState<string>('All');
   const [selectedMedCategory, setSelectedMedCategory] = useState<string>('All');

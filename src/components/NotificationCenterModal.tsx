@@ -5,15 +5,13 @@ import {
   Activity,
   Syringe,
   Calendar,
+  CheckCircle2,
+  ExternalLink,
+  Info,
   Clock,
   ChevronRight,
   ShieldCheck,
-  Check,
-  Stethoscope,
-  Wheat,
-  Pill,
-  CheckSquare,
-  AlertTriangle
+  Check
 } from 'lucide-react';
 import { FarmNotification } from '../utils/notificationHelper';
 import { AppView } from '../types';
@@ -27,12 +25,13 @@ interface NotificationCenterModalProps {
   dismissedIds: string[];
   onDismiss: (id: string) => void;
   onDismissAllToday: () => void;
-  onNavigate?: (view: AppView, subTab?: string) => void;
+  onNavigate?: (view: AppView) => void;
 }
 
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
   isOpen,
   onClose,
+  notifications,
   todayNotifications,
   upcomingNotifications,
   dismissedIds,
@@ -40,7 +39,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   onDismissAllToday,
   onNavigate,
 }) => {
-  const [activeFilter, setActiveFilter] = useState<'all' | 'breeding' | 'health' | 'feed_supply'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'breeding' | 'vaccination'>('all');
 
   if (!isOpen) return null;
 
@@ -48,55 +47,24 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   const activeToday = todayNotifications.filter(n => !dismissedIds.includes(n.id));
   const activeUpcoming = upcomingNotifications.filter(n => !dismissedIds.includes(n.id));
 
-  const matchesFilter = (n: FarmNotification) => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'breeding') return n.type === 'breeding';
-    if (activeFilter === 'health') return n.type === 'health' || n.type === 'vaccination';
-    if (activeFilter === 'feed_supply') return n.type === 'feed' || n.type === 'medicine';
-    return true;
-  };
+  const filteredToday = (activeFilter === 'all'
+    ? activeToday
+    : activeToday.filter(n => n.type === activeFilter)
+  ).slice().sort((a, b) => a.daysDiff - b.daysDiff);
 
-  const filteredToday = activeToday.filter(matchesFilter).slice().sort((a, b) => a.daysDiff - b.daysDiff);
-  const filteredUpcoming = activeUpcoming.filter(matchesFilter).slice().sort((a, b) => a.daysDiff - b.daysDiff);
+  const filteredUpcoming = (activeFilter === 'all'
+    ? activeUpcoming
+    : activeUpcoming.filter(n => n.type === activeFilter)
+  ).slice().sort((a, b) => a.daysDiff - b.daysDiff);
 
   const handleActionClick = (notif: FarmNotification) => {
     onClose();
     if (!onNavigate) return;
-    if (notif.targetView) {
-      onNavigate(notif.targetView, notif.targetSubTab);
-    } else if (notif.type === 'breeding') {
-      onNavigate('breeding_estimator', 'pregnancy_kidding');
-    } else if (notif.type === 'vaccination') {
-      onNavigate('health_vet', 'vaccinations');
-    } else if (notif.type === 'health') {
-      onNavigate('health_vet', 'checkups');
-    } else if (notif.type === 'feed') {
-      onNavigate('feed_supply', 'feeds');
-    } else if (notif.type === 'medicine') {
-      onNavigate('feed_supply', 'meds');
-    } else {
-      onNavigate('dashboard');
+    if (notif.type === 'breeding') {
+      onNavigate('breeding_estimator');
+    } else if (notif.type === 'vaccination' || notif.type === 'health') {
+      onNavigate('health_vet');
     }
-  };
-
-  const getNotificationIcon = (notif: FarmNotification) => {
-    if (notif.type === 'breeding') return <Activity className="w-5 h-5" />;
-    if (notif.type === 'vaccination') return <Syringe className="w-5 h-5" />;
-    if (notif.type === 'health') return <Stethoscope className="w-5 h-5" />;
-    if (notif.type === 'feed') return <Wheat className="w-5 h-5" />;
-    if (notif.type === 'medicine') return <Pill className="w-5 h-5" />;
-    return <CheckSquare className="w-5 h-5" />;
-  };
-
-  const getActionLabel = (notif: FarmNotification) => {
-    if (notif.targetSubTab === 'pregnancy_kidding') return 'View in Pregnancy & Kidding';
-    if (notif.targetSubTab === 'mating_breeding') return 'View in Mating & Breeding';
-    if (notif.targetSubTab === 'vaccinations') return 'View Vaccination Schedule';
-    if (notif.targetSubTab === 'checkups') return 'View Health Checkups';
-    if (notif.targetSubTab === 'feeds') return 'View Feed Stockpile';
-    if (notif.targetSubTab === 'meds') return 'View Medication Inventory';
-    if (notif.targetView === 'tasks') return 'Open Farm Tasks';
-    return 'Go to Page';
   };
 
   return (
@@ -120,16 +88,16 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-lg text-stone-900 dark:text-white">
-                  Farm Alerts &amp; Reminders
+                  Farm Alerts & Reminders
                 </h3>
                 {activeToday.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    {activeToday.length} Active Now
+                    {activeToday.length} Due Today
                   </span>
                 )}
               </div>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Scheduled kidding dates, clinical followups, low feed stock, and medication alerts
+                Scheduled breeding, kidding dates, and vaccination reminders
               </p>
             </div>
           </div>
@@ -147,57 +115,44 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Filter Bar & Quick Actions */}
         <div className="px-5 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               id="filter-notif-all"
               onClick={() => setActiveFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 activeFilter === 'all'
                   ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
-              All Alerts ({activeToday.length + activeUpcoming.length})
+              All Reminders ({activeToday.length + activeUpcoming.length})
             </button>
             <button
               type="button"
               id="filter-notif-breeding"
               onClick={() => setActiveFilter('breeding')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-1 transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 transition-all ${
                 activeFilter === 'breeding'
                   ? 'bg-rose-600 text-white shadow-2xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Breeding</span>
+              <span>Breeding & Kidding</span>
             </button>
             <button
               type="button"
-              id="filter-notif-health"
-              onClick={() => setActiveFilter('health')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all ${
-                activeFilter === 'health'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
+              id="filter-notif-vaccination"
+              onClick={() => setActiveFilter('vaccination')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-all ${
+                activeFilter === 'vaccination'
+                  ? 'bg-rose-600 text-white shadow-2xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               <Syringe className="w-3.5 h-3.5" />
-              <span>Health &amp; Vaccines</span>
-            </button>
-            <button
-              type="button"
-              id="filter-notif-feed-supply"
-              onClick={() => setActiveFilter('feed_supply')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all ${
-                activeFilter === 'feed_supply'
-                  ? 'bg-amber-600 text-white shadow-2xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
-            >
-              <Wheat className="w-3.5 h-3.5" />
-              <span>Feed &amp; Pharmacy</span>
+              <span>Vaccination</span>
             </button>
           </div>
 
@@ -206,71 +161,60 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               type="button"
               id="btn-dismiss-all-today"
               onClick={onDismissAllToday}
-              className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 font-medium inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+              className="text-xs text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 font-medium underline flex items-center gap-1"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>Dismiss All</span>
+              <span>Acknowledge All Today</span>
             </button>
           )}
         </div>
 
-        {/* Modal Body / Notification List */}
-        <div className="p-5 sm:p-6 space-y-6 max-h-[60vh] overflow-y-auto">
-          {/* SECTION 1: ACTIVE / TODAY'S REMINDERS */}
+        {/* Notifications Scrollable Content */}
+        <div className="p-5 sm:p-6 max-h-[65vh] overflow-y-auto space-y-6">
+          {/* SECTION 1: SCHEDULED FOR TODAY */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-rose-500" />
-              <span>Immediate Attention Required</span>
-              <span className="text-stone-400 font-normal">({filteredToday.length})</span>
-            </h4>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-[#A32D2D] dark:text-[#F09595] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#A32D2D] dark:bg-[#F09595]" />
+                <span>Scheduled for Today</span>
+                <span className="text-stone-400 font-normal">({filteredToday.length})</span>
+              </h4>
+              <span className="text-[11px] text-stone-400 font-medium">
+                {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+              </span>
+            </div>
 
             {filteredToday.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-center">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center mb-2">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                  No immediate alerts for today
+              <div className="p-5 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center space-y-1">
+                <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
+                <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  No pending reminders scheduled for today!
                 </p>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                  All farm routines, gestations, and medication stocks are within normal parameters.
+                <p className="text-[11px] text-stone-400">
+                  All today's kidding dates and vaccination appointments are up-to-date.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 {filteredToday.map(notif => {
-                  const isUrgent = notif.priority === 'urgent';
-                  const bgClass = isUrgent
-                    ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60'
-                    : notif.type === 'feed'
-                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60'
-                    : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60';
-
-                  const badgeClass = isUrgent
-                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                    : notif.type === 'feed'
-                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-
-                  const iconBg = isUrgent
-                    ? 'bg-rose-600 text-white'
-                    : notif.type === 'feed'
-                    ? 'bg-amber-600 text-white'
-                    : 'bg-emerald-700 text-white';
-
+                  const isBreeding = notif.type === 'breeding';
                   return (
                     <div
                       key={notif.id}
-                      className={`p-4 rounded-2xl border transition-all ${bgClass}`}
+                      className="p-4 rounded-2xl border transition-all shadow-none bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className={`p-2.5 rounded-xl shrink-0 mt-0.5 ${iconBg}`}>
-                            {getNotificationIcon(notif)}
+                        <div className="flex items-start gap-3">
+                          <div className="p-2.5 rounded-xl shrink-0 mt-0.5 bg-rose-600 text-white shadow-none">
+                            {isBreeding ? (
+                              <Activity className="w-5 h-5" />
+                            ) : (
+                              <Syringe className="w-5 h-5" />
+                            )}
                           </div>
-                          <div className="min-w-0">
+                          <div>
                             <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${badgeClass}`}>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                 {notif.badge}
                               </span>
                               {notif.goatId && (
@@ -308,15 +252,15 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       <div className="mt-3 pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
                         <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          <span>Action required</span>
+                          <span>Action required today</span>
                         </span>
 
                         <button
                           type="button"
                           onClick={() => handleActionClick(notif)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                         >
-                          <span>{getActionLabel(notif)}</span>
+                          <span>{isBreeding ? 'View Breeding Predictor' : 'Open Health Records'}</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -327,85 +271,73 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             )}
           </div>
 
-          {/* SECTION 2: UPCOMING REMINDERS (1-7 DAYS) */}
+          {/* SECTION 2: UPCOMING REMINDERS (1-3 DAYS) */}
           {filteredUpcoming.length > 0 && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Upcoming Reminders &amp; Milestones</span>
+                <span>Upcoming Reminders (Next 3 Days)</span>
                 <span className="text-stone-400 font-normal">({filteredUpcoming.length})</span>
               </h4>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filteredUpcoming.map(notif => {
+                  const isBreeding = notif.type === 'breeding';
                   return (
                     <div
                       key={notif.id}
-                      className="p-4 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40 hover:bg-stone-100/50 dark:hover:bg-stone-800/70 transition-all"
+                      className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-800 flex items-start justify-between gap-3 hover:border-stone-300 dark:hover:border-stone-700 transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className="p-2.5 rounded-xl shrink-0 mt-0.5 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300">
-                            {getNotificationIcon(notif)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300">
-                                {notif.badge}
-                              </span>
-                              {notif.goatId && (
-                                <span className="px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 font-mono text-[10px] font-semibold">
-                                  ID: {notif.goatId}
-                                </span>
-                              )}
-                            </div>
-                            <h5 className="font-bold text-sm text-stone-900 dark:text-stone-100">
-                              {notif.title}
-                            </h5>
-                            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
-                              {notif.message}
-                            </p>
-                            {notif.details && (
-                              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 font-mono">
-                                ℹ️ {notif.details}
-                              </p>
-                            )}
-                          </div>
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 rounded-lg shrink-0 bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300">
+                          {isBreeding ? <Activity className="w-4 h-4" /> : <Syringe className="w-4 h-4" />}
                         </div>
-
-                        {/* Dismiss button */}
-                        <button
-                          type="button"
-                          onClick={() => onDismiss(notif.id)}
-                          className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-800 rounded-lg transition-colors shrink-0"
-                          title="Acknowledge and dismiss"
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
+                        <div>
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 font-mono">
+                              {notif.date}
+                            </span>
+                            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                              Due in {notif.daysDiff} day{notif.daysDiff > 1 ? 's' : ''}
+                            </span>
+                          </div>
+                          <h6 className="font-semibold text-xs text-stone-900 dark:text-stone-100">
+                            {notif.title}
+                          </h6>
+                          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                            {notif.message}
+                          </p>
+                        </div>
                       </div>
 
-                      {/* Action footer */}
-                      <div className="mt-3 pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 flex items-center gap-1 font-mono">
-                          <Calendar className="w-3 h-3" />
-                          <span>Due on {notif.date} (in {notif.daysDiff}d)</span>
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => handleActionClick(notif)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
-                        >
-                          <span>{getActionLabel(notif)}</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleActionClick(notif)}
+                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline shrink-0 self-center font-medium"
+                      >
+                        Inspect →
+                      </button>
                     </div>
                   );
                 })}
               </div>
             </div>
           )}
+        </div>
+
+        {/* Footer info */}
+        <div className="p-4 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <span>Reminders sync with live herd health and gestation records</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-xl font-semibold text-xs transition-colors"
+          >
+            Close
+          </button>
         </div>
       </div>
     </div>

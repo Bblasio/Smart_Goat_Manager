@@ -28,9 +28,13 @@ import { StatCard } from './StatCard';
 
 interface FinancialTrackingModuleProps {
   initialView?: 'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment';
+  mode?: 'sales_only' | 'expenses_only' | 'full';
 }
 
-export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = ({ initialView = 'all' }) => {
+export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = ({
+  initialView = 'all',
+  mode = 'full',
+}) => {
   const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName } = useFarm();
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -42,14 +46,19 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
   // Filter & Search state
-  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment'>(initialView);
+  const defaultFilter = mode === 'sales_only' ? 'revenue' : mode === 'expenses_only' ? 'expense' : initialView;
+  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment'>(defaultFilter);
 
-  // Sync activeFilter with initialView if prop updates
+  // Sync activeFilter with initialView or mode
   React.useEffect(() => {
-    if (initialView) {
+    if (mode === 'sales_only') {
+      setActiveFilter('revenue');
+    } else if (mode === 'expenses_only') {
+      setActiveFilter('expense');
+    } else if (initialView) {
       setActiveFilter(initialView);
     }
-  }, [initialView]);
+  }, [initialView, mode]);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -377,251 +386,324 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         </div>
       )}
 
-      {/* Top Action Bar & Summary Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 max-w-xl">
-          <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2">
-            <DollarSign className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>Financial Tracking &amp; Operational Ledger</span>
-          </h3>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Log farm operational expenses (feed, vet, equipment) and commercial revenue to monitor cash flow and net profitability.
-          </p>
-        </div>
+      {/* Top Action Bar styled per active mode */}
+      {mode === 'sales_only' ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+              Sales Records
+            </h2>
+            <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+              Commercial livestock sales, buyer details, and recorded transactions.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
-          <button
-            type="button"
-            id="btn-log-expense-trigger"
-            onClick={() => setShowAddExpenseModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Log Expense</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-log-revenue-trigger"
-            onClick={() => setShowAddRevenueModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Log Revenue</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-export-financial-csv"
-            onClick={handleExportFinancialCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl border border-stone-200 transition-colors cursor-pointer"
-            title="Download Financial CSV"
-          >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards: Revenue, Expenses, Net Profit using auto-fit minmax(240px, 1fr) */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-        {/* Total Revenue */}
-        <StatCard
-          label="Total Revenue (Sales)"
-          value={formatCurrency(totalRevenue)}
-          icon={<TrendingUp className="w-4 h-4 text-emerald-600" />}
-          iconBgColor="bg-emerald-50 text-emerald-600"
-          subtext={
-            <div className="text-emerald-700 font-medium flex items-center gap-1">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>{sales.length} commercial sale transaction(s)</span>
-            </div>
-          }
-        />
-
-        {/* Total Expenses */}
-        <StatCard
-          label="Total Operating Expenses"
-          value={formatCurrency(totalExpenses)}
-          icon={<TrendingDown className="w-4 h-4 text-rose-600" />}
-          iconBgColor="bg-rose-50 text-rose-600"
-          variant="rose"
-          subtext={
-            <div className="text-rose-700 font-medium flex items-center gap-1">
-              <ArrowDownRight className="w-3.5 h-3.5" />
-              <span>{expenses.length} expense log(s) across operations</span>
-            </div>
-          }
-        />
-
-        {/* Net Profit / Margin */}
-        <StatCard
-          label="Net Farm Cash Flow"
-          value={`${netProfit >= 0 ? '+' : ''}${formatCurrency(netProfit)}`}
-          variant={netProfit >= 0 ? 'emerald' : 'rose'}
-          badge={
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                netProfit >= 0
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  : 'bg-rose-100 text-rose-800 border border-rose-200'
-              }`}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-log-revenue-trigger"
+              onClick={() => setShowAddRevenueModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
             >
-              {profitMargin}% Margin
-            </span>
-          }
-          subtext={netProfit >= 0 ? 'Profitable commercial return' : 'Operating investment deficit'}
-        />
-      </div>
-
-      {/* Operating Expense Breakdown by Category: auto-fit minmax(160px, 1fr) */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
-        <div className="p-3.5 bg-amber-50/60 rounded-xl border border-amber-200/80">
-          <div className="flex items-center gap-1.5 text-amber-900 text-xs font-semibold">
-            <Wheat className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span className="truncate">Feed &amp; Forage</span>
-          </div>
-          <div className="text-base font-bold text-amber-950 font-mono mt-1">
-            {formatCurrency(categoryTotals.Feed)}
-          </div>
-          <div className="text-[11px] text-amber-700 mt-0.5">
-            {totalExpenses > 0 ? Math.round((categoryTotals.Feed / totalExpenses) * 100) : 0}% of expenses
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Record Sale</span>
+            </button>
           </div>
         </div>
+      ) : mode === 'expenses_only' ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+              Operating Expenses
+            </h2>
+            <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+              Track farm operational expenditures across Feed, Vet Care, Equipment, and Labor.
+            </p>
+          </div>
 
-        <div className="p-3.5 bg-sky-50/60 rounded-xl border border-sky-200/80">
-          <div className="flex items-center gap-1.5 text-sky-900 text-xs font-semibold">
-            <Stethoscope className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-            <span className="truncate">Vet &amp; Healthcare</span>
-          </div>
-          <div className="text-base font-bold text-sky-950 font-mono mt-1">
-            {formatCurrency(categoryTotals.Vet)}
-          </div>
-          <div className="text-[11px] text-sky-700 mt-0.5">
-            {totalExpenses > 0 ? Math.round((categoryTotals.Vet / totalExpenses) * 100) : 0}% of expenses
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-log-expense-trigger"
+              onClick={() => setShowAddExpenseModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Record Expense</span>
+            </button>
           </div>
         </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-emerald-600 shrink-0" />
+              <span>Financial Inflow, Cash Flow & Operational Ledger</span>
+            </h3>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Monitor commercial cash flow, operating disbursements, and audited revenue transactions.
+            </p>
+          </div>
 
-        <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
-          <div className="flex items-center gap-1.5 text-stone-800 text-xs font-medium">
-            <Wrench className="w-3.5 h-3.5 text-stone-600 shrink-0" />
-            <span className="truncate">Equipment &amp; Tools</span>
-          </div>
-          <div className="text-base font-medium text-stone-900 font-mono tabular-nums mt-1">
-            {formatCurrency(categoryTotals.Equipment)}
-          </div>
-          <div className="text-[11px] text-stone-500 mt-0.5">
-            {totalExpenses > 0 ? Math.round((categoryTotals.Equipment / totalExpenses) * 100) : 0}% of expenses
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btn-log-expense-trigger"
+              onClick={() => setShowAddExpenseModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0 text-stone-500" />
+              <span>Record Expense</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-log-revenue-trigger"
+              onClick={() => setShowAddRevenueModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0 text-stone-500" />
+              <span>Record Sale</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-export-financial-csv"
+              onClick={handleExportFinancialCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+              title="Download Financial CSV"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>Export CSV</span>
+            </button>
           </div>
         </div>
+      )}
 
-        <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
-          <div className="flex items-center gap-1.5 text-stone-700 text-xs font-semibold">
-            <Tag className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-            <span className="truncate">Labor &amp; Other</span>
+      {/* KPI Cards: Rendered only in full mode / analytical reports */}
+      {mode === 'full' && (
+        <>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+            {/* Total Revenue */}
+            <StatCard
+              label="Total Revenue (Sales)"
+              value={formatCurrency(totalRevenue)}
+              icon={<TrendingUp className="w-4 h-4 text-emerald-600" />}
+              iconBgColor="bg-emerald-50 text-emerald-600"
+              subtext={
+                <div className="text-emerald-700 font-medium flex items-center gap-1">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>{sales.length} commercial sale transaction(s)</span>
+                </div>
+              }
+            />
+
+            {/* Total Expenses */}
+            <StatCard
+              label="Total Operating Expenses"
+              value={formatCurrency(totalExpenses)}
+              icon={<TrendingDown className="w-4 h-4 text-rose-600" />}
+              iconBgColor="bg-rose-50 text-rose-600"
+              variant="rose"
+              subtext={
+                <div className="text-rose-700 font-medium flex items-center gap-1">
+                  <ArrowDownRight className="w-3.5 h-3.5" />
+                  <span>{expenses.length} expense log(s) across operations</span>
+                </div>
+              }
+            />
+
+            {/* Net Profit / Margin */}
+            <StatCard
+              label="Net Farm Cash Flow"
+              value={`${netProfit >= 0 ? '+' : ''}${formatCurrency(netProfit)}`}
+              variant={netProfit >= 0 ? 'emerald' : 'rose'}
+              badge={
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    netProfit >= 0
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      : 'bg-rose-100 text-rose-800 border border-rose-200'
+                  }`}
+                >
+                  {profitMargin}% Margin
+                </span>
+              }
+              subtext={netProfit >= 0 ? 'Profitable commercial return' : 'Operating investment deficit'}
+            />
           </div>
-          <div className="text-base font-bold text-stone-900 font-mono mt-1">
-            {formatCurrency(categoryTotals.Labor + categoryTotals.Other)}
+
+          {/* Operating Expense Breakdown by Category: auto-fit minmax(160px, 1fr) */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
+            <div className="p-3.5 bg-amber-50/60 rounded-xl border border-amber-200/80">
+              <div className="flex items-center gap-1.5 text-amber-900 text-xs font-semibold">
+                <Wheat className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">Feed &amp; Forage</span>
+              </div>
+              <div className="text-base font-bold text-amber-950 font-mono mt-1">
+                {formatCurrency(categoryTotals.Feed)}
+              </div>
+              <div className="text-[11px] text-amber-700 mt-0.5">
+                {totalExpenses > 0 ? Math.round((categoryTotals.Feed / totalExpenses) * 100) : 0}% of expenses
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-sky-50/60 rounded-xl border border-sky-200/80">
+              <div className="flex items-center gap-1.5 text-sky-900 text-xs font-semibold">
+                <Stethoscope className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span className="truncate">Vet &amp; Healthcare</span>
+              </div>
+              <div className="text-base font-bold text-sky-950 font-mono mt-1">
+                {formatCurrency(categoryTotals.Vet)}
+              </div>
+              <div className="text-[11px] text-sky-700 mt-0.5">
+                {totalExpenses > 0 ? Math.round((categoryTotals.Vet / totalExpenses) * 100) : 0}% of expenses
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
+              <div className="flex items-center gap-1.5 text-stone-800 text-xs font-medium">
+                <Wrench className="w-3.5 h-3.5 text-stone-600 shrink-0" />
+                <span className="truncate">Equipment &amp; Tools</span>
+              </div>
+              <div className="text-base font-medium text-stone-900 font-mono tabular-nums mt-1">
+                {formatCurrency(categoryTotals.Equipment)}
+              </div>
+              <div className="text-[11px] text-stone-500 mt-0.5">
+                {totalExpenses > 0 ? Math.round((categoryTotals.Equipment / totalExpenses) * 100) : 0}% of expenses
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
+              <div className="flex items-center gap-1.5 text-stone-700 text-xs font-semibold">
+                <Tag className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                <span className="truncate">Labor &amp; Other</span>
+              </div>
+              <div className="text-base font-bold text-stone-900 font-mono mt-1">
+                {formatCurrency(categoryTotals.Labor + categoryTotals.Other)}
+              </div>
+              <div className="text-[11px] text-stone-500 mt-0.5">
+                {totalExpenses > 0 ? Math.round(((categoryTotals.Labor + categoryTotals.Other) / totalExpenses) * 100) : 0}% of expenses
+              </div>
+            </div>
           </div>
-          <div className="text-[11px] text-stone-500 mt-0.5">
-            {totalExpenses > 0 ? Math.round(((categoryTotals.Labor + categoryTotals.Other) / totalExpenses) * 100) : 0}% of expenses
-          </div>
-        </div>
-      </div>
+        </>
+      )}
 
       {/* Summary Table with Filtering & Search */}
       <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        {/* Table Filter Tabs and Search Bar:
-            - Filter tabs scroll horizontally with no visible scrollbar
-            - Search box drops below tabs on <1000px, or shares row on >=1000px
-        */}
+        {/* Table Filter Tabs and Search Bar */}
         <div className="p-3.5 sm:p-4 border-b border-stone-100 bg-stone-50/60 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
-          {/* Filter Pills with horizontal scroll & hidden scrollbar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
-            <button
-              type="button"
-              id="filter-all-financials"
-              onClick={() => setActiveFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'all'
-                  ? 'bg-stone-900 text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              All Logs ({unifiedLedger.length})
-            </button>
-            <button
-              type="button"
-              id="filter-revenue-only"
-              onClick={() => setActiveFilter('revenue')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'revenue'
-                  ? 'bg-emerald-700 text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              Revenue ({sales.length})
-            </button>
-            <button
-              type="button"
-              id="filter-expense-only"
-              onClick={() => setActiveFilter('expense')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'expense'
-                  ? 'bg-rose-700 text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              Expenses ({expenses.length})
-            </button>
-            <button
-              type="button"
-              id="filter-feed-only"
-              onClick={() => setActiveFilter('feed')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'feed'
-                  ? 'bg-amber-700 text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              Feed
-            </button>
-            <button
-              type="button"
-              id="filter-vet-only"
-              onClick={() => setActiveFilter('vet')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'vet'
-                  ? 'bg-sky-700 text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              Vet Care
-            </button>
-            <button
-              type="button"
-              id="filter-equipment-only"
-              onClick={() => setActiveFilter('equipment')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                activeFilter === 'equipment'
-                  ? 'bg-[#0F6E56] text-white shadow-xs'
-                  : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              Equipment
-            </button>
-          </div>
+          {mode === 'expenses_only' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
+              <button
+                type="button"
+                id="filter-all-expenses"
+                onClick={() => setActiveFilter('expense')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'expense'
+                    ? 'bg-[#0F6E56] text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                All Expenses ({expenses.length})
+              </button>
+              <button
+                type="button"
+                id="filter-feed-only"
+                onClick={() => setActiveFilter('feed')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'feed'
+                    ? 'bg-[#0F6E56] text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                Feed ({expenses.filter(e => e.category === 'Feed').length})
+              </button>
+              <button
+                type="button"
+                id="filter-vet-only"
+                onClick={() => setActiveFilter('vet')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'vet'
+                    ? 'bg-[#0F6E56] text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                Vet Care ({expenses.filter(e => e.category === 'Vet').length})
+              </button>
+              <button
+                type="button"
+                id="filter-equipment-only"
+                onClick={() => setActiveFilter('equipment')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'equipment'
+                    ? 'bg-[#0F6E56] text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                Equipment ({expenses.filter(e => e.category === 'Equipment').length})
+              </button>
+            </div>
+          )}
+
+          {mode === 'full' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
+              <button
+                type="button"
+                id="filter-all-financials"
+                onClick={() => setActiveFilter('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'all'
+                    ? 'bg-stone-900 text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                All Logs ({unifiedLedger.length})
+              </button>
+              <button
+                type="button"
+                id="filter-revenue-only"
+                onClick={() => setActiveFilter('revenue')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'revenue'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                Revenue ({sales.length})
+              </button>
+              <button
+                type="button"
+                id="filter-expense-only"
+                onClick={() => setActiveFilter('expense')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  activeFilter === 'expense'
+                    ? 'bg-rose-700 text-white shadow-xs'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                Expenses ({expenses.length})
+              </button>
+            </div>
+          )}
 
           {/* Search Box */}
-          <div className="relative w-full min-[1000px]:w-64 shrink-0">
+          <div className={`relative w-full ${mode === 'sales_only' ? 'sm:w-80' : 'min-[1000px]:w-64'} shrink-0`}>
             <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
             <input
               id="input-search-financials"
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search description, buyer..."
-              className="w-full pl-9 pr-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              placeholder={
+                mode === 'sales_only'
+                  ? 'Search sales by tag, buyer, date...'
+                  : mode === 'expenses_only'
+                  ? 'Search expenses by title, receipt...'
+                  : 'Search description, buyer...'
+              }
+              className="w-full pl-9 pr-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
             />
           </div>
         </div>
@@ -688,20 +770,31 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           )}
         </div>
 
-        {/* Tablet (768-1023px) and Desktop (>=1024px) Table:
-            - Horizontal scroll on table only
-            - Sticky/frozen Date (left-0) and Category (left-[110px]) columns
-        */}
+        {/* Tablet and Desktop Table */}
         <div className="hidden md:block overflow-x-auto relative">
           <table className="w-full text-left text-sm record-table-grid min-w-[700px]">
             <thead className="bg-stone-50 text-xs font-semibold text-stone-600 uppercase tracking-wider border-b border-stone-200">
               <tr>
                 <th className="px-4 py-3 sticky left-0 z-20 bg-stone-50 min-w-[110px]">Date</th>
-                <th className="px-4 py-3 sticky left-[110px] z-20 bg-stone-50 min-w-[150px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">Category</th>
-                <th className="px-4 py-3 min-w-[180px]">Description / Item</th>
-                <th className="px-4 py-3 min-w-[150px]">Reference / Counterparty</th>
-                <th className="px-4 py-3 text-right min-w-[120px]">Inflow (Revenue)</th>
-                <th className="px-4 py-3 text-right min-w-[120px]">Outflow (Expense)</th>
+                {mode !== 'sales_only' && (
+                  <th className="px-4 py-3 sticky left-[110px] z-20 bg-stone-50 min-w-[140px]">Category</th>
+                )}
+                <th className="px-4 py-3 min-w-[180px]">
+                  {mode === 'sales_only' ? 'Goat / Transaction' : 'Description / Item'}
+                </th>
+                <th className="px-4 py-3 min-w-[150px]">
+                  {mode === 'sales_only' ? 'Buyer Name' : 'Reference / Notes'}
+                </th>
+                {mode !== 'expenses_only' && (
+                  <th className="px-4 py-3 text-right min-w-[120px]">
+                    {mode === 'sales_only' ? 'Sale Price' : 'Inflow (Revenue)'}
+                  </th>
+                )}
+                {mode !== 'sales_only' && (
+                  <th className="px-4 py-3 text-right min-w-[120px]">
+                    {mode === 'expenses_only' ? 'Amount' : 'Outflow (Expense)'}
+                  </th>
+                )}
                 <th className="px-4 py-3 text-center min-w-[70px]">Actions</th>
               </tr>
             </thead>
@@ -713,34 +806,40 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     <td className="px-4 py-3.5 text-xs text-stone-500 font-mono whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-stone-50/70 transition-colors">
                       {entry.date || '—'}
                     </td>
-                    {/* Sticky Column 2: Category */}
-                    <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white group-hover:bg-stone-50/70 transition-colors shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
-                      {getCategoryBadge(entry.category, entry.type)}
-                    </td>
+                    {/* Sticky Column 2: Category (hidden in sales_only) */}
+                    {mode !== 'sales_only' && (
+                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white group-hover:bg-stone-50/70 transition-colors">
+                        {getCategoryBadge(entry.category, entry.type)}
+                      </td>
+                    )}
                     <td className="px-4 py-3.5 font-semibold text-stone-900">
                       {entry.title}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-stone-500">
                       {entry.reference || '—'}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                      {entry.type === 'revenue' ? (
-                        <span className="font-bold text-emerald-700">
-                          +{formatCurrency(entry.amount)}
-                        </span>
-                      ) : (
-                        <span className="text-stone-300">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                      {entry.type === 'expense' ? (
-                        <span className="font-bold text-rose-700">
-                          -{formatCurrency(entry.amount)}
-                        </span>
-                      ) : (
-                        <span className="text-stone-300">—</span>
-                      )}
-                    </td>
+                    {mode !== 'expenses_only' && (
+                      <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                        {entry.type === 'revenue' ? (
+                          <span className="font-bold text-emerald-700">
+                            +{formatCurrency(entry.amount)}
+                          </span>
+                        ) : (
+                          <span className="text-stone-300">—</span>
+                        )}
+                      </td>
+                    )}
+                    {mode !== 'sales_only' && (
+                      <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                        {entry.type === 'expense' ? (
+                          <span className="font-bold text-rose-700">
+                            -{formatCurrency(entry.amount)}
+                          </span>
+                        ) : (
+                          <span className="text-stone-300">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
                       <button
                         type="button"

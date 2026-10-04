@@ -27,20 +27,20 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 px-2 py-1 flex items-center justify-around shadow-lg transition-colors duration-200"
+      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#1A1A18]/95 backdrop-blur-md border-t border-[#E3E1D8] dark:border-[#2D2D29] px-2 py-1 flex items-center justify-around shadow-lg transition-colors duration-200"
     >
       {/* 1. Dashboard */}
       <button
         type="button"
         id="btn-mobile-nav-dashboard"
         onClick={() => setActiveTab('dashboard')}
-        className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-colors min-w-[50px] min-h-[44px] ${
+        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'dashboard'
-            ? 'text-stone-900 dark:text-white font-bold bg-stone-100 dark:bg-stone-800 shadow-2xs'
-            : 'text-stone-500 dark:text-stone-400 font-medium hover:text-stone-900 dark:hover:text-stone-200'
+            ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-medium bg-[#E7F4EE] dark:bg-[#04342C] shadow-2xs ring-1 ring-[#1D9E75]/25 dark:ring-[#5DCAA5]/30 active:bg-[#085041]/15 dark:active:bg-[#085041]/50'
+            : 'text-[#5F5E5A] dark:text-[#B4B2A9] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/30 active:bg-[#085041]/10 active:text-[#085041] font-normal'
         }`}
       >
-        <LayoutGrid className="w-5 h-5 mb-0.5" strokeWidth={1.75} />
+        <LayoutGrid className="w-5 h-5 mb-0.5" strokeWidth={1.8} />
         <span className="text-xs leading-tight">Dashboard</span>
       </button>
 
@@ -49,13 +49,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         type="button"
         id="btn-mobile-nav-records"
         onClick={() => setActiveTab('records')}
-        className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-colors min-w-[50px] min-h-[44px] ${
+        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'records'
-            ? 'text-stone-900 dark:text-white font-bold bg-stone-100 dark:bg-stone-800 shadow-2xs'
-            : 'text-stone-500 dark:text-stone-400 font-medium hover:text-stone-900 dark:hover:text-stone-200'
+            ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-medium bg-[#E7F4EE] dark:bg-[#04342C] shadow-2xs ring-1 ring-[#1D9E75]/25 dark:ring-[#5DCAA5]/30 active:bg-[#085041]/15 dark:active:bg-[#085041]/50'
+            : 'text-[#5F5E5A] dark:text-[#B4B2A9] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/30 active:bg-[#085041]/10 active:text-[#085041] font-normal'
         }`}
       >
-        <ClipboardList className="w-5 h-5 mb-0.5" strokeWidth={1.75} />
+        <ClipboardList className="w-5 h-5 mb-0.5" strokeWidth={1.8} />
         <span className="text-xs leading-tight">Herd</span>
       </button>
 
@@ -64,13 +64,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         type="button"
         id="btn-mobile-nav-breeding"
         onClick={() => setActiveTab('breeding_estimator')}
-        className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-colors min-w-[50px] min-h-[44px] ${
+        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'breeding_estimator'
-            ? 'text-stone-900 dark:text-white font-bold bg-stone-100 dark:bg-stone-800 shadow-2xs'
-            : 'text-stone-500 dark:text-stone-400 font-medium hover:text-stone-900 dark:hover:text-stone-200'
+            ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-medium bg-[#E7F4EE] dark:bg-[#04342C] shadow-2xs ring-1 ring-[#1D9E75]/25 dark:ring-[#5DCAA5]/30 active:bg-[#085041]/15 dark:active:bg-[#085041]/50'
+            : 'text-[#5F5E5A] dark:text-[#B4B2A9] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/30 active:bg-[#085041]/10 active:text-[#085041] font-normal'
         }`}
       >
-        <Calendar className="w-5 h-5 mb-0.5" strokeWidth={1.75} />
+        <Calendar className="w-5 h-5 mb-0.5" strokeWidth={1.8} />
         <span className="text-xs leading-tight">Breeding</span>
       </button>
 
@@ -79,13 +79,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         type="button"
         id="btn-mobile-nav-health"
         onClick={() => setActiveTab('health_vet')}
-        className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-colors min-w-[50px] min-h-[44px] ${
+        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'health_vet'
-            ? 'text-stone-900 dark:text-white font-bold bg-stone-100 dark:bg-stone-800 shadow-2xs'
-            : 'text-stone-500 dark:text-stone-400 font-medium hover:text-stone-900 dark:hover:text-stone-200'
+            ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-medium bg-[#E7F4EE] dark:bg-[#04342C] shadow-2xs ring-1 ring-[#1D9E75]/25 dark:ring-[#5DCAA5]/30 active:bg-[#085041]/15 dark:active:bg-[#085041]/50'
+            : 'text-[#5F5E5A] dark:text-[#B4B2A9] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/30 active:bg-[#085041]/10 active:text-[#085041] font-normal'
         }`}
       >
-        <Stethoscope className="w-5 h-5 mb-0.5" strokeWidth={1.75} />
+        <Stethoscope className="w-5 h-5 mb-0.5" strokeWidth={1.8} />
         <span className="text-xs leading-tight">Health</span>
       </button>
 
@@ -94,13 +94,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         type="button"
         id="btn-mobile-nav-tasks"
         onClick={() => setActiveTab('tasks')}
-        className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-colors min-w-[50px] min-h-[44px] ${
+        className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'tasks'
-            ? 'text-stone-900 dark:text-white font-bold bg-stone-100 dark:bg-stone-800 shadow-2xs'
-            : 'text-stone-500 dark:text-stone-400 font-medium hover:text-stone-900 dark:hover:text-stone-200'
+            ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-medium bg-[#E7F4EE] dark:bg-[#04342C] shadow-2xs ring-1 ring-[#1D9E75]/25 dark:ring-[#5DCAA5]/30 active:bg-[#085041]/15 dark:active:bg-[#085041]/50'
+            : 'text-[#5F5E5A] dark:text-[#B4B2A9] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/30 active:bg-[#085041]/10 active:text-[#085041] font-normal'
         }`}
       >
-        <CheckSquare className="w-5 h-5 mb-0.5" strokeWidth={1.75} />
+        <CheckSquare className="w-5 h-5 mb-0.5" strokeWidth={1.8} />
         <span className="text-xs leading-tight">Tasks</span>
       </button>
     </nav>

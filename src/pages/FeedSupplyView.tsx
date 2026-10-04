@@ -270,212 +270,236 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3.5">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden shrink-0 border border-stone-200 dark:border-stone-700 shadow-sm bg-stone-100 dark:bg-stone-800">
-              <img
-                src="/images/nav/feed_supply.jpg"
-                alt="Feed & Supply"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 mb-1">
-                <span>Rations, Forage &amp; Pharmacy</span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-                Feed &amp; Supply Management
-              </h1>
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Track feed stockpiles, mineral supplements, and veterinary medicines with automated low-stock warnings.
-              </p>
-            </div>
-          </div>
+          <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+            {activeTab === 'feeds' && 'Feed Stockpile'}
+            {activeTab === 'meds' && 'Medication Inventory'}
+            {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
+          </h2>
+          <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+            {activeTab === 'feeds' && 'Track feed stockpiles, concentrates, forage balances, and inventory safety thresholds.'}
+            {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
+            {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
+          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            id="btn-add-feed-stock"
-            onClick={() => {
-              setEditingFeed(null);
-              setIsAddFeedOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Feed Stock</span>
-          </button>
-          <button
-            id="btn-add-medication"
-            onClick={() => {
-              setEditingMed(null);
-              setIsAddMedOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-xs transition-colors"
-          >
-            <Pill className="w-4 h-4" />
-            <span>Add Medication</span>
-          </button>
+          {activeTab === 'feeds' ? (
+            <button
+              id="btn-add-feed-stock"
+              onClick={() => {
+                setEditingFeed(null);
+                setIsAddFeedOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Feed Stock</span>
+            </button>
+          ) : activeTab === 'meds' ? (
+            <button
+              id="btn-add-medication"
+              onClick={() => {
+                setEditingMed(null);
+                setIsAddMedOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Medication</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setEditingFeed(null);
+                  setIsAddFeedOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Feed</span>
+              </button>
+              <button
+                onClick={() => {
+                  setEditingMed(null);
+                  setIsAddMedOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Med</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Metrics Row using unified StatCard */}
-      <div className="stat-grid">
-        <StatCard
-          label="Feed Inventory"
-          value={feeds.length}
-          unit="items stocked"
-          icon={<Layers className="w-4 h-4" />}
-          iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
-          subtext={
-            lowStockFeeds.length > 0 ? (
-              <span className="text-amber-600 dark:text-amber-400 font-medium">
-                {lowStockFeeds.length} items below safety threshold
-              </span>
-            ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">All feed reserves safe</span>
-            )
-          }
-        />
-
-        <StatCard
-          label="Veterinary Medicine"
-          value={medications.length}
-          unit="pharmaceuticals"
-          icon={<Pill className="w-4 h-4" />}
-          variant="blue"
-          subtext={
-            lowStockMeds.length > 0 ? (
-              <span className="text-amber-600 dark:text-amber-400 font-medium">
-                {lowStockMeds.length} vials/packs low in cabinet
-              </span>
-            ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Vet cabinet well-provisioned</span>
-            )
-          }
-        />
-
-        <StatCard
-          label="Low Stock Warnings"
-          value={lowStockFeeds.length + lowStockMeds.length}
-          unit="items need reordering"
-          icon={<AlertTriangle className="w-4 h-4" />}
-          variant={totalAlertsCount > 0 ? 'amber' : 'default'}
-          subtext="Click alerts tab for direct purchase links"
-        />
-
-        <StatCard
-          label="Expiring Supplies"
-          value={expiringMeds.length}
-          unit="within 60 days"
-          icon={<Clock className="w-4 h-4" />}
-          variant="amber"
-          subtext={expiringMeds.length > 0 ? 'Prioritize before shelf expiry' : 'Zero expired medications'}
-        />
-      </div>
-
-      {/* Tabs & Search */}
-      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          {/* Tabs */}
-          <div className="flex items-center p-1 bg-stone-100 dark:bg-stone-800 rounded-xl w-full sm:w-auto">
-            <button
-              id="tab-feeds"
-              onClick={() => setActiveTab('feeds')}
-              className={`flex-1 sm:flex-initial px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center justify-center gap-2 ${
-                activeTab === 'feeds'
-                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <Package className="w-4 h-4" />
-              <span>Feed & Forage</span>
-              <span className="px-1.5 py-0.5 text-xs rounded-full bg-stone-200 dark:bg-stone-600 text-stone-700 dark:text-stone-300">
-                {feeds.length}
-              </span>
-            </button>
-
-            <button
-              id="tab-meds"
-              onClick={() => setActiveTab('meds')}
-              className={`flex-1 sm:flex-initial px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center justify-center gap-2 ${
-                activeTab === 'meds'
-                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <Pill className="w-4 h-4" />
-              <span>Veterinary Medicines</span>
-              <span className="px-1.5 py-0.5 text-xs rounded-full bg-stone-200 dark:bg-stone-600 text-stone-700 dark:text-stone-300">
-                {medications.length}
-              </span>
-            </button>
-
-            <button
-              id="tab-alerts"
-              onClick={() => setActiveTab('alerts')}
-              className={`flex-1 sm:flex-initial px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center justify-center gap-2 ${
-                activeTab === 'alerts'
-                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-              }`}
-            >
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
-              <span>Low-Stock Alerts</span>
-              {totalAlertsCount > 0 && (
-                <span className="px-1.5 py-0.5 text-xs rounded-full bg-amber-500 text-white font-bold animate-pulse">
-                  {totalAlertsCount}
+      {/* Metrics Row tailored specifically per sub-page */}
+      {activeTab === 'feeds' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label="Feed Inventory"
+            value={feeds.length}
+            unit="items stocked"
+            icon={<Layers className="w-4 h-4" />}
+            iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+            subtext={
+              lowStockFeeds.length > 0 ? (
+                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                  {lowStockFeeds.length} items below safety threshold
                 </span>
-              )}
-            </button>
-          </div>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">All feed reserves safe</span>
+              )
+            }
+          />
 
-          {/* Search */}
-          <div className="relative w-full sm:w-72">
+          <StatCard
+            label="Low Feed Warnings"
+            value={lowStockFeeds.length}
+            unit="items need reordering"
+            icon={<AlertTriangle className="w-4 h-4" />}
+            variant={lowStockFeeds.length > 0 ? 'amber' : 'default'}
+            subtext={
+              lowStockFeeds.length > 0
+                ? 'Immediate ration restock recommended'
+                : 'All feeds above minimum threshold'
+            }
+          />
+
+          <StatCard
+            label="Feed Categories"
+            value={new Set(feeds.map(f => f.category)).size}
+            unit="categories active"
+            icon={<Package className="w-4 h-4" />}
+            iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+            subtext="Fodder, concentrates, supplements"
+          />
+        </div>
+      )}
+
+      {activeTab === 'meds' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label="Veterinary Medicine"
+            value={medications.length}
+            unit="pharmaceuticals"
+            icon={<Pill className="w-4 h-4" />}
+            variant="blue"
+            subtext={
+              lowStockMeds.length > 0 ? (
+                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                  {lowStockMeds.length} vials/packs low in cabinet
+                </span>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">Vet cabinet well-provisioned</span>
+              )
+            }
+          />
+
+          <StatCard
+            label="Low Stock Medicines"
+            value={lowStockMeds.length}
+            unit="items need reordering"
+            icon={<AlertTriangle className="w-4 h-4" />}
+            variant={lowStockMeds.length > 0 ? 'amber' : 'default'}
+            subtext={
+              lowStockMeds.length > 0
+                ? 'Restock critical pharmaceuticals'
+                : 'Sufficient clinic supply'
+            }
+          />
+
+          <StatCard
+            label="Expiring Supplies"
+            value={expiringMeds.length}
+            unit="within 60 days"
+            icon={<Clock className="w-4 h-4" />}
+            variant="amber"
+            subtext={expiringMeds.length > 0 ? 'Prioritize before shelf expiry' : 'Zero expired medications'}
+          />
+        </div>
+      )}
+
+      {activeTab === 'alerts' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label="Low Stock Feeds"
+            value={lowStockFeeds.length}
+            unit="rations low"
+            icon={<AlertTriangle className="w-4 h-4" />}
+            variant={lowStockFeeds.length > 0 ? 'amber' : 'default'}
+            subtext="Feeds below minimum threshold"
+          />
+
+          <StatCard
+            label="Low Stock Medicines"
+            value={lowStockMeds.length}
+            unit="meds low"
+            icon={<AlertTriangle className="w-4 h-4" />}
+            variant={lowStockMeds.length > 0 ? 'amber' : 'default'}
+            subtext="Pharmaceuticals below safety threshold"
+          />
+
+          <StatCard
+            label="Expiring Medications"
+            value={expiringMeds.length}
+            unit="within 60 days"
+            icon={<Clock className="w-4 h-4" />}
+            variant="amber"
+            subtext={expiringMeds.length > 0 ? 'Check expiration dates' : 'All medications shelf stable'}
+          />
+        </div>
+      )}
+
+      {/* Search & Category Filter Bar */}
+      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
             <input
               type="text"
               id="input-supply-search"
-              placeholder="Search items, ingredients, suppliers..."
+              placeholder={activeTab === 'meds' ? 'Search medicines, diseases, batches...' : 'Search items, ingredients, suppliers...'}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
             />
           </div>
+
+          {activeTab === 'feeds' && feeds.length > 0 && (
+            <button
+              type="button"
+              id="btn-clear-all-feeds"
+              onClick={() => setIsClearAllFeedsOpen(true)}
+              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+              title="Clear all feeds"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear All Feeds</span>
+            </button>
+          )}
         </div>
 
         {/* Category Filters */}
         {activeTab === 'feeds' && (
-          <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-stone-500 font-medium whitespace-nowrap">Filter category:</span>
-              {['All', 'Fodder & Hay', 'Concentrate', 'Mineral & Salt', 'Silage', 'Supplement'].map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedFeedCategory(cat)}
-                  className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                    selectedFeedCategory === cat
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-            {feeds.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            <span className="text-stone-500 font-medium whitespace-nowrap">Filter category:</span>
+            {['All', 'Fodder & Hay', 'Concentrate', 'Mineral & Salt', 'Silage', 'Supplement'].map(cat => (
               <button
-                type="button"
-                id="btn-clear-all-feeds"
-                onClick={() => setIsClearAllFeedsOpen(true)}
-                className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                title="Clear all feeds"
+                key={cat}
+                onClick={() => setSelectedFeedCategory(cat)}
+                className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
+                  selectedFeedCategory === cat
+                    ? 'bg-[#0F6E56] text-white'
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                }`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear All Feeds</span>
+                {cat}
               </button>
-            )}
+            ))}
           </div>
         )}
 
@@ -488,8 +512,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                 onClick={() => setSelectedMedCategory(cat)}
                 className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
                   selectedMedCategory === cat
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200'
+                    ? 'bg-[#0F6E56] text-white'
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
                 }`}
               >
                 {cat}

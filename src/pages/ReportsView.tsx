@@ -36,24 +36,30 @@ import {
 } from 'recharts';
 
 interface ReportsViewProps {
-  initialTab?: 'sales' | 'expenses' | 'analytics';
+  initialTab?: 'sales' | 'expenses' | 'analytics' | 'analytical';
+  onNavigate?: (tab: any, subTab?: string) => void;
 }
 
 export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }) => {
   const { farmName, user, goats, breeding, sales, expenses, health, milk, workers } = useFarm();
   const { currency, weightUnit, formatCurrency, formatWeight } = useUnits();
 
-  const [activeSection, setActiveSection] = useState<'sales' | 'expenses' | 'analytics'>(initialTab);
+  const normalizeSection = (tab?: string): 'sales' | 'expenses' | 'analytics' => {
+    if (tab === 'expenses') return 'expenses';
+    if (tab === 'analytics' || tab === 'analytical') return 'analytics';
+    return 'sales';
+  };
+
+  const [activeSection, setActiveSection] = useState<'sales' | 'expenses' | 'analytics'>(() => normalizeSection(initialTab));
 
   React.useEffect(() => {
     if (initialTab) {
-      setActiveSection(initialTab);
+      setActiveSection(normalizeSection(initialTab));
     }
   }, [initialTab]);
 
   // Collapsible section states
   const [expandFinancialTracking, setExpandFinancialTracking] = useState(true);
-  const [expandHighestSales, setExpandHighestSales] = useState(true);
   const [expandPredictedBirths, setExpandPredictedBirths] = useState(true);
   const [expandAnomalyDetection, setExpandAnomalyDetection] = useState(true);
   const [expandRevenueForecast, setExpandRevenueForecast] = useState(true);
@@ -295,12 +301,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
   const today = new Date();
 
-  // 1. Highest Sales
-  const sortedSales = [...sales].sort((a, b) => (b.price || 0) - (a.price || 0));
-  const topSales = sortedSales.slice(0, 5);
-  const topSale = sortedSales[0];
-
-  // 2. Predicted Birth Dates
+  // 1. Predicted Birth Dates
   const predictedBirthsList = breeding
     .map(b => {
       if (!b.expected_birth && !b.mating_date) return null;
@@ -491,181 +492,39 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         </div>
       </div>
 
-      {/* 3 Main Sections matching requirements: Sales, Expenses, Analytical reports */}
-      <div className="no-print flex items-center gap-2 p-1.5 bg-stone-100 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-x-auto text-xs sm:text-sm font-bold">
-        <button
-          type="button"
-          id="tab-reports-sales"
-          onClick={() => setActiveSection('sales')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSection === 'sales'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4 text-emerald-600" />
-          <span>Sales & Revenue ({sales.length})</span>
-        </button>
-
-        <button
-          type="button"
-          id="tab-reports-expenses"
-          onClick={() => setActiveSection('expenses')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSection === 'expenses'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <DollarSign className="w-4 h-4 text-amber-600" />
-          <span>Expenses ({expenses.length})</span>
-        </button>
-
-        <button
-          type="button"
-          id="tab-reports-analytics"
-          onClick={() => setActiveSection('analytics')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSection === 'analytics'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <BrainCircuit className="w-4 h-4 text-blue-600" />
-          <span>Analytical Reports</span>
-        </button>
-      </div>
-
       {/* ------------------------------------------------------------- */}
-      {/* 1. SALES SECTION: Sales records list, highest sales, add sale */}
+      {/* 1. SALES SECTION: Sales records list & Add Sale only          */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'sales' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 mb-2">
-                <TrendingUp className="w-3.5 h-3.5" />
-                Livestock Commercial Valuation
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
-                Sales Records & Commercial Revenue
-              </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
-                View verified herd sales, highest individual animal valuations, and add sales records.
-              </p>
-            </div>
-          </div>
-
-          {/* Highest Sales & Valuation Leaderboard */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <button
-              onClick={() => setExpandHighestSales(!expandHighestSales)}
-              className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-xl">💰</span>
-                <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Highest Sales & Valuation</h3>
-                  <p className="text-xs text-stone-500">Top-performing individual goat transactions</p>
-                </div>
-              </div>
-              {expandHighestSales ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-            </button>
-
-            {expandHighestSales && (
-              <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
-                {topSale && (
-                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 text-emerald-900 dark:text-emerald-300 text-sm font-semibold">
-                    <Award className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <span>
-                      🏆 Top sale record: {formatCurrency(topSale.price)} for Goat {topSale.goat_id} ({topSale.buyer_name || 'Verified Buyer'})
-                    </span>
-                  </div>
-                )}
-
-                {topSales.length > 0 ? (
-                  <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                    <table className="w-full text-left text-sm record-table-grid">
-                      <thead className="bg-stone-50 dark:bg-stone-800/80 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
-                        <tr>
-                          <th className="px-5 py-3">Rank</th>
-                          <th className="px-5 py-3">Goat ID</th>
-                          <th className="px-5 py-3">Price ({currency})</th>
-                          <th className="px-5 py-3">Buyer Name</th>
-                          <th className="px-5 py-3">Sale Date</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white dark:bg-stone-900">
-                        {topSales.map((s, idx) => (
-                          <tr key={s.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
-                            <td className="px-5 py-3 text-xs font-bold text-stone-400 font-mono">
-                              #{idx + 1}
-                            </td>
-                            <td className="px-5 py-3 font-bold text-stone-900 dark:text-stone-100">{s.goat_id}</td>
-                            <td className="px-5 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
-                              {formatCurrency(s.price)}
-                            </td>
-                            <td className="px-5 py-3 text-stone-600 dark:text-stone-300">{s.buyer_name || '—'}</td>
-                            <td className="px-5 py-3 text-stone-500 font-mono text-xs">{s.sale_date || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="text-stone-400 text-sm py-4">No sales recorded yet.</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Sales Transaction Ledger & Add Sale Modal */}
-          <FinancialTrackingModule initialView="revenue" />
+          {/* Sales Transaction Ledger only (table of sales + record sale) */}
+          <FinancialTrackingModule mode="sales_only" />
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 2. EXPENSES SECTION: Operational expenses & Add Expense       */}
+      {/* 2. EXPENSES SECTION: Operational expenses & Add Expense only  */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'expenses' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 mb-2">
-                <DollarSign className="w-3.5 h-3.5" />
-                Operational Disbursements
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
-                Farm Operating Expenses
-              </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
-                View all operational expenses across Feed, Vet Care, Equipment, and Labor. Add any expense not directly ordered from food and supply.
-              </p>
-            </div>
-          </div>
-
-          {/* Full Expenses Tracking & Ledger with Add Expense Modal */}
-          <FinancialTrackingModule initialView="expense" />
+          {/* Expenses Ledger only (table of expenses + record expense) */}
+          <FinancialTrackingModule mode="expenses_only" />
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 3. ANALYTICAL REPORTS: Predictions, Anomalies, Forecasts, Dossier */}
+      {/* 3. ANALYTICAL REPORTS: Full Badges, Projections, Dossier      */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'analytics' && (
         <div className="space-y-6">
           {/* Title & Action Bar (screen only) */}
           <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 mb-2">
-                <BrainCircuit className="w-3.5 h-3.5" />
-                Farm Analytics Engine
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
-                {farmName} — Analytical Reports & Projections
+              <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+                Analytical Reports & Projections
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-sm mt-1">
-                Production analytics, anomaly detection, gestation calendars, and revenue projections.
+              <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+                Comprehensive farm reports, cash flow analysis, net margins, export and print operations.
               </p>
             </div>
 
@@ -675,7 +534,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 id="btn-generate-duration-report"
                 type="button"
                 onClick={() => setIsReportModalOpen(true)}
-                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
                 title="Generate custom duration report (Yesterday, Today, Specific Day, 2 Days, 1 Month) for Sales, Expenses, Milk, or Summary"
               >
                 <FileText className="w-4 h-4 shrink-0" />
@@ -686,7 +545,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 id="btn-print-report"
                 type="button"
                 onClick={() => setIsReportModalOpen(true)}
-                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
                 title="Open printable report document with farm branding"
               >
                 <Printer className="w-4 h-4 shrink-0" />
@@ -697,11 +556,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 id="btn-export-herd-health-csv"
                 type="button"
                 onClick={() => handleDownloadReport('herd_health')}
-                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors"
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors"
                 title="Download herd livestock and health records in CSV format"
               >
                 <Download className="w-4 h-4 shrink-0" />
-                <span className="truncate">Export Herd & Health (CSV)</span>
+                <span className="truncate">Export Herd & Health</span>
               </button>
 
               <div className="relative inline-block text-left w-full min-[1100px]:w-auto">
@@ -709,10 +568,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   id="btn-toggle-export-menu"
                   type="button"
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="w-full min-[1100px]:w-auto px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs sm:text-sm font-semibold rounded-xl border border-stone-200 dark:border-stone-700 shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full min-[1100px]:w-auto px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs sm:text-sm font-medium rounded-xl border border-stone-200 dark:border-stone-700 shadow-xs transition-colors flex items-center justify-center gap-1.5"
                   aria-label="More CSV export options"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <FileSpreadsheet className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5] shrink-0" />
                   <span>More Exports</span>
                   <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 </button>
@@ -731,7 +590,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       onClick={() => handleDownloadReport('herd_health')}
                       className="w-full px-4 py-2.5 text-left text-emerald-900 dark:text-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 flex items-center gap-2.5"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <FileSpreadsheet className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />
                       <div>
                         <div className="font-bold text-emerald-950 dark:text-emerald-200">Herd & Health Records (Combined)</div>
                         <div className="text-[11px] text-emerald-700 dark:text-emerald-400">All livestock tags, weights, and health checkups</div>
@@ -743,7 +602,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       onClick={() => handleDownloadReport('herd')}
                       className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
                     >
-                      <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <FileText className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />
                       <div>
                         <div className="font-semibold text-stone-900 dark:text-stone-100">Herd Inventory Only</div>
                         <div className="text-[11px] text-stone-500 dark:text-stone-400">Goat tag numbers, breeds, weights & statuses</div>
@@ -755,7 +614,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       onClick={() => handleDownloadReport('health')}
                       className="w-full px-4 py-2.5 text-left text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center gap-2.5 border-t border-stone-100 dark:border-stone-800"
                     >
-                      <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <Stethoscope className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />
                       <div>
                         <div className="font-semibold text-stone-900 dark:text-stone-100">Health & Veterinary Records Only</div>
                         <div className="text-[11px] text-stone-500 dark:text-stone-400">Diagnoses, treatments, clinical status & vet logs</div>
@@ -814,6 +673,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               </div>
             </div>
           </div>
+
+          {/* Financial Tracking Inflow, Cash Flow, and Outflow Badges + Unified Ledger */}
+          <FinancialTrackingModule mode="full" />
 
           {downloadSuccess && (
             <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-semibold animate-fade-in">

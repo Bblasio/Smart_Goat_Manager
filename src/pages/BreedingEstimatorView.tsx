@@ -546,48 +546,13 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
-          Breeding Management
+        <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-white tracking-tight">
+          {pageDetails.title}
         </h2>
         <p className="text-stone-500 text-sm max-w-2xl mt-1.5">
-          Manage pre-breeding preparation, mating schedules, pregnancy monitoring, and kidding activities across the herd.
+          {pageDetails.description}
         </p>
       </div>
-
-      {/* Due Goat Notification Indicator Banner - Exclusively on the Breeding Page */}
-      {dueDoes.length > 0 && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-2xs relative">
-              <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping absolute -top-1 -right-1" />
-              <Baby className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                  Kidding Due Notification
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
-                  {dueDoes.length} Confirmed Expectant Doe{dueDoes.length > 1 ? 's' : ''} Due (Today / Tomorrow)
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 mt-1 leading-relaxed">
-                Next in delivery countdown: <strong className="text-rose-900 dark:text-rose-200 font-mono font-bold">Doe {dueDoes[0].female_id}</strong> {dueDoes[0].daysLeft === 0 ? 'is DUE TODAY (0 days remaining)!' : `is due in ${dueDoes[0].daysLeft} day${dueDoes[0].daysLeft > 1 ? 's' : ''} (${dueDoes[0].expected_birth})`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveBreedingTab('pregnancy_kidding')}
-              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-2xs text-center cursor-pointer"
-            >
-              View Pregnancy &amp; Kidding ({dueDoes.length}) ↓
-            </button>
-          </div>
-        </div>
-      )}
 
       {saveSuccessMsg && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-semibold flex items-center gap-2 shadow-xs animate-in fade-in">
@@ -595,81 +560,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           <span>{saveSuccessMsg}</span>
         </div>
       )}
-
-      {/* Main 3 Navigation Tabs as Recommended */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 p-1.5 bg-stone-100 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-x-auto text-sm font-semibold">
-          {/* Tab 1: Pre-Breeding Preparation */}
-          <button
-            type="button"
-            id="tab-pre-breeding"
-            onClick={() => setActiveBreedingTab('pre_breeding')}
-            title="Track doe flushing and buck conditioning before the breeding period."
-            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2.5 shrink-0 cursor-pointer text-sm sm:text-base ${
-              activeBreedingTab === 'pre_breeding'
-                ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-            }`}
-          >
-            <Sparkles className="w-4.5 h-4.5 text-[#0F6E56] dark:text-emerald-400" strokeWidth={1.8} />
-            <span>Pre-Breeding Preparation</span>
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#0F6E56]/10 text-[#0F6E56] dark:bg-emerald-400/20 dark:text-emerald-300">
-              {preBreedingCounts.doeFlushingCount + preBreedingCounts.buckConditioningCount}
-            </span>
-          </button>
-
-          {/* Tab 2: Mating & Breeding */}
-          <button
-            type="button"
-            id="tab-mating-breeding"
-            onClick={() => setActiveBreedingTab('mating_breeding')}
-            title="Track actual mating and pending conception."
-            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2.5 shrink-0 cursor-pointer text-sm sm:text-base ${
-              activeBreedingTab === 'mating_breeding'
-                ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-            }`}
-          >
-            <Heart className="w-4.5 h-4.5 text-emerald-600" />
-            <span>Mating &amp; Breeding</span>
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300">
-              {pendingAndSuspectedMated.length}
-            </span>
-          </button>
-
-          {/* Tab 3: Pregnancy & Kidding */}
-          <button
-            type="button"
-            id="tab-pregnancy-kidding"
-            onClick={() => setActiveBreedingTab('pregnancy_kidding')}
-            title="Track confirmed pregnancies through delivery."
-            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2.5 shrink-0 cursor-pointer text-sm sm:text-base ${
-              activeBreedingTab === 'pregnancy_kidding'
-                ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-            }`}
-          >
-            <Baby className="w-4.5 h-4.5 text-rose-500" />
-            <span>Pregnancy &amp; Kidding</span>
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400">
-              {activeConfirmedDoes.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Tab Description Banner */}
-        <p className="text-sm text-stone-600 dark:text-stone-400 px-1 font-normal">
-          {activeBreedingTab === 'pre_breeding' && (
-            <span>Track doe flushing and buck conditioning before the breeding period.</span>
-          )}
-          {activeBreedingTab === 'mating_breeding' && (
-            <span>Track actual mating events and pending conception. A mated doe remains here until pregnancy is confirmed.</span>
-          )}
-          {activeBreedingTab === 'pregnancy_kidding' && (
-            <span>Only animals whose pregnancy has been confirmed move here. Monitor countdowns through delivery.</span>
-          )}
-        </p>
-      </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: PRE-BREEDING PREPARATION                                          */}

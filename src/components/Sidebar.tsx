@@ -40,7 +40,6 @@ interface NavGroupItem {
   id: AppView;
   label: string;
   icon: LucideIcon;
-  badge?: string;
   subItems?: NavSubItem[];
 }
 
@@ -49,16 +48,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
   mobileOpen,
   setMobileOpen,
-  todayNotificationCount = 0,
-  dueGoatsCount = 0,
   isCollapsed = false,
   activeSubTab,
 }) => {
-  const { farmName, isDemoMode, resetToSampleData, feeds, medications } = useFarm();
-
-  const lowStockCount =
-    (feeds?.filter(f => f.quantity <= f.min_threshold).length || 0) +
-    (medications?.filter(m => m.quantity <= m.min_threshold).length || 0);
+  const { farmName, isDemoMode, resetToSampleData } = useFarm();
 
   // Track expanded state of group menus (default: active tab's group is open)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
@@ -87,8 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
-  // Hierarchical Navigation matching user requested arrangement:
-  // Dashboard & Settings are defined direct items; operational areas are expandable with sub-pages!
+  // Clean navigation hierarchy without number badges
   const navItems: NavGroupItem[] = [
     {
       id: 'dashboard',
@@ -109,7 +101,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'breeding_estimator',
       label: 'Breeding Management',
       icon: Calendar,
-      badge: dueGoatsCount > 0 ? `${dueGoatsCount} Due` : undefined,
       subItems: [
         { id: 'pre_breeding', label: 'Pre-Breeding Preparation' },
         { id: 'mating_breeding', label: 'Mating & Breeding' },
@@ -131,7 +122,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'feed_supply',
       label: 'Feed & Supply',
       icon: Package,
-      badge: lowStockCount > 0 ? `${lowStockCount} Low` : undefined,
       subItems: [
         { id: 'feeds', label: 'Feed Stockpile' },
         { id: 'meds', label: 'Medication Inventory' },
@@ -151,7 +141,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'tasks',
       label: 'Tasks',
       icon: CheckSquare,
-      badge: todayNotificationCount > 0 ? `${todayNotificationCount}` : undefined,
     },
     {
       id: 'settings',
@@ -166,15 +155,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="no-print fixed inset-0 bg-stone-950/70 z-40 md:hidden backdrop-blur-xs transition-opacity"
+          className="no-print fixed inset-0 bg-black/60 z-40 md:hidden backdrop-blur-xs transition-opacity"
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar Navigation Drawer styled with system default neutral colors */}
+      {/* Dark Themed Navigation Drawer (contrasting distinct from light page, matching reference screenshot) */}
       <aside
         aria-label="Application Navigation"
-        className={`no-print fixed top-16 bottom-0 left-0 z-40 w-64 max-w-[85vw] bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 flex flex-col justify-between border-r border-stone-200 dark:border-stone-800 transition-transform duration-300 ease-in-out select-none ${
+        className={`no-print fixed top-16 bottom-0 left-0 z-40 w-64 max-w-[85vw] bg-[#04342C] text-[#E7F4EE] flex flex-col justify-between border-r border-[#085041] transition-transform duration-300 ease-in-out select-none shadow-xl ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : isCollapsed
@@ -182,8 +171,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             : '-translate-x-full md:translate-x-0'
         }`}
       >
+        {/* Mobile Header Inside Drawer */}
+        {mobileOpen && (
+          <div className="flex md:hidden items-center justify-between px-4 py-3 border-b border-[#085041] bg-[#02241E]">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#5DCAA5]">
+              Navigation
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="p-1.5 rounded-lg text-[#C3E6D6] hover:bg-[#085041] hover:text-white transition-colors cursor-pointer"
+              aria-label="Close Navigation"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Navigation Items List */}
-        <div className="flex-1 overflow-y-auto py-2 space-y-0.5 scrollbar-thin scrollbar-thumb-stone-200 dark:scrollbar-thumb-stone-800">
+        <div className="flex-1 overflow-y-auto py-2 space-y-0.5 scrollbar-thin scrollbar-thumb-[#085041]">
           {navItems.map(item => {
             const hasSub = item.subItems && item.subItems.length > 0;
             const isParentActive = activeTab === item.id;
@@ -210,44 +216,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       setMobileOpen(false);
                     }
                   }}
-                  className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors cursor-pointer text-sm sm:text-[15px] ${
+                  className={`group w-full flex items-center justify-between px-4 py-3 text-left transition-colors cursor-pointer text-sm ${
                     isParentActive
-                      ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-50 dark:hover:bg-stone-850 font-normal'
+                      ? 'bg-[#0F6E56] text-white font-medium shadow-xs'
+                      : 'text-[#E7F4EE]/90 hover:text-white hover:bg-[#085041] active:bg-[#02241E] font-normal'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <Icon className={`w-5 h-5 shrink-0 ${isParentActive ? 'text-stone-900 dark:text-white' : 'text-stone-400 dark:text-stone-500'}`} strokeWidth={1.8} />
+                    <Icon
+                      className={`w-5 h-5 shrink-0 transition-colors ${
+                        isParentActive ? 'text-white' : 'text-[#5DCAA5] group-hover:text-white'
+                      }`}
+                      strokeWidth={1.8}
+                    />
                     <span className="truncate">{item.label}</span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {item.badge && (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-stone-950 leading-none">
-                        {item.badge}
-                      </span>
-                    )}
-
-                    {hasSub && (
-                      <span
-                        onClick={(e) => toggleGroup(item.id, e)}
-                        className="p-1 hover:bg-stone-200/60 dark:hover:bg-stone-700/60 rounded transition-transform"
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={2} />
-                        ) : (
-                          <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500" strokeWidth={2} />
-                        )}
-                      </span>
-                    )}
-                  </div>
+                  {hasSub && (
+                    <span
+                      onClick={(e) => toggleGroup(item.id, e)}
+                      className={`p-1 rounded-md transition-colors ${
+                        isParentActive
+                          ? 'text-white hover:bg-black/15'
+                          : 'text-[#5DCAA5]/70 group-hover:text-white hover:bg-[#04342C]'
+                      }`}
+                      title={isExpanded ? 'Collapse' : 'Expand'}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4" strokeWidth={2} />
+                      ) : (
+                        <ChevronRight className="w-4 h-4" strokeWidth={2} />
+                      )}
+                    </span>
+                  )}
                 </button>
 
-                {/* Sub-Items */}
+                {/* Sub-Items Tray (darker inset tray underneath active or expanded parent) */}
                 {hasSub && isExpanded && (
-                  <div className="bg-stone-50/70 dark:bg-stone-950/40 py-1 border-y border-stone-100 dark:border-stone-800/80">
+                  <div className="bg-[#02241E] py-1 border-y border-[#085041]/60">
                     {item.subItems!.map(sub => {
-                      const isSubActive = isParentActive && activeSubTab === sub.id;
+                      const isSubActive =
+                        isParentActive &&
+                        (activeSubTab === sub.id ||
+                          (activeSubTab === 'analytics' && sub.id === 'analytical') ||
+                          (activeSubTab === 'analytical' && sub.id === 'analytics'));
 
                       return (
                         <button
@@ -258,13 +270,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             setActiveTab(item.id, sub.id);
                             setMobileOpen(false);
                           }}
-                          className={`w-full flex items-center pl-11 pr-4 py-2 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
+                          className={`group w-full flex items-center pl-[50px] pr-4 py-2.5 text-left text-sm transition-colors cursor-pointer ${
                             isSubActive
-                              ? 'bg-stone-200/70 dark:bg-stone-800 text-stone-950 dark:text-white font-semibold border-l-3 border-stone-900 dark:border-stone-100 shadow-2xs'
-                              : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/60 dark:hover:bg-stone-800/50 font-normal'
+                              ? 'bg-[#0F6E56] text-white font-medium border-l-4 border-l-[#5DCAA5] shadow-xs'
+                              : 'text-white hover:bg-[#085041] hover:text-white font-normal'
                           }`}
                         >
-                          <span className="truncate">{sub.label}</span>
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 mr-2.5 transition-colors ${
+                              isSubActive ? 'bg-[#5DCAA5]' : 'bg-[#5DCAA5]/40 group-hover:bg-white'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate text-white">{sub.label}</span>
                         </button>
                       );
                     })}
@@ -275,21 +293,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </div>
 
-        {/* Bottom Section: Reset Data (Demo only) & Footer Copyright */}
-        <div className="border-t border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/60 p-3.5 shrink-0 space-y-2">
+        {/* Bottom Section: Reset Data (Demo only) & Footer Copyright matching screenshot */}
+        <div className="border-t border-[#085041] bg-[#02241E] p-3 shrink-0 space-y-2">
           {isDemoMode && (
             <button
               type="button"
               onClick={resetToSampleData}
               title="Reset Sample Records"
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs sm:text-sm font-medium transition-colors cursor-pointer border border-stone-200 dark:border-stone-700 shadow-2xs"
+              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#085041] hover:bg-[#0F6E56] text-[#E7F4EE] hover:text-white text-xs font-medium transition-colors cursor-pointer border border-[#1D9E75]/30 shadow-2xs"
             >
-              <RotateCcw className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#5DCAA5]" />
               <span>Reset Sample Records</span>
             </button>
           )}
 
-          <div className="px-1 text-xs text-stone-400 dark:text-stone-500 font-mono truncate">
+          <div className="px-1 text-[11px] text-[#5DCAA5]/70 font-mono truncate">
             &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
           </div>
         </div>

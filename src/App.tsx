@@ -168,6 +168,7 @@ const MainLayout: React.FC = () => {
     }
   };
 
+  const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
   const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'meds' | 'alerts'>('feeds');
@@ -176,6 +177,15 @@ const MainLayout: React.FC = () => {
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
   const [recordsSearchQuery, setRecordsSearchQuery] = useState('');
   const [pedigreeSubjectForModal, setPedigreeSubjectForModal] = useState<GoatRecord | null>(null);
+
+  const currentActiveSubTab = useMemo(() => {
+    if (activeTab === 'breeding_estimator') return breedingInitialTab;
+    if (activeTab === 'records') return recordsInitialTab;
+    if (activeTab === 'health_vet') return healthInitialTab;
+    if (activeTab === 'feed_supply') return feedInitialTab;
+    if (activeTab === 'reports') return reportsInitialTab;
+    return undefined;
+  }, [activeTab, breedingInitialTab, recordsInitialTab, healthInitialTab, feedInitialTab, reportsInitialTab]);
 
   const handleOpenGoatRecord = (goat: GoatRecord) => {
     setSelectedGoatForRecord(goat);
@@ -187,6 +197,9 @@ const MainLayout: React.FC = () => {
 
   const handleNavigate = (newTab: AppView, subTab?: string) => {
     setIsSettingsDrilledIn(false);
+    if (newTab === 'breeding_estimator' && subTab) {
+      setBreedingInitialTab(subTab as any);
+    }
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);
     }
@@ -197,9 +210,20 @@ const MainLayout: React.FC = () => {
       setFeedInitialTab(subTab as any);
     }
     if (newTab === 'reports' && subTab) {
-      setReportsInitialTab(subTab as any);
+      const normalized = subTab === 'analytical' ? 'analytics' : subTab;
+      setReportsInitialTab(normalized as any);
     }
-    if (newTab === activeTab && (!subTab || subTab === recordsInitialTab)) return;
+    const isSameSubTab =
+      !subTab ||
+      (activeTab === 'breeding_estimator' && subTab === breedingInitialTab) ||
+      (activeTab === 'records' && subTab === recordsInitialTab) ||
+      (activeTab === 'health_vet' && subTab === healthInitialTab) ||
+      (activeTab === 'feed_supply' && subTab === feedInitialTab) ||
+      (activeTab === 'reports' &&
+        (subTab === reportsInitialTab ||
+          (subTab === 'analytical' && reportsInitialTab === 'analytics')));
+
+    if (newTab === activeTab && isSameSubTab) return;
     if (mobileSidebarOpen) setMobileSidebarOpen(false);
 
     setNavigatingMessage(`Loading ${getTabLabel(newTab)}`);
@@ -258,6 +282,7 @@ const MainLayout: React.FC = () => {
         dueGoatsCount={dueGoatsCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebarCollapse}
+        activeSubTab={currentActiveSubTab}
       />
 
       {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-64 when expanded) */}
@@ -366,7 +391,10 @@ const MainLayout: React.FC = () => {
             {activeTab === 'feed_supply' && <FeedSupplyView initialTab={feedInitialTab} />}
 
             {activeTab === 'breeding_estimator' && (
-              <BreedingEstimatorView onNavigate={handleNavigate} />
+              <BreedingEstimatorView
+                onNavigate={handleNavigate}
+                initialTab={breedingInitialTab}
+              />
             )}
 
             {activeTab === 'records' && (
@@ -388,7 +416,12 @@ const MainLayout: React.FC = () => {
               />
             )}
 
-            {activeTab === 'reports' && <ReportsView initialTab={reportsInitialTab} />}
+            {activeTab === 'reports' && (
+              <ReportsView
+                initialTab={reportsInitialTab}
+                onNavigate={handleNavigate}
+              />
+            )}
 
             {activeTab === 'settings' && (
               <SettingsView

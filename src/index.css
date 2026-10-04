@@ -6,9 +6,17 @@
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand green ramp */
+  /* Brand green palette specified by user */
+  --color-brand-primary: #0F6E56;
+  --color-brand-dark-primary: #5DCAA5;
+  --color-brand-light-tint: #E7F4EE;
+  --color-brand-dark-tint: #04342C;
+  --color-brand-mid-accent: #1D9E75;
+  --color-brand-pressed: #085041;
+
   --color-brand-50: #E7F4EE;
   --color-brand-100: #C3E6D6;
+  --color-brand-300: #5DCAA5;
   --color-brand-400: #1D9E75;
   --color-brand-600: #0F6E56;
   --color-brand-800: #085041;
@@ -23,7 +31,9 @@
   --text-primary: #1F1F1D;
   --text-secondary: #5F5E5A;
   --text-muted: #8A897F;
-  --brand-accent: #0F6E56;
+  --brand-primary: #0F6E56;
+  --brand-accent: #1D9E75;
+  --brand-pressed: #085041;
   --brand-tint-bg: #E7F4EE;
 
   /* Semantic Tokens — Light Mode */
@@ -43,7 +53,9 @@
   --text-primary: #F1F0EA;
   --text-secondary: #B4B2A9;
   --text-muted: #7C7A72;
-  --brand-accent: #5DCAA5;
+  --brand-primary: #5DCAA5;
+  --brand-accent: #1D9E75;
+  --brand-pressed: #085041;
   --brand-tint-bg: #04342C;
 
   /* Semantic Tokens — Dark Mode */

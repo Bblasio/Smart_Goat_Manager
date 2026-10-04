@@ -283,11 +283,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       {/* Page Header with Tab-Specific Action Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 mb-2">
-            Clinical Protocols &amp; Veterinary Management
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            Health &amp; Vet Care
+          <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+            {activeSubTab === 'checkups' && 'Health Check ups'}
+            {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
+            {activeSubTab === 'treatments' && 'Medical Treatment'}
+            {activeSubTab === 'mortality' && 'Mortality Records'}
           </h2>
           <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
             {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
@@ -304,7 +304,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-mortality-event"
               onClick={() => setIsMortalityModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <AlertTriangle className="w-4 h-4 text-white" />
               <span>Record Mortality</span>
@@ -314,17 +314,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-vaccination-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 text-white" />
-              <span>Schedule / Log Vaccination</span>
+              <span>Schedule Vaccination</span>
             </button>
           ) : activeSubTab === 'treatments' ? (
             <button
               type="button"
               id="btn-log-treatment-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>Log Medical Treatment</span>
@@ -334,68 +334,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-checkup-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>Log Health Checkup</span>
             </button>
           )}
         </div>
-      </div>
-
-      {/* 4 Navigation Tabs Matching Requirements */}
-      <div className="flex items-center gap-2 p-1.5 bg-stone-100 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-x-auto text-xs sm:text-sm font-bold">
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('checkups')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSubTab === 'checkups'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <Activity className="w-4 h-4 text-emerald-600" />
-          <span>Health Check ups ({routineCheckups.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('vaccinations')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSubTab === 'vaccinations'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4 text-teal-600" />
-          <span>Vaccination Schedule ({vaccinations.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('treatments')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSubTab === 'treatments'
-              ? 'bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <Stethoscope className="w-4 h-4 text-emerald-600" />
-          <span>Medical Treatment ({clinicalTreatments.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('mortality')}
-          className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-            activeSubTab === 'mortality'
-              ? 'bg-white dark:bg-stone-800 text-rose-800 dark:text-rose-300 shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-          }`}
-        >
-          <TrendingDown className="w-4 h-4 text-rose-500" />
-          <span>Mortality ({deceasedGoats.length})</span>
-        </button>
       </div>
 
       {/* ========================================================================= */}

@@ -26,9 +26,7 @@ import {
 import { PedigreeTreeModal } from './PedigreeTreeModal';
 import { KidGrowthTrajectoryModal } from './KidGrowthTrajectoryModal';
 
-interface KidGrowthTrackerProps {
-  onScanTagRequest?: () => void;
-}
+interface KidGrowthTrackerProps {}
 
 export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const {

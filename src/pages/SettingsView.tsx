@@ -37,8 +37,7 @@ import {
   Volume2,
   VolumeX,
   Laptop,
-  Upload,
-  Camera
+  Upload
 } from 'lucide-react';
 
 interface SettingsViewProps {

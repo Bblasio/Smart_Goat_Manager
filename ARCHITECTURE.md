@@ -13,7 +13,7 @@ The **Smart Goat Management System (SGMS)** is built as an offline-first, single
 |                                                                               |
 |  +---------------------+   +---------------------+   +---------------------+  |
 |  |   UI / Page Views   |   |   Component Layer   |   |    Data Visuals     |  |
-|  |  Dashboard, Records |   | AddModal, Scanner,  |   | Recharts (ADG, Milk,|  |
+|  |  Dashboard, Records |   | AddModal, DetailView|   | Recharts (ADG, Milk,|  |
 |  |  Tasks, Breeding,   |   | PedigreeTreeModal,  |   | Herd Weight Trends) |  |
 |  |  Reports, Health    |   | GrowthTrajectory    |   |                     |  |
 |  +----------+----------+   +----------+----------+   +----------+----------+  |
@@ -54,7 +54,6 @@ The **Smart Goat Management System (SGMS)** is built as an offline-first, single
 | **View Architecture** | React 18 (Functional + Hooks) | Strict unidirectional data flow with localized modal dialogs and pure rendering hooks. |
 | **Styling Framework** | Tailwind CSS v4 | Modular CSS utility bundle with system light/dark mode and mobile responsive breakpoints. |
 | **Charts & Graphs** | Recharts 2.15 | Declarative SVG rendering for weight trends, Average Daily Gain (ADG) trajectories, and milk yields. |
-| **Computer Vision** | html5-qrcode 2.3 | Camera stream capture decoding standard 1D (Code-128, EAN-13) and 2D (QR) barcodes on ear tags. |
 | **Document Processing** | xlsx 0.18.5 | Client-side spreadsheet parsing and generation for bulk batch imports and CSV/Excel exports. |
 | **Cloud Persistence** | Firebase Firestore 12.19 | Low-latency NoSQL document database supporting live subscriptions (`onSnapshot`) and offline caching. |
 | **Identity & Access** | Firebase Auth | Password-based and federated session tokens with secure local credential rotation. |
@@ -157,5 +156,4 @@ users/{userId}
    }
    ```
 2. **Formula Injection Sanitization**: All CSV and Excel report exports sanitize string fields starting with `=`, `+`, `-`, or `@` to prevent remote execution inside Microsoft Excel or Google Sheets.
-3. **Camera Device Access**: Streams acquired via `navigator.mediaDevices.getUserMedia` are stopped and destroyed immediately when the `TagScannerModal` unmounts.
-4. **No Plaintext Secret Leaks**: All client code accesses only public Firebase configuration parameters; administrative privileges remain server-side.
+3. **No Plaintext Secret Leaks**: All client code accesses only public Firebase configuration parameters; administrative privileges remain server-side.

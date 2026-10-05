@@ -15,7 +15,8 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
-  LucideIcon
+  LucideIcon,
+  Phone
 } from 'lucide-react';
 import { AppView } from '../types';
 
@@ -412,7 +413,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ))}
         </div>
 
-        {/* Bottom Section: Reset Data (Demo only) & Footer Copyright */}
+        {/* Bottom Section: Reset Data (Demo only), Farm Copyright & Developer Contact */}
         <div className="border-t border-[#085041] bg-[#02241E] p-3 shrink-0 space-y-2">
           {isDemoMode && (
             <button
@@ -428,6 +429,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="px-1 text-[11px] text-[#5DCAA5]/70 font-mono truncate">
             &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
+          </div>
+
+          <div className="px-1 pt-2 border-t border-[#085041]/70 text-[11px] text-[#E7F4EE]">
+            <div className="text-stone-300 font-medium">
+              Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
+            </div>
+            <a
+              href="tel:0703165843"
+              className="inline-flex items-center gap-1.5 mt-1 text-[#5DCAA5] hover:text-white transition-colors group cursor-pointer"
+              title="Call Blasio Odhiambo: 0703165843"
+            >
+              <Phone className="w-3 h-3 text-[#5DCAA5] group-hover:text-white transition-colors shrink-0" />
+              <span className="font-mono text-[11px]">tel: 0703165843</span>
+            </a>
           </div>
         </div>
       </aside>

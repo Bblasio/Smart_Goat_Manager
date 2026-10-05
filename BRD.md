@@ -49,16 +49,16 @@ Commercial goat enterprises currently encounter four critical operational bottle
 | Persona | Role | Key Business Responsibilities | System Value Proposition |
 | :--- | :--- | :--- | :--- |
 | **John (Farm Owner / Investor)** | Executive Management | Capital allocation, financial ROI, stock valuation, pedigree sales. | High-level KPI dashboard, consolidated financial reports, audit-ready herd valuations. |
-| **Elijah (Head Herdsman)** | Field Operations | Daily pen checks, feed dispensation, ear tag application, kidding assistance. | Quick camera tag scanner, bulk status transitions, visual daily task calendar. |
+| **Elijah (Head Herdsman)** | Field Operations | Daily pen checks, feed dispensation, ear tag application, kidding assistance. | Instant tag search, bulk status transitions, visual daily task calendar. |
 | **Dr. Wekesa (Attending Vet)** | Animal Health | Disease diagnosis, vaccine scheduling, pregnancy ultrasound verification. | Health log history, quarantine clearance workflows, drug withdrawal enforcement. |
 
 ---
 
 ## 4. Functional Requirements (FR)
 
-### FR-1: Livestock Identification & Ear Tag Scanning
+### FR-1: Livestock Identification & Tag Management
 - **FR-1.1**: The system shall register goats with unique ear tag identifiers, name, breed, sex, birth date, horn status, dam tag, sire tag, and initial weight.
-- **FR-1.2**: The system shall provide an in-app camera scanner that reads standard 1D barcodes and 2D QR codes printed on ear tags, instantly populating goat profiles without manual typing.
+- **FR-1.2**: The system shall provide fast ear tag lookup, autocomplete, and tag search across the entire herd registry, instantly populating goat profiles without tedious navigation.
 
 ### FR-2: Herd Bulk Status Updates
 - **FR-2.1**: The system shall provide a multi-select "Bulk Edit" mode within the herd records registry.

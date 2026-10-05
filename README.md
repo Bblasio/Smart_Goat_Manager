@@ -31,7 +31,6 @@
    - [Environment Configuration](#environment-configuration)
    - [Running the Local Development Server](#running-the-local-development-server)
    - [Building for Production & Previewing](#building-for-production--previewing)
-   - [Hardware & Camera Permissions Setup](#hardware--camera-permissions-setup)
    - [Local Troubleshooting & FAQs](#local-troubleshooting--faqs)
 7. [📁 Project Directory Structure](#-project-directory-structure)
 8. [🗄️ Core Data Models & Schemas](#️-core-data-models--schemas)
@@ -53,7 +52,7 @@ Traditional goat farming operations suffer from critical vulnerabilities:
 * **Undetected Kid Stunting**: Failure to detect suboptimal Average Daily Gain (ADG) before weaning results in irreversible adult weight and production deficits.
 
 ### The SGMS Solution
-SGMS solves these challenges by combining **smart livestock workflows**, **optical ear tag scanning**, **automated reproductive transitions**, **14-day biosecurity quarantine timers**, **interactive pedigree lineage trees**, and **dual-layer local/cloud persistence**.
+SGMS solves these challenges by combining **smart livestock workflows**, **rapid ear tag search & filtering**, **automated reproductive transitions**, **14-day biosecurity quarantine timers**, **interactive pedigree lineage trees**, and **dual-layer local/cloud persistence**.
 
 ---
 
@@ -64,7 +63,7 @@ SGMS is built around real-world farm roles, ensuring that every team member has 
 | Actor / Persona | Role & Focus | Core Responsibilities | Daily SGMS Tools Used |
 | :--- | :--- | :--- | :--- |
 | **👨‍💼 Farm Owner / Investor**<br>*(e.g., John)* | **Executive Management & Finance** | • Capital allocation & herd valuation<br>• Profitability and revenue tracking<br>• Livestock sales contracts and invoices<br>• Audit-ready farm reports & census | • Dashboard Summary Cards<br>• Financial Cash Flow Ledger<br>• Farm Census & PDF/Excel Export<br>• Sales & Buyer Registry |
-| **🤠 Head Herdsman / Supervisor**<br>*(e.g., Elijah)* | **Operations & Daily Husbandry** | • Morning herd headcounts & pen management<br>• Daily feeding and ration allocation<br>• Ear tag application and scanning<br>• Assigning & executing tasks | • Camera Ear Tag Scanner<br>• Daily Tasks Widget & Calendar<br>• Bulk Status Editor (Quarantine/Sold)<br>• Feed & Supply Stock Monitor |
+| **🤠 Head Herdsman / Supervisor**<br>*(e.g., Elijah)* | **Operations & Daily Husbandry** | • Morning herd headcounts & pen management<br>• Daily feeding and ration allocation<br>• Ear tag identification and registration<br>• Assigning & executing tasks | • Universal Herd Search & Tag Filter<br>• Daily Tasks Widget & Calendar<br>• Bulk Status Editor (Quarantine/Sold)<br>• Feed & Supply Stock Monitor |
 | **🧬 Breeding & Genetics Specialist** | **Reproduction & Lineage** | • Doe pre-breeding flushing & buck conditioning<br>• Mating pair planning & inbreeding checks<br>• Pregnancy diagnosis & kidding logs<br>• Offspring pedigree registration | • 3-Stage Breeding Lifecycle Hub<br>• Inbreeding Coefficient Safeguard<br>• 150-Day Gestation Countdown<br>• Record Kidding Modal & Lineage Tree |
 | **🩺 Attending Veterinarian**<br>*(e.g., Dr. Wekesa)* | **Animal Health & Biosecurity** | • Disease diagnosis & treatment administration<br>• Medication dosage & withdrawal logging<br>• Biosecurity 14-day quarantine clearance<br>• Pre-kidding CD/T vaccine boosters | • Health Care & Medical Ledger<br>• Withdrawal Period Safe Dates<br>• 7-Day & 14-Day Quarantine Timers<br>• Ultrasound & Gestation Logs |
 | **🥛 Milking & Nursery Attendant** | **Dairy & Kid Rearing** | • Morning and evening milk yield recording<br>• Daily kid weigh-ins from birth to weaning<br>• Identifying weak or stunted kids<br>• Creep feeding and colostrum management | • Daily Milk Yield Module<br>• Kid Growth Tracker & ADG Curves<br>• Kid Nursery Widget<br>• Weight Trajectory Benchmarks |
@@ -83,9 +82,9 @@ SGMS operates with a **dual-layer persistence architecture**: immediate zero-lat
 |                                                                                         |
 |  +------------------------+  +-------------------------+  +--------------------------+  |
 |  |    UI Views & Pages    |  |  Component & Modal Hub  |  | Hardware & Visual Engines|  |
-|  |  • Dashboard (Summary) |  |  • Record Kidding Modal |  |  • Optical Camera Scanner|  |
+|  |  • Dashboard (Summary) |  |  • Record Kidding Modal |  |  • Farm Report Engine    |  |
 |  |  • Herd Records Table  |  |  • Pedigree Tree Modal  |  |  • Recharts Visual Engine|  |
-|  |  • Breeding Estimator  |  |  • Tag Scanner Dialog   |  |  • XLSX Import / Export  |  |
+|  |  • Breeding Estimator  |  |  • Animal Record Detail |  |  • XLSX Import / Export  |  |
 |  |  • Health & Medication |  |  • Task Suggester Modal |  |  • Motion Animations     |  |
 |  +-----------+------------+  +------------+------------+  +------------+-------------+  |
 |              |                            |                            |                |
@@ -168,7 +167,7 @@ To shield the herd against catastrophic infectious outbreaks, whenever an animal
  DAY 0: INTAKE & ISOLATION
    • Goat moved to quarantine isolation facility
    • Status updated to "Quarantine"
-   • Universal ear tag scanned and quarantine timer initiated
+   • Universal ear tag assigned and quarantine timer initiated
    • Initial deworming, vaccination, and symptom screening
                │
                ▼
@@ -213,12 +212,12 @@ SGMS provides an uncluttered workspace. Sub-navigation menus start in a clean, m
 
 ```
 +------------------------------------------------------------------------------------+
-|  [🐐 SGMS Logo]   Search Bar / Scanner Icon    [Notifications]  [User] [Dark/Light]|
+|  [🐐 SGMS Logo]   Search & Quick Filter Bar    [Notifications]  [User] [Dark/Light]|
 +-------------------+----------------------------------------------------------------+
 |  NAVIGATION       |  PAGE CONTENT VIEW                                             |
 |                   |                                                                |
 |  📊 Dashboard     |  +----------------------------------------------------------+  |
-|  📋 Herd Records  |  |  Page Header & Quick Action Buttons (Add, Export, Scan)  |  |
+|  📋 Herd Records  |  |  Page Header & Quick Action Buttons (Add, Export, Filter)|  |
 |  🧬 Breeding      |  +----------------------------------------------------------+  |
 |    ├ Pre-Breeding |  |                                                          |  |
 |    ├ Mating Pool  |  |  Active Tab / Sub-Module Workspace                       |  |
@@ -237,8 +236,8 @@ SGMS provides an uncluttered workspace. Sub-navigation menus start in a clean, m
 
 ## 🚀 Core Modules & Capabilities
 
-### 1. 🐐 Universal Herd Registry & Barcode/RFID Ear Tag Scanner
-- **Optical Tag Scanner**: Scans 1D barcodes (Code-128, Code-39, EAN) and 2D QR codes using the device's native camera stream.
+### 1. 🐐 Universal Herd Registry & Tag Management
+- **Instant Search & Autocomplete**: Fast lookup across ear tags, electronic RFID identifiers, and animal names with instant filtering.
 - **Bulk Batch Editor**: Filter goats by status, sex, or breed and perform one-click batch updates (`Quarantine`, `Sold`, `Active`, `Culled`).
 - **Comprehensive Livestock Profiles**: Ear tag, electronic RFID tag, name, breed (Boer, Nubian, Saanen, Kalahari Red, Galla, Toggenburg), sex, horn status, birth weight, dam, sire, reproductive state, and pasture pen.
 
@@ -289,7 +288,6 @@ SGMS provides an uncluttered workspace. Sub-navigation menus start in a clean, m
 | **Styling Framework** | **Tailwind CSS** | `4.0.9` | Zero-runtime modern CSS utilities, dark/light themes, and responsive mobile layouts. |
 | **Animation Engine** | **Motion (Framer Motion)** | `12.4.7` | Smooth modal transitions, drawer animations, and toast feedback. |
 | **Data Visualization** | **Recharts** | `2.15.1` | Responsive SVG charts for ADG kid curves, milk yields, and cash flow trends. |
-| **Camera & Barcode Engine** | **html5-qrcode** | `2.3.8` | Real-time browser-based video stream barcode and QR tag optical recognition. |
 | **Spreadsheet Processing** | **SheetJS (xlsx)** | `0.18.5` | In-browser parsing and generation of Microsoft Excel (.xlsx) and CSV files. |
 | **UI Iconography** | **Lucide React** | `1.16.0` | Crisp, accessible SVG icons for livestock, veterinary, and financial tools. |
 | **Cloud Database** | **Firebase Firestore** | `12.19.0` | Real-time NoSQL cloud database with offline caching and security rules. |
@@ -307,7 +305,7 @@ Follow these instructions to clone, install, configure, and run the Smart Goat M
 Before beginning, ensure you have the following installed on your machine:
 * **Node.js**: Version `20.0.0` or higher (`node -v` to check)
 * **Package Manager**: `npm` (v10+), `bun`, or `yarn`
-* **Modern Web Browser**: Chrome, Firefox, Safari, or Edge with webcam/camera support (for tag scanning)
+* **Modern Web Browser**: Chrome, Firefox, Safari, or Edge
 * **Git**: To clone the repository
 
 ---
@@ -392,15 +390,6 @@ npm run preview
 
 ---
 
-### Hardware & Camera Permissions Setup
-
-To utilize the **Optical Ear Tag Scanner**:
-1. When prompted by your browser (`http://localhost:3000 wants to use your camera`), click **Allow**.
-2. If testing on mobile or tablet devices over your local Wi-Fi, modern mobile browsers require **HTTPS** or `localhost` to grant camera permissions. Use a port-forwarding tool like ngrok or Vite's HTTPS plugin if testing camera streams on remote mobile devices.
-3. If no physical barcode is handy, standard printable Code-128 or QR codes of goat tag numbers (e.g. `TAG-001`, `BOER-102`) can be scanned directly from another screen or paper.
-
----
-
 ### Local Troubleshooting & FAQs
 
 * **Port 3000 is already in use**:
@@ -443,7 +432,6 @@ smart-goat-manager/
 │   │   ├── QuarantineMonitorWidget.tsx # 14-day quarantine timers & health milestones
 │   │   ├── RecordKiddingModal.tsx      # Kidding event logger with offspring ingestion
 │   │   ├── Sidebar.tsx                 # Responsive navigation with minimized sub-items
-│   │   ├── TagScannerModal.tsx         # In-browser optical camera ear tag decoder
 │   │   └── WeightTrendsChart.tsx       # Herd weight distribution charts
 │   │
 │   ├── context/
@@ -542,8 +530,7 @@ export interface HealthRecord {
 
 1. **Role & Multi-Tenant Isolation**: Every database write in Firestore is verified against the authenticated user's ID (`userId`), guaranteeing complete data privacy between different commercial farms.
 2. **Spreadsheet CSV Injection Defense**: All exported CSV files automatically escape formula characters (`=`, `+`, `-`, `@`) to protect farm managers from spreadsheet macro injection vulnerabilities.
-3. **Hardware Stream Sandboxing**: Camera video streams used by the optical barcode scanner are immediately terminated and hardware locks are cleared as soon as the modal is closed.
-4. **Biosecurity Enforcement**: The system strictly mandates a 14-day quarantine duration for newly introduced animals before allowing them to be reassigned to active breeding or milking herds.
+3. **Biosecurity Enforcement**: The system strictly mandates a 14-day quarantine duration for newly introduced animals before allowing them to be reassigned to active breeding or milking herds.
 
 ---
 

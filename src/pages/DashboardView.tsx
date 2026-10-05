@@ -89,6 +89,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     workers,
     sales,
     milk,
+    kidGrowthRecords,
     firebaseUser,
     user,
   } = useFarm();
@@ -167,15 +168,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return false;
   };
 
-  const totalGoats = presentGoats.length;
+  // Present kids from Nursery / Kid Growth Tracker (strictly excluding sold kids)
+  const presentKids = useMemo(() => {
+    return (kidGrowthRecords || []).filter(
+      k =>
+        k.status !== 'Sold' &&
+        !soldOrDeadIdentifiers.has((k.kid_tag || '').toUpperCase()) &&
+        !soldOrDeadIdentifiers.has((k.id || '').toUpperCase())
+    );
+  }, [kidGrowthRecords, soldOrDeadIdentifiers]);
+
+  const presentGoatTags = useMemo(() => {
+    return new Set(presentGoats.map(g => (g.tag_number || '').trim().toUpperCase()).filter(Boolean));
+  }, [presentGoats]);
+
+  const additionalPresentKids = useMemo(() => {
+    return presentKids.filter(k => !presentGoatTags.has((k.kid_tag || '').trim().toUpperCase()));
+  }, [presentKids, presentGoatTags]);
+
+  const totalHerdRemaining = presentGoats.length + additionalPresentKids.length;
+  const totalGoats = totalHerdRemaining;
   const pregnantCount = confirmedPregnantDoes.size;
 
-  const activeGoats = useMemo(() => {
+  const activeAdults = useMemo(() => {
     return presentGoats.filter(g => !isGoatPregnant(g) && g.status !== 'Quarantine').length;
   }, [presentGoats, confirmedPregnantDoes]);
+  const activeKids = additionalPresentKids.length;
+  const activeGoats = activeAdults + activeKids;
 
-  const males = presentGoats.filter(g => g.gender.toLowerCase().startsWith('m')).length;
-  const females = totalGoats - males;
+  const adultMales = presentGoats.filter(g => g.gender.toLowerCase().startsWith('m')).length;
+  const kidMales = additionalPresentKids.filter(k => (k.gender || '').toLowerCase().startsWith('m')).length;
+  const males = adultMales + kidMales;
+  const females = totalHerdRemaining - males;
   const totalWorkers = workers.length;
 
   const today = new Date();
@@ -195,10 +219,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     .filter(m => m.date === todayStr)
     .reduce((sum, m) => sum + (m.total_liters || 0), 0);
 
-  // Gender Chart Data (reflecting only active, unsold herd)
+  // Gender Chart Data (reflecting only active, unsold herd including kids)
   const genderData = [
-    { name: 'Female Goats', value: females, color: '#10b981' },
-    { name: 'Male Goats', value: males, color: '#3b82f6' },
+    { name: 'Female Goats & Kids', value: females, color: '#10b981' },
+    { name: 'Male Goats & Kids', value: males, color: '#3b82f6' },
   ].filter(d => d.value > 0);
 
   // Breeding Activity Trend by Month
@@ -487,6 +511,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         breeding={breeding}
         health={health}
         milk={milk}
+        kidGrowthRecords={kidGrowthRecords}
         onNavigateToRecords={onNavigateToRecords}
         onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
         onNavigateToTasks={onNavigateToTasks}

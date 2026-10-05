@@ -7,7 +7,7 @@ import {
   ChevronRight,
   ArrowUpRight
 } from 'lucide-react';
-import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, ExpenseRecord } from '../types';
+import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, ExpenseRecord, KidGrowthRecord } from '../types';
 import { StatCard } from './StatCard';
 import { useUnits } from '../context/UnitsContext';
 import { useFarm } from '../context/FarmContext';
@@ -19,6 +19,7 @@ interface DashboardSummaryCardProps {
   milk: MilkRecord[];
   sales?: SaleRecord[];
   expenses?: ExpenseRecord[];
+  kidGrowthRecords?: KidGrowthRecord[];
   onNavigateToRecords?: () => void;
   onNavigateToBreedingEstimator?: (subTab?: string) => void;
   onNavigateToTasks?: () => void;
@@ -32,6 +33,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   health,
   sales,
   expenses,
+  kidGrowthRecords,
   onNavigateToRecords,
   onNavigateToBreedingEstimator,
   onNavigateToTasks,
@@ -43,17 +45,64 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   const salesToUse = sales || farm.sales || [];
   const expensesToUse = expenses || farm.expenses || [];
+  const kidsToUse = kidGrowthRecords || farm.kidGrowthRecords || [];
 
-  // Filter out sold and deceased goats from active on-farm herd metrics
-  const soldOrDeadIdentifiers = new Set(
-    goats
-      .filter(g => g.status === 'Sold' || g.status === 'Dead')
-      .flatMap(g => [g.id, g.tag_number.toUpperCase(), (g.name || '').toUpperCase()].filter(Boolean))
+  // Filter out sold and deceased goats/kids from active on-farm herd metrics
+  const soldOrDeadIdentifiers = new Set<string>();
+
+  goats
+    .filter(g => g.status === 'Sold' || g.status === 'Dead')
+    .forEach(g => {
+      if (g.id) soldOrDeadIdentifiers.add(g.id.toUpperCase());
+      if (g.tag_number) soldOrDeadIdentifiers.add(g.tag_number.trim().toUpperCase());
+      if (g.name) soldOrDeadIdentifiers.add(g.name.trim().toUpperCase());
+    });
+
+  salesToUse.forEach(s => {
+    if (s.goat_id) soldOrDeadIdentifiers.add(s.goat_id.toUpperCase());
+  });
+
+  kidsToUse
+    .filter(k => k.status === 'Sold')
+    .forEach(k => {
+      if (k.id) soldOrDeadIdentifiers.add(k.id.toUpperCase());
+      if (k.kid_tag) soldOrDeadIdentifiers.add(k.kid_tag.trim().toUpperCase());
+      if (k.kid_name) soldOrDeadIdentifiers.add(k.kid_name.trim().toUpperCase());
+    });
+
+  // Present on-farm adult goats (strictly excluding sold and deceased goats)
+  const presentGoats = goats.filter(
+    g =>
+      g.status !== 'Sold' &&
+      g.status !== 'Dead' &&
+      !soldOrDeadIdentifiers.has((g.tag_number || '').trim().toUpperCase()) &&
+      !soldOrDeadIdentifiers.has((g.id || '').trim().toUpperCase())
   );
 
-  // Present on-farm herd (strictly excluding sold and deceased goats)
-  const presentGoats = goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead');
-  const totalHerdCount = presentGoats.length;
+  // Present on-farm kids from nursery / kid growth records (strictly excluding sold kids)
+  const presentKids = kidsToUse.filter(
+    k =>
+      k.status !== 'Sold' &&
+      !soldOrDeadIdentifiers.has((k.kid_tag || '').trim().toUpperCase()) &&
+      !soldOrDeadIdentifiers.has((k.id || '').trim().toUpperCase())
+  );
+
+  // Deduplicate kids already present in goats array to avoid double-counting
+  const presentGoatTags = new Set(
+    presentGoats.map(g => (g.tag_number || '').trim().toUpperCase()).filter(Boolean)
+  );
+  const presentGoatIds = new Set(
+    presentGoats.map(g => (g.id || '').trim().toUpperCase()).filter(Boolean)
+  );
+
+  const additionalPresentKids = presentKids.filter(k => {
+    const cleanTag = (k.kid_tag || '').trim().toUpperCase();
+    const cleanId = (k.id || '').trim().toUpperCase();
+    return !presentGoatTags.has(cleanTag) && !presentGoatIds.has(cleanId);
+  });
+
+  // Total remaining on the farm including kids as long as the status is not dead or sold
+  const totalHerdCount = presentGoats.length + additionalPresentKids.length;
 
   // Active confirmed breeding does (strictly from confirmed list on pregnancy & kidding records + pregnant herd status, excluding sold/dead does)
   const confirmedPregnantDoes = new Set<string>();
@@ -80,13 +129,27 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   const pregnantGoatsCount = confirmedPregnantDoes.size;
   const quarantineGoats = presentGoats.filter(g => g.status === 'Quarantine').length;
-  const activeGoats = presentGoats.filter(
+
+  // Inner categories:
+  // 1. Active: healthy on-farm animals not pregnant and not in quarantine
+  const activeAdults = presentGoats.filter(
     g =>
       !confirmedPregnantDoes.has((g.tag_number || '').trim().toUpperCase()) &&
       !confirmedPregnantDoes.has((g.id || '').trim().toUpperCase()) &&
       g.status !== 'Quarantine'
   ).length;
-  const males = presentGoats.filter(g => g.gender?.toLowerCase().startsWith('m')).length;
+  const activeKids = additionalPresentKids.length;
+  const activeGoats = activeAdults + activeKids;
+
+  // 2. Kids: All living kids on the farm
+  const kidsOnFarmCount = presentKids.length;
+
+  // 3. Bucks: All male animals remaining on farm (adult bucks + male kids)
+  const adultMales = presentGoats.filter(g => (g.gender || '').toLowerCase().startsWith('m')).length;
+  const kidMales = additionalPresentKids.filter(k => (k.gender || '').toLowerCase().startsWith('m')).length;
+  const males = adultMales + kidMales;
+
+  // 4. Does: All female animals remaining on farm (adult does + female kids)
   const females = totalHerdCount - males;
 
   // Under treatment calculation (excluding sold/deceased goats)
@@ -143,7 +206,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
       {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Herd Records (Inside: Total headcounts, Bucks, Does) */}
+        {/* Metric 1: Herd Records (Inside: Total headcounts, Active, Kids, Bucks, Does) */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
@@ -153,13 +216,16 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
-            <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal">
-              <span>Active: <strong className="text-stone-900 dark:text-white font-mono font-bold">{activeGoats}</strong></span>
-              <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
-              <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
-              <span className="text-[#8A897F] dark:text-[#7C7A72] group-hover:text-[#0F6E56] dark:group-hover:text-[#5DCAA5] transition-colors flex items-center font-medium ml-1">
-                Records <ArrowUpRight className="w-3 h-3 ml-0.5" />
-              </span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
+                <span>Active: <strong className="text-stone-900 dark:text-white font-mono font-bold">{activeGoats}</strong></span>
+                <span>Kids: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{kidsOnFarmCount}</strong></span>
+                <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
+                <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
+              </div>
+              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+                <span>Herd Records</span> <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              </div>
             </div>
           }
         />

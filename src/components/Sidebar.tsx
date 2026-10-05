@@ -68,9 +68,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { farmName, user, daysActive, isDemoMode, resetToSampleData } = useFarm();
 
-  // Track expanded state of group menus (default: active tab's group is open)
+  // Track expanded state of group menus (default: all groups minimized like other pages)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    breeding_estimator: true,
+    breeding_estimator: false,
     records: false,
     health_vet: false,
     feed_supply: false,
@@ -337,8 +337,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        {/* Notification Indicator on exact nav item */}
-                        {itemAlertCount > 0 && (
+                        {/* Notification Indicator on exact nav item (hidden when viewing this section) */}
+                        {!isParentActive && itemAlertCount > 0 && (
                           <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold rounded-full bg-rose-500 text-white leading-none shadow-xs animate-pulse">
                             {itemAlertCount > 99 ? '99+' : itemAlertCount}
                           </span>
@@ -394,8 +394,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 <span className="truncate text-white">{sub.label}</span>
                               </div>
 
-                              {/* Sub-item specific notification indicator */}
-                              {subAlertText && (
+                              {/* Sub-item specific notification indicator (hidden when currently on this sub-page) */}
+                              {!isSubActive && subAlertText && (
                                 <span className="ml-2 inline-flex items-center justify-center min-w-5 h-4 px-1.5 text-[10px] font-bold rounded-full bg-rose-500 text-white leading-none shrink-0 shadow-xs">
                                   {subAlertText}
                                 </span>

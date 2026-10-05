@@ -332,9 +332,8 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         vet_name: 'Attended Kidding',
       });
 
-      // 4. Register EVERY newborn kid into Nursery & Growth Tracker (`kidGrowthRecords`)
-      // Note: Newborn kids stay in nursery/weaning tracker until moved to the main herd.
-      // Dam is already on the herd headcount, so her status shifts to Active (total headcount unchanged).
+      // 4. Register EVERY newborn kid into Herd Records (`goats`) AND Nursery & Growth Tracker (`kidGrowthRecords`)
+      const newGoatsToAdd: Omit<GoatRecord, 'id' | 'created_at'>[] = [];
       const newKidsToEnroll: Omit<KidGrowthRecord, 'id' | 'created_at'>[] = [];
 
       for (const kid of kids) {
@@ -345,13 +344,26 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         // Convert to standard kg if user entered in lbs
         const weightKg = weightUnit === 'lbs' ? Number((rawWeight / 2.20462).toFixed(2)) : rawWeight;
 
-        // If kid already exists in goats (e.g. pre-existing), sync pedigree
+        // If kid already exists in goats (e.g. pre-existing), sync pedigree & status
         const existingGoat = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
         if (existingGoat) {
           await updateGoat(existingGoat.id, {
             name: cleanName || existingGoat.name,
             breed: kidBreed,
             gender: kid.gender,
+            status: 'Active',
+            dob: deliveryDate,
+            weight_kg: weightKg,
+            dam_tag: femaleTag,
+            sire_tag: maleTag,
+          });
+        } else {
+          newGoatsToAdd.push({
+            tag_number: cleanTag,
+            name: cleanName,
+            breed: kidBreed,
+            gender: kid.gender,
+            status: 'Active',
             dob: deliveryDate,
             weight_kg: weightKg,
             dam_tag: femaleTag,
@@ -387,6 +399,11 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             notes: kid.notes.trim() || `Born via confirmed delivery on ${deliveryDate} from Dam ${femaleTag} & Sire ${maleTag}`,
           });
         }
+      }
+
+      // Add kids to herd records
+      if (newGoatsToAdd.length > 0) {
+        await addMultipleGoats(newGoatsToAdd);
       }
 
       // Batch enroll nursery kids

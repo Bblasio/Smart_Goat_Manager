@@ -80,6 +80,12 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   const pregnantGoatsCount = confirmedPregnantDoes.size;
   const quarantineGoats = presentGoats.filter(g => g.status === 'Quarantine').length;
+  const activeGoats = presentGoats.filter(
+    g =>
+      !confirmedPregnantDoes.has((g.tag_number || '').trim().toUpperCase()) &&
+      !confirmedPregnantDoes.has((g.id || '').trim().toUpperCase()) &&
+      g.status !== 'Quarantine'
+  ).length;
   const males = presentGoats.filter(g => g.gender?.toLowerCase().startsWith('m')).length;
   const females = totalHerdCount - males;
 
@@ -143,11 +149,12 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           onClick={onNavigateToRecords}
           label="Herd Records"
           value={totalHerdCount}
-          unit="Total headcounts"
+          unit={`${activeGoats} active`}
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal">
+              <span>Active: <strong className="text-stone-900 dark:text-white font-mono font-bold">{activeGoats}</strong></span>
               <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
               <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
               <span className="text-[#8A897F] dark:text-[#7C7A72] group-hover:text-[#0F6E56] dark:group-hover:text-[#5DCAA5] transition-colors flex items-center font-medium ml-1">

@@ -1655,18 +1655,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateGoat = async (id: string, updates: Partial<GoatRecord>) => {
     const activeUid = firebaseUser?.uid;
     const nowIso = new Date().toISOString();
-    const nextGoats = goats.map(g => {
-      if (g.id !== id) return g;
-      const next = { ...g, ...updates };
-      if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
-        next.quarantine_start_date = g.quarantine_start_date || nowIso;
-      } else if (updates.status && updates.status !== 'Quarantine') {
-        next.quarantine_start_date = undefined;
-      }
-      return next;
+    setGoats(prevGoats => {
+      const nextGoats = prevGoats.map(g => {
+        if (g.id !== id) return g;
+        const next = { ...g, ...updates };
+        if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
+          next.quarantine_start_date = g.quarantine_start_date || nowIso;
+        } else if (updates.status && updates.status !== 'Quarantine') {
+          next.quarantine_start_date = undefined;
+        }
+        return next;
+      });
+      persistRecordsLocally(activeUid, { goats: nextGoats });
+      return nextGoats;
     });
-    setGoats(nextGoats);
-    persistRecordsLocally(activeUid, { goats: nextGoats });
 
     if (activeUid) {
       try {
@@ -1944,25 +1946,60 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteBreeding = async (id: string) => {
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
-    const deleted = breeding.find(b => b.id === id);
-    const updated = breeding.filter(b => b.id !== id);
-    setBreeding(updated);
-    persistRecordsLocally(activeUid, { breeding: updated });
 
-    if (deleted && deleted.female_id) {
-      const cleanDam = deleted.female_id.trim().toUpperCase();
-      const stillPregnant = updated.some(b => 
-        (b.female_id || '').trim().toUpperCase() === cleanDam && 
-        (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') && 
-        b.status !== 'Delivered' && b.status !== 'Failed'
-      );
-      if (!stillPregnant) {
-        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
-        if (matchedGoat && matchedGoat.status === 'Pregnant') {
-          updateGoat(matchedGoat.id, { status: 'Active' });
+    // Handle synthetic records created dynamically for pregnant does in herd
+    if (id.startsWith('synth-brd-')) {
+      const goatId = id.replace('synth-brd-', '');
+      setGoats(prev => {
+        const next = prev.map(g => {
+          if (g.id === goatId || (g.tag_number || '').trim().toUpperCase() === goatId.trim().toUpperCase()) {
+            return { ...g, status: 'Active' as const };
+          }
+          return g;
+        });
+        persistRecordsLocally(activeUid, { goats: next });
+        return next;
+      });
+      return;
+    }
+
+    let cleanDam = '';
+    setBreeding(prevBreeding => {
+      const deleted = prevBreeding.find(b => b.id === id);
+      const updated = prevBreeding.filter(b => b.id !== id);
+      persistRecordsLocally(activeUid, { breeding: updated });
+
+      if (deleted && deleted.female_id) {
+        cleanDam = deleted.female_id.trim().toUpperCase();
+        const stillPregnant = updated.some(b => 
+          (b.female_id || '').trim().toUpperCase() === cleanDam && 
+          (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') && 
+          b.status !== 'Delivered' && b.status !== 'Failed'
+        );
+        if (!stillPregnant) {
+          setGoats(prevGoats => {
+            let changed = false;
+            const nextGoats = prevGoats.map(g => {
+              const gTag = (g.tag_number || '').trim().toUpperCase();
+              const gId = (g.id || '').trim().toUpperCase();
+              const gName = (g.name || '').trim().toUpperCase();
+              if ((gTag === cleanDam || gId === cleanDam || (cleanDam && gName === cleanDam)) && g.status === 'Pregnant') {
+                changed = true;
+                return { ...g, status: 'Active' as const };
+              }
+              return g;
+            });
+            if (changed) {
+              persistRecordsLocally(activeUid, { goats: nextGoats });
+              return nextGoats;
+            }
+            return prevGoats;
+          });
         }
       }
-    }
+
+      return updated;
+    });
 
     if (activeUid) {
       try {

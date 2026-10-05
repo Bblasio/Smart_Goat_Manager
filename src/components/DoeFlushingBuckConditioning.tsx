@@ -81,6 +81,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   const doeRecords = propDoeRecords ?? internalDoeRecords;
   const setDoeRecords = propSetDoeRecords ?? setInternalDoeRecords;
 
+  // Active flushing does strictly excludes does that have already been moved to mating
+  const activeFlushingDoes = useMemo(() => {
+    return doeRecords.filter(r => !matedDoeTags?.has(r.doe_tag.trim().toUpperCase()));
+  }, [doeRecords, matedDoeTags]);
+
   // Buck Conditioning State
   const [internalBuckRecords, setInternalBuckRecords] = useState<BuckConditioningRecord[]>(() => {
     try {
@@ -127,11 +132,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   // Report counts to parent
   useEffect(() => {
     if (onCountsChange) {
-      const doeFlushingCount = doeRecords.filter(r => r.status === 'Ongoing').length;
+      const doeFlushingCount = activeFlushingDoes.filter(r => r.status === 'Ongoing').length;
       const buckConditioningCount = buckRecords.filter(r => r.breeding_readiness === 'Conditioning').length;
       onCountsChange({ doeFlushingCount, buckConditioningCount });
     }
-  }, [doeRecords, buckRecords, onCountsChange]);
+  }, [activeFlushingDoes, buckRecords, onCountsChange]);
 
   // Modals for Add / Edit Doe Flushing
   const [isDoeModalOpen, setIsDoeModalOpen] = useState(false);
@@ -346,14 +351,14 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-xs sm:text-sm">
-                {doeRecords.length === 0 ? (
+                {activeFlushingDoes.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-xs text-stone-400">
                       No does currently in flushing. Click &quot;Add Doe&quot; to begin.
                     </td>
                   </tr>
                 ) : (
-                  doeRecords.map(record => (
+                  activeFlushingDoes.map(record => (
                     <tr
                       key={record.id}
                       className="hover:bg-stone-50/60 dark:hover:bg-stone-850/60 transition-colors"
@@ -384,23 +389,17 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                         </span>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        {matedDoeTags?.has(record.doe_tag.trim().toUpperCase()) ? (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] text-[#0F6E56] border border-[#1D9E75]/30 dark:bg-[#04342C] dark:text-[#5DCAA5]">
-                            Moved to Mating
-                          </span>
-                        ) : (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-medium border ${
-                              record.status === 'Ongoing'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                                : record.status === 'Complete'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
-                            }`}
-                          >
-                            {record.status}
-                          </span>
-                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium border ${
+                            record.status === 'Ongoing'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                              : record.status === 'Complete'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                          }`}
+                        >
+                          {record.status}
+                        </span>
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">

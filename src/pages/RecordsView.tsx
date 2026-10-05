@@ -239,7 +239,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const activeBreedingMap = useMemo(() => {
     const map = new Map<string, BreedingRecord>();
     for (const b of breeding) {
-      if (b.female_id && (b.status === 'Active' || !b.status)) {
+      const isConfirmed = b.conception_status === 'Confirmed' || (b as any).status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
+      const isActive = b.status === 'Active' || !b.status || (b as any).status === 'Confirmed';
+      const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+      if (b.female_id && isConfirmed && isActive && notDelivered) {
         map.set(b.female_id.trim().toUpperCase(), b);
       }
     }
@@ -867,7 +870,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
               <Users className="w-4 h-4" />
-              <span>Herd Records &bull; Farm Staffs</span>
+              <span>Herd Records / Farm Staffs</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
               Farm Staffs &amp; Workers
@@ -986,7 +989,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
               <GoatKidIcon className="w-4 h-4 text-amber-600" />
-              <span>Herd Records &bull; Kids</span>
+              <span>Herd Records / Kids</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
               Kids Registry &amp; Nursery
@@ -1082,7 +1085,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
             <Tag className="w-4 h-4" />
-            <span>Herd Records &bull; Goats Registry</span>
+            <span>Herd Records / Goats Registry</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
             Goats Registry
@@ -1819,7 +1822,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                 title={`Gestation in progress (${diffDays} days remaining). Activates on due date (${item.expected_birth}).`}
                               >
                                 <Lock className="w-3 h-3 text-stone-400 dark:text-stone-500" />
-                                <span>Active on Due Date ({diffDays}d)</span>
+                                <span>Active ({diffDays}d)</span>
                               </button>
                               <button
                                 type="button"

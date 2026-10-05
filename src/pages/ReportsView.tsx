@@ -301,8 +301,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
   const today = new Date();
 
-  // 1. Predicted Birth Dates
-  const predictedBirthsList = breeding
+  // 1. Predicted Birth Dates (Strictly from the confirmed list on pregnancy & kidding records)
+  const confirmedBreedingList = breeding.filter(b => 
+    (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
+    (b.status === 'Active' || !b.status)
+  );
+
+  const predictedBirthsList = confirmedBreedingList
     .map(b => {
       if (!b.expected_birth && !b.mating_date) return null;
       let expDate: Date;

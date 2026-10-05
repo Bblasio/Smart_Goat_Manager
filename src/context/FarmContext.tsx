@@ -30,6 +30,7 @@ import {
   rtdb,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signInAnonymously,
   sendPasswordResetEmail,
   sendEmailVerification,
   signOut,
@@ -200,7 +201,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Herd and farm records helper for cached local data
   const getInitialSaved = (field: string) => {
     try {
-      const isDemo = safeGetItem('sgm_is_demo') === 'true';
       let uid: string | null = null;
       try {
         const rawUser = safeGetItem('sgm_user');
@@ -211,15 +211,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         // ignore
       }
-      const key = isDemo ? 'sgm_records_usr-demo-farm' : (uid ? `sgm_records_${uid}` : 'sgm_records_offline');
-      let raw = safeGetItem(key);
-      if (!raw && uid) {
-        raw = safeGetItem('sgm_records_offline');
-      }
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed[field])) {
-          return parsed[field];
+
+      const candidateKeys = [
+        'sgm_records_canonical',
+        uid ? `sgm_records_${uid}` : null,
+        'sgm_records_usr-demo-farm',
+        'sgm_records_offline',
+      ].filter(Boolean) as string[];
+
+      for (const key of candidateKeys) {
+        const raw = safeGetItem(key);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed[field]) && parsed[field].length > 0) {
+              return parsed[field];
+            }
+          } catch {
+            // ignore
+          }
         }
       }
     } catch {
@@ -230,67 +240,53 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [goats, setGoats] = useState<GoatRecord[]>(() => {
     const saved = getInitialSaved('goats');
-    if (saved) return saved;
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialGoats;
-    }
-    return [];
+    if (saved && saved.length > 0) return saved;
+    return initialGoats;
   });
 
   const [breeding, setBreeding] = useState<BreedingRecord[]>(() => {
     const saved = getInitialSaved('breeding');
-    if (saved) return saved;
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialBreeding;
-    }
-    return [];
+    if (saved && saved.length > 0) return saved;
+    return initialBreeding;
   });
 
   const [health, setHealth] = useState<HealthRecord[]>(() => {
     const saved = getInitialSaved('health');
-    if (saved) return saved;
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialHealth;
-    }
-    return [];
+    if (saved && saved.length > 0) return saved;
+    return initialHealth;
   });
 
   const [sales, setSales] = useState<SaleRecord[]>(() => {
     const saved = getInitialSaved('sales');
-    if (saved) return saved;
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialSales;
-    }
-    return [];
+    if (saved && saved.length > 0) return saved;
+    return initialSales;
   });
 
   const [expenses, setExpenses] = useState<ExpenseRecord[]>(() => {
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialExpenses;
-    }
-    const saved = localStorage.getItem('sgm_expenses');
-    if (saved) {
+    const saved = getInitialSaved('expenses');
+    if (saved && saved.length > 0) return saved;
+    const oldSaved = localStorage.getItem('sgm_expenses');
+    if (oldSaved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(oldSaved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch {
-        return [];
+        // ignore
       }
     }
-    return [];
+    return initialExpenses;
   });
 
   const [workers, setWorkers] = useState<WorkerRecord[]>(() => {
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialWorkers;
-    }
-    return [];
+    const saved = getInitialSaved('workers');
+    if (saved && saved.length > 0) return saved;
+    return initialWorkers;
   });
 
   const [milk, setMilk] = useState<MilkRecord[]>(() => {
-    if (localStorage.getItem('sgm_is_demo') === 'true') {
-      return initialMilk;
-    }
-    return [];
+    const saved = getInitialSaved('milk');
+    if (saved && saved.length > 0) return saved;
+    return initialMilk;
   });
 
   const [feeds, setFeeds] = useState<FeedRecord[]>(() => {
@@ -605,14 +601,36 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSyncStatus('local_fallback');
           setRecordsLoaded(true);
         } else {
-          setUser(null);
-          setGoats([]);
-          setBreeding([]);
-          setHealth([]);
-          setSales([]);
-          setWorkers([]);
-          setMilk([]);
-          setKidGrowthRecords([]);
+          // Attempt background anonymous auth to ensure live RTDB writes are authorized
+          signInAnonymously(auth).catch(err => {
+            console.warn('Anonymous sign-in fallback notice:', err.message);
+          });
+
+          const savedDemoUser = (() => {
+            try {
+              const s = localStorage.getItem('sgm_user');
+              return s ? JSON.parse(s) : null;
+            } catch {
+              return null;
+            }
+          })();
+          setUser(savedDemoUser || initialFarmUser);
+
+          const savedGoats = getInitialSaved('goats');
+          const savedBreeding = getInitialSaved('breeding');
+          const savedHealth = getInitialSaved('health');
+          const savedSales = getInitialSaved('sales');
+          const savedWorkers = getInitialSaved('workers');
+          const savedMilk = getInitialSaved('milk');
+          const savedKidGrowth = getInitialSaved('kid_growth');
+
+          setGoats(savedGoats && savedGoats.length > 0 ? savedGoats : initialGoats);
+          setBreeding(savedBreeding && savedBreeding.length > 0 ? savedBreeding : initialBreeding);
+          setHealth(savedHealth && savedHealth.length > 0 ? savedHealth : initialHealth);
+          setSales(savedSales && savedSales.length > 0 ? savedSales : initialSales);
+          setWorkers(savedWorkers && savedWorkers.length > 0 ? savedWorkers : initialWorkers);
+          setMilk(savedMilk && savedMilk.length > 0 ? savedMilk : initialMilk);
+          setKidGrowthRecords(savedKidGrowth && savedKidGrowth.length > 0 ? sanitizeKidRecords(savedKidGrowth) : initialKidGrowthRecords);
           setSyncStatus('local_fallback');
           setRecordsLoaded(true);
         }
@@ -624,17 +642,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Central helper to parse and apply database snapshot to state and local storage
   const applyDatabaseSnapshot = (userData: any, uid: string) => {
-    if (!userData) {
-      setGoats([]);
-      setBreeding([]);
-      setHealth([]);
-      setSales([]);
-      setExpenses([]);
-      setWorkers([]);
-      setMilk([]);
-      setFeeds([]);
-      setMedications([]);
-      setKidGrowthRecords([]);
+    if (!userData || Object.keys(userData).length === 0) {
+      // When the cloud database node is empty, do NOT wipe local records!
+      // Instead, seed RTDB with current records so all data is stored in the database.
+      syncAllCurrentRecordsToFirebase();
       return;
     }
 
@@ -667,9 +678,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const recordsContainer = userData.records || userData;
 
     // Goats
+    let parsedGoats: GoatRecord[] = [];
     if (recordsContainer.goats) {
       const rawGoats = recordsContainer.goats;
-      const parsedGoats: GoatRecord[] = Object.entries(rawGoats).map(([key, val]: [string, any]) => ({
+      parsedGoats = Object.entries(rawGoats).map(([key, val]: [string, any]) => ({
         id: key,
         tag_number: val.tag_number || val.tagNumber || val.tag || val.tag_no || key,
         name: val.name || '',
@@ -690,9 +702,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Breeding
+    let parsedBreeding: BreedingRecord[] = [];
     if (recordsContainer.breeding) {
       const rawBreeding = recordsContainer.breeding;
-      const parsedBreeding: BreedingRecord[] = Object.entries(rawBreeding).map(([key, val]: [string, any]) => ({
+      parsedBreeding = Object.entries(rawBreeding).map(([key, val]: [string, any]) => ({
         id: key,
         female_id: val.female_id || val.femaleId || val.dam || '',
         male_id: val.male_id || val.maleId || val.sire || '',
@@ -700,6 +713,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         expected_birth: val.expected_birth || val.expectedBirth || val.kidding_date || '',
         gestation_days: Number(val.gestation_days || val.gestationDays || 150),
         status: val.status || 'Active',
+        conception_status: (val.conception_status || val.conceptionStatus || (val.pregnancy_status === 'Confirmed' ? 'Confirmed' : undefined)) || 'Pending',
+        confirmation_date: val.confirmation_date || val.confirmationDate || undefined,
+        mating_method: val.mating_method || val.matingMethod || undefined,
+        breed: val.breed || undefined,
         notes: val.notes || '',
         actual_birth_date: val.actual_birth_date || val.actualBirthDate || undefined,
         kids_born: val.kids_born != null ? Number(val.kids_born) : undefined,
@@ -716,9 +733,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Health
+    let parsedHealth: HealthRecord[] = [];
     if (recordsContainer.health) {
       const rawHealth = recordsContainer.health;
-      const parsedHealth: HealthRecord[] = Object.entries(rawHealth).map(([key, val]: [string, any]) => ({
+      parsedHealth = Object.entries(rawHealth).map(([key, val]: [string, any]) => ({
         id: key,
         goat_id: val.goat_id || val.goatId || '',
         condition: val.condition || val.diagnosis || '',
@@ -736,9 +754,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Sales
+    let parsedSales: SaleRecord[] = [];
     if (recordsContainer.sales) {
       const rawSales = recordsContainer.sales;
-      const parsedSales: SaleRecord[] = Object.entries(rawSales).map(([key, val]: [string, any]) => ({
+      parsedSales = Object.entries(rawSales).map(([key, val]: [string, any]) => ({
         id: key,
         goat_id: val.goat_id || val.goatId || '',
         buyer_name: val.buyer_name || val.buyer || '',
@@ -751,9 +770,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Expenses
+    let parsedExpenses: ExpenseRecord[] = [];
     if (recordsContainer.expenses) {
       const rawExpenses = recordsContainer.expenses;
-      const parsedExpenses: ExpenseRecord[] = Object.entries(rawExpenses).map(([key, val]: [string, any]) => ({
+      parsedExpenses = Object.entries(rawExpenses).map(([key, val]: [string, any]) => ({
         id: key,
         category: val.category || 'Other',
         title: val.title || val.description || 'Expense',
@@ -768,9 +788,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Workers
+    let parsedWorkers: WorkerRecord[] = [];
     if (recordsContainer.workers) {
       const rawWorkers = recordsContainer.workers;
-      const parsedWorkers: WorkerRecord[] = Object.entries(rawWorkers).map(([key, val]: [string, any]) => ({
+      parsedWorkers = Object.entries(rawWorkers).map(([key, val]: [string, any]) => ({
         id: key,
         full_name: val.full_name || val.name || '',
         phone: val.phone || val.phoneNumber || '',
@@ -782,9 +803,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Milk
+    let parsedMilk: MilkRecord[] = [];
     if (recordsContainer.milk) {
       const rawMilk = recordsContainer.milk;
-      const parsedMilk: MilkRecord[] = Object.entries(rawMilk).map(([key, val]: [string, any]) => ({
+      parsedMilk = Object.entries(rawMilk).map(([key, val]: [string, any]) => ({
         id: key,
         goat_id: val.goat_id || val.goatId || '',
         date: val.date || '',
@@ -798,9 +820,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Feeds
+    let parsedFeeds: FeedRecord[] = [];
     if (recordsContainer.feeds) {
       const rawFeeds = recordsContainer.feeds;
-      const parsedFeeds: FeedRecord[] = Object.entries(rawFeeds)
+      parsedFeeds = Object.entries(rawFeeds)
         .filter(([k]) => !['feed-1', 'feed-2', 'feed-3', 'feed-4', 'feed-5'].includes(k))
         .map(([key, val]: [string, any]) => ({
           id: key,
@@ -824,9 +847,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Medications
+    let parsedMeds: MedicationRecord[] = [];
     if (recordsContainer.medications) {
       const rawMeds = recordsContainer.medications;
-      const parsedMeds: MedicationRecord[] = Object.entries(rawMeds).map(([key, val]: [string, any]) => ({
+      parsedMeds = Object.entries(rawMeds).map(([key, val]: [string, any]) => ({
         id: key,
         name: val.name || '',
         category: val.category || 'Antibiotic',
@@ -851,6 +875,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Kid Growth
+    let parsedKids: KidGrowthRecord[] = [];
     if (recordsContainer.kid_growth) {
       const rawKids = recordsContainer.kid_growth;
       const rawList = Array.isArray(rawKids)
@@ -859,18 +884,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             typeof val === 'object' && val !== null ? { ...val, id: (val as any).id || id } : null
           );
 
-      const parsedKids: KidGrowthRecord[] = sanitizeKidRecords(rawList);
+      parsedKids = sanitizeKidRecords(rawList);
       setKidGrowthRecords(parsedKids);
       safeSetItem('sgm_kid_growth', JSON.stringify(parsedKids));
     } else {
       const savedLocal = getInitialSaved('kid_growth');
       if (savedLocal && savedLocal.length > 0) {
-        setKidGrowthRecords(sanitizeKidRecords(savedLocal));
+        parsedKids = sanitizeKidRecords(savedLocal);
+        setKidGrowthRecords(parsedKids);
       } else {
         setKidGrowthRecords([]);
         safeSetItem('sgm_kid_growth', JSON.stringify([]));
       }
     }
+
+    // Ensure all parsed records from the database snapshot are safely backed up in local cache
+    persistRecordsLocally(uid, {
+      goats: parsedGoats,
+      breeding: parsedBreeding,
+      health: parsedHealth,
+      sales: parsedSales,
+      expenses: parsedExpenses,
+      workers: parsedWorkers,
+      milk: parsedMilk,
+      feeds: parsedFeeds,
+      medications: parsedMeds,
+      kid_growth: parsedKids,
+    });
   };
 
   // Sync with Firebase Realtime Database for active authenticated user
@@ -1456,7 +1496,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
-      safeSetItem(key, JSON.stringify(sanitized));
+      const jsonStr = JSON.stringify(sanitized);
+      safeSetItem('sgm_records_canonical', jsonStr);
+      safeSetItem(key, jsonStr);
+      if (uid) {
+        safeSetItem(`sgm_records_${uid}`, jsonStr);
+      }
+      safeSetItem('sgm_records_offline', jsonStr);
+      safeSetItem('sgm_records_usr-demo-farm', jsonStr);
       if (overrides?.feeds !== undefined) {
         safeSetItem('sgm_feeds', JSON.stringify(overrides.feeds));
       }
@@ -1769,7 +1816,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addBreeding = async (data: Omit<BreedingRecord, 'id'>) => {
-    const activeUid = firebaseUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
     let id = 'brd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
     if (activeUid) {
@@ -1787,11 +1834,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id,
       gestation_days: data.gestation_days || 150,
       status: data.status || 'Active',
+      conception_status: data.conception_status || 'Pending',
+      confirmation_date: data.confirmation_date || undefined,
+      mating_method: data.mating_method || undefined,
+      breed: data.breed || undefined,
     };
 
     const updatedBreeding = [newRecord, ...breeding];
     setBreeding(updatedBreeding);
     persistRecordsLocally(activeUid, { breeding: updatedBreeding });
+
+    // If conception is confirmed, ensure the doe is marked as Pregnant in goats
+    if (newRecord.conception_status === 'Confirmed' && newRecord.female_id) {
+      const cleanDam = newRecord.female_id.trim().toUpperCase();
+      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
+      if (matchedGoat && matchedGoat.status !== 'Pregnant') {
+        updateGoat(matchedGoat.id, { status: 'Pregnant' });
+      }
+    }
 
     if (activeUid) {
       try {
@@ -1803,10 +1863,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           expected_birth: newRecord.expected_birth,
           gestation_days: newRecord.gestation_days,
           status: newRecord.status,
+          conception_status: newRecord.conception_status || 'Pending',
           notes: newRecord.notes || '',
           actual_birth_date: newRecord.actual_birth_date || '',
           kids_born: newRecord.kids_born != null ? newRecord.kids_born : 0,
         };
+        if (newRecord.confirmation_date) payload.confirmation_date = newRecord.confirmation_date;
+        if (newRecord.mating_method) payload.mating_method = newRecord.mating_method;
+        if (newRecord.breed) payload.breed = newRecord.breed;
         if (newRecord.kid_tags && newRecord.kid_tags.length > 0) {
           payload.kid_tags = newRecord.kid_tags;
         }
@@ -1825,7 +1889,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateBreeding = async (id: string, updates: Partial<BreedingRecord>) => {
-    const activeUid = firebaseUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
     let fullRecord: BreedingRecord | undefined;
 
     // Immediately resolve full updated record from current state
@@ -1836,19 +1900,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fullRecord = updates as BreedingRecord;
     }
 
-    setBreeding(prev => {
-      const updated = prev.map(b => {
-        if (b.id === id) {
-          const merged = { ...b, ...updates };
-          return merged;
-        }
-        return b;
-      });
-      return updated;
-    });
-
     const nextBreedingList = breeding.map(b => (b.id === id ? { ...b, ...updates } : b));
+    setBreeding(nextBreedingList);
     persistRecordsLocally(activeUid, { breeding: nextBreedingList });
+
+    // If pregnancy is confirmed in update, ensure the doe is marked as Pregnant in goats
+    if ((updates.conception_status === 'Confirmed' || fullRecord.conception_status === 'Confirmed') && fullRecord.female_id) {
+      if (updates.status !== 'Delivered' && updates.status !== 'Failed' && fullRecord.status !== 'Delivered' && fullRecord.status !== 'Failed') {
+        const cleanDam = fullRecord.female_id.trim().toUpperCase();
+        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
+        if (matchedGoat && matchedGoat.status !== 'Pregnant') {
+          updateGoat(matchedGoat.id, { status: 'Pregnant' });
+        }
+      }
+    }
+
+    // If pregnancy delivered or failed, restore doe to Active
+    if ((updates.status === 'Delivered' || updates.status === 'Failed' || updates.conception_status === 'Failed') && fullRecord.female_id) {
+      const cleanDam = fullRecord.female_id.trim().toUpperCase();
+      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
+      if (matchedGoat && matchedGoat.status === 'Pregnant') {
+        updateGoat(matchedGoat.id, { status: 'Active' });
+      }
+    }
 
     if (activeUid) {
       try {
@@ -1869,10 +1943,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteBreeding = async (id: string) => {
-    const activeUid = firebaseUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
+    const deleted = breeding.find(b => b.id === id);
     const updated = breeding.filter(b => b.id !== id);
     setBreeding(updated);
     persistRecordsLocally(activeUid, { breeding: updated });
+
+    if (deleted && deleted.female_id) {
+      const cleanDam = deleted.female_id.trim().toUpperCase();
+      const stillPregnant = updated.some(b => 
+        (b.female_id || '').trim().toUpperCase() === cleanDam && 
+        (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') && 
+        b.status !== 'Delivered' && b.status !== 'Failed'
+      );
+      if (!stillPregnant) {
+        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
+        if (matchedGoat && matchedGoat.status === 'Pregnant') {
+          updateGoat(matchedGoat.id, { status: 'Active' });
+        }
+      }
+    }
 
     if (activeUid) {
       try {
@@ -3147,9 +3237,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           expected_birth: b.expected_birth,
           gestation_days: b.gestation_days || 150,
           status: b.status || 'Active',
+          conception_status: b.conception_status || 'Pending',
+          confirmation_date: b.confirmation_date || null,
+          mating_method: b.mating_method || null,
+          breed: b.breed || null,
           notes: b.notes || '',
           actual_birth_date: b.actual_birth_date || '',
           kids_born: b.kids_born != null ? b.kids_born : 0,
+          kid_tags: b.kid_tags || null,
+          registered_kids: b.registered_kids || null,
         };
       });
 
@@ -3325,6 +3421,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           expected_birth: b.expected_birth,
           gestation_days: b.gestation_days || 150,
           status: b.status || 'Active',
+          conception_status: b.conception_status || 'Pending',
+          confirmation_date: b.confirmation_date || null,
+          mating_method: b.mating_method || null,
+          breed: b.breed || null,
           notes: b.notes || '',
         };
       });

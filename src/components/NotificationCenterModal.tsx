@@ -25,7 +25,7 @@ interface NotificationCenterModalProps {
   dismissedIds: string[];
   onDismiss: (id: string) => void;
   onDismissAllToday: () => void;
-  onNavigate?: (view: AppView) => void;
+  onNavigate?: (view: AppView, subTab?: string) => void;
 }
 
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
@@ -61,9 +61,21 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
     onClose();
     if (!onNavigate) return;
     if (notif.type === 'breeding') {
-      onNavigate('breeding_estimator');
-    } else if (notif.type === 'vaccination' || notif.type === 'health') {
-      onNavigate('health_vet');
+      if (
+        notif.title.toLowerCase().includes('kidding') ||
+        notif.title.toLowerCase().includes('delivery') ||
+        notif.title.toLowerCase().includes('birth')
+      ) {
+        onNavigate('breeding_estimator', 'pregnancy_kidding');
+      } else if (notif.title.toLowerCase().includes('mating')) {
+        onNavigate('breeding_estimator', 'mating_breeding');
+      } else {
+        onNavigate('breeding_estimator', 'pregnancy_kidding');
+      }
+    } else if (notif.type === 'vaccination') {
+      onNavigate('health_vet', 'vaccinations');
+    } else if (notif.type === 'health') {
+      onNavigate('health_vet', 'treatments');
     }
   };
 

@@ -51,11 +51,26 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   const displayName = user?.owner_name || user?.manager_name || 'Farmer';
   const displayFarmName = farmName || user?.farm_name || 'Smart Goat Farm';
 
+  const getPageTitle = (tab: AppView): string => {
+    switch (tab) {
+      case 'dashboard': return 'Dashboard';
+      case 'records': return 'Herd Records';
+      case 'breeding_estimator': return 'Breeding Management';
+      case 'health_vet': return 'Health & Vet';
+      case 'tasks': return 'Daily Tasks';
+      case 'feed_supply': return 'Feed & Supply';
+      case 'reports': return 'Financials & Reports';
+      case 'settings': return 'Farm Settings';
+      case 'profile': return 'Farmer Profile';
+      default: return 'Farm Management';
+    }
+  };
+
   return (
     <header className="no-print sticky top-0 z-30 h-16 w-full bg-white dark:bg-[#1A1A18] border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-6 flex items-center justify-between shadow-2xs transition-colors">
-      {/* Left: Farm Photo + Hamburger Toggle + Farm Name + Duration Badge */}
+      {/* Left: Navigation Menu Toggle + Current Page Title (Farm Name is on Left Navigation Pane) */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-        {/* Hamburger Toggle Button */}
+        {/* Hamburger / Toggle Button */}
         {onToggleSidebar && (
           <button
             type="button"
@@ -69,33 +84,13 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           </button>
         )}
 
-        {/* Farm Photo / Logo */}
-        <div className="w-10 h-10 rounded-xl overflow-hidden border border-[#1D9E75]/30 dark:border-[#5DCAA5]/30 shadow-2xs shrink-0 bg-[#E7F4EE]/40 dark:bg-[#04342C]/40">
-          <img
-            src={user?.logo_url || '/app.png'}
-            alt={displayFarmName}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        {/* Farm Name & Duration Badge */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <h1 className="text-base sm:text-lg lg:text-xl font-medium text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-none">
-            {displayFarmName}
-          </h1>
-
-          {/* Duration Active Badge */}
-          <span
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#1D9E75]/30 dark:border-[#5DCAA5]/30 whitespace-nowrap shadow-2xs shrink-0"
-            title={`${daysActive} days recorded`}
-          >
-            <Calendar className="w-3.5 h-3.5 text-[#1D9E75] dark:text-[#5DCAA5]" />
-            <span>{formatActiveDurationCompact(daysActive)} active</span>
-          </span>
-        </div>
+        {/* Current Active Page Title */}
+        <h1 className="text-base sm:text-lg font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-none">
+          {getPageTitle(_activeTab)}
+        </h1>
       </div>
 
-      {/* Right: Quick Search + Notification Bell + Profile Avatar */}
+      {/* Right: Quick Search + Notification Bell (with notification indicator) + Profile Avatar */}
       <div className="flex items-center gap-1.5 sm:gap-2.5">
         {/* Quick Search Button */}
         <button
@@ -107,15 +102,23 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           <Search className="w-5 h-5" />
         </button>
 
-        {/* Notification Bell */}
+        {/* Notification Bell WITH NOTIFICATION INDICATOR BADGE */}
         <button
           type="button"
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
           className="relative p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
-          title="Notifications"
+          title={`Notifications (${todayNotificationCount} due today)`}
         >
           <Bell className="w-5 h-5 text-current" />
+          {todayNotificationCount > 0 && (
+            <span
+              id="top-notification-badge"
+              className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-xs ring-2 ring-white dark:ring-[#1A1A18] animate-pulse"
+            >
+              {todayNotificationCount > 99 ? '99+' : todayNotificationCount}
+            </span>
+          )}
         </button>
 
         {/* Profile Avatar + "Hi, Owner" + Chevron Down */}

@@ -179,20 +179,29 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   }, [filteredExpenses]);
 
   // Herd status counts (current snapshot)
+  // For pregnancies badges on reports, strictly take the number from the confirmed list on pregnancy & kidding records
   const statusCounts = useMemo(() => {
-    const activeBreedingSet = new Set(
-      breeding
-        .filter(b => b.status === 'Active' || !b.status)
-        .map(b => (b.female_id || '').trim().toUpperCase())
+    const confirmedActiveBreedingRecords = breeding.filter(b => 
+      (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
+      (b.status === 'Active' || !b.status)
     );
+
+    const confirmedBreedingDoeSet = new Set(
+      confirmedActiveBreedingRecords.map(b => (b.female_id || '').trim().toUpperCase())
+    );
+
     const isPregnant = (g: any) =>
       g.status === 'Pregnant' ||
-      (g.gender?.toLowerCase().startsWith('f') &&
-        (activeBreedingSet.has(g.tag_number.trim().toUpperCase()) || activeBreedingSet.has(g.id)));
+      confirmedBreedingDoeSet.has((g.tag_number || '').trim().toUpperCase()) ||
+      confirmedBreedingDoeSet.has((g.id || '').trim().toUpperCase());
+
+    const confirmedCount = confirmedActiveBreedingRecords.length > 0
+      ? confirmedActiveBreedingRecords.length
+      : goats.filter(g => isPregnant(g) && g.status !== 'Sold' && g.status !== 'Dead').length;
 
     return {
       active: goats.filter(g => !isPregnant(g) && g.status !== 'Quarantine' && g.status !== 'Sold' && g.status !== 'Dead').length,
-      pregnant: goats.filter(g => isPregnant(g) && g.status !== 'Sold' && g.status !== 'Dead').length,
+      pregnant: confirmedCount,
       quarantine: goats.filter(g => g.status === 'Quarantine').length,
       sold: goats.filter(g => g.status === 'Sold').length,
       total: goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length,

@@ -3,6 +3,7 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signInAnonymously,
   sendPasswordResetEmail,
   sendEmailVerification,
   signOut,
@@ -40,6 +41,7 @@ export const rtdb = getDatabase(app, firebaseConfig.databaseURL);
 export {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signInAnonymously,
   sendPasswordResetEmail,
   sendEmailVerification,
   signOut,

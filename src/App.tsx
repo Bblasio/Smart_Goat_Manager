@@ -31,7 +31,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Menu, X, Bell, Search, WifiOff } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
-  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, isOnline } = useFarm();
+  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, isOnline } = useFarm();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
   const [isNavigating, setIsNavigating] = useState(false);
@@ -56,6 +56,52 @@ const MainLayout: React.FC = () => {
   const notifications = useMemo(() => getFarmNotifications(goats, breeding, health), [goats, breeding, health]);
   const activeTodayCount = notifications.todayNotifications.filter(n => !dismissedNotificationIds.includes(n.id)).length;
   const dueGoatsCount = notifications.dueGoatsCount;
+
+  // Exact page alert metrics
+  const kiddingDueCount = useMemo(() => {
+    const dueTags = new Set<string>();
+    const todayMid = new Date();
+    todayMid.setHours(0, 0, 0, 0);
+
+    breeding.forEach(b => {
+      if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      const target = new Date(b.expected_birth);
+      target.setHours(0, 0, 0, 0);
+      const diff = Math.ceil((target.getTime() - todayMid.getTime()) / (1000 * 60 * 60 * 24));
+      if (diff === 0 || diff === 1) {
+        dueTags.add(b.female_id);
+      }
+    });
+    return dueTags.size;
+  }, [breeding]);
+
+  const matingTodayCount = useMemo(() => {
+    return notifications.todayNotifications.filter(
+      n => n.type === 'breeding' && n.title.toLowerCase().includes('mating') && !dismissedNotificationIds.includes(n.id)
+    ).length;
+  }, [notifications.todayNotifications, dismissedNotificationIds]);
+
+  const vaccineTodayCount = useMemo(() => {
+    return notifications.todayNotifications.filter(
+      n => n.type === 'vaccination' && !dismissedNotificationIds.includes(n.id)
+    ).length;
+  }, [notifications.todayNotifications, dismissedNotificationIds]);
+
+  const treatmentTodayCount = useMemo(() => {
+    return notifications.todayNotifications.filter(
+      n => n.type === 'health' && !dismissedNotificationIds.includes(n.id)
+    ).length;
+  }, [notifications.todayNotifications, dismissedNotificationIds]);
+
+  const feedAlertsCount = useMemo(() => {
+    const lowFeeds = feeds.filter(f => f.quantity <= f.min_threshold).length;
+    const lowMeds = medications.filter(m => m.quantity <= m.min_threshold).length;
+    return lowFeeds + lowMeds;
+  }, [feeds, medications]);
+
+  const tasksAlertsCount = useMemo(() => {
+    return activeTodayCount;
+  }, [activeTodayCount]);
 
   const handleDismissNotification = (id: string) => {
     setDismissedNotificationIds(prev => {
@@ -197,8 +243,8 @@ const MainLayout: React.FC = () => {
 
   const handleNavigate = (newTab: AppView, subTab?: string) => {
     setIsSettingsDrilledIn(false);
-    if (newTab === 'breeding_estimator' && subTab) {
-      setBreedingInitialTab(subTab as any);
+    if (newTab === 'breeding_estimator') {
+      setBreedingInitialTab((subTab || 'pregnancy_kidding') as any);
     }
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);
@@ -213,17 +259,11 @@ const MainLayout: React.FC = () => {
       const normalized = subTab === 'analytical' ? 'analytics' : subTab;
       setReportsInitialTab(normalized as any);
     }
-    const isSameSubTab =
-      !subTab ||
-      (activeTab === 'breeding_estimator' && subTab === breedingInitialTab) ||
-      (activeTab === 'records' && subTab === recordsInitialTab) ||
-      (activeTab === 'health_vet' && subTab === healthInitialTab) ||
-      (activeTab === 'feed_supply' && subTab === feedInitialTab) ||
-      (activeTab === 'reports' &&
-        (subTab === reportsInitialTab ||
-          (subTab === 'analytical' && reportsInitialTab === 'analytics')));
 
-    if (newTab === activeTab && isSameSubTab) return;
+    if (newTab === activeTab) {
+      if (mobileSidebarOpen) setMobileSidebarOpen(false);
+      return;
+    }
     if (mobileSidebarOpen) setMobileSidebarOpen(false);
 
     setNavigatingMessage(`Loading ${getTabLabel(newTab)}`);
@@ -283,11 +323,17 @@ const MainLayout: React.FC = () => {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebarCollapse}
         activeSubTab={currentActiveSubTab}
+        kiddingDueCount={kiddingDueCount}
+        matingTodayCount={matingTodayCount}
+        vaccineTodayCount={vaccineTodayCount}
+        treatmentTodayCount={treatmentTodayCount}
+        tasksAlertsCount={tasksAlertsCount}
+        feedAlertsCount={feedAlertsCount}
       />
 
       {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-64 when expanded) */}
       <div className={`flex-1 w-full max-w-full min-w-0 ${isSidebarCollapsed ? 'md:pl-0 xl:pl-0' : 'md:pl-64 xl:pl-64'} print:pl-0 flex flex-col transition-[padding] duration-300 ease-in-out`}>
-        {/* Desktop & Tablet Sticky Header Bar */}
+        {/* Top Header Bar (Desktop & Mobile) */}
         <DesktopHeader
           activeTab={activeTab}
           setActiveTab={handleNavigate}
@@ -295,6 +341,13 @@ const MainLayout: React.FC = () => {
           onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
           todayNotificationCount={activeTodayCount}
           isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={() => {
+            if (window.innerWidth < 768) {
+              setMobileSidebarOpen(prev => !prev);
+            } else {
+              handleToggleSidebarCollapse();
+            }
+          }}
         />
 
         {/* Offline Warning Banner */}
@@ -307,61 +360,6 @@ const MainLayout: React.FC = () => {
           </div>
         )}
 
-        {/* Mobile Header Bar (< 768px) */}
-        <header className="no-print md:hidden sticky top-0 z-30 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              id="btn-toggle-mobile-sidebar"
-              onClick={() => setMobileSidebarOpen(true)}
-              className="p-2 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl"
-              aria-label="Open Navigation"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2 text-left">
-              {user?.logo_url ? (
-                <img
-                  src={user.logo_url}
-                  alt={farmName}
-                  className="w-7 h-7 rounded-lg object-cover border border-stone-200 dark:border-stone-700 shrink-0"
-                />
-              ) : (
-                <img
-                  src="/images/nav/profile.jpg"
-                  alt={farmName}
-                  className="w-7 h-7 rounded-lg object-cover border border-stone-200 dark:border-stone-700 shrink-0"
-                />
-              )}
-              <span className="font-bold text-stone-900 dark:text-stone-100 text-sm truncate max-w-[140px]">{farmName}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              id="btn-mobile-search"
-              onClick={() => setIsCommandPaletteOpen(true)}
-              className="p-2 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl"
-              title="Quick Search (⌘K / /)"
-            >
-              <Search className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              id="btn-mobile-notifications"
-              onClick={() => setIsNotificationModalOpen(true)}
-              className="relative p-2 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl"
-              title="View daily notifications"
-            >
-              <Bell className="w-5 h-5" />
-              {activeTodayCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white dark:ring-stone-900 animate-pulse" />
-              )}
-            </button>
-          </div>
-        </header>
-
         {/* Dynamic Main Views */}
         <main className="flex-1 w-full max-w-full overflow-x-hidden pb-24 md:pb-12">
           <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
@@ -369,7 +367,7 @@ const MainLayout: React.FC = () => {
               <DashboardView
                 onNavigateToRecords={() => handleNavigate('records')}
                 onNavigateToReports={() => handleNavigate('reports')}
-                onNavigateToBreedingEstimator={() => handleNavigate('breeding_estimator')}
+                onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
                 onNavigateToHealth={() => handleNavigate('health_vet')}
                 onNavigateToTasks={() => handleNavigate('tasks')}
                 onNavigateToFeedSupply={() => handleNavigate('feed_supply')}

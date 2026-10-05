@@ -54,7 +54,7 @@ import { formatActiveDuration } from '../utils/dateHelper';
 interface DashboardViewProps {
   onNavigateToRecords: () => void;
   onNavigateToReports: () => void;
-  onNavigateToBreedingEstimator: () => void;
+  onNavigateToBreedingEstimator: (subTab?: string) => void;
   onOpenAddModal?: () => void;
   onNavigateToHealth?: () => void;
   onNavigateToTasks?: () => void;
@@ -120,35 +120,59 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead');
   }, [goats]);
 
-  const activeBreedingDamTags = useMemo(() => {
+  // Confirmed active pregnancies from Pregnancy & Kidding records + herd pregnant status (strictly excluding sold/dead does)
+  const confirmedPregnantDoes = useMemo(() => {
     const set = new Set<string>();
     breeding.forEach(b => {
-      if (b.status && b.status !== 'Active') return;
-      const clean = (b.female_id || '').trim().toUpperCase();
-      if (clean && !soldOrDeadIdentifiers.has(clean)) {
-        set.add(clean);
+      const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
+      const isActive = b.status === 'Active' || !b.status;
+      const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+      const cleanDam = (b.female_id || '').trim().toUpperCase();
+      if (isConfirmed && isActive && notDelivered && cleanDam && !soldOrDeadIdentifiers.has(cleanDam)) {
+        set.add(cleanDam);
       }
     });
+
+    goats.forEach(g => {
+      if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
+        const cleanTag = (g.tag_number || '').trim().toUpperCase();
+        const cleanId = (g.id || '').trim().toUpperCase();
+        if (!soldOrDeadIdentifiers.has(cleanTag) && !soldOrDeadIdentifiers.has(cleanId)) {
+          if (cleanTag) set.add(cleanTag);
+          else if (cleanId) set.add(cleanId);
+        }
+      }
+    });
+
     return set;
+  }, [breeding, goats, soldOrDeadIdentifiers]);
+
+  const confirmedActiveBreeding = useMemo(() => {
+    return breeding.filter(b => {
+      const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
+      const isActive = b.status === 'Active' || !b.status;
+      const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+      const cleanDam = (b.female_id || '').trim().toUpperCase();
+      return isConfirmed && isActive && notDelivered && !soldOrDeadIdentifiers.has(cleanDam);
+    });
   }, [breeding, soldOrDeadIdentifiers]);
 
   const isGoatPregnant = (g: any) => {
     if (g.status === 'Pregnant') return true;
     if (g.gender?.toLowerCase().startsWith('f')) {
-      const cleanTag = g.tag_number.trim().toUpperCase();
-      return activeBreedingDamTags.has(cleanTag) || activeBreedingDamTags.has(g.id);
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      const cleanId = (g.id || '').trim().toUpperCase();
+      return confirmedPregnantDoes.has(cleanTag) || confirmedPregnantDoes.has(cleanId);
     }
     return false;
   };
 
   const totalGoats = presentGoats.length;
-  const pregnantCount = useMemo(() => {
-    return presentGoats.filter(isGoatPregnant).length;
-  }, [presentGoats, activeBreedingDamTags]);
+  const pregnantCount = confirmedPregnantDoes.size;
 
   const activeGoats = useMemo(() => {
     return presentGoats.filter(g => !isGoatPregnant(g) && g.status !== 'Quarantine').length;
-  }, [presentGoats, activeBreedingDamTags]);
+  }, [presentGoats, confirmedPregnantDoes]);
 
   const males = presentGoats.filter(g => g.gender.toLowerCase().startsWith('m')).length;
   const females = totalGoats - males;
@@ -156,15 +180,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const today = new Date();
 
-  // Next expected kidding (strictly excluding sold does)
-  const sortedUpcomingBirths = [...breeding]
-    .filter(b => {
-      if (!b.expected_birth) return false;
-      if (b.status && b.status !== 'Active') return false;
-      const cleanDam = (b.female_id || '').trim().toUpperCase();
-      return !soldOrDeadIdentifiers.has(cleanDam);
-    })
-    .sort((a, b) => new Date(a.expected_birth).getTime() - new Date(b.expected_birth).getTime());
+  // Next expected kidding from confirmed pregnancies (strictly excluding sold does)
+  const sortedUpcomingBirths = [...confirmedActiveBreeding]
+    .filter(b => Boolean(b.expected_birth))
+    .sort((a, b) => new Date(a.expected_birth!).getTime() - new Date(b.expected_birth!).getTime());
   const nextDelivery = sortedUpcomingBirths[0];
   const nextDeliveryDays = nextDelivery
     ? Math.ceil((new Date(nextDelivery.expected_birth).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
@@ -431,9 +450,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
               })()}, <span className="text-emerald-600 dark:text-emerald-400">{farmName || 'Farm'}</span>
             </h2>
-            <p className="text-stone-500 dark:text-stone-400 text-sm mt-0.5">
-              Overview of your herd's performance, breeding pipeline, and daily operations.
-            </p>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <p className="text-stone-500 dark:text-stone-400 text-sm">
+                Overview of your herd's performance, breeding pipeline, and daily operations.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -683,8 +704,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
               <div className="text-[18px] font-mono tabular-nums font-medium text-white mt-0.5">
                 {nextDeliveryDays !== null && nextDeliveryDays >= 0
-                  ? `In ${nextDeliveryDays} days (${nextDelivery.expected_birth})`
-                  : `Overdue: ${nextDelivery.expected_birth}`}
+                  ? `In ${nextDeliveryDays} days`
+                  : 'Overdue'}
               </div>
             </div>
           )}
@@ -692,7 +713,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             id="btn-banner-estimator"
-            onClick={onNavigateToBreedingEstimator}
+            onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
             className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0F6E56] font-medium text-sm hover:bg-[#E7F4EE] transition-colors shadow-none"
           >
             <span>Launch Predictor</span>
@@ -824,18 +845,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Active Gestation (Replaced purple with brand green per Theme Spec) */}
+          {/* Active Confirmed Gestation */}
           <div
             id="metric-pregnant-goats"
-            onClick={onNavigateToBreedingEstimator}
+            onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
             className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
           >
             <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Expectant Does
+              Confirmed Pregnancies
             </div>
             <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#0F6E56] dark:text-[#5DCAA5]">{pregnantCount}</div>
             <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-normal">● Gestation active</span>
+              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-normal">● Confirmed gestation</span>
             </div>
           </div>
 

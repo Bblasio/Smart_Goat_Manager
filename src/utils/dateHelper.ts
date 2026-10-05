@@ -4,59 +4,61 @@
 
 /**
  * Format days active into a realistic human-friendly string in years, months, and days.
- * E.g., 500 days -> "1 year, 4 months"
- * E.g., 75 days -> "2 months, 15 days"
+ * E.g., 500 days -> "1 yr, 4 mos, 15 days"
+ * E.g., 75 days -> "2 mos, 15 days"
  * E.g., 18 days -> "18 days"
  * E.g., 1 day -> "1 day"
  */
 export function formatActiveDuration(days: number): string {
-  if (!days || days <= 1) return '1 day';
+  if (!days || days <= 0) return '0 days';
+  if (days === 1) return '1 day';
 
   const years = Math.floor(days / 365);
   const remDaysAfterYears = days % 365;
   const months = Math.floor(remDaysAfterYears / 30);
   const remDays = remDaysAfterYears % 30;
 
+  const parts: string[] = [];
+
   if (years > 0) {
-    if (months > 0) {
-      return `${years} ${years === 1 ? 'year' : 'years'}, ${months} ${months === 1 ? 'month' : 'months'}`;
-    }
-    return `${years} ${years === 1 ? 'year' : 'years'}`;
+    parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
   }
-
   if (months > 0) {
-    if (remDays > 0) {
-      return `${months} ${months === 1 ? 'month' : 'months'}, ${remDays} ${remDays === 1 ? 'day' : 'days'}`;
-    }
-    return `${months} ${months === 1 ? 'month' : 'months'}`;
+    parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+  }
+  if (remDays > 0 || parts.length === 0) {
+    parts.push(`${remDays} ${remDays === 1 ? 'day' : 'days'}`);
   }
 
-  return `${days} ${days === 1 ? 'day' : 'days'}`;
+  return parts.join(', ');
 }
 
 /**
- * Format days active into a compact badge string.
- * E.g., 500 days -> "1y 4m"
+ * Format days active into a compact badge string in years, months, and days.
+ * E.g., 500 days -> "1y 4m 15d"
  * E.g., 75 days -> "2m 15d"
  * E.g., 18 days -> "18d"
  */
 export function formatActiveDurationCompact(days: number): string {
-  if (!days || days <= 1) return '1d';
+  if (!days || days <= 0) return '0d';
+  if (days === 1) return '1d';
 
   const years = Math.floor(days / 365);
   const remDaysAfterYears = days % 365;
   const months = Math.floor(remDaysAfterYears / 30);
   const remDays = remDaysAfterYears % 30;
 
+  const parts: string[] = [];
+
   if (years > 0) {
-    if (months > 0) return `${years}y ${months}m`;
-    return `${years}y`;
+    parts.push(`${years}y`);
   }
-
   if (months > 0) {
-    if (remDays > 0) return `${months}m ${remDays}d`;
-    return `${months}m`;
+    parts.push(`${months}m`);
+  }
+  if (remDays > 0 || parts.length === 0) {
+    parts.push(`${remDays}d`);
   }
 
-  return `${days}d`;
+  return parts.join(' ');
 }

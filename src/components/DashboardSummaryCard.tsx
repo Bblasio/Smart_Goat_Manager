@@ -2,39 +2,47 @@ import React from 'react';
 import {
   PawPrint,
   Activity,
-  Droplet,
-  AlertTriangle,
+  HeartPulse,
+  DollarSign,
   ChevronRight,
-  ShieldCheck,
-  TrendingUp,
   ArrowUpRight
 } from 'lucide-react';
-import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord } from '../types';
+import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, ExpenseRecord } from '../types';
 import { StatCard } from './StatCard';
 import { useUnits } from '../context/UnitsContext';
+import { useFarm } from '../context/FarmContext';
 
 interface DashboardSummaryCardProps {
   goats: GoatRecord[];
   breeding: BreedingRecord[];
   health: HealthRecord[];
   milk: MilkRecord[];
+  sales?: SaleRecord[];
+  expenses?: ExpenseRecord[];
   onNavigateToRecords?: () => void;
-  onNavigateToBreedingEstimator?: () => void;
+  onNavigateToBreedingEstimator?: (subTab?: string) => void;
   onNavigateToTasks?: () => void;
   onNavigateToHealth?: () => void;
+  onNavigateToReports?: () => void;
 }
 
 export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   goats,
   breeding,
   health,
-  milk,
+  sales,
+  expenses,
   onNavigateToRecords,
   onNavigateToBreedingEstimator,
   onNavigateToTasks,
   onNavigateToHealth,
+  onNavigateToReports,
 }) => {
-  const { formatMilk } = useUnits();
+  const { formatCurrency } = useUnits();
+  const farm = useFarm();
+
+  const salesToUse = sales || farm.sales || [];
+  const expensesToUse = expenses || farm.expenses || [];
 
   // Filter out sold and deceased goats from active on-farm herd metrics
   const soldOrDeadIdentifiers = new Set(
@@ -47,80 +55,53 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   const presentGoats = goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead');
   const totalHerdCount = presentGoats.length;
 
-  // Active breeding dam set (strictly excluding sold and dead does)
-  const activeBreedingDamTags = new Set(
-    breeding
-      .filter(b => (b.status === 'Active' || !b.status) && !soldOrDeadIdentifiers.has((b.female_id || '').trim().toUpperCase()))
-      .map(b => (b.female_id || '').trim().toUpperCase())
-  );
-
-  // Pregnant doe identification (pregnant does are already part of total herd headcount)
-  const isGoatPregnant = (g: GoatRecord) => {
-    if (g.status === 'Pregnant') return true;
-    if (g.gender?.toLowerCase().startsWith('f')) {
-      const cleanTag = g.tag_number.trim().toUpperCase();
-      return activeBreedingDamTags.has(cleanTag) || activeBreedingDamTags.has(g.id);
+  // Active confirmed breeding does (strictly from confirmed list on pregnancy & kidding records + pregnant herd status, excluding sold/dead does)
+  const confirmedPregnantDoes = new Set<string>();
+  breeding.forEach(b => {
+    const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
+    const isActive = b.status === 'Active' || !b.status;
+    const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+    const cleanDam = (b.female_id || '').trim().toUpperCase();
+    if (isConfirmed && isActive && notDelivered && cleanDam && !soldOrDeadIdentifiers.has(cleanDam)) {
+      confirmedPregnantDoes.add(cleanDam);
     }
-    return false;
-  };
+  });
 
-  const pregnantGoatsCount = presentGoats.filter(isGoatPregnant).length;
+  goats.forEach(g => {
+    if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      const cleanId = (g.id || '').trim().toUpperCase();
+      if (!soldOrDeadIdentifiers.has(cleanTag) && !soldOrDeadIdentifiers.has(cleanId)) {
+        if (cleanTag) confirmedPregnantDoes.add(cleanTag);
+        else if (cleanId) confirmedPregnantDoes.add(cleanId);
+      }
+    }
+  });
+
+  const pregnantGoatsCount = confirmedPregnantDoes.size;
   const quarantineGoats = presentGoats.filter(g => g.status === 'Quarantine').length;
-  const activeGoats = presentGoats.filter(g => !isGoatPregnant(g) && g.status !== 'Quarantine').length;
-  const soldGoats = goats.filter(g => g.status === 'Sold').length;
   const males = presentGoats.filter(g => g.gender?.toLowerCase().startsWith('m')).length;
   const females = totalHerdCount - males;
 
-  // Active pregnancies calculation (strictly excludes sold does)
-  const activePregnancies = breeding.filter(b => {
-    if (b.status && b.status !== 'Active') return false;
-    if (!b.expected_birth) return false;
-    const cleanDam = (b.female_id || '').trim().toUpperCase();
-    if (soldOrDeadIdentifiers.has(cleanDam)) return false;
-    return true;
-  });
-  const activePregnanciesCount = Math.max(pregnantGoatsCount, activePregnancies.length);
-
-  const today = new Date();
-  const sortedUpcomingBirths = [...activePregnancies].sort(
-    (a, b) => new Date(a.expected_birth!).getTime() - new Date(b.expected_birth!).getTime()
-  );
-  const nextExpectedKid = sortedUpcomingBirths[0];
-  const nextDeliveryDays = nextExpectedKid?.expected_birth
-    ? Math.ceil((new Date(nextExpectedKid.expected_birth).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-    : null;
-
-  const birthsDueWithin7Days = activePregnancies.filter(b => {
-    if (!b.expected_birth) return false;
-    const diffDays = Math.ceil((new Date(b.expected_birth).getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    return diffDays >= 0 && diffDays <= 7;
-  }).length;
-
-  // Recent Health Alerts: Sick or quarantined or medical condition (excluding sold goats)
-  const sickConditions = ['sick', 'mastitis', 'fever', 'isolated', 'foot rot', 'respiratory', 'injury', 'bloat'];
-  const activeHealthAlerts = health.filter(h => {
+  // Under treatment calculation (excluding sold/deceased goats)
+  const underTreatmentCount = health.filter(h => {
     const cleanGoat = (h.goat_id || '').trim().toUpperCase();
     if (soldOrDeadIdentifiers.has(cleanGoat)) return false;
-    const cond = (h.condition || '').toLowerCase();
-    const treat = (h.treatment || '').toLowerCase();
-    return sickConditions.some(s => cond.includes(s) || treat.includes(s));
-  });
+    return (
+      h.status === 'Under Treatment' ||
+      h.status === 'Critical' ||
+      h.checkup_type === 'Illness' ||
+      Boolean(h.treatment && h.treatment.trim() !== '' && h.status !== 'Recovered')
+    );
+  }).length;
 
-  const totalHealthAlertsCount = activeHealthAlerts.length + quarantineGoats;
-
-  // Herd Mortality Rate Benchmark (<8% annual target)
-  const totalHerdRegistered = goats.length;
   const deceasedGoatsCount = goats.filter(g => g.status === 'Dead').length;
-  const annualMortalityRate = totalHerdRegistered > 0
-    ? Number(((deceasedGoatsCount / totalHerdRegistered) * 100).toFixed(1))
-    : 0;
-  const isMortalityOnTarget = annualMortalityRate <= 8.0;
+  const totalHealthFlags = quarantineGoats + underTreatmentCount;
 
-  // Daily Milk Yield & Production
-  const todayStr = today.toISOString().split('T')[0];
-  const todayMilkYield = milk
-    .filter(m => m.date === todayStr)
-    .reduce((sum, m) => sum + (m.total_liters || 0), 0);
+  // Financial totals: Sales & Expenditure
+  const totalSalesAmount = salesToUse.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const totalExpensesAmount = expensesToUse.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const netFinancialBalance = totalSalesAmount - totalExpensesAmount;
 
   return (
     <div
@@ -154,117 +135,94 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
         </div>
       </div>
 
-      {/* 3 Core Metric Panels + 1 Production Companion using unified StatCard */}
+      {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Total Herd Count */}
+        {/* Metric 1: Herd Records (Inside: Total headcounts, Bucks, Does) */}
         <StatCard
-          id="summary-total-herd-count"
+          id="summary-herd-records"
           onClick={onNavigateToRecords}
-          label="Total Herd Count"
+          label="Herd Records"
           value={totalHerdCount}
-          unit={`${activeGoats} active`}
+          unit="Total headcounts"
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
-            <>
-              <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] font-normal">
-                <span>{activeGoats} Active • {pregnantGoatsCount > 0 ? `${pregnantGoatsCount} Pregnant • ` : ''}{females} Does • {males} Bucks</span>
-                <span className="text-[#8A897F] dark:text-[#7C7A72] group-hover:text-[#0F6E56] dark:group-hover:text-[#5DCAA5] transition-colors flex items-center">
-                  Records <ArrowUpRight className="w-3 h-3 ml-0.5" />
-                </span>
-              </div>
-              {quarantineGoats > 0 && (
-                <div className="mt-1.5 text-[11px] text-[#854F0B] dark:text-[#EF9F27] font-medium">
-                  ⚠️ {quarantineGoats} in quarantine bay
-                </div>
-              )}
-            </>
-          }
-        />
-
-        {/* Metric 2: Active Pregnancies (Uses brand green per Theme Spec) */}
-        <StatCard
-          id="summary-active-pregnancies"
-          onClick={onNavigateToBreedingEstimator}
-          variant="brand"
-          label="Active Pregnancies"
-          value={activePregnanciesCount}
-          unit="expectant does"
-          icon={<Activity className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
-          footer={
-            <>
-              {nextExpectedKid ? (
-                <div className="text-[#085041] dark:text-[#5DCAA5] font-medium flex items-center justify-between">
-                  <span className="truncate">
-                    Doe {nextExpectedKid.female_id}:{' '}
-                    {nextDeliveryDays !== null && nextDeliveryDays >= 0
-                      ? `Due in ${nextDeliveryDays}d`
-                      : 'Due now'}
-                  </span>
-                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] group-hover:underline shrink-0 ml-1">
-                    Predictor →
-                  </span>
-                </div>
-              ) : (
-                <div className="text-[#8A897F] dark:text-[#7C7A72]">
-                  No active gestations logged
-                </div>
-              )}
-              {birthsDueWithin7Days > 0 && (
-                <div className="mt-1 text-[11px] font-medium text-[#854F0B] dark:text-[#EF9F27]">
-                  ⚡ {birthsDueWithin7Days} kidding(s) due within 7 days
-                </div>
-              )}
-            </>
-          }
-        />
-
-        {/* Metric 3: Health & Mortality Benchmark */}
-        <StatCard
-          id="summary-recent-health-alerts"
-          onClick={onNavigateToHealth || onNavigateToTasks}
-          variant={totalHealthAlertsCount > 0 || !isMortalityOnTarget ? 'rose' : 'default'}
-          label="Health & Mortality"
-          value={totalHealthAlertsCount}
-          unit={totalHealthAlertsCount > 0 ? 'active flags' : 'all healthy'}
-          icon={totalHealthAlertsCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-          iconBgColor={totalHealthAlertsCount > 0 || !isMortalityOnTarget ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
-          footer={
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className={isMortalityOnTarget ? 'text-[#0F6E56] dark:text-[#5DCAA5] font-semibold' : 'text-[#A32D2D] dark:text-[#F09595] font-bold'}>
-                  Mortality: {annualMortalityRate}% {isMortalityOnTarget ? '(✓ <8% Target Met)' : '(⚠️ Exceeds 8%)'}
-                </span>
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] group-hover:underline text-[11px] font-semibold shrink-0 ml-1 flex items-center">
-                  Health <ArrowUpRight className="w-3 h-3 ml-0.5" />
-                </span>
-              </div>
-              {totalHealthAlertsCount > 0 && (
-                <div className="text-[11px] text-[#A32D2D] dark:text-[#F09595] font-medium truncate">
-                  {quarantineGoats > 0 ? `${quarantineGoats} quarantined • ` : ''}
-                  {activeHealthAlerts.length > 0 ? `${activeHealthAlerts.length} medical issues` : 'Isolation active'}
-                </div>
-              )}
+            <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal">
+              <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
+              <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
+              <span className="text-[#8A897F] dark:text-[#7C7A72] group-hover:text-[#0F6E56] dark:group-hover:text-[#5DCAA5] transition-colors flex items-center font-medium ml-1">
+                Records <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              </span>
             </div>
           }
         />
 
-        {/* Metric 4: Daily Milk Yield & Production */}
+        {/* Metric 2: Active Pregnancies (Only show the number of pregnant does) */}
         <StatCard
-          id="summary-milk-yield-companion"
-          variant="default"
-          label="Daily Milk Yield"
-          value={formatMilk(todayMilkYield)}
-          unit="today"
-          icon={<Droplet className="w-4 h-4" />}
+          id="summary-active-pregnancies"
+          onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
+          variant="brand"
+          label="Active Pregnancies"
+          value={pregnantGoatsCount}
+          unit="pregnant does"
+          icon={<Activity className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
-            <div className="text-[#5F5E5A] dark:text-[#B4B2A9] font-normal flex items-center justify-between">
-              <span>Dairy Doe Group</span>
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
-                {females > 0 ? `${females} potential does` : '—'}
+            <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
+              <span>{pregnantGoatsCount} pregnant doe{pregnantGoatsCount === 1 ? '' : 's'}</span>
+              <span className="group-hover:underline flex items-center shrink-0">
+                Pregnancy &amp; Kidding <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </span>
+            </div>
+          }
+        />
+
+        {/* Metric 3: Health (Inside: Mortality, Quarantine, Under Treatment) */}
+        <StatCard
+          id="summary-health"
+          onClick={onNavigateToHealth || onNavigateToTasks}
+          variant={totalHealthFlags > 0 ? 'rose' : 'default'}
+          label="Health"
+          value={totalHealthFlags}
+          unit={totalHealthFlags > 0 ? 'active flags' : 'all healthy'}
+          icon={<HeartPulse className="w-4 h-4" />}
+          iconBgColor={totalHealthFlags > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
+          footer={
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9] flex-wrap gap-x-2">
+                <span>Mortality: <strong className="text-stone-900 dark:text-white font-mono font-bold">{deceasedGoatsCount}</strong></span>
+                <span>Quarantine: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{quarantineGoats}</strong></span>
+                <span>Under Treatment: <strong className="text-rose-700 dark:text-rose-400 font-mono font-bold">{underTreatmentCount}</strong></span>
+              </div>
+              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+                Health & Vet <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              </div>
+            </div>
+          }
+        />
+
+        {/* Metric 4: Financial (Inside: Sales, Expenditure) */}
+        <StatCard
+          id="summary-financial"
+          onClick={onNavigateToReports}
+          variant="default"
+          label="Financial"
+          value={formatCurrency(netFinancialBalance)}
+          unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
+          icon={<DollarSign className="w-4 h-4" />}
+          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+          footer={
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
+                <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
+                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                  Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                </span>
+              </div>
             </div>
           }
         />

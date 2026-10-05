@@ -23,7 +23,8 @@ import {
   Trash2,
   Edit2,
   X,
-  RefreshCw
+  RefreshCw,
+  Bell
 } from 'lucide-react';
 import {
   AppView,
@@ -485,8 +486,32 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   }, [breeding]);
 
   const activeConfirmedDoes = useMemo(() => {
-    return confirmedPregnancies.filter(b => b.status === 'Active' || !b.status);
-  }, [confirmedPregnancies]);
+    const list = [...confirmedPregnancies.filter(b => b.status === 'Active' || !b.status)];
+    const existingTags = new Set(list.map(b => (b.female_id || '').trim().toUpperCase()));
+
+    // Ensure all pregnant does in the herd appear on this Pregnancy & Kidding watchlist
+    goats.forEach(g => {
+      if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
+        const cleanTag = (g.tag_number || '').trim().toUpperCase();
+        if (cleanTag && !existingTags.has(cleanTag)) {
+          existingTags.add(cleanTag);
+          list.push({
+            id: `synth-brd-${g.id}`,
+            female_id: g.tag_number,
+            male_id: g.sire_tag || 'Herd Sire',
+            mating_date: new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString().split('T')[0],
+            expected_birth: new Date(Date.now() + 105 * 24 * 3600 * 1000).toISOString().split('T')[0],
+            gestation_days: 150,
+            status: 'Active',
+            conception_status: 'Confirmed',
+            notes: 'Active pregnant doe in herd records',
+          });
+        }
+      }
+    });
+
+    return list;
+  }, [confirmedPregnancies, goats]);
 
   const deliveredConfirmedRecords = useMemo(() => {
     return confirmedPregnancies.filter(b => b.status === 'Delivered');
@@ -542,8 +567,14 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       .sort((a, b) => a.daysLeft - b.daysLeft);
   }, [activeConfirmedDoes]);
 
+  // Scheduled matings today
+  const todayMatingRecords = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    return breeding.filter(b => b.status === 'Active' && b.mating_date === todayStr);
+  }, [breeding]);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header */}
       <div>
         <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-white tracking-tight">
@@ -553,6 +584,124 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           {pageDetails.description}
         </p>
       </div>
+
+      {/* In-Page Sub-Tab Switcher with Notification Indicator Badges */}
+      <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-800 pb-3 overflow-x-auto scrollbar-none">
+        <button
+          type="button"
+          id="btn-subtab-pre-breeding"
+          onClick={() => setActiveBreedingTab('pre_breeding')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+            activeBreedingTab === 'pre_breeding'
+              ? 'bg-[#0F6E56] text-white shadow-xs'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
+          }`}
+        >
+          <span>Pre-Breeding Preparation</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-subtab-mating-breeding"
+          onClick={() => setActiveBreedingTab('mating_breeding')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+            activeBreedingTab === 'mating_breeding'
+              ? 'bg-[#0F6E56] text-white shadow-xs'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
+          }`}
+        >
+          <span>Mating & Breeding</span>
+          {todayMatingRecords.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-xs">
+              {todayMatingRecords.length} Today
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          id="btn-subtab-pregnancy-kidding"
+          onClick={() => setActiveBreedingTab('pregnancy_kidding')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+            activeBreedingTab === 'pregnancy_kidding'
+              ? 'bg-[#0F6E56] text-white shadow-xs'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
+          }`}
+        >
+          <span>Pregnancy & Kidding</span>
+          {dueDoes.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
+              {dueDoes.length} Due
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Exact Page Notification Alert: Kidding Deliveries Due */}
+      {dueDoes.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-700 flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-rose-950 dark:text-rose-200">
+                  {dueDoes.length} Pregnant Doe{dueDoes.length > 1 ? 's' : ''} Due for Delivery (Kidding Alert)
+                </h4>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-100">
+                  Immediate Attention
+                </span>
+              </div>
+              <p className="text-xs text-rose-800 dark:text-rose-300 mt-1">
+                {dueDoes.map(d => `${d.female_id} (${d.daysLeft === 0 ? 'Due Today 0d' : 'Due Tomorrow 1d'})`).join(', ')}. Monitor for labor contractions, pelvic ligament softening, and prepare clean bedding.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveBreedingTab('pregnancy_kidding')}
+            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-xs shrink-0 cursor-pointer flex items-center gap-1.5"
+          >
+            <span>View Kidding Details</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Exact Page Notification Alert: Scheduled Mating Today */}
+      {todayMatingRecords.length > 0 && activeBreedingTab !== 'mating_breeding' && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-300 dark:border-amber-700 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                  {todayMatingRecords.length} Breeding Event{todayMatingRecords.length > 1 ? 's' : ''} Scheduled Today
+                </h4>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                  Today
+                </span>
+              </div>
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
+                Mating scheduled today for doe(s): {todayMatingRecords.map(m => m.female_id).join(', ')}.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveBreedingTab('mating_breeding')}
+            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-xs shrink-0 cursor-pointer flex items-center gap-1.5"
+          >
+            <span>View Mating Roster</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {saveSuccessMsg && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-semibold flex items-center gap-2 shadow-xs animate-in fade-in">

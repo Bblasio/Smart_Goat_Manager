@@ -15,8 +15,7 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
-  LucideIcon,
-  Phone
+  LucideIcon
 } from 'lucide-react';
 import { AppView } from '../types';
 
@@ -345,23 +344,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         />
                         <div className="min-w-0">
                           <span className="truncate">{item.label}</span>
-                          {item.id === 'records' && (
-                            <div className="text-[9.5px] text-[#A7F3D0]/80 tracking-tight leading-none mt-0.5 font-normal">
-                              Active: {herdStats.active} &bull; Kids: {herdStats.kids} &bull; Bucks: {herdStats.bucks} &bull; Does: {herdStats.does}
-                            </div>
-                          )}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {item.id === 'records' && (
-                          <span
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1D9E75] text-white shadow-2xs"
-                            title={`Remaining on farm: ${herdStats.total} (Active: ${herdStats.active}, Kids: ${herdStats.kids}, Bucks: ${herdStats.bucks}, Does: ${herdStats.does})`}
-                          >
-                            {herdStats.total}
-                          </span>
-                        )}
                         {hasSub && (
                           <span
                             onClick={(e) => toggleGroup(item.id, e)}
@@ -409,16 +395,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             >
                               <div className="flex items-center justify-between w-full min-w-0 gap-1.5">
                                 <span className="truncate text-white">{sub.label}</span>
-                                {item.id === 'records' && sub.id === 'goats' && (
-                                  <span className="text-[10px] text-[#A7F3D0]/90 font-medium shrink-0">
-                                    {herdStats.goatsCount} ({herdStats.bucks}B/{herdStats.does}D)
-                                  </span>
-                                )}
-                                {item.id === 'records' && sub.id === 'kids' && (
-                                  <span className="text-[10px] text-[#A7F3D0]/90 font-medium shrink-0">
-                                    {herdStats.kids}
-                                  </span>
-                                )}
                               </div>
                             </button>
                           );
@@ -453,15 +429,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="px-1 pt-2 border-t border-[#085041]/70 text-[11px] text-[#E7F4EE] space-y-1">
             <div className="text-stone-300 font-medium">
               Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
-            </div>
-            <div>
-              <a
-                href="tel:0703165843"
-                className="inline-flex items-center gap-1.5 text-[#5DCAA5] hover:text-white transition-colors"
-              >
-                <Phone className="w-3 h-3 text-[#5DCAA5]" />
-                <span>tel: 0703165843</span>
-              </a>
             </div>
           </div>
         </div>

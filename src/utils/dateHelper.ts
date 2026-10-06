@@ -10,8 +10,8 @@
  * E.g., 1 day -> "1 day"
  */
 export function formatActiveDuration(days: number): string {
-  if (!days || days <= 0) return '0 days';
-  if (days === 1) return '1 day';
+  if (!days || days <= 0) return '0days';
+  if (days === 1) return '1day';
 
   const years = Math.floor(days / 365);
   const remDaysAfterYears = days % 365;
@@ -21,13 +21,13 @@ export function formatActiveDuration(days: number): string {
   const parts: string[] = [];
 
   if (years > 0) {
-    parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
+    parts.push(`${years}${years === 1 ? 'yr' : 'yrs'}`);
   }
   if (months > 0) {
-    parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+    parts.push(`${months}${months === 1 ? 'month' : 'months'}`);
   }
-  if (remDays > 0 || parts.length === 0) {
-    parts.push(`${remDays} ${remDays === 1 ? 'day' : 'days'}`);
+  if (parts.length === 0) {
+    parts.push(`${remDays}${remDays === 1 ? 'day' : 'days'}`);
   }
 
   return parts.join(', ');

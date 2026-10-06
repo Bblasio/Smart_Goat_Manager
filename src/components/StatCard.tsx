@@ -62,24 +62,24 @@ export const StatCard: React.FC<StatCardProps> = ({
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
-      className={`group relative rounded-xl border p-4 shadow-none transition-colors flex flex-col justify-between ${variantStyles} ${
+      className={`group relative rounded-xl border p-3 sm:p-3.5 shadow-none transition-colors flex flex-col justify-between ${variantStyles} ${
         isClickable
           ? 'cursor-pointer hover:border-[#0F6E56] dark:hover:border-[#5DCAA5]'
           : ''
       } ${className}`}
     >
       <div>
-        {/* Top Header: Eyebrow Label (12px, 500, 1.4, tracking 0.03em) + Icon */}
-        <div className="flex items-center justify-between mb-2">
+        {/* Top Header: Eyebrow Label (11px, 500, 1.4, tracking 0.03em) + Icon */}
+        <div className="flex items-center justify-between mb-1.5">
           <span
-            className={`text-[12px] font-medium uppercase tracking-[0.03em] leading-[1.4] ${labelColor}`}
+            className={`text-[11px] font-medium uppercase tracking-[0.03em] leading-[1.4] ${labelColor}`}
           >
             {label}
           </span>
           {badge && <div className="ml-auto mr-2">{badge}</div>}
           {icon && (
             <div
-              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                 iconBgColor || defaultIconBg
               }`}
             >
@@ -88,21 +88,21 @@ export const StatCard: React.FC<StatCardProps> = ({
           )}
         </div>
 
-        {/* Big Stat Number: 26px, 500, 1.2, tabular figures */}
-        <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-[26px] font-medium leading-[1.2] font-mono tabular-nums text-[#1F1F1D] dark:text-[#F1F0EA]">
+        {/* Big Stat Number: 22px, 500, 1.2, tabular figures */}
+        <div className="flex items-baseline gap-1.5 flex-wrap">
+          <span className="text-[21px] sm:text-[23px] font-medium leading-[1.2] font-mono tabular-nums text-[#1F1F1D] dark:text-[#F1F0EA]">
             {value}
           </span>
           {unit && (
-            <span className="text-[12px] font-normal text-[#8A897F] dark:text-[#7C7A72]">
+            <span className="text-[11px] font-normal text-[#8A897F] dark:text-[#7C7A72]">
               {unit}
             </span>
           )}
         </div>
 
-        {/* Optional subtext: 13px, 400, 1.5 */}
+        {/* Optional subtext: 12px, 400, 1.4 */}
         {subtext && (
-          <div className="mt-1 text-[13px] font-normal leading-[1.5] text-[#5F5E5A] dark:text-[#B4B2A9]">
+          <div className="mt-0.5 text-[12px] font-normal leading-[1.4] text-[#5F5E5A] dark:text-[#B4B2A9]">
             {subtext}
           </div>
         )}

@@ -24,9 +24,12 @@ import {
   CheckCircle2,
   X,
   Bell,
-  Syringe
+  Syringe,
+  Edit2,
+  RotateCcw,
+  Download
 } from 'lucide-react';
-import { HealthRecord, GoatRecord, AppView } from '../types';
+import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -37,7 +40,20 @@ interface HealthCareViewProps {
 type HealthSubTab = 'checkups' | 'vaccinations' | 'treatments' | 'mortality';
 
 export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOpenAddModal, initialTab = 'checkups' }) => {
-  const { health, goats, deleteHealth, updateGoat, addHealth } = useFarm();
+  const {
+    health,
+    goats,
+    deleteHealth,
+    updateGoat,
+    addHealth,
+    updateHealth,
+    addGoat,
+    mortalities,
+    addMortality,
+    updateMortality,
+    deleteMortality,
+    restoreMortalityGoat,
+  } = useFarm();
   const { showToast } = useToast();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
@@ -53,11 +69,31 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const [filterType, setFilterType] = useState<string>('all');
   const [expandedMobileIds, setExpandedMobileIds] = useState<Record<string, boolean>>({});
 
-  // Mortality Modal State
+  // Mortality Modal & Form State
   const [isMortalityModalOpen, setIsMortalityModalOpen] = useState(false);
+  const [editingMortalityItem, setEditingMortalityItem] = useState<{
+    id: string;
+    goat_id: string;
+    name?: string;
+    breed?: string;
+    gender?: string;
+    goatRecordId?: string;
+    healthRecordId?: string;
+    death_date: string;
+    death_cause: string;
+    death_notes?: string;
+    death_examiner?: string;
+    death_age?: string;
+    death_weight_kg?: number;
+  } | null>(null);
+
   const [mortalityGoatTag, setMortalityGoatTag] = useState('');
   const [mortalityDate, setMortalityDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [mortalityCause, setMortalityCause] = useState('Pneumonia');
+  const [mortalityCustomCause, setMortalityCustomCause] = useState('');
+  const [mortalityExaminer, setMortalityExaminer] = useState('');
+  const [mortalityAge, setMortalityAge] = useState('');
+  const [mortalityWeight, setMortalityWeight] = useState<string | number>('');
   const [mortalityNotes, setMortalityNotes] = useState('');
   const [isSubmittingMortality, setIsSubmittingMortality] = useState(false);
 
@@ -105,29 +141,106 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   };
 
   // -------------------------------------------------------------
-  // MORTALITY RATE & HERD SURVIVAL CALCULATIONS (<8% ANNUAL TARGET)
+  // MORTALITY REGISTRY & HERD SURVIVAL CALCULATIONS (<8% ANNUAL TARGET)
   // -------------------------------------------------------------
   const totalHerdRegistered = goats.length;
   const activeGoats = goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold');
   const deceasedGoats = goats.filter(g => g.status === 'Dead');
 
-  // Annual mortality calculation: (deceased / total registered herd) * 100
+  // Unified mortality list: includes all records from the persistent mortalities collection + any deceased herd goats
+  const mortalityList = useMemo(() => {
+    const list: Array<{
+      id: string;
+      goat_id: string;
+      name?: string;
+      breed: string;
+      gender: string;
+      death_date: string;
+      death_cause: string;
+      death_notes: string;
+      death_examiner: string;
+      death_age: string;
+      death_weight_kg?: number;
+      goatRecordId?: string;
+      healthRecordId?: string;
+    }> = [];
+
+    const recordedTags = new Set<string>();
+
+    // 1. Primary Source: first-class mortalities records from database
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      if (cleanTag) recordedTags.add(cleanTag);
+      const goatMatch = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id);
+
+      list.push({
+        id: m.id,
+        goat_id: m.goat_id,
+        name: m.goat_name || goatMatch?.name,
+        breed: m.breed || goatMatch?.breed || 'Recorded Deceased',
+        gender: m.gender || goatMatch?.gender || 'Unknown',
+        death_date: m.death_date,
+        death_cause: m.death_cause,
+        death_notes: m.death_notes || '—',
+        death_examiner: m.death_examiner || '—',
+        death_age: m.death_age || goatMatch?.death_age || '—',
+        death_weight_kg: m.death_weight_kg != null ? m.death_weight_kg : goatMatch?.death_weight_kg,
+        goatRecordId: goatMatch?.id,
+      });
+    });
+
+    // 2. Also backfill any goat registered as Dead in the herd not yet in mortalities
+    deceasedGoats.forEach(g => {
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      if (cleanTag && recordedTags.has(cleanTag)) return;
+
+      let ageText = g.death_age || '';
+      if (!ageText && g.dob) {
+        const birth = new Date(g.dob);
+        const death = g.death_date ? new Date(g.death_date) : new Date();
+        const diffDays = Math.max(0, Math.floor((death.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
+        if (diffDays < 60) {
+          ageText = `${diffDays} days (Kid)`;
+        } else if (diffDays < 730) {
+          ageText = `${Math.floor(diffDays / 30)} months`;
+        } else {
+          ageText = `${(diffDays / 365).toFixed(1)} yrs`;
+        }
+      }
+
+      list.push({
+        id: `dead-goat-${g.id}`,
+        goat_id: g.tag_number || 'Unknown',
+        name: g.name,
+        breed: g.breed || 'Unknown',
+        gender: g.gender || 'Unknown',
+        death_date: g.death_date || new Date().toISOString().split('T')[0],
+        death_cause: g.death_cause || 'Unknown',
+        death_notes: g.death_notes || '—',
+        death_examiner: g.death_examiner || '—',
+        death_age: ageText || '—',
+        death_weight_kg: g.death_weight_kg,
+        goatRecordId: g.id,
+      });
+    });
+
+    return list.sort((a, b) => new Date(b.death_date).getTime() - new Date(a.death_date).getTime());
+  }, [mortalities, deceasedGoats, goats]);
+
+  // Annual mortality calculation: based on all confirmed mortality records in the registry
+  const totalDeceasedCount = mortalityList.length;
   const annualMortalityRate = totalHerdRegistered > 0
-    ? Number(((deceasedGoats.length / totalHerdRegistered) * 100).toFixed(1))
+    ? Number(((totalDeceasedCount / totalHerdRegistered) * 100).toFixed(1))
     : 0;
 
   const herdSurvivalRate = Number((100 - annualMortalityRate).toFixed(1));
 
   // Kid vs Adult mortality breakdown
-  const kidDeceasedCount = deceasedGoats.filter(g => {
-    if (!g.dob) return false;
-    const birth = new Date(g.dob);
-    const death = g.death_date ? new Date(g.death_date) : new Date();
-    const ageDays = Math.ceil((death.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24));
-    return ageDays <= 90; // Pre-weaning / kid age
+  const kidDeceasedCount = mortalityList.filter(m => {
+    return (m.death_age && (m.death_age.toLowerCase().includes('kid') || m.death_age.toLowerCase().includes('day')));
   }).length;
 
-  const adultDeceasedCount = deceasedGoats.length - kidDeceasedCount;
+  const adultDeceasedCount = Math.max(0, totalDeceasedCount - kidDeceasedCount);
 
   // Annual Target: < 8%
   const isMeetingTarget = annualMortalityRate <= 8.0;
@@ -145,19 +258,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       'Unknown / Other': 0,
     };
 
-    deceasedGoats.forEach(g => {
-      const cause = g.death_cause || '';
+    mortalityList.forEach(m => {
+      const cause = m.death_cause || '';
       if (cause.toLowerCase().includes('pneumonia') || cause.toLowerCase().includes('respiratory')) counts['Pneumonia']++;
       else if (cause.toLowerCase().includes('enterotoxemia') || cause.toLowerCase().includes('pulpy kidney')) counts['Enterotoxemia (Pulpy Kidney)']++;
       else if (cause.toLowerCase().includes('worm') || cause.toLowerCase().includes('parasite') || cause.toLowerCase().includes('anemia')) counts['Parasites / Anemia']++;
       else if (cause.toLowerCase().includes('dystocia') || cause.toLowerCase().includes('kidding')) counts['Dystocia (Kidding)']++;
-      else if (cause.toLowerCase().includes('bloat')) counts['Bloat']++;
+      else if (cause.toLowerCase().includes('bloat') || cause.toLowerCase().includes('acidosis')) counts['Bloat']++;
       else if (cause.toLowerCase().includes('trauma') || cause.toLowerCase().includes('injury') || cause.toLowerCase().includes('predator')) counts['Trauma / Injury']++;
       else counts['Unknown / Other']++;
     });
 
     return counts;
-  }, [deceasedGoats]);
+  }, [mortalityList]);
 
   // Health record categories matching the 4 tabs
   const routineCheckups = useMemo(() => {
@@ -202,46 +315,261 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     });
   }, [health, searchTerm, activeSubTab]);
 
-  // Handle Log Mortality Submission
-  const handleSaveMortality = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!mortalityGoatTag.trim()) {
-      showToast('Please select a goat to log mortality.', 'error');
+  // Open Add Mortality Modal
+  const handleOpenAddMortality = () => {
+    setEditingMortalityItem(null);
+    setMortalityGoatTag('');
+    setMortalityDate(new Date().toISOString().split('T')[0]);
+    setMortalityCause('Pneumonia');
+    setMortalityCustomCause('');
+    setMortalityExaminer('Dr. Wekesa (Attending Vet)');
+    setMortalityAge('');
+    setMortalityWeight('');
+    setMortalityNotes('');
+    setIsMortalityModalOpen(true);
+  };
+
+  // Open Edit Mortality Modal
+  const handleOpenEditMortality = (item: any) => {
+    setEditingMortalityItem(item);
+    setMortalityGoatTag(item.goat_id);
+    setMortalityDate(item.death_date && item.death_date !== 'Not recorded' ? item.death_date : new Date().toISOString().split('T')[0]);
+    
+    const standardCauses = [
+      'Pneumonia',
+      'Enterotoxemia (Pulpy Kidney)',
+      'Parasites / Barber Pole (Anemia)',
+      'Coccidiosis (Scours)',
+      'Dystocia / Kidding Complication',
+      'Bloat / Acidosis',
+      'Trauma / Predator / Injury',
+      'Neonatal Starvation / Weak Kid',
+      'Caprine Arthritis Encephalitis (CAE)',
+      'Caseous Lymphadenitis (CL)',
+      'Old Age / Natural',
+      'Unknown / Sudden Death',
+    ];
+
+    if (standardCauses.includes(item.death_cause)) {
+      setMortalityCause(item.death_cause);
+      setMortalityCustomCause('');
+    } else {
+      setMortalityCause('Other');
+      setMortalityCustomCause(item.death_cause || '');
+    }
+
+    setMortalityExaminer(item.death_examiner !== '—' ? item.death_examiner : '');
+    setMortalityAge(item.death_age !== '—' ? item.death_age : '');
+    setMortalityWeight(item.death_weight_kg || '');
+    setMortalityNotes(item.death_notes !== '—' ? item.death_notes : '');
+    setIsMortalityModalOpen(true);
+  };
+
+  // Determine age and auto-fill when selecting an active goat
+  const handleSelectMortalityGoat = (tag: string) => {
+    setMortalityGoatTag(tag);
+    const selectedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === tag.trim().toUpperCase());
+    if (selectedGoat) {
+      if (selectedGoat.dob) {
+        const birth = new Date(selectedGoat.dob);
+        const death = new Date(mortalityDate || new Date());
+        const diffDays = Math.max(0, Math.floor((death.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
+        if (diffDays < 60) {
+          setMortalityAge(`${diffDays} days (Kid)`);
+        } else if (diffDays < 730) {
+          setMortalityAge(`${Math.floor(diffDays / 30)} months`);
+        } else {
+          setMortalityAge(`${(diffDays / 365).toFixed(1)} yrs`);
+        }
+      }
+      if (selectedGoat.weight_kg) {
+        setMortalityWeight(String(selectedGoat.weight_kg));
+      }
+    }
+  };
+
+  // Search filtered mortality records
+  const filteredMortalityList = useMemo(() => {
+    if (!searchTerm.trim()) return mortalityList;
+    const term = searchTerm.toLowerCase();
+    return mortalityList.filter(item =>
+      item.goat_id.toLowerCase().includes(term) ||
+      (item.name && item.name.toLowerCase().includes(term)) ||
+      item.death_cause.toLowerCase().includes(term) ||
+      item.death_examiner.toLowerCase().includes(term) ||
+      item.death_notes.toLowerCase().includes(term) ||
+      item.breed.toLowerCase().includes(term)
+    );
+  }, [mortalityList, searchTerm]);
+
+  // Export Mortality CSV
+  const handleExportMortalityCSV = () => {
+    if (mortalityList.length === 0) {
+      showToast('No mortality records to export.', 'info');
+      return;
+    }
+    const headers = ['Tag Number', 'Name', 'Breed', 'Gender', 'Date of Death', 'Cause of Death', 'Age at Death', 'Weight (kg)', 'Attending Examiner', 'Notes'];
+    const rows = mortalityList.map(item => [
+      `"${(item.goat_id || '').replace(/"/g, '""')}"`,
+      `"${(item.name || '').replace(/"/g, '""')}"`,
+      `"${(item.breed || '').replace(/"/g, '""')}"`,
+      `"${(item.gender || '').replace(/"/g, '""')}"`,
+      `"${(item.death_date || '').replace(/"/g, '""')}"`,
+      `"${(item.death_cause || '').replace(/"/g, '""')}"`,
+      `"${(item.death_age || '').replace(/"/g, '""')}"`,
+      item.death_weight_kg !== undefined ? item.death_weight_kg : '',
+      `"${(item.death_examiner || '').replace(/"/g, '""')}"`,
+      `"${(item.death_notes || '').replace(/"/g, '""')}"`,
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Lula_Farm_Mortality_Audit_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Mortality records exported to CSV successfully.', 'success');
+  };
+
+  // Delete Mortality Record Permanently
+  const handleDeleteMortalityRecord = async (item: any) => {
+    const cleanTag = item.goat_id;
+    if (!window.confirm(`Are you sure you want to permanently delete the mortality record for Goat ${cleanTag}?`)) {
+      return;
+    }
+    try {
+      if (item.id.startsWith('dead-goat-')) {
+        if (item.goatRecordId) {
+          await updateGoat(item.goatRecordId, {
+            status: 'Active',
+            death_date: undefined,
+            death_cause: undefined,
+            death_notes: undefined,
+            death_examiner: undefined,
+            death_age: undefined,
+            death_weight_kg: undefined,
+          });
+        }
+      } else {
+        await deleteMortality(item.id);
+      }
+      showToast(`Mortality record for Goat ${cleanTag} deleted.`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete mortality record.', 'error');
+    }
+  };
+
+  // Restore Goat to Active Herd (Undo Mortality)
+  const handleRestoreMortalityGoat = async (item: any) => {
+    const cleanTag = item.goat_id;
+    if (!window.confirm(`Are you sure you want to restore Goat ${cleanTag} back to Active status? This will remove the mortality record.`)) {
       return;
     }
 
-    setIsSubmittingMortality(true);
     try {
-      const targetGoat = goats.find(
-        g => g.tag_number.toLowerCase() === mortalityGoatTag.trim().toLowerCase()
-      );
-
-      if (targetGoat) {
-        await updateGoat(targetGoat.id, {
-          status: 'Dead',
-          death_date: mortalityDate,
-          death_cause: mortalityCause,
-          death_notes: mortalityNotes,
-        });
+      if (item.id.startsWith('dead-goat-')) {
+        if (item.goatRecordId) {
+          await updateGoat(item.goatRecordId, {
+            status: 'Active',
+            death_date: undefined,
+            death_cause: undefined,
+            death_notes: undefined,
+            death_examiner: undefined,
+            death_age: undefined,
+            death_weight_kg: undefined,
+          });
+        }
+      } else {
+        await restoreMortalityGoat(item.id);
       }
 
-      await addHealth({
-        goat_id: mortalityGoatTag.trim().toUpperCase(),
-        condition: `Deceased: ${mortalityCause}`,
-        treatment: 'Post-mortem examination & mortality registry',
-        checkup_date: mortalityDate,
-        checkup_type: 'Mortality',
-        status: 'Deceased',
-        mortality_cause: mortalityCause,
-        notes: mortalityNotes || undefined,
-      });
+      showToast(`Goat ${cleanTag} restored to Active herd. Annual mortality rate updated.`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to restore goat.', 'error');
+    }
+  };
 
-      showToast(`Mortality record logged for Goat ${mortalityGoatTag}. Annual mortality rate updated.`, 'success');
+  // Handle Log / Edit Mortality Submission
+  const handleSaveMortality = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTag = mortalityGoatTag.trim().toUpperCase();
+    if (!cleanTag) {
+      showToast('Please select or enter a goat tag.', 'error');
+      return;
+    }
+
+    const finalCause = mortalityCause === 'Other' && mortalityCustomCause.trim()
+      ? mortalityCustomCause.trim()
+      : mortalityCause;
+
+    setIsSubmittingMortality(true);
+    try {
+      if (editingMortalityItem) {
+        if (editingMortalityItem.id.startsWith('dead-goat-')) {
+          // If this was an item backfilled from goats registry, create a formal mortality record
+          const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+          await addMortality({
+            goat_id: cleanTag,
+            goat_name: editingMortalityItem.name || matchedGoat?.name,
+            breed: editingMortalityItem.breed || matchedGoat?.breed,
+            gender: editingMortalityItem.gender || matchedGoat?.gender,
+            death_date: mortalityDate,
+            death_cause: finalCause,
+            custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+            death_notes: mortalityNotes || undefined,
+            death_examiner: mortalityExaminer || undefined,
+            death_age: mortalityAge || undefined,
+            death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+          });
+        } else {
+          // Direct atomic update to the existing mortality record by its unique ID
+          await updateMortality(editingMortalityItem.id, {
+            goat_id: cleanTag,
+            death_date: mortalityDate,
+            death_cause: finalCause,
+            custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+            death_notes: mortalityNotes || undefined,
+            death_examiner: mortalityExaminer || undefined,
+            death_age: mortalityAge || undefined,
+            death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+          });
+        }
+
+        showToast(`Mortality record for Goat ${cleanTag} updated successfully.`, 'success');
+      } else {
+        // Create new mortality record
+        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+        await addMortality({
+          goat_id: cleanTag,
+          goat_name: matchedGoat?.name,
+          breed: matchedGoat?.breed,
+          gender: matchedGoat?.gender,
+          death_date: mortalityDate,
+          death_cause: finalCause,
+          custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+          death_notes: mortalityNotes || undefined,
+          death_examiner: mortalityExaminer || undefined,
+          death_age: mortalityAge || undefined,
+          death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+        });
+
+        showToast(`Mortality record logged for Goat ${cleanTag}. Herd statistics synchronized.`, 'success');
+      }
+
       setIsMortalityModalOpen(false);
+      setEditingMortalityItem(null);
       setMortalityGoatTag('');
+      setMortalityCause('Pneumonia');
+      setMortalityCustomCause('');
+      setMortalityExaminer('');
+      setMortalityAge('');
+      setMortalityWeight('');
       setMortalityNotes('');
     } catch (err: any) {
-      showToast(err?.message || 'Failed to record mortality event.', 'error');
+      showToast(err?.message || 'Failed to save mortality record.', 'error');
     } finally {
       setIsSubmittingMortality(false);
     }
@@ -305,17 +633,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   }, [health, todayStr]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Page Header with Tab-Specific Action Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {activeSubTab === 'checkups' && 'Health Check ups'}
             {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
             {activeSubTab === 'treatments' && 'Medical Treatment'}
             {activeSubTab === 'mortality' && 'Mortality Records'}
           </h2>
-          <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+          <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-[13px] mt-0.5 max-w-2xl">
             {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
             {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
             {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}
@@ -324,15 +652,15 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
         </div>
 
         {/* Tab-Specific Action Button */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {activeSubTab === 'mortality' ? (
             <button
               type="button"
               id="btn-log-mortality-event"
-              onClick={() => setIsMortalityModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              onClick={handleOpenAddMortality}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
             >
-              <AlertTriangle className="w-4 h-4 text-white" />
+              <AlertTriangle className="w-3.5 h-3.5 text-white" />
               <span>Record Mortality</span>
             </button>
           ) : activeSubTab === 'vaccinations' ? (
@@ -340,9 +668,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-vaccination-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-3.5 h-3.5 text-white" />
               <span>Schedule Vaccination</span>
             </button>
           ) : activeSubTab === 'treatments' ? (
@@ -350,9 +678,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-treatment-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-3.5 h-3.5 text-white" />
               <span>Log Medical Treatment</span>
             </button>
           ) : (
@@ -360,9 +688,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               type="button"
               id="btn-log-checkup-event"
               onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-3.5 h-3.5 text-white" />
               <span>Log Health Checkup</span>
             </button>
           )}
@@ -470,7 +798,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               {annualMortalityRate}%
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {deceasedGoats.length} of {totalHerdRegistered} total head
+              {totalDeceasedCount} of {totalHerdRegistered} total head
             </p>
           </div>
 
@@ -541,76 +869,174 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
         </div>
       </div>
 
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* MORTALITY REGISTRY & DETAILED AUDIT TABLE */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600" />
                   <span>Mortality Registry &amp; Cause of Death Logs</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono font-normal">
+                    {mortalityList.length} recorded
+                  </span>
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Documented deceased livestock to identify root causes and maintain the annual loss under 8.0%.
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                  Documented deceased livestock with post-mortem records. Editable records to maintain annual loss under 8.0%.
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsMortalityModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Log Mortality Event</span>
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Search in Mortality */}
+                <div className="relative min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search tag, cause, vet..."
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-rose-500"
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                {/* Export CSV Button */}
+                <button
+                  type="button"
+                  onClick={handleExportMortalityCSV}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+                  title="Export Mortality Audit to CSV"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+
+                {/* Add Mortality Button */}
+                <button
+                  type="button"
+                  onClick={handleOpenAddMortality}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Log Mortality Event</span>
+                </button>
+              </div>
             </div>
 
-            {deceasedGoats.length === 0 ? (
+            {filteredMortalityList.length === 0 ? (
               <div className="p-8 text-center rounded-xl bg-stone-50 dark:bg-stone-850 border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
                 <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto" />
-                <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">Zero Mortalities Recorded</h4>
+                <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+                  {searchTerm ? 'No matching mortality records found' : 'Zero Mortalities Recorded'}
+                </h4>
                 <p className="text-xs text-stone-500 max-w-md mx-auto">
-                  No deaths have been recorded in Lula Farm. The current mortality rate is <strong>0.0%</strong>, well below the 8.0% annual maximum.
+                  {searchTerm
+                    ? `No deceased goat records match "${searchTerm}". Clear search to view all.`
+                    : 'No deaths have been recorded in Lula Farm. The current mortality rate is 0.0%, well below the 8.0% annual maximum.'}
                 </p>
+                {searchTerm && (
+                  <button
+                    onClick={() => setSearchTerm('')}
+                    className="mt-2 text-xs font-bold text-rose-600 hover:underline"
+                  >
+                    Clear Filter
+                  </button>
+                )}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
-                      <th className="py-3 px-4">Tag / Identification</th>
-                      <th className="py-3 px-4">Breed &amp; Gender</th>
-                      <th className="py-3 px-4">Date of Death</th>
-                      <th className="py-3 px-4">Cause of Mortality</th>
-                      <th className="py-3 px-4">Age at Death</th>
-                      <th className="py-3 px-4">Post-Mortem Notes</th>
+                    <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                      <th className="py-3 px-3.5">Tag / Name</th>
+                      <th className="py-3 px-3.5">Breed &amp; Gender</th>
+                      <th className="py-3 px-3.5">Date of Death</th>
+                      <th className="py-3 px-3.5">Cause of Mortality</th>
+                      <th className="py-3 px-3.5">Age at Death</th>
+                      <th className="py-3 px-3.5">Weight (kg)</th>
+                      <th className="py-3 px-3.5">Attending Examiner / Vet</th>
+                      <th className="py-3 px-3.5">Post-Mortem Notes</th>
+                      <th className="py-3 px-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                    {deceasedGoats.map(goat => {
-                      const ageText = goat.dob
-                        ? `${Math.floor((new Date(goat.death_date || new Date()).getTime() - new Date(goat.dob).getTime()) / (1000 * 60 * 60 * 24 * 30))} months`
-                        : 'Unknown';
-
+                    {filteredMortalityList.map(item => {
                       return (
-                        <tr key={goat.id} className="hover:bg-stone-50 dark:hover:bg-stone-850/50">
-                          <td className="py-3 px-4 font-mono font-bold text-stone-900 dark:text-stone-100">
-                            {goat.tag_number} {goat.name ? `(${goat.name})` : ''}
+                        <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
+                          <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
+                              {item.goat_id}
+                            </span>
+                            {item.name && item.name !== item.goat_id && (
+                              <span className="text-stone-500 font-normal font-sans text-[11px]">
+                                ({item.name})
+                              </span>
+                            )}
                           </td>
-                          <td className="py-3 px-4 text-stone-600 dark:text-stone-400">
-                            {goat.breed} · {goat.gender}
+                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 whitespace-nowrap">
+                            {item.breed} · {item.gender}
                           </td>
-                          <td className="py-3 px-4 text-stone-600 dark:text-stone-400 font-mono">
-                            {goat.death_date || 'Not recorded'}
+                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                            {item.death_date}
                           </td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                              {goat.death_cause || 'Unknown'}
+                          <td className="py-3 px-3.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              {item.death_cause}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-stone-600 dark:text-stone-400 font-mono">
-                            {ageText}
+                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                            {item.death_age}
                           </td>
-                          <td className="py-3 px-4 text-stone-500 max-w-xs truncate">
-                            {goat.death_notes || '—'}
+                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                            {item.death_weight_kg !== undefined && item.death_weight_kg !== null
+                              ? `${item.death_weight_kg} kg`
+                              : '—'}
+                          </td>
+                          <td className="py-3 px-3.5 text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                            {item.death_examiner}
+                          </td>
+                          <td className="py-3 px-3.5 text-stone-500 dark:text-stone-400 max-w-xs truncate" title={item.death_notes}>
+                            {item.death_notes}
+                          </td>
+                          <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1">
+                              {/* Edit Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditMortality(item)}
+                                className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                                title="Edit Mortality Record"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Restore to Active Herd Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreMortalityGoat(item)}
+                                className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                                title="Restore Goat to Active Herd"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Delete Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMortalityRecord(item)}
+                                className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="Delete Mortality Record"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -769,46 +1195,95 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL 1: RECORD MORTALITY EVENT                                           */}
+      {/* MODAL 1: RECORD & EDIT MORTALITY EVENT                                     */}
       {/* ========================================================================= */}
       {isMortalityModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-600" />
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">Record Mortality Event</h3>
+                <h3 className="text-base font-bold text-stone-900 dark:text-white">
+                  {editingMortalityItem ? `Edit Mortality Record (${mortalityGoatTag})` : 'Record Mortality Event'}
+                </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setIsMortalityModalOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-600"
+                onClick={() => {
+                  setIsMortalityModalOpen(false);
+                  setEditingMortalityItem(null);
+                }}
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveMortality} className="space-y-4 text-xs">
+              {/* Goat Selection */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Select Deceased Goat *
+                  Deceased Goat Identification *
                 </label>
-                <select
-                  value={mortalityGoatTag}
-                  onChange={e => setMortalityGoatTag(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
-                >
-                  <option value="">-- Choose active goat from herd --</option>
-                  {goats.filter(g => g.status !== 'Dead').map(g => (
-                    <option key={g.id} value={g.tag_number}>
-                      {g.tag_number} - {g.name || g.breed} ({g.gender})
-                    </option>
-                  ))}
-                </select>
+                {editingMortalityItem ? (
+                  <div className="p-3 rounded-xl bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 flex items-center justify-between">
+                    <div>
+                      <div className="font-mono font-bold text-sm text-stone-900 dark:text-white">
+                        {mortalityGoatTag}
+                        {editingMortalityItem.name && editingMortalityItem.name !== mortalityGoatTag && (
+                          <span className="font-sans font-normal text-xs text-stone-500 ml-1.5">
+                            ({editingMortalityItem.name})
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-stone-500 text-[11px] mt-0.5">
+                        {editingMortalityItem.breed} · {editingMortalityItem.gender}
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+                      Editing Record
+                    </span>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
+                        Select active goat from herd:
+                      </span>
+                      <select
+                        value={goats.some(g => (g.tag_number || '').toUpperCase() === mortalityGoatTag.toUpperCase()) ? mortalityGoatTag : ''}
+                        onChange={e => {
+                          if (e.target.value) handleSelectMortalityGoat(e.target.value);
+                        }}
+                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
+                      >
+                        <option value="">-- Choose active goat from herd --</option>
+                        {goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold').map(g => (
+                          <option key={g.id} value={g.tag_number}>
+                            {g.tag_number} - {g.name || g.breed} ({g.gender})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
+                        Or enter/confirm goat tag number *:
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. LF-2024-099"
+                        value={mortalityGoatTag}
+                        onChange={e => handleSelectMortalityGoat(e.target.value.toUpperCase())}
+                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Date & Cause */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                     Date of Death *
@@ -818,13 +1293,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                     value={mortalityDate}
                     onChange={e => setMortalityDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
                   />
                 </div>
 
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Cause of Death *
+                    Primary Cause of Mortality *
                   </label>
                   <select
                     value={mortalityCause}
@@ -834,19 +1309,85 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                   >
                     <option value="Pneumonia">Pneumonia (Respiratory)</option>
                     <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
-                    <option value="Parasites / Worms">Parasites / Barber Pole / Anemia</option>
-                    <option value="Dystocia (Kidding Complication)">Dystocia / Kidding</option>
-                    <option value="Bloat">Bloat / Acidosis</option>
-                    <option value="Trauma / Injury">Trauma / Predator / Injury</option>
-                    <option value="Neonatal Starvation">Neonatal Starvation / Weak Kid</option>
-                    <option value="Unknown">Unknown / Pending Autopsy</option>
+                    <option value="Parasites / Barber Pole (Anemia)">Parasites / Barber Pole (Anemia)</option>
+                    <option value="Coccidiosis (Scours)">Coccidiosis (Scours)</option>
+                    <option value="Dystocia / Kidding Complication">Dystocia / Kidding Complication</option>
+                    <option value="Bloat / Acidosis">Bloat / Acidosis</option>
+                    <option value="Trauma / Predator / Injury">Trauma / Predator / Injury</option>
+                    <option value="Neonatal Starvation / Weak Kid">Neonatal Starvation / Weak Kid</option>
+                    <option value="Caprine Arthritis Encephalitis (CAE)">Caprine Arthritis Encephalitis (CAE)</option>
+                    <option value="Caseous Lymphadenitis (CL)">Caseous Lymphadenitis (CL)</option>
+                    <option value="Old Age / Natural">Old Age / Natural</option>
+                    <option value="Other">Other (Custom Specification)</option>
                   </select>
                 </div>
               </div>
 
+              {/* Custom Cause if "Other" is chosen */}
+              {mortalityCause === 'Other' && (
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Specify Custom Cause of Death *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter specific veterinary diagnosis..."
+                    value={mortalityCustomCause}
+                    onChange={e => setMortalityCustomCause(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+              )}
+
+              {/* Age, Weight, and Examiner */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Age at Death
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 14 months, 2 yrs"
+                    value={mortalityAge}
+                    onChange={e => setMortalityAge(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Weight at Death (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    placeholder="e.g. 32.5"
+                    value={mortalityWeight}
+                    onChange={e => setMortalityWeight(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Attending Examiner / Vet
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Dr. Wekesa"
+                    value={mortalityExaminer}
+                    onChange={e => setMortalityExaminer(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+              </div>
+
+              {/* Post-Mortem Notes */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Post-Mortem &amp; Autopsy Observations
+                  Post-Mortem &amp; Autopsy Observations / Biosecurity Notes
                 </label>
                 <textarea
                   rows={3}
@@ -858,23 +1399,34 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               </div>
 
               <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-[11px] text-rose-800 dark:text-rose-300">
-                Saving will mark this goat as <strong>Dead</strong> in the herd registry and automatically recalculate your <strong>Annual Mortality Rate</strong> against the 8.0% benchmark.
+                {editingMortalityItem ? (
+                  <span>Updating this mortality record will keep the herd mortality statistics, post-mortem logs, and clinical records synchronized.</span>
+                ) : (
+                  <span>Saving will mark this goat as <strong>Dead</strong> in the herd registry and automatically recalculate your <strong>Annual Mortality Rate</strong> against the 8.0% benchmark.</span>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsMortalityModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 font-bold"
+                  onClick={() => {
+                    setIsMortalityModalOpen(false);
+                    setEditingMortalityItem(null);
+                  }}
+                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingMortality}
-                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs transition-colors cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmittingMortality ? 'Recording...' : 'Record Mortality'}
+                  {isSubmittingMortality
+                    ? 'Saving...'
+                    : editingMortalityItem
+                    ? 'Update Mortality Record'
+                    : 'Record Mortality'}
                 </button>
               </div>
             </form>

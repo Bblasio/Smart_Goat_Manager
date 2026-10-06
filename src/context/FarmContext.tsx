@@ -10,7 +10,9 @@ import {
   FarmUser,
   FeedRecord,
   MedicationRecord,
-  KidGrowthRecord
+  KidGrowthRecord,
+  MortalityRecord,
+  FodderRecord
 } from '../types';
 import {
   initialFarmUser,
@@ -23,7 +25,9 @@ import {
   initialMilk,
   initialFeeds,
   initialMedications,
-  initialKidGrowthRecords
+  initialKidGrowthRecords,
+  initialFodder,
+  initialMortalities
 } from '../data/mockData';
 import {
   auth,
@@ -79,8 +83,10 @@ interface FarmContextType {
   workers: WorkerRecord[];
   milk: MilkRecord[];
   feeds: FeedRecord[];
+  fodder: FodderRecord[];
   medications: MedicationRecord[];
   kidGrowthRecords: KidGrowthRecord[];
+  mortalities: MortalityRecord[];
   login: (email: string, password?: string, farmName?: string) => Promise<{ success: boolean; error?: string }>;
   signup: (
     email: string,
@@ -112,6 +118,7 @@ interface FarmContextType {
   updateBreeding: (id: string, breed: Partial<BreedingRecord>) => Promise<void>;
   deleteBreeding: (id: string) => Promise<void>;
   addHealth: (item: Omit<HealthRecord, 'id'>) => Promise<void>;
+  updateHealth: (id: string, updates: Partial<HealthRecord>) => Promise<void>;
   deleteHealth: (id: string) => Promise<void>;
   addSale: (sale: Omit<SaleRecord, 'id'>) => Promise<void>;
   deleteSale: (id: string) => Promise<void>;
@@ -127,6 +134,12 @@ interface FarmContextType {
   clearAllFeeds: () => Promise<void>;
   consumeFeed: (id: string, amount: number, notes?: string) => Promise<void>;
   restockFeed: (id: string, amount: number, cost?: number) => Promise<void>;
+  addFodder: (item: Omit<FodderRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateFodder: (id: string, updates: Partial<FodderRecord>) => Promise<void>;
+  deleteFodder: (id: string) => Promise<void>;
+  consumeFodder: (id: string, amount: number, notes?: string, targetGroup?: string) => Promise<void>;
+  harvestFodder: (id: string, amount: number, notes?: string) => Promise<void>;
+  clearAllFodder: () => Promise<void>;
   addMedication: (med: Omit<MedicationRecord, 'id'>) => Promise<void>;
   updateMedication: (id: string, updates: Partial<MedicationRecord>) => Promise<void>;
   deleteMedication: (id: string) => Promise<void>;
@@ -138,6 +151,11 @@ interface FarmContextType {
   updateKidGrowthRecord: (id: string, updates: Partial<KidGrowthRecord>) => Promise<void>;
   deleteKidGrowthRecord: (id: string) => Promise<void>;
   clearAllKidGrowthRecords: () => Promise<void>;
+  addMortality: (record: Omit<MortalityRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateMortality: (id: string, updates: Partial<MortalityRecord>) => Promise<void>;
+  deleteMortality: (id: string) => Promise<void>;
+  restoreMortalityGoat: (id: string) => Promise<void>;
+  clearAllMortalities: () => Promise<void>;
   importBatchRecords: (records: {
     goats?: Omit<GoatRecord, 'id' | 'created_at'>[];
     breeding?: Omit<BreedingRecord, 'id'>[];
@@ -319,6 +337,36 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     return initialMedications;
+  });
+
+  const [fodder, setFodder] = useState<FodderRecord[]>(() => {
+    const saved = localStorage.getItem('sgm_fodder');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    const initialSavedFodder = getInitialSaved('fodder');
+    if (initialSavedFodder && initialSavedFodder.length > 0) return initialSavedFodder;
+    return initialFodder;
+  });
+
+  const [mortalities, setMortalities] = useState<MortalityRecord[]>(() => {
+    const saved = localStorage.getItem('sgm_mortalities');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    const initialSavedMort = getInitialSaved('mortalities');
+    if (initialSavedMort && initialSavedMort.length > 0) return initialSavedMort;
+    return initialMortalities;
   });
 
   // Helper to validate and sanitize kid growth records, eliminating corrupt phantom rows
@@ -695,6 +743,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sire_tag: val.sire_tag || undefined,
         photo_url: val.photo_url || val.photoUrl || undefined,
         quarantine_start_date: val.status === 'Quarantine' ? (val.quarantine_start_date || new Date().toISOString()) : undefined,
+        death_date: val.death_date || val.deathDate || undefined,
+        death_cause: val.death_cause || val.deathCause || undefined,
+        death_notes: val.death_notes || val.deathNotes || undefined,
+        death_examiner: val.death_examiner || val.deathExaminer || undefined,
+        death_age: val.death_age || val.deathAge || undefined,
+        death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : (val.deathWeight != null ? Number(val.deathWeight) : undefined),
       }));
       setGoats(parsedGoats);
     } else {
@@ -747,6 +801,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetal_age_days: val.fetal_age_days != null ? Number(val.fetal_age_days) : undefined,
         custom_gestation_days: val.custom_gestation_days != null ? Number(val.custom_gestation_days) : undefined,
         vet_name: val.vet_name || val.vetName || '',
+        status: val.status || 'Healthy',
+        notes: val.notes || undefined,
+        mortality_cause: val.mortality_cause || val.mortalityCause || undefined,
+        mortality_examiner: val.mortality_examiner || val.mortalityExaminer || undefined,
+        mortality_weight_kg: val.mortality_weight_kg != null ? Number(val.mortality_weight_kg) : undefined,
       }));
       setHealth(parsedHealth);
     } else {
@@ -898,6 +957,88 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    // Fodder
+    let parsedFodder: FodderRecord[] = [];
+    if (recordsContainer.fodder) {
+      const rawFodder = recordsContainer.fodder;
+      parsedFodder = Object.entries(rawFodder).map(([key, val]: [string, any]) => ({
+        id: key,
+        name: val.name || '',
+        fodder_type: val.fodder_type || 'Napier Grass',
+        quantity: Number(val.quantity) || 0,
+        unit: val.unit || 'kg',
+        min_threshold: Number(val.min_threshold) || 0,
+        storage_location: val.storage_location || 'Storage Shed',
+        source: val.source || 'Harvested on Farm',
+        harvest_date: val.harvest_date || '',
+        field_source: val.field_source || '',
+        dry_matter_percentage: val.dry_matter_percentage != null ? Number(val.dry_matter_percentage) : undefined,
+        cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
+        notes: val.notes || '',
+        last_used_date: val.last_used_date || undefined,
+        last_harvested_date: val.last_harvested_date || undefined,
+        created_at: val.created_at || undefined,
+      }));
+      setFodder(parsedFodder);
+      safeSetItem('sgm_fodder', JSON.stringify(parsedFodder));
+    } else {
+      const localFodder = getInitialSaved('fodder');
+      if (localFodder && localFodder.length > 0) {
+        parsedFodder = localFodder;
+        setFodder(localFodder);
+      } else {
+        parsedFodder = initialFodder;
+        setFodder(initialFodder);
+      }
+    }
+
+    // Mortalities
+    let parsedMortalities: MortalityRecord[] = [];
+    if (recordsContainer.mortalities) {
+      const rawMort = recordsContainer.mortalities;
+      parsedMortalities = Object.entries(rawMort).map(([key, val]: [string, any]) => ({
+        id: key,
+        goat_id: val.goat_id || val.goatId || val.tag_number || '',
+        goat_name: val.goat_name || val.name || '',
+        breed: val.breed || '',
+        gender: val.gender || '',
+        death_date: val.death_date || val.deathDate || '',
+        death_cause: val.death_cause || val.deathCause || val.cause || 'Unknown',
+        custom_cause: val.custom_cause || undefined,
+        death_age: val.death_age || val.deathAge || undefined,
+        death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : undefined,
+        death_examiner: val.death_examiner || val.deathExaminer || val.examiner || undefined,
+        death_notes: val.death_notes || val.deathNotes || val.notes || undefined,
+        created_at: val.created_at || new Date().toISOString(),
+      }));
+      setMortalities(parsedMortalities);
+      safeSetItem('sgm_mortalities', JSON.stringify(parsedMortalities));
+    } else {
+      const localMort = getInitialSaved('mortalities');
+      if (localMort && localMort.length > 0) {
+        parsedMortalities = localMort;
+        setMortalities(localMort);
+      } else {
+        parsedMortalities = parsedGoats
+          .filter(g => g.status === 'Dead')
+          .map(g => ({
+            id: `mort-${g.id}`,
+            goat_id: g.tag_number || g.id,
+            goat_name: g.name,
+            breed: g.breed,
+            gender: g.gender,
+            death_date: g.death_date || new Date().toISOString().split('T')[0],
+            death_cause: g.death_cause || 'Unknown',
+            death_age: g.death_age,
+            death_weight_kg: g.death_weight_kg,
+            death_examiner: g.death_examiner,
+            death_notes: g.death_notes,
+            created_at: g.created_at || new Date().toISOString(),
+          }));
+        setMortalities(parsedMortalities);
+      }
+    }
+
     // Ensure all parsed records from the database snapshot are safely backed up in local cache
     persistRecordsLocally(uid, {
       goats: parsedGoats,
@@ -910,6 +1051,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       feeds: parsedFeeds,
       medications: parsedMeds,
       kid_growth: parsedKids,
+      fodder: parsedFodder,
+      mortalities: parsedMortalities,
     });
   };
 
@@ -1469,6 +1612,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       feeds?: FeedRecord[];
       medications?: MedicationRecord[];
       kid_growth?: KidGrowthRecord[];
+      fodder?: FodderRecord[];
+      mortalities?: MortalityRecord[];
     }
   ) => {
     try {
@@ -1493,6 +1638,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         feeds: overrides?.feeds !== undefined ? overrides.feeds : (existing.feeds || feeds || []),
         medications: overrides?.medications !== undefined ? overrides.medications : (existing.medications || medications || []),
         kid_growth: overrides?.kid_growth !== undefined ? overrides.kid_growth : (existing.kid_growth || kidGrowthRecords || []),
+        fodder: overrides?.fodder !== undefined ? overrides.fodder : (existing.fodder || fodder || []),
+        mortalities: overrides?.mortalities !== undefined ? overrides.mortalities : (existing.mortalities || mortalities || []),
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
@@ -1512,6 +1659,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (overrides?.kid_growth !== undefined) {
         safeSetItem('sgm_kid_growth', JSON.stringify(overrides.kid_growth));
+      }
+      if (overrides?.fodder !== undefined) {
+        safeSetItem('sgm_fodder', JSON.stringify(overrides.fodder));
+      }
+      if (overrides?.mortalities !== undefined) {
+        safeSetItem('sgm_mortalities', JSON.stringify(overrides.mortalities));
       }
     } catch (e) {
       console.warn('LocalStorage backup notice:', e);
@@ -1574,6 +1727,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (newGoat.sire_tag) {
           goatPayload.sire_tag = newGoat.sire_tag;
         }
+        if (newGoat.death_date) goatPayload.death_date = newGoat.death_date;
+        if (newGoat.death_cause) goatPayload.death_cause = newGoat.death_cause;
+        if (newGoat.death_notes) goatPayload.death_notes = newGoat.death_notes;
+        if (newGoat.death_examiner) goatPayload.death_examiner = newGoat.death_examiner;
+        if (newGoat.death_age) goatPayload.death_age = newGoat.death_age;
+        if (newGoat.death_weight_kg != null) goatPayload.death_weight_kg = newGoat.death_weight_kg;
         await set(itemRef, goatPayload);
         setSyncStatus('connected');
         setSyncError(null);
@@ -2043,14 +2202,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Automatically update goat status based on health record
     // Critical / Under Treatment -> Quarantine; Healthy / Recovered -> Active (if was Quarantine)
-    // Note: As explicitly requested, pregnancy status is NOT automated and must be changed manually.
+    // Note: NEVER change Dead or Sold goats, and never automate status for Mortality records!
     let matchedHealthGoatId: string | null = null;
     let nextGoatStatus: 'Quarantine' | 'Active' | null = null;
 
-    if (newRecord.status === 'Under Treatment' || newRecord.status === 'Critical') {
-      nextGoatStatus = 'Quarantine';
-    } else if (newRecord.status === 'Healthy' || newRecord.status === 'Recovered') {
-      nextGoatStatus = 'Active';
+    if (newRecord.checkup_type !== 'Mortality' && newRecord.status !== 'Deceased') {
+      if (newRecord.status === 'Under Treatment' || newRecord.status === 'Critical') {
+        nextGoatStatus = 'Quarantine';
+      } else if (newRecord.status === 'Healthy' || newRecord.status === 'Recovered') {
+        nextGoatStatus = 'Active';
+      }
     }
 
     if (nextGoatStatus) {
@@ -2060,9 +2221,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             g.tag_number.toUpperCase() === newRecord.goat_id.trim().toUpperCase() ||
             g.id === newRecord.goat_id.trim()
           ) {
+            // Never overwrite Dead or Sold status
+            if (g.status === 'Sold' || g.status === 'Dead') return g;
             matchedHealthGoatId = g.id;
-            // Never overwrite Sold status
-            if (g.status === 'Sold') return g;
             // Only set to Active if goat was in Quarantine (preserve Pregnant status!)
             if (nextGoatStatus === 'Active' && g.status !== 'Quarantine') return g;
             return { ...g, status: nextGoatStatus! };
@@ -2077,7 +2238,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeUid) {
       try {
         const itemRef = ref(rtdb, `users/${activeUid}/records/health/${id}`);
-        await set(itemRef, {
+        const healthPayload: Record<string, any> = {
           goat_id: newRecord.goat_id,
           condition: newRecord.condition,
           treatment: newRecord.treatment,
@@ -2088,7 +2249,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           is_pregnant: Boolean(newRecord.is_pregnant),
           fetal_age_days: newRecord.fetal_age_days || null,
           custom_gestation_days: newRecord.custom_gestation_days || null,
-        });
+        };
+        if (newRecord.notes) healthPayload.notes = newRecord.notes;
+        if (newRecord.mortality_cause) healthPayload.mortality_cause = newRecord.mortality_cause;
+        if (newRecord.mortality_examiner) healthPayload.mortality_examiner = newRecord.mortality_examiner;
+        if (newRecord.mortality_weight_kg != null) healthPayload.mortality_weight_kg = newRecord.mortality_weight_kg;
+        await set(itemRef, healthPayload);
 
         if (matchedHealthGoatId && nextGoatStatus) {
           try {
@@ -2110,6 +2276,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateHealth = async (id: string, updates: Partial<HealthRecord>) => {
+    const activeUid = firebaseUser?.uid;
+    setHealth(prev => {
+      const updated = prev.map(h => (h.id === id ? { ...h, ...updates } : h));
+      persistRecordsLocally(activeUid, { health: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/health/${id}`);
+        const sanitizedUpdates: Record<string, any> = {};
+        Object.entries(updates).forEach(([k, v]) => {
+          if (v !== undefined) sanitizedUpdates[k] = v;
+          else sanitizedUpdates[k] = null;
+        });
+        await update(itemRef, sanitizedUpdates);
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase updateHealth error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to update health record');
+      }
+    }
+  };
+
   const deleteHealth = async (id: string) => {
     const activeUid = firebaseUser?.uid;
     setHealth(prev => {
@@ -2127,6 +2320,258 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Firebase deleteHealth error:', err);
         setSyncStatus('error');
         setSyncError(err.message || 'Failed to delete health record');
+      }
+    }
+  };
+
+  // =========================================================================
+  // MORTALITY MANAGEMENT ACTIONS (Permanent Mortality Audit Registry & Herd Sync)
+  // =========================================================================
+  const addMortality = async (data: Omit<MortalityRecord, 'id' | 'created_at'>) => {
+    const activeUid = firebaseUser?.uid;
+    const createdAt = new Date().toISOString();
+    let id = 'mort-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    if (activeUid) {
+      try {
+        const mortRef = ref(rtdb, `users/${activeUid}/records/mortalities`);
+        const newRef = push(mortRef);
+        if (newRef.key) id = newRef.key;
+      } catch (err) {
+        console.warn('Could not generate mortality key:', err);
+      }
+    }
+
+    const cleanTag = (data.goat_id || '').trim().toUpperCase();
+    const newRecord: MortalityRecord = {
+      ...data,
+      id,
+      goat_id: cleanTag,
+      created_at: createdAt,
+    };
+
+    setMortalities(prev => {
+      const updated = [newRecord, ...prev];
+      safeSetItem('sgm_mortalities', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { mortalities: updated });
+      return updated;
+    });
+
+    // Synchronize goat status in herd registry to 'Dead'
+    setGoats(prevGoats => {
+      let goatFound = false;
+      const updatedGoats = prevGoats.map(g => {
+        if (
+          (g.tag_number || '').trim().toUpperCase() === cleanTag ||
+          g.id === data.goat_id
+        ) {
+          goatFound = true;
+          return {
+            ...g,
+            status: 'Dead' as const,
+            death_date: data.death_date,
+            death_cause: data.death_cause,
+            death_notes: data.death_notes,
+            death_examiner: data.death_examiner,
+            death_age: data.death_age,
+            death_weight_kg: data.death_weight_kg,
+          };
+        }
+        return g;
+      });
+
+      if (!goatFound) {
+        const deceasedGoat: GoatRecord = {
+          id: 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          tag_number: cleanTag,
+          name: data.goat_name || cleanTag,
+          breed: data.breed || 'Recorded Deceased',
+          gender: (data.gender === 'Male' ? 'Male' : 'Female') as 'Male' | 'Female',
+          dob: data.death_date,
+          created_at: createdAt,
+          status: 'Dead',
+          death_date: data.death_date,
+          death_cause: data.death_cause,
+          death_notes: data.death_notes,
+          death_examiner: data.death_examiner,
+          death_age: data.death_age,
+          death_weight_kg: data.death_weight_kg,
+        };
+        const finalGoats = [deceasedGoat, ...updatedGoats];
+        persistRecordsLocally(activeUid, { goats: finalGoats });
+        return finalGoats;
+      }
+
+      persistRecordsLocally(activeUid, { goats: updatedGoats });
+      return updatedGoats;
+    });
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/mortalities/${id}`);
+        await set(itemRef, newRecord);
+
+        // Update corresponding goat record in RTDB
+        const targetGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === data.goat_id);
+        if (targetGoat) {
+          await update(ref(rtdb, `users/${activeUid}/records/goats/${targetGoat.id}`), {
+            status: 'Dead',
+            death_date: data.death_date,
+            death_cause: data.death_cause,
+            death_notes: data.death_notes || null,
+            death_examiner: data.death_examiner || null,
+            death_age: data.death_age || null,
+            death_weight_kg: data.death_weight_kg || null,
+          });
+        }
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase addMortality error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to save mortality record to database');
+      }
+    }
+  };
+
+  const updateMortality = async (id: string, updates: Partial<MortalityRecord>) => {
+    const activeUid = firebaseUser?.uid;
+    setMortalities(prev => {
+      const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
+      safeSetItem('sgm_mortalities', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { mortalities: updated });
+      return updated;
+    });
+
+    if (updates.goat_id || updates.death_cause || updates.death_date || updates.death_notes || updates.death_examiner || updates.death_age || updates.death_weight_kg) {
+      setGoats(prev => {
+        const targetMort = mortalities.find(m => m.id === id);
+        const tagToMatch = (updates.goat_id || targetMort?.goat_id || '').trim().toUpperCase();
+        const updatedGoats = prev.map(g => {
+          if ((g.tag_number || '').trim().toUpperCase() === tagToMatch) {
+            return {
+              ...g,
+              status: 'Dead' as const,
+              death_date: updates.death_date !== undefined ? updates.death_date : g.death_date,
+              death_cause: updates.death_cause !== undefined ? updates.death_cause : g.death_cause,
+              death_notes: updates.death_notes !== undefined ? updates.death_notes : g.death_notes,
+              death_examiner: updates.death_examiner !== undefined ? updates.death_examiner : g.death_examiner,
+              death_age: updates.death_age !== undefined ? updates.death_age : g.death_age,
+              death_weight_kg: updates.death_weight_kg !== undefined ? updates.death_weight_kg : g.death_weight_kg,
+            };
+          }
+          return g;
+        });
+        persistRecordsLocally(activeUid, { goats: updatedGoats });
+        return updatedGoats;
+      });
+    }
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/mortalities/${id}`);
+        const sanitizedUpdates: Record<string, any> = {};
+        Object.entries(updates).forEach(([k, v]) => {
+          if (v !== undefined) sanitizedUpdates[k] = v;
+          else sanitizedUpdates[k] = null;
+        });
+        await update(itemRef, sanitizedUpdates);
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase updateMortality error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to update mortality record');
+      }
+    }
+  };
+
+  const deleteMortality = async (id: string) => {
+    const activeUid = firebaseUser?.uid;
+    setMortalities(prev => {
+      const updated = prev.filter(m => m.id !== id);
+      safeSetItem('sgm_mortalities', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { mortalities: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        await remove(ref(rtdb, `users/${activeUid}/records/mortalities/${id}`));
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase deleteMortality error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to delete mortality record');
+      }
+    }
+  };
+
+  const restoreMortalityGoat = async (id: string) => {
+    const target = mortalities.find(m => m.id === id);
+    const activeUid = firebaseUser?.uid;
+    const cleanTag = (target?.goat_id || '').trim().toUpperCase();
+
+    // 1. Remove mortality record
+    await deleteMortality(id);
+
+    // 2. Restore goat status to Active
+    if (cleanTag) {
+      setGoats(prev => {
+        const updated = prev.map(g => {
+          if ((g.tag_number || '').trim().toUpperCase() === cleanTag) {
+            return {
+              ...g,
+              status: 'Active' as const,
+              death_date: undefined,
+              death_cause: undefined,
+              death_notes: undefined,
+              death_examiner: undefined,
+              death_age: undefined,
+              death_weight_kg: undefined,
+            };
+          }
+          return g;
+        });
+        persistRecordsLocally(activeUid, { goats: updated });
+        return updated;
+      });
+
+      if (activeUid) {
+        const targetGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+        if (targetGoat) {
+          try {
+            await update(ref(rtdb, `users/${activeUid}/records/goats/${targetGoat.id}`), {
+              status: 'Active',
+              death_date: null,
+              death_cause: null,
+              death_notes: null,
+              death_examiner: null,
+              death_age: null,
+              death_weight_kg: null,
+            });
+          } catch (e) {
+            console.warn('Firebase restore goat error:', e);
+          }
+        }
+      }
+    }
+  };
+
+  const clearAllMortalities = async () => {
+    const activeUid = firebaseUser?.uid;
+    setMortalities([]);
+    safeSetItem('sgm_mortalities', JSON.stringify([]));
+    persistRecordsLocally(activeUid, { mortalities: [] });
+
+    if (activeUid) {
+      try {
+        await remove(ref(rtdb, `users/${activeUid}/records/mortalities`));
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Clear all mortalities error:', err);
       }
     }
   };
@@ -2590,6 +3035,142 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         date: now,
         notes: `Automated inventory restock ledger. Supplier: ${target.supplier || 'N/A'}`
       });
+    }
+  };
+
+  // =========================================================================
+  // FODDER MANAGEMENT ACTIONS (Forage, Silage, Napier, Hay produced/used on farm)
+  // =========================================================================
+  const addFodder = async (data: Omit<FodderRecord, 'id' | 'created_at'>) => {
+    const activeUid = firebaseUser?.uid;
+    const createdAt = new Date().toISOString();
+    let id = 'fdr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    if (activeUid) {
+      try {
+        const fodderRef = ref(rtdb, `users/${activeUid}/records/fodder`);
+        const newRef = push(fodderRef);
+        if (newRef.key) id = newRef.key;
+      } catch (err) {
+        console.warn('Could not generate fodder key:', err);
+      }
+    }
+
+    const newRecord: FodderRecord = {
+      ...data,
+      id,
+      created_at: createdAt,
+    };
+
+    setFodder(prev => {
+      const updated = [newRecord, ...prev];
+      safeSetItem('sgm_fodder', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { fodder: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/fodder/${id}`);
+        await set(itemRef, newRecord);
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase addFodder error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to save fodder record to database');
+      }
+    }
+  };
+
+  const updateFodder = async (id: string, updates: Partial<FodderRecord>) => {
+    const activeUid = firebaseUser?.uid;
+    setFodder(prev => {
+      const updated = prev.map(f => (f.id === id ? { ...f, ...updates } : f));
+      safeSetItem('sgm_fodder', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { fodder: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/fodder/${id}`);
+        const sanitizedUpdates: Record<string, any> = {};
+        Object.entries(updates).forEach(([k, v]) => {
+          if (v !== undefined) sanitizedUpdates[k] = v;
+          else sanitizedUpdates[k] = null;
+        });
+        await update(itemRef, sanitizedUpdates);
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase updateFodder error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to update fodder record');
+      }
+    }
+  };
+
+  const deleteFodder = async (id: string) => {
+    const activeUid = firebaseUser?.uid;
+    setFodder(prev => {
+      const updated = prev.filter(f => f.id !== id);
+      safeSetItem('sgm_fodder', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { fodder: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        await remove(ref(rtdb, `users/${activeUid}/records/fodder/${id}`));
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase deleteFodder error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to delete fodder record');
+      }
+    }
+  };
+
+  const consumeFodder = async (id: string, amount: number, notes?: string, targetGroup?: string) => {
+    const target = fodder.find(f => f.id === id);
+    if (!target) return;
+    const newQty = Math.max(0, target.quantity - amount);
+    const now = new Date().toISOString().split('T')[0];
+    await updateFodder(id, {
+      quantity: newQty,
+      last_used_date: now,
+      notes: notes ? `${notes} (Fed ${amount} ${target.unit}${targetGroup ? ` to ${targetGroup}` : ''})` : target.notes || '',
+    });
+  };
+
+  const harvestFodder = async (id: string, amount: number, notes?: string) => {
+    const target = fodder.find(f => f.id === id);
+    if (!target) return;
+    const newQty = target.quantity + amount;
+    const now = new Date().toISOString().split('T')[0];
+    await updateFodder(id, {
+      quantity: newQty,
+      last_harvested_date: now,
+      notes: notes ? `${notes} (+${amount} ${target.unit} harvested on farm)` : target.notes || '',
+    });
+  };
+
+  const clearAllFodder = async () => {
+    const activeUid = firebaseUser?.uid;
+    setFodder([]);
+    safeSetItem('sgm_fodder', JSON.stringify([]));
+    persistRecordsLocally(activeUid, { fodder: [] });
+
+    if (activeUid) {
+      try {
+        await remove(ref(rtdb, `users/${activeUid}/records/fodder`));
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Clear all fodder error:', err);
+      }
     }
   };
 
@@ -3262,6 +3843,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           created_at: g.created_at,
           weight_kg: g.weight_kg || 45,
           status: g.status || 'Active',
+          death_date: g.death_date || null,
+          death_cause: g.death_cause || null,
+          death_notes: g.death_notes || null,
+          death_examiner: g.death_examiner || null,
+          death_age: g.death_age || null,
+          death_weight_kg: g.death_weight_kg != null ? g.death_weight_kg : null,
         };
       });
 
@@ -3299,6 +3886,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           fetal_age_days: h.fetal_age_days || null,
           custom_gestation_days: h.custom_gestation_days || null,
           vet_name: h.vet_name || '',
+          notes: h.notes || null,
+          mortality_cause: h.mortality_cause || null,
+          mortality_examiner: h.mortality_examiner || null,
+          mortality_weight_kg: h.mortality_weight_kg != null ? h.mortality_weight_kg : null,
         };
       });
 
@@ -3359,6 +3950,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         kidGrowthObj[k.id] = k;
       });
 
+      const fodderObj: Record<string, any> = {};
+      fodder.forEach(f => {
+        fodderObj[f.id] = f;
+      });
+
+      const mortalitiesObj: Record<string, any> = {};
+      mortalities.forEach(m => {
+        mortalitiesObj[m.id] = m;
+      });
+
       // Sanitize payload to strip all undefined properties so Firebase RTDB never errors
       const cleanRTDBPayload = (val: any): any => {
         return JSON.parse(
@@ -3379,6 +3980,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           feeds: feedsObj,
           medications: medicationsObj,
           kid_growth: kidGrowthObj,
+          fodder: fodderObj,
+          mortalities: mortalitiesObj,
         })
       );
 
@@ -3549,6 +4152,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         feeds: feedsObj,
         medications: medicationsObj,
         kid_growth: kidGrowthObj,
+        fodder: initialFodder.reduce((acc, f) => ({ ...acc, [f.id]: f }), {}),
+        mortalities: initialMortalities.reduce((acc, m) => ({ ...acc, [m.id]: m }), {}),
       });
 
       await set(ref(rtdb, `users/${activeUid}/user_profile`), {
@@ -3576,11 +4181,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setWorkers(initialWorkers);
       setMilk(initialMilk);
       setFeeds(initialFeeds);
+      setFodder(initialFodder);
       setMedications(initialMedications);
       setKidGrowthRecords(initialKidGrowthRecords);
+      setMortalities(initialMortalities);
       safeSetItem('sgm_feeds', JSON.stringify(initialFeeds));
+      safeSetItem('sgm_fodder', JSON.stringify(initialFodder));
       safeSetItem('sgm_medications', JSON.stringify(initialMedications));
       safeSetItem('sgm_kid_growth', JSON.stringify(initialKidGrowthRecords));
+      safeSetItem('sgm_mortalities', JSON.stringify(initialMortalities));
     }
   };
 
@@ -3626,8 +4235,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         workers,
         milk,
         feeds,
+        fodder,
         medications,
         kidGrowthRecords,
+        mortalities,
         login,
         signup,
         updateFarmProfile,
@@ -3644,6 +4255,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateBreeding,
         deleteBreeding,
         addHealth,
+        updateHealth,
         deleteHealth,
         addSale,
         deleteSale,
@@ -3659,6 +4271,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearAllFeeds,
         consumeFeed,
         restockFeed,
+        addFodder,
+        updateFodder,
+        deleteFodder,
+        consumeFodder,
+        harvestFodder,
+        clearAllFodder,
         addMedication,
         updateMedication,
         deleteMedication,
@@ -3670,6 +4288,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateKidGrowthRecord,
         deleteKidGrowthRecord,
         clearAllKidGrowthRecords,
+        addMortality,
+        updateMortality,
+        deleteMortality,
+        restoreMortalityGoat,
+        clearAllMortalities,
         importBatchRecords,
         pushSeedDataToFirebase,
         syncAllCurrentRecordsToFirebase,

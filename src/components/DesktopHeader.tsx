@@ -67,7 +67,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 h-16 w-full bg-white dark:bg-[#1A1A18] border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-6 flex items-center justify-between shadow-2xs transition-colors">
+    <header className="no-print sticky top-0 z-30 h-13 w-full bg-white dark:bg-[#1A1A18] border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-5 flex items-center justify-between shadow-2xs transition-colors">
       {/* Left: Navigation Menu Toggle + Current Page Title (Farm Name is on Left Navigation Pane) */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
         {/* Hamburger / Toggle Button */}
@@ -108,7 +108,8 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
           className="relative p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
-          title={`Notifications (${todayNotificationCount} due today)`}
+          title={todayNotificationCount > 0 ? `Notification Centre (${todayNotificationCount} section${todayNotificationCount > 1 ? 's' : ''} with active alerts)` : 'Notification Centre'}
+          aria-label="Notification Centre"
         >
           <Bell className="w-5 h-5 text-current" />
           {todayNotificationCount > 0 && (

@@ -456,11 +456,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Header and Summary Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-emerald-500/60 shadow-md shrink-0 bg-stone-100 dark:bg-stone-800 ring-2 ring-emerald-500/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden border border-emerald-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800">
             <img
               src="/images/nav/dashboard.jpg"
               alt="Farm Operations Dashboard"
@@ -468,26 +468,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
           </div>
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tracking-tight">
               Good {(() => {
                 const h = new Date().getHours();
                 return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
               })()}, <span className="text-emerald-600 dark:text-emerald-400">{farmName || 'Farm'}</span>
             </h2>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-[13px]">
                 Overview of your herd's performance, breeding pipeline, and daily operations.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             id="btn-customize-dashboard"
             onClick={() => setIsCustomizerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 shadow-2xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 shadow-2xs transition-colors"
             title="Pin, unpin, and reorder dashboard widgets"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
@@ -498,7 +498,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               id="btn-dashboard-add-goat"
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
             >
               <span>Add Record</span>
             </button>
@@ -594,23 +594,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Customizable Pinned Widgets Section: Allows users to pin specific graphs or recent activity summaries to see first */}
-      <div id="dashboard-customizable-widget-section" className="space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center font-bold shrink-0 shadow-2xs">
-              <Pin className="w-5 h-5 fill-current" />
+      <div id="dashboard-customizable-widget-section" className="space-y-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3 sm:p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center font-bold shrink-0 shadow-2xs">
+              <Pin className="w-3.5 h-3.5 fill-current" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-white">
                   Pinned Highlights
                 </h3>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <span className="text-[11px] font-semibold px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                   {pinnedWidgetIds.length} Pinned First
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Your prioritized graphs & recent activity summaries displayed first
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                Your prioritized graphs &amp; recent activity summaries displayed first
               </p>
             </div>
           </div>
@@ -620,9 +620,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               type="button"
               id="btn-customize-dashboard-widgets"
               onClick={() => setIsCustomizerOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-black dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold shadow-xs transition-colors w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-black dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold shadow-xs transition-colors w-full sm:w-auto"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3 h-3" />
               <span>Customize Widgets</span>
             </button>
           </div>
@@ -630,7 +630,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Pinned Widgets List */}
         {pinnedWidgetIds.length > 0 ? (
-          <div className="space-y-6">
+          <div className="space-y-3.5">
             {pinnedWidgetIds.map((widgetId, idx) => {
               const widgetMeta = ALL_DASHBOARD_WIDGETS.find(w => w.id === widgetId);
               return (

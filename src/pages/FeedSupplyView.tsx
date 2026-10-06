@@ -2,7 +2,18 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
-import { FeedRecord, MedicationRecord, FeedCategory, MedicationCategory, FeedUnit, MedicationUnit } from '../types';
+import {
+  FeedRecord,
+  MedicationRecord,
+  FeedCategory,
+  MedicationCategory,
+  FeedUnit,
+  MedicationUnit,
+  FodderRecord,
+  FodderType,
+  FodderUnit,
+  FodderProductionSource,
+} from '../types';
 import {
   Package,
   AlertTriangle,
@@ -21,17 +32,22 @@ import {
   Clock,
   ShieldAlert,
   HelpCircle,
-  Truck
+  Truck,
+  Wheat,
+  Scissors,
+  Sprout,
+  Droplets,
 } from 'lucide-react';
 import { StatCard } from '../components/StatCard';
 
 interface FeedSupplyViewProps {
-  initialTab?: 'feeds' | 'meds' | 'alerts';
+  initialTab?: 'feeds' | 'fodder' | 'meds' | 'alerts';
 }
 
 export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'feeds' }) => {
   const {
     feeds,
+    fodder,
     medications,
     addFeed,
     updateFeed,
@@ -39,6 +55,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
     clearAllFeeds,
     consumeFeed,
     restockFeed,
+    addFodder,
+    updateFodder,
+    deleteFodder,
+    consumeFodder,
+    harvestFodder,
+    clearAllFodder,
     addMedication,
     updateMedication,
     deleteMedication,
@@ -50,7 +72,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
   const { showToast } = useToast();
   const { currency, formatCurrency } = useUnits();
 
-  const [activeTab, setActiveTab] = useState<'feeds' | 'meds' | 'alerts'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'feeds' | 'fodder' | 'meds' | 'alerts'>(initialTab);
 
   // Keep activeTab in sync if parent navigates to a subTab
   useEffect(() => {

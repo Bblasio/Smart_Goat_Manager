@@ -15,6 +15,9 @@ export interface GoatRecord {
   death_date?: string;
   death_cause?: string;
   death_notes?: string;
+  death_examiner?: string;
+  death_age?: string;
+  death_weight_kg?: number;
   // Pre-breeding preparation
   flushing_status?: 'Not Started' | 'In Progress' | 'Completed';
   flushing_start_date?: string;
@@ -69,7 +72,25 @@ export interface HealthRecord {
   custom_gestation_days?: number;
   vet_name?: string;
   mortality_cause?: string;
+  mortality_examiner?: string;
+  mortality_weight_kg?: number;
   notes?: string;
+}
+
+export interface MortalityRecord {
+  id: string;
+  goat_id: string; // Tag number or Goat ID
+  goat_name?: string;
+  breed?: string;
+  gender?: string;
+  death_date: string;
+  death_cause: string;
+  custom_cause?: string;
+  death_age?: string;
+  death_weight_kg?: number;
+  death_examiner?: string;
+  death_notes?: string;
+  created_at: string;
 }
 
 export interface SaleRecord {
@@ -131,8 +152,57 @@ export interface FarmUser {
   created_at: string;
 }
 
-export type RecordType = 'goat' | 'breeding' | 'health' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'medication' | 'kid_growth';
+export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth';
 export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'profile' | 'settings';
+
+export type FodderType =
+  | 'Napier Grass'
+  | 'Hay (Boma Rhodes)'
+  | 'Lucerne / Alfalfa'
+  | 'Rhodes Grass'
+  | 'Maize Fodder / Stover'
+  | 'Silage (Maize/Sorghum)'
+  | 'Brachiaria Grass'
+  | 'Desmodium'
+  | 'Sweet Potato Vines'
+  | 'Oat Forage'
+  | 'Other Forage';
+
+export type FodderUnit = 'kg' | 'bales' | 'bundles' | 'tonnes' | 'bags' | 'sacks';
+
+export type FodderProductionSource = 'Harvested on Farm' | 'Purchased / Contracted' | 'Stored Reserve';
+
+export interface FodderRecord {
+  id: string;
+  name: string; // e.g. 'Super Napier (Pakchong 1)', 'Boma Rhodes Bales'
+  fodder_type: FodderType;
+  quantity: number; // Current available quantity
+  unit: FodderUnit;
+  min_threshold: number; // Low-stock threshold
+  storage_location: string; // e.g. 'Green Chop Shed', 'Hay Barn Bay 2', 'Silage Bunker 1'
+  source?: FodderProductionSource;
+  harvest_date?: string; // Date cut/harvested
+  field_source?: string; // e.g. 'Paddock 3', 'River Plot B'
+  dry_matter_percentage?: number; // e.g. 20-25% for fresh chop, 85-90% for hay
+  cost_per_unit?: number;
+  notes?: string;
+  last_used_date?: string;
+  last_harvested_date?: string;
+  created_at?: string;
+}
+
+export interface FodderUsageLog {
+  id: string;
+  fodder_id: string;
+  fodder_name: string;
+  type: 'used' | 'harvested' | 'restocked';
+  quantity: number;
+  unit: FodderUnit;
+  date: string;
+  target_group?: string; // e.g. 'Milking Does', 'Entire Herd', 'Weaners'
+  notes?: string;
+  created_at: string;
+}
 
 export interface KidGrowthRecord {
   id: string;

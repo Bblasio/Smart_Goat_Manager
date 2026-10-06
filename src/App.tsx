@@ -31,7 +31,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Menu, X, Bell, Search, WifiOff } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
-  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, isOnline } = useFarm();
+  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, fodder, isOnline } = useFarm();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
   const [isNavigating, setIsNavigating] = useState(false);
@@ -53,55 +53,24 @@ const MainLayout: React.FC = () => {
     }
   });
 
-  const notifications = useMemo(() => getFarmNotifications(goats, breeding, health), [goats, breeding, health]);
-  const activeTodayCount = notifications.todayNotifications.filter(n => !dismissedNotificationIds.includes(n.id)).length;
-  const dueGoatsCount = notifications.dueGoatsCount;
+  const notifications = useMemo(
+    () => getFarmNotifications(goats, breeding, health, feeds, medications, [], undefined, fodder),
+    [goats, breeding, health, feeds, medications, fodder]
+  );
 
-  // Exact page alert metrics
-  const kiddingDueCount = useMemo(() => {
-    const dueTags = new Set<string>();
-    const todayMid = new Date();
-    todayMid.setHours(0, 0, 0, 0);
-
-    breeding.forEach(b => {
-      if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
-      const target = new Date(b.expected_birth);
-      target.setHours(0, 0, 0, 0);
-      const diff = Math.ceil((target.getTime() - todayMid.getTime()) / (1000 * 60 * 60 * 24));
-      if (diff === 0 || diff === 1) {
-        dueTags.add(b.female_id);
-      }
-    });
-    return dueTags.size;
-  }, [breeding]);
-
-  const matingTodayCount = useMemo(() => {
-    return notifications.todayNotifications.filter(
-      n => n.type === 'breeding' && n.title.toLowerCase().includes('mating') && !dismissedNotificationIds.includes(n.id)
-    ).length;
+  // Distinct pages/sections with active un-dismissed notifications
+  const activeAlertingCategories = useMemo(() => {
+    const activeToday = notifications.todayNotifications.filter(
+      n => !dismissedNotificationIds.includes(n.id)
+    );
+    const categories = new Set<string>();
+    activeToday.forEach(n => categories.add(n.category));
+    return categories;
   }, [notifications.todayNotifications, dismissedNotificationIds]);
 
-  const vaccineTodayCount = useMemo(() => {
-    return notifications.todayNotifications.filter(
-      n => n.type === 'vaccination' && !dismissedNotificationIds.includes(n.id)
-    ).length;
-  }, [notifications.todayNotifications, dismissedNotificationIds]);
-
-  const treatmentTodayCount = useMemo(() => {
-    return notifications.todayNotifications.filter(
-      n => n.type === 'health' && !dismissedNotificationIds.includes(n.id)
-    ).length;
-  }, [notifications.todayNotifications, dismissedNotificationIds]);
-
-  const feedAlertsCount = useMemo(() => {
-    const lowFeeds = feeds.filter(f => f.quantity <= f.min_threshold).length;
-    const lowMeds = medications.filter(m => m.quantity <= m.min_threshold).length;
-    return lowFeeds + lowMeds;
-  }, [feeds, medications]);
-
-  const tasksAlertsCount = useMemo(() => {
-    return activeTodayCount;
-  }, [activeTodayCount]);
+  // Indicator count above notification icon: represents count of distinct alerting pages/sections
+  // (e.g. 1 if all alerts are Feed & Supply, 2 if Feed & Supply + Health at the same time, etc.)
+  const alertingPagesCount = activeAlertingCategories.size;
 
   const handleDismissNotification = (id: string) => {
     setDismissedNotificationIds(prev => {
@@ -217,7 +186,7 @@ const MainLayout: React.FC = () => {
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
-  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'meds' | 'alerts'>('feeds');
+  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'fodder' | 'meds' | 'alerts'>('feeds');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
@@ -317,29 +286,20 @@ const MainLayout: React.FC = () => {
         onOpenAddModal={() => handleOpenAddModal('goat')}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
-        onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
-        todayNotificationCount={activeTodayCount}
-        dueGoatsCount={dueGoatsCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebarCollapse}
         activeSubTab={currentActiveSubTab}
-        kiddingDueCount={kiddingDueCount}
-        matingTodayCount={matingTodayCount}
-        vaccineTodayCount={vaccineTodayCount}
-        treatmentTodayCount={treatmentTodayCount}
-        tasksAlertsCount={tasksAlertsCount}
-        feedAlertsCount={feedAlertsCount}
       />
 
-      {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-64 when expanded) */}
-      <div className={`flex-1 w-full max-w-full min-w-0 ${isSidebarCollapsed ? 'md:pl-0 xl:pl-0' : 'md:pl-64 xl:pl-64'} print:pl-0 flex flex-col transition-[padding] duration-300 ease-in-out`}>
+      {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-56 when expanded) */}
+      <div className={`flex-1 w-full max-w-full min-w-0 ${isSidebarCollapsed ? 'md:pl-0 xl:pl-0' : 'md:pl-56 xl:pl-56'} print:pl-0 flex flex-col transition-[padding] duration-300 ease-in-out`}>
         {/* Top Header Bar (Desktop & Mobile) */}
         <DesktopHeader
           activeTab={activeTab}
           setActiveTab={handleNavigate}
           onOpenSearchModal={() => setIsCommandPaletteOpen(true)}
           onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
-          todayNotificationCount={activeTodayCount}
+          todayNotificationCount={alertingPagesCount}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={() => {
             if (window.innerWidth < 768) {

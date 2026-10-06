@@ -9,7 +9,9 @@ import {
   ExpenseRecord,
   FeedRecord,
   MedicationRecord,
-  KidGrowthRecord
+  KidGrowthRecord,
+  FodderRecord,
+  MortalityRecord
 } from '../types';
 
 export const initialFarmUser: FarmUser = {
@@ -661,6 +663,90 @@ export const initialExpenses: ExpenseRecord[] = [
 ];
 
 export const initialFeeds: FeedRecord[] = [];
+
+export const initialFodder: FodderRecord[] = [
+  {
+    id: 'fdr-1',
+    name: 'Super Napier Grass (Pakchong 1)',
+    fodder_type: 'Napier Grass',
+    quantity: 450,
+    unit: 'kg',
+    min_threshold: 120,
+    storage_location: 'Green Chop Chopping Shed',
+    source: 'Harvested on Farm',
+    field_source: 'Plot A - River Paddock',
+    harvest_date: '2026-09-28',
+    dry_matter_percentage: 22,
+    cost_per_unit: 5,
+    notes: 'Freshly cut daily forage, run through 2-blade motorized chaff cutter before feeding.',
+    created_at: '2026-09-28T08:00:00Z',
+  },
+  {
+    id: 'fdr-2',
+    name: 'Boma Rhodes Baled Hay',
+    fodder_type: 'Hay (Boma Rhodes)',
+    quantity: 85,
+    unit: 'bales',
+    min_threshold: 25,
+    storage_location: 'Main Hay Barn - Bay 2',
+    source: 'Harvested on Farm',
+    field_source: 'East 5-Acre Meadow',
+    harvest_date: '2026-08-15',
+    dry_matter_percentage: 88,
+    cost_per_unit: 280,
+    notes: 'First cut dry hay, tightly compressed 18kg bales, elevated on wooden pallets.',
+    created_at: '2026-08-15T10:00:00Z',
+  },
+  {
+    id: 'fdr-3',
+    name: 'Lucerne / Alfalfa Sun-Cured Hay',
+    fodder_type: 'Lucerne / Alfalfa',
+    quantity: 42,
+    unit: 'bales',
+    min_threshold: 15,
+    storage_location: 'High-Protein Feed Loft',
+    source: 'Purchased / Contracted',
+    harvest_date: '2026-09-02',
+    dry_matter_percentage: 90,
+    cost_per_unit: 450,
+    notes: 'Premium leafy 20% crude protein legume roughage for lactating does and fast-growing weaners.',
+    created_at: '2026-09-02T11:30:00Z',
+  },
+  {
+    id: 'fdr-4',
+    name: 'Whole-Plant Maize Silage (Molasses Enriched)',
+    fodder_type: 'Silage (Maize/Sorghum)',
+    quantity: 1250,
+    unit: 'kg',
+    min_threshold: 300,
+    storage_location: 'Underground Silage Bunker #1',
+    source: 'Harvested on Farm',
+    field_source: 'Bottomland Plot 4',
+    harvest_date: '2026-07-20',
+    dry_matter_percentage: 33,
+    cost_per_unit: 7,
+    notes: 'Anaerobically fermented at soft-dough kernel stage, sweet lactic aroma, sealed beneath 500-gauge UV sheeting.',
+    created_at: '2026-07-20T09:00:00Z',
+  },
+  {
+    id: 'fdr-5',
+    name: 'Wilted Sweet Potato Vines & Desmodium Mix',
+    fodder_type: 'Sweet Potato Vines',
+    quantity: 180,
+    unit: 'kg',
+    min_threshold: 60,
+    storage_location: 'Wilting Racks Section C',
+    source: 'Harvested on Farm',
+    field_source: 'Kitchen Garden Plot',
+    harvest_date: '2026-10-02',
+    dry_matter_percentage: 26,
+    cost_per_unit: 4,
+    notes: 'High-protein supplement roughage; wilted 24 hours to reduce moisture and eliminate bloat risk.',
+    created_at: '2026-10-02T07:15:00Z',
+  }
+];
+
+export const initialMortalities: MortalityRecord[] = [];
 
 export const initialMedications: MedicationRecord[] = [
   {

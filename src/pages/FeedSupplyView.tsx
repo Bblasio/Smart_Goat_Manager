@@ -11,6 +11,7 @@ import {
   MedicationUnit,
   FodderRecord,
   FodderType,
+  FodderGrowthStage,
   FodderUnit,
   FodderProductionSource,
 } from '../types';
@@ -100,6 +101,19 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
   const [editingFeed, setEditingFeed] = useState<FeedRecord | null>(null);
   const [editingMed, setEditingMed] = useState<MedicationRecord | null>(null);
 
+  // Fodder Management State & Modals
+  const [selectedFodderType, setSelectedFodderType] = useState<string>('All');
+  const [isAddFodderOpen, setIsAddFodderOpen] = useState(false);
+  const [editingFodder, setEditingFodder] = useState<FodderRecord | null>(null);
+  const [harvestFodderItem, setHarvestFodderItem] = useState<FodderRecord | null>(null);
+  const [fodderHarvestAmount, setFodderHarvestAmount] = useState<number>(50);
+  const [feedFodderItem, setFeedFodderItem] = useState<FodderRecord | null>(null);
+  const [fodderFeedAmount, setFodderFeedAmount] = useState<number>(20);
+  const [fodderFeedGroup, setFodderFeedGroup] = useState<string>('Milking Does');
+  const [fodderActionNotes, setFodderActionNotes] = useState<string>('');
+  const [deleteConfirmFodder, setDeleteConfirmFodder] = useState<FodderRecord | null>(null);
+  const [isClearAllFodderOpen, setIsClearAllFodderOpen] = useState(false);
+
   // Quick Action Modals
   const [usageItem, setUsageItem] = useState<{ type: 'feed' | 'med'; item: FeedRecord | MedicationRecord } | null>(null);
   const [usageAmount, setUsageAmount] = useState<number>(1);
@@ -148,6 +162,51 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
       return matchesSearch && matchesCat;
     });
   }, [medications, searchQuery, selectedMedCategory]);
+
+  // Filtered Fodder (Vegetation / Farm-Produced)
+  const filteredFodder = useMemo(() => {
+    return fodder.filter(f => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        f.name.toLowerCase().includes(q) ||
+        (f.plot_source && f.plot_source.toLowerCase().includes(q)) ||
+        (f.field_source && f.field_source.toLowerCase().includes(q)) ||
+        (f.storage_location && f.storage_location.toLowerCase().includes(q)) ||
+        f.fodder_type.toLowerCase().includes(q);
+      const matchesType = selectedFodderType === 'All' || f.fodder_type === selectedFodderType;
+      return matchesSearch && matchesType;
+    });
+  }, [fodder, searchQuery, selectedFodderType]);
+
+  const fodderStats = useMemo(() => {
+    let totalAvailableKg = 0;
+    let totalHarvestedKg = 0;
+    let totalUsedKg = 0;
+    let totalPlots = 0;
+    let totalAcres = 0;
+    const lowReserveItems: FodderRecord[] = [];
+
+    fodder.forEach(f => {
+      totalAvailableKg += Number(f.quantity) || 0;
+      totalHarvestedKg += Number(f.total_produced || f.quantity) || 0;
+      totalUsedKg += Number(f.total_used) || 0;
+      if (f.plot_acres) totalAcres += Number(f.plot_acres);
+      if (f.plot_source || f.field_source) totalPlots++;
+      if (f.quantity <= f.min_threshold) {
+        lowReserveItems.push(f);
+      }
+    });
+
+    return {
+      totalAvailableKg,
+      totalHarvestedKg,
+      totalUsedKg,
+      totalPlots,
+      totalAcres: Number(totalAcres.toFixed(1)),
+      lowReserveItems,
+    };
+  }, [fodder]);
 
   // Handle Feed Submit
   const handleSaveFeed = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -289,6 +348,102 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
     setRestockCost('');
   };
 
+  // Handle Save Fodder (Add or Edit)
+  const handleSaveFodder = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    try {
+      const form = e.currentTarget;
+      const formData = new FormData(form);
+      const name = ((formData.get('name') as string) || '').trim();
+      if (!name) {
+        showToast('Please enter a fodder name.', 'error');
+        return;
+      }
+      const fodder_type = (formData.get('fodder_type') as FodderType) || 'Napier';
+      const growth_stage = (formData.get('growth_stage') as FodderGrowthStage) || 'Harvested & Stored';
+      const plot_source = ((formData.get('plot_source') as string) || '').trim();
+      const plot_acres = formData.get('plot_acres') ? Number(formData.get('plot_acres')) : undefined;
+      const quantity = Number(formData.get('quantity')) || 0;
+      const total_produced = formData.get('total_produced') ? Number(formData.get('total_produced')) : quantity;
+      const total_used = formData.get('total_used') ? Number(formData.get('total_used')) : 0;
+      const unit = (formData.get('unit') as FodderUnit) || 'kg';
+      const min_threshold = Number(formData.get('min_threshold')) || 20;
+      const storage_location = ((formData.get('storage_location') as string) || 'Storage Shed').trim();
+      const source = (formData.get('source') as FodderProductionSource) || 'Harvested on Farm';
+      const harvest_date = (formData.get('harvest_date') as string) || new Date().toISOString().split('T')[0];
+      const dry_matter_percentage = formData.get('dry_matter_percentage') ? Number(formData.get('dry_matter_percentage')) : undefined;
+      const cost_per_unit = formData.get('cost_per_unit') ? Number(formData.get('cost_per_unit')) : undefined;
+      const notes = ((formData.get('notes') as string) || '').trim();
+
+      const payload: Omit<FodderRecord, 'id' | 'created_at'> = {
+        name,
+        fodder_type,
+        growth_stage,
+        plot_source,
+        field_source: plot_source,
+        plot_acres,
+        total_produced,
+        total_used,
+        quantity,
+        unit,
+        min_threshold,
+        storage_location,
+        source,
+        harvest_date,
+        dry_matter_percentage,
+        cost_per_unit,
+        notes,
+      };
+
+      if (editingFodder) {
+        await updateFodder(editingFodder.id, payload);
+        showToast(`Fodder resource "${name}" updated successfully.`, 'success');
+      } else {
+        await addFodder(payload);
+        showToast(`Fodder resource "${name}" added to forage inventory.`, 'success');
+      }
+
+      setIsAddFodderOpen(false);
+      setEditingFodder(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save fodder resource.', 'error');
+    }
+  };
+
+  const handleConfirmHarvestFodder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!harvestFodderItem || fodderHarvestAmount <= 0) return;
+    try {
+      await harvestFodder(harvestFodderItem.id, fodderHarvestAmount, fodderActionNotes);
+      showToast(
+        `Harvested ${fodderHarvestAmount} ${harvestFodderItem.unit} of ${harvestFodderItem.name} into available storage.`,
+        'success'
+      );
+      setHarvestFodderItem(null);
+      setFodderHarvestAmount(50);
+      setFodderActionNotes('');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to record harvest.', 'error');
+    }
+  };
+
+  const handleConfirmFeedFodder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!feedFodderItem || fodderFeedAmount <= 0) return;
+    try {
+      await consumeFodder(feedFodderItem.id, fodderFeedAmount, fodderActionNotes, fodderFeedGroup);
+      showToast(
+        `Fed ${fodderFeedAmount} ${feedFodderItem.unit} of ${feedFodderItem.name} to ${fodderFeedGroup}. Available stock updated.`,
+        'success'
+      );
+      setFeedFodderItem(null);
+      setFodderFeedAmount(20);
+      setFodderActionNotes('');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to record feeding.', 'error');
+    }
+  };
+
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
@@ -296,18 +451,70 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
         <div>
           <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
             {activeTab === 'feeds' && 'Feed Stockpile'}
+            {activeTab === 'fodder' && 'Fodder & Forage Management'}
             {activeTab === 'meds' && 'Medication Inventory'}
             {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
           </h2>
           <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
-            {activeTab === 'feeds' && 'Track feed stockpiles, concentrates, forage balances, and inventory safety thresholds.'}
+            {activeTab === 'feeds' && 'Track purchased concentrates, minerals, commercial supplements, and inventory safety thresholds.'}
+            {activeTab === 'fodder' && 'Farm-produced forage & vegetative nutrition: Napier, Fresh grass, Hay, Lucerne, Rhodes grass, Maize fodder, Silage, Crop residues, and Tree fodder.'}
             {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
             {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {activeTab === 'feeds' ? (
+          {activeTab === 'fodder' ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                id="btn-add-fodder-resource"
+                type="button"
+                onClick={() => {
+                  setEditingFodder(null);
+                  setIsAddFodderOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Forage Resource</span>
+              </button>
+
+              <button
+                id="btn-harvest-fodder"
+                type="button"
+                onClick={() => {
+                  if (fodder.length === 0) {
+                    showToast('Please add a fodder resource first before logging a harvest.', 'info');
+                    return;
+                  }
+                  setHarvestFodderItem(fodder[0]);
+                  setFodderHarvestAmount(50);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <Scissors className="w-3.5 h-3.5" />
+                <span>Log Harvest</span>
+              </button>
+
+              <button
+                id="btn-feed-animals"
+                type="button"
+                onClick={() => {
+                  if (fodder.length === 0) {
+                    showToast('No fodder resources in inventory yet.', 'info');
+                    return;
+                  }
+                  setFeedFodderItem(fodder[0]);
+                  setFodderFeedAmount(20);
+                  setFodderFeedGroup('Milking Does');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-black dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <Sprout className="w-3.5 h-3.5" />
+                <span>Feed Animals</span>
+              </button>
+            </div>
+          ) : activeTab === 'feeds' ? (
             <button
               id="btn-add-feed-stock"
               onClick={() => {
@@ -359,6 +566,129 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
       </div>
 
       {/* Metrics Row tailored specifically per sub-page */}
+      {activeTab === 'fodder' && (
+        <div className="space-y-4">
+          {/* Fodder Management Workflow: Produce/grow → Harvest → Available fodder → Feed animals → Remaining fodder */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50/80 via-amber-50/60 to-teal-50/80 dark:from-emerald-950/30 dark:via-amber-950/20 dark:to-teal-950/30 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                  <Wheat className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                  <span>Forage Resource Lifecycle Workflow</span>
+                </h4>
+                <p className="text-[11px] text-stone-600 dark:text-stone-300">
+                  Track farm-produced forage from field cultivation to harvesting, available storage, herd consumption, and remaining reserve balance.
+                </p>
+              </div>
+              <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/80 dark:bg-stone-900/80 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold shrink-0">
+                {fodder.length} Forage Varieties Managed
+              </span>
+            </div>
+
+            {/* 5-Step Pipeline Steps */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 text-xs">
+              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-emerald-200/70 dark:border-emerald-800/70">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  1. Produce / Grow
+                </div>
+                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
+                  {fodderStats.totalAcres} Acres
+                </div>
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  Napier, Rhodes, Maize &amp; Trees
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-amber-200/70 dark:border-amber-800/70">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  2. Harvest
+                </div>
+                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
+                  {fodderStats.totalHarvestedKg} Units
+                </div>
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  Chop, bale, or ensile
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-blue-200/70 dark:border-blue-800/70">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                  3. Available Fodder
+                </div>
+                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
+                  {fodderStats.totalAvailableKg} Units
+                </div>
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  In stores &amp; silos now
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-indigo-200/70 dark:border-indigo-800/70">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                  4. Feed Animals
+                </div>
+                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
+                  {fodderStats.totalUsedKg} Units
+                </div>
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  Does, Bucks &amp; Weaners
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-emerald-300 dark:border-emerald-700 col-span-2 sm:col-span-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                  5. Remaining Fodder
+                </div>
+                <div className="font-extrabold text-sm text-emerald-900 dark:text-emerald-100 mt-1">
+                  {fodderStats.totalAvailableKg} Units
+                </div>
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  Net safety reserve
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <StatCard
+              label="Available Fodder (Now)"
+              value={fodderStats.totalAvailableKg}
+              unit="units in reserve"
+              icon={<Wheat className="w-4 h-4 text-emerald-600" />}
+              iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+              subtext="Available forage ready to feed goats"
+            />
+
+            <StatCard
+              label="Total Farm Harvest"
+              value={fodderStats.totalHarvestedKg}
+              unit="units produced"
+              icon={<Scissors className="w-4 h-4 text-amber-600" />}
+              variant="amber"
+              subtext="Cumulative cut from farm plots"
+            />
+
+            <StatCard
+              label="Total Fed to Animals"
+              value={fodderStats.totalUsedKg}
+              unit="units consumed"
+              icon={<Sprout className="w-4 h-4 text-teal-600" />}
+              iconBgColor="bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400"
+              subtext="Fed to does, bucks and weaners"
+            />
+
+            <StatCard
+              label="Active Forage Plots"
+              value={fodderStats.totalPlots || fodder.length}
+              unit={`plots (${fodderStats.totalAcres} ac)`}
+              icon={<MapPin className="w-4 h-4 text-blue-600" />}
+              variant="blue"
+              subtext="Land dedicated to forage production"
+            />
+          </div>
+        </div>
+      )}
+
       {activeTab === 'feeds' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
@@ -484,19 +814,38 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             <input
               type="text"
               id="input-supply-search"
-              placeholder={activeTab === 'meds' ? 'Search medicines, diseases, batches...' : 'Search items, ingredients, suppliers...'}
+              placeholder={
+                activeTab === 'meds'
+                  ? 'Search medicines, diseases, batches...'
+                  : activeTab === 'fodder'
+                  ? 'Search forage, plot, Napier, hay, silage...'
+                  : 'Search items, ingredients, suppliers...'
+              }
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
             />
           </div>
 
+          {activeTab === 'fodder' && fodder.length > 0 && (
+            <button
+              type="button"
+              id="btn-clear-all-fodder"
+              onClick={() => setIsClearAllFodderOpen(true)}
+              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+              title="Clear all fodder"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear All Forage</span>
+            </button>
+          )}
+
           {activeTab === 'feeds' && feeds.length > 0 && (
             <button
               type="button"
               id="btn-clear-all-feeds"
               onClick={() => setIsClearAllFeedsOpen(true)}
-              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
               title="Clear all feeds"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -504,6 +853,38 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             </button>
           )}
         </div>
+
+        {/* Fodder Forage Type Filters */}
+        {activeTab === 'fodder' && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            <span className="text-stone-500 font-medium whitespace-nowrap">Forage Type:</span>
+            {[
+              'All',
+              'Napier',
+              'Fresh grass',
+              'Hay',
+              'Lucerne',
+              'Rhodes grass',
+              'Maize fodder',
+              'Silage',
+              'Crop residues',
+              'Tree fodder',
+            ].map(ft => (
+              <button
+                key={ft}
+                type="button"
+                onClick={() => setSelectedFodderType(ft)}
+                className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  selectedFodderType === ft
+                    ? 'bg-[#0F6E56] text-white font-bold'
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                }`}
+              >
+                {ft}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Category Filters */}
         {activeTab === 'feeds' && (
@@ -544,6 +925,310 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
           </div>
         )}
       </div>
+
+      {/* Tab: Fodder & Forage Management Content */}
+      {activeTab === 'fodder' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredFodder.map(item => {
+              const isLow = item.quantity <= item.min_threshold;
+              const isDepleted = item.quantity === 0;
+              const totalProd = Number(item.total_produced || item.quantity) || 1;
+              const usedAmount = Number(item.total_used) || 0;
+              const remainingPct = Math.min(100, Math.max(0, Math.round((item.quantity / (totalProd || (item.quantity + usedAmount) || 1)) * 100)));
+
+              const getFodderTypeBadgeColor = (type: string) => {
+                switch (type) {
+                  case 'Napier':
+                    return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+                  case 'Lucerne':
+                    return 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800';
+                  case 'Silage':
+                    return 'bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800';
+                  case 'Hay':
+                  case 'Rhodes grass':
+                    return 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+                  case 'Maize fodder':
+                    return 'bg-yellow-50 dark:bg-yellow-950/60 text-yellow-800 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800';
+                  case 'Tree fodder':
+                    return 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700';
+                  case 'Fresh grass':
+                    return 'bg-lime-50 dark:bg-lime-950/60 text-lime-800 dark:text-lime-300 border-lime-200 dark:border-lime-800';
+                  default:
+                    return 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700';
+                }
+              };
+
+              return (
+                <div
+                  key={item.id}
+                  id={`fodder-card-${item.id}`}
+                  className={`bg-white dark:bg-stone-900 rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
+                    isDepleted
+                      ? 'border-rose-300 dark:border-rose-900/60 ring-1 ring-rose-500/20'
+                      : isLow
+                      ? 'border-amber-300 dark:border-amber-900/60 ring-1 ring-amber-400/30'
+                      : 'border-stone-200 dark:border-stone-800'
+                  }`}
+                >
+                  <div className="space-y-4">
+                    {/* Top Tag Header */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`px-2.5 py-0.5 text-xs font-bold rounded-md border ${getFodderTypeBadgeColor(item.fodder_type)}`}>
+                          {item.fodder_type}
+                        </span>
+                        {item.growth_stage && (
+                          <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700">
+                            {item.growth_stage}
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        {isDepleted ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
+                            <ShieldAlert className="w-3 h-3" />
+                            Depleted
+                          </span>
+                        ) : isLow ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                            <AlertTriangle className="w-3 h-3" />
+                            Low Reserve
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Ready / Stocked
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Title & Plot */}
+                    <div>
+                      <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                        {item.name}
+                      </h3>
+                      {(item.plot_source || item.field_source) && (
+                        <div className="flex items-center gap-1.5 text-xs text-stone-500 mt-1">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>{item.plot_source || item.field_source}</span>
+                          {item.plot_acres && (
+                            <span className="font-mono text-stone-400">({item.plot_acres} ac)</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Available Fodder (Now) */}
+                    <div className="p-3.5 rounded-xl bg-stone-50/80 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
+                      <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0F6E56] dark:text-[#5DCAA5]">
+                          Available Fodder (Remaining)
+                        </span>
+                        <span className="text-[11px]">
+                          Min: <strong className="text-stone-700 dark:text-stone-300">{item.min_threshold} {item.unit}</strong>
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-extrabold text-stone-900 dark:text-white font-mono">
+                          {item.quantity}
+                        </span>
+                        <span className="text-sm font-semibold text-stone-500">
+                          {item.unit}
+                        </span>
+                      </div>
+
+                      {/* Remaining Progress Meter */}
+                      <div className="mt-2.5">
+                        <div className="flex items-center justify-between text-[11px] text-stone-500 mb-1">
+                          <span>Stock Level</span>
+                          <span className="font-mono font-bold text-stone-700 dark:text-stone-300">{remainingPct}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-300 rounded-full ${
+                              isDepleted
+                                ? 'bg-rose-500'
+                                : isLow
+                                ? 'bg-amber-500'
+                                : 'bg-[#0F6E56]'
+                            }`}
+                            style={{ width: `${remainingPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Cumulative Harvested vs Fed to Animals */}
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/40">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                          <Scissors className="w-3 h-3" />
+                          <span>Harvested</span>
+                        </div>
+                        <div className="text-base font-extrabold text-stone-900 dark:text-white font-mono mt-0.5">
+                          {item.total_produced || item.quantity} <span className="text-[10px] font-normal text-stone-400">{item.unit}</span>
+                        </div>
+                        <div className="text-[10px] text-stone-500 mt-0.5">
+                          Total farm harvest
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/40">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1">
+                          <Sprout className="w-3 h-3" />
+                          <span>Fed to Animals</span>
+                        </div>
+                        <div className="text-base font-extrabold text-stone-900 dark:text-white font-mono mt-0.5">
+                          {item.total_used || 0} <span className="text-[10px] font-normal text-stone-400">{item.unit}</span>
+                        </div>
+                        <div className="text-[10px] text-stone-500 mt-0.5">
+                          Total consumed
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Metadata specs */}
+                    <div className="space-y-1.5 text-xs text-stone-500 pt-1">
+                      {item.storage_location && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-stone-400">Storage Location:</span>
+                          <span className="font-medium text-stone-700 dark:text-stone-300 truncate max-w-[180px]">
+                            {item.storage_location}
+                          </span>
+                        </div>
+                      )}
+                      {item.dry_matter_percentage && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-stone-400">Dry Matter (DM):</span>
+                          <span className="font-mono font-medium text-stone-700 dark:text-stone-300">
+                            {item.dry_matter_percentage}%
+                          </span>
+                        </div>
+                      )}
+                      {item.cost_per_unit !== undefined && item.cost_per_unit > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-stone-400">Valuation:</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(item.cost_per_unit)} / {item.unit}
+                          </span>
+                        </div>
+                      )}
+                      {item.notes && (
+                        <div className="pt-1 text-[11px] text-stone-600 dark:text-stone-400 line-clamp-2 bg-stone-50/50 dark:bg-stone-850 p-2 rounded-lg border border-stone-100 dark:border-stone-800">
+                          {item.notes}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Actions: Harvest More, Feed Animals, Edit, Delete */}
+                  <div className="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        id={`btn-harvest-item-${item.id}`}
+                        onClick={() => {
+                          setHarvestFodderItem(item);
+                          setFodderHarvestAmount(50);
+                          setFodderActionNotes('');
+                        }}
+                        className="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Log new harvest from field"
+                      >
+                        <Scissors className="w-3.5 h-3.5" />
+                        <span>Harvest</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        id={`btn-feed-item-${item.id}`}
+                        onClick={() => {
+                          setFeedFodderItem(item);
+                          setFodderFeedAmount(Math.min(item.quantity, 20));
+                          setFodderFeedGroup('Milking Does');
+                          setFodderActionNotes('');
+                        }}
+                        className="px-2.5 py-1.5 text-xs font-bold bg-[#E7F4EE] hover:bg-[#C3E6D6] dark:bg-[#04342C] dark:hover:bg-[#085041] text-[#0F6E56] dark:text-[#5DCAA5] rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Feed forage to animals"
+                      >
+                        <Sprout className="w-3.5 h-3.5" />
+                        <span>Feed Goats</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        id={`btn-fodder-edit-${item.id}`}
+                        onClick={() => {
+                          setEditingFodder(item);
+                          setIsAddFodderOpen(true);
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors cursor-pointer"
+                        title="Edit forage resource"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        id={`btn-fodder-delete-${item.id}`}
+                        onClick={() => setDeleteConfirmFodder(item)}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                        title="Delete forage resource"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {filteredFodder.length === 0 && (
+            <div className="py-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 p-8">
+              <Wheat className="w-10 h-10 mx-auto text-amber-600 dark:text-amber-400" />
+              <p className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
+                {fodder.length === 0 ? 'No Forage or Fodder Resources Recorded Yet' : 'No Forage Records Match Filter'}
+              </p>
+              <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto mt-1">
+                {fodder.length === 0
+                  ? 'Manage farm-produced vegetative nutrition: Napier grass, Rhodes grass, fresh pasture, hay bales, Lucerne, silage, maize fodder, crop residues, and tree fodder.'
+                  : `No entries found for "${searchQuery || selectedFodderType}". Try clearing search filters.`}
+              </p>
+              <div className="mt-4 flex items-center justify-center gap-2">
+                {fodder.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingFodder(null);
+                      setIsAddFodderOpen(true);
+                    }}
+                    className="px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add First Forage Variety</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedFodderType('All');
+                    }}
+                    className="px-4 py-2 text-xs font-semibold text-[#0F6E56] dark:text-[#5DCAA5] hover:underline cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tab 1: Feeds Content */}
       {activeTab === 'feeds' && (
@@ -1680,13 +2365,13 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
               Clear All Feed Records?
             </h3>
             <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
-              This will remove all {feeds.length} feed and forage records from your inventory so you can start with a fresh, empty list.
+              This will remove all {feeds.length} feed records from your inventory so you can start with a fresh, empty list.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsClearAllFeedsOpen(false)}
-                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors"
+                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1697,7 +2382,608 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                   clearAllFeeds();
                   setIsClearAllFeedsOpen(false);
                 }}
-                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors"
+                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Clear All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Fodder Modal */}
+      {isAddFodderOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 my-8">
+            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                  <Wheat className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
+                    {editingFodder ? 'Edit Forage Resource' : 'Add Forage / Fodder Resource'}
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Vegetative nutrition & farm forage crops
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddFodderOpen(false);
+                  setEditingFodder(null);
+                }}
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveFodder} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Forage Variety / Resource Name *
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  defaultValue={editingFodder?.name || ''}
+                  placeholder="e.g., Super Napier Grass (Pakchong 1), Boma Rhodes Bales, Maize Silage"
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Forage Type *
+                  </label>
+                  <select
+                    name="fodder_type"
+                    required
+                    defaultValue={editingFodder?.fodder_type || 'Napier'}
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  >
+                    <option value="Napier">Napier</option>
+                    <option value="Fresh grass">Fresh grass</option>
+                    <option value="Hay">Hay</option>
+                    <option value="Lucerne">Lucerne</option>
+                    <option value="Rhodes grass">Rhodes grass</option>
+                    <option value="Maize fodder">Maize fodder</option>
+                    <option value="Silage">Silage</option>
+                    <option value="Crop residues">Crop residues</option>
+                    <option value="Tree fodder">Tree fodder</option>
+                    <option value="Other Forage">Other Forage</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Growth / Lifecycle Stage *
+                  </label>
+                  <select
+                    name="growth_stage"
+                    required
+                    defaultValue={editingFodder?.growth_stage || 'Harvested & Stored'}
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  >
+                    <option value="Growing / Vegetative">Growing / Vegetative</option>
+                    <option value="Ready for Harvest">Ready for Harvest</option>
+                    <option value="Regrowing / Stubble">Regrowing / Stubble</option>
+                    <option value="Harvested & Stored">Harvested & Stored</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Plot / Field Source
+                  </label>
+                  <input
+                    type="text"
+                    name="plot_source"
+                    defaultValue={editingFodder?.plot_source || editingFodder?.field_source || ''}
+                    placeholder="e.g. Plot A - River Paddock"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Cultivation Acres
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    name="plot_acres"
+                    defaultValue={editingFodder?.plot_acres || ''}
+                    placeholder="e.g. 2.5"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Available Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    step="any"
+                    required
+                    defaultValue={editingFodder ? editingFodder.quantity : ''}
+                    placeholder="e.g. 450"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Unit *
+                  </label>
+                  <select
+                    name="unit"
+                    required
+                    defaultValue={editingFodder?.unit || 'kg'}
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  >
+                    <option value="kg">kg</option>
+                    <option value="bales">bales</option>
+                    <option value="bundles">bundles</option>
+                    <option value="tonnes">tonnes</option>
+                    <option value="bags">bags</option>
+                    <option value="sacks">sacks</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Min Threshold *
+                  </label>
+                  <input
+                    type="number"
+                    name="min_threshold"
+                    step="any"
+                    required
+                    defaultValue={editingFodder ? editingFodder.min_threshold : 100}
+                    placeholder="e.g. 100"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Cumulative Harvested
+                  </label>
+                  <input
+                    type="number"
+                    name="total_produced"
+                    step="any"
+                    defaultValue={editingFodder?.total_produced || editingFodder?.quantity || ''}
+                    placeholder="e.g. 1200"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Cumulative Fed to Animals
+                  </label>
+                  <input
+                    type="number"
+                    name="total_used"
+                    step="any"
+                    defaultValue={editingFodder?.total_used || 0}
+                    placeholder="e.g. 750"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Storage Location
+                  </label>
+                  <input
+                    type="text"
+                    name="storage_location"
+                    defaultValue={editingFodder?.storage_location || ''}
+                    placeholder="e.g. Green Chop Shed, Hay Barn Bay 1"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Dry Matter % (DM)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="5"
+                    max="100"
+                    name="dry_matter_percentage"
+                    defaultValue={editingFodder?.dry_matter_percentage || ''}
+                    placeholder="e.g. 22% fresh / 88% hay"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Valuation per Unit ({currency})
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    name="cost_per_unit"
+                    defaultValue={editingFodder?.cost_per_unit || ''}
+                    placeholder="e.g. 5"
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Last Cut / Harvest Date
+                  </label>
+                  <input
+                    type="date"
+                    name="harvest_date"
+                    defaultValue={editingFodder?.harvest_date || new Date().toISOString().split('T')[0]}
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Agronomic Notes & Feeding Guidelines
+                </label>
+                <textarea
+                  name="notes"
+                  rows={2}
+                  defaultValue={editingFodder?.notes || ''}
+                  placeholder="e.g., Wilt before chopping to reduce moisture, fed alongside high-protein legumes."
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddFodderOpen(false);
+                    setEditingFodder(null);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer"
+                >
+                  {editingFodder ? 'Update Forage Resource' : 'Save Forage Resource'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Harvest Fodder Modal */}
+      {harvestFodderItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+                  <Scissors className="w-4 h-4" />
+                </div>
+                <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  Log Forage Harvest
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHarvestFodderItem(null)}
+                className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmHarvestFodder} className="mt-4 space-y-4">
+              <div className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-xs">
+                <div className="font-bold text-stone-900 dark:text-stone-100">
+                  {harvestFodderItem.name}
+                </div>
+                <div className="text-stone-500 mt-0.5 flex items-center gap-2">
+                  <span>Type: <strong className="text-stone-700 dark:text-stone-300">{harvestFodderItem.fodder_type}</strong></span>
+                  <span>·</span>
+                  <span>Currently Available: <strong className="text-emerald-700 dark:text-emerald-400 font-mono">{harvestFodderItem.quantity} {harvestFodderItem.unit}</strong></span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Select Forage to Harvest
+                </label>
+                <select
+                  value={harvestFodderItem.id}
+                  onChange={e => {
+                    const found = fodder.find(f => f.id === e.target.value);
+                    if (found) setHarvestFodderItem(found);
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                >
+                  {fodder.map(f => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.fodder_type} - {f.quantity} {f.unit} available)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Quantity Harvested ({harvestFodderItem.unit}) *
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  required
+                  value={fodderHarvestAmount}
+                  onChange={e => setFodderHarvestAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-stone-100 font-bold"
+                />
+                <p className="mt-1 text-[11px] text-stone-500">
+                  This quantity will be added into available stock and cumulative harvested production.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Harvest Notes / Cutting Plot
+                </label>
+                <input
+                  type="text"
+                  value={fodderActionNotes}
+                  onChange={e => setFodderActionNotes(e.target.value)}
+                  placeholder={`e.g. Cut from ${harvestFodderItem.plot_source || 'field'}, chaffed fresh`}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHarvestFodderItem(null)}
+                  className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs cursor-pointer"
+                >
+                  Confirm Harvest
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Feed Animals Modal */}
+      {feedFodderItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                  <Sprout className="w-4 h-4" />
+                </div>
+                <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  Feed Forage to Animals
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedFodderItem(null)}
+                className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmFeedFodder} className="mt-4 space-y-4">
+              <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 text-xs">
+                <div className="font-bold text-stone-900 dark:text-stone-100">
+                  {feedFodderItem.name}
+                </div>
+                <div className="text-stone-500 mt-0.5 flex items-center gap-2">
+                  <span>Type: <strong className="text-stone-700 dark:text-stone-300">{feedFodderItem.fodder_type}</strong></span>
+                  <span>·</span>
+                  <span>Available in Store: <strong className="text-emerald-700 dark:text-emerald-400 font-mono">{feedFodderItem.quantity} {feedFodderItem.unit}</strong></span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Select Forage Resource
+                </label>
+                <select
+                  value={feedFodderItem.id}
+                  onChange={e => {
+                    const found = fodder.find(f => f.id === e.target.value);
+                    if (found) {
+                      setFeedFodderItem(found);
+                      setFodderFeedAmount(Math.min(found.quantity, 20));
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                >
+                  {fodder.map(f => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.quantity} {f.unit} in store)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Amount to Feed ({feedFodderItem.unit}) *
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  max={feedFodderItem.quantity}
+                  required
+                  value={fodderFeedAmount}
+                  onChange={e => setFodderFeedAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-stone-100 font-bold"
+                />
+                <div className="flex justify-between items-center text-[11px] text-stone-500 mt-1">
+                  <span>Remaining after feeding:</span>
+                  <span className="font-mono font-bold text-stone-700 dark:text-stone-300">
+                    {Math.max(0, feedFodderItem.quantity - fodderFeedAmount)} {feedFodderItem.unit}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Target Goat Group *
+                </label>
+                <select
+                  value={fodderFeedGroup}
+                  onChange={e => setFodderFeedGroup(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                >
+                  <option value="Milking Does">Milking Does</option>
+                  <option value="Pregnant & Dry Does">Pregnant & Dry Does</option>
+                  <option value="Breeding Bucks">Breeding Bucks</option>
+                  <option value="Nursery & Weaned Kids">Nursery & Weaned Kids</option>
+                  <option value="Sick / Quarantine Pen">Sick / Quarantine Pen</option>
+                  <option value="Entire Herd">Entire Herd</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Feeding Notes
+                </label>
+                <input
+                  type="text"
+                  value={fodderActionNotes}
+                  onChange={e => setFodderActionNotes(e.target.value)}
+                  placeholder="e.g. Afternoon feed, mixed with dry hay"
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFeedFodderItem(null)}
+                  className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer"
+                >
+                  Confirm & Deduct Stock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Fodder Confirmation Modal */}
+      {deleteConfirmFodder && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
+              Delete Forage Resource?
+            </h3>
+            <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
+              Are you sure you want to remove <strong className="text-stone-800 dark:text-stone-200">{deleteConfirmFodder.name}</strong>? This forage record will be permanently deleted from your inventory.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmFodder(null)}
+                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                id="btn-confirm-delete-fodder"
+                onClick={() => {
+                  deleteFodder(deleteConfirmFodder.id);
+                  setDeleteConfirmFodder(null);
+                }}
+                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Delete Record
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All Fodder Modal */}
+      {isClearAllFodderOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
+              Clear All Forage Records?
+            </h3>
+            <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
+              This will remove all {fodder.length} forage and fodder records from your inventory so you can start with a fresh list.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsClearAllFodderOpen(false)}
+                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                id="btn-confirm-clear-all-fodder"
+                onClick={() => {
+                  clearAllFodder();
+                  setIsClearAllFodderOpen(false);
+                }}
+                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
               >
                 Clear All
               </button>

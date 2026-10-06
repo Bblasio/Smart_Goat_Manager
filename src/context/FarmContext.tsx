@@ -340,18 +340,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [fodder, setFodder] = useState<FodderRecord[]>(() => {
+    const mockIds = new Set(['fdr-1', 'fdr-2', 'fdr-3', 'fdr-4', 'fdr-5', 'fdr-6', 'fdr-7', 'fdr-8', 'fdr-9']);
     const saved = localStorage.getItem('sgm_fodder');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.filter((f: any) => !mockIds.has(f?.id));
+        }
       } catch {
         // ignore
       }
     }
     const initialSavedFodder = getInitialSaved('fodder');
-    if (initialSavedFodder && initialSavedFodder.length > 0) return initialSavedFodder;
-    return initialFodder;
+    if (initialSavedFodder && Array.isArray(initialSavedFodder)) {
+      return initialSavedFodder.filter((f: any) => !mockIds.has(f?.id));
+    }
+    return [];
   });
 
   const [mortalities, setMortalities] = useState<MortalityRecord[]>(() => {
@@ -964,7 +969,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       parsedFodder = Object.entries(rawFodder).map(([key, val]: [string, any]) => ({
         id: key,
         name: val.name || '',
-        fodder_type: val.fodder_type || 'Napier Grass',
+        fodder_type: val.fodder_type || 'Napier',
+        growth_stage: val.growth_stage || 'Harvested & Stored',
+        plot_source: val.plot_source || val.field_source || '',
+        plot_acres: val.plot_acres != null ? Number(val.plot_acres) : undefined,
+        total_produced: val.total_produced != null ? Number(val.total_produced) : (Number(val.quantity) || 0),
+        total_used: val.total_used != null ? Number(val.total_used) : 0,
         quantity: Number(val.quantity) || 0,
         unit: val.unit || 'kg',
         min_threshold: Number(val.min_threshold) || 0,
@@ -3137,9 +3147,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = fodder.find(f => f.id === id);
     if (!target) return;
     const newQty = Math.max(0, target.quantity - amount);
+    const newUsed = (target.total_used || 0) + amount;
     const now = new Date().toISOString().split('T')[0];
     await updateFodder(id, {
       quantity: newQty,
+      total_used: newUsed,
       last_used_date: now,
       notes: notes ? `${notes} (Fed ${amount} ${target.unit}${targetGroup ? ` to ${targetGroup}` : ''})` : target.notes || '',
     });
@@ -3149,9 +3161,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = fodder.find(f => f.id === id);
     if (!target) return;
     const newQty = target.quantity + amount;
+    const newProduced = (target.total_produced || target.quantity || 0) + amount;
     const now = new Date().toISOString().split('T')[0];
     await updateFodder(id, {
       quantity: newQty,
+      total_produced: newProduced,
+      growth_stage: 'Harvested & Stored',
       last_harvested_date: now,
       notes: notes ? `${notes} (+${amount} ${target.unit} harvested on farm)` : target.notes || '',
     });

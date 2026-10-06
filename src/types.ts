@@ -156,17 +156,22 @@ export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' |
 export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'profile' | 'settings';
 
 export type FodderType =
-  | 'Napier Grass'
-  | 'Hay (Boma Rhodes)'
-  | 'Lucerne / Alfalfa'
-  | 'Rhodes Grass'
-  | 'Maize Fodder / Stover'
-  | 'Silage (Maize/Sorghum)'
-  | 'Brachiaria Grass'
-  | 'Desmodium'
-  | 'Sweet Potato Vines'
-  | 'Oat Forage'
+  | 'Napier'
+  | 'Fresh grass'
+  | 'Hay'
+  | 'Lucerne'
+  | 'Rhodes grass'
+  | 'Maize fodder'
+  | 'Silage'
+  | 'Crop residues'
+  | 'Tree fodder'
   | 'Other Forage';
+
+export type FodderGrowthStage =
+  | 'Growing / Vegetative'
+  | 'Ready for Harvest'
+  | 'Regrowing / Stubble'
+  | 'Harvested & Stored';
 
 export type FodderUnit = 'kg' | 'bales' | 'bundles' | 'tonnes' | 'bags' | 'sacks';
 
@@ -176,13 +181,18 @@ export interface FodderRecord {
   id: string;
   name: string; // e.g. 'Super Napier (Pakchong 1)', 'Boma Rhodes Bales'
   fodder_type: FodderType;
-  quantity: number; // Current available quantity
+  growth_stage?: FodderGrowthStage; // Produce/grow stage
+  plot_source?: string; // Field / Plot where grown
+  plot_acres?: number; // Acreage under production
+  total_produced?: number; // Cumulative harvested/produced
+  total_used?: number; // Cumulative fed to animals
+  quantity: number; // Available remaining fodder
   unit: FodderUnit;
-  min_threshold: number; // Low-stock threshold
+  min_threshold: number; // Low-stock safety threshold
   storage_location: string; // e.g. 'Green Chop Shed', 'Hay Barn Bay 2', 'Silage Bunker 1'
   source?: FodderProductionSource;
   harvest_date?: string; // Date cut/harvested
-  field_source?: string; // e.g. 'Paddock 3', 'River Plot B'
+  field_source?: string;
   dry_matter_percentage?: number; // e.g. 20-25% for fresh chop, 85-90% for hay
   cost_per_unit?: number;
   notes?: string;

@@ -346,7 +346,12 @@ const MainLayout: React.FC = () => {
               />
             )}
 
-            {activeTab === 'feed_supply' && <FeedSupplyView initialTab={feedInitialTab} />}
+            {activeTab === 'feed_supply' && (
+              <FeedSupplyView
+                initialTab={feedInitialTab}
+                onTabChange={tab => setFeedInitialTab(tab)}
+              />
+            )}
 
             {activeTab === 'breeding_estimator' && (
               <BreedingEstimatorView

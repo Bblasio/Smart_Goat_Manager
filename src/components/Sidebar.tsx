@@ -15,7 +15,8 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
-  LucideIcon
+  LucideIcon,
+  Phone
 } from 'lucide-react';
 import { AppView } from '../types';
 
@@ -53,7 +54,52 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   activeSubTab,
 }) => {
-  const { farmName, user, daysActive, isDemoMode, resetToSampleData } = useFarm();
+  const { farmName, user, daysActive, isDemoMode, resetToSampleData, goats = [], kidGrowthRecords = [], sales = [], mortalities = [] } = useFarm();
+
+  // Accurate Herd Numbers: Total remaining on farm (excluding dead and sold, including kids)
+  const herdStats = React.useMemo(() => {
+    const deadTags = new Set<string>();
+    const soldTags = new Set<string>();
+
+    (mortalities || []).forEach(m => {
+      if (m.goat_id) deadTags.add(m.goat_id.toUpperCase());
+    });
+    (sales || []).forEach(s => {
+      if (s.goat_id) soldTags.add(s.goat_id.toUpperCase());
+    });
+
+    const remainingGoats = (goats || []).filter(g => {
+      const tagUpper = (g.tag_number || '').toUpperCase();
+      const idUpper = (g.id || '').toUpperCase();
+      if (g.status === 'Dead' || (g as any).status === 'Deceased') return false;
+      if (g.status === 'Sold') return false;
+      if (deadTags.has(tagUpper) || deadTags.has(idUpper)) return false;
+      if (soldTags.has(tagUpper) || soldTags.has(idUpper)) return false;
+      return true;
+    });
+
+    const remainingKidsRecords = (kidGrowthRecords || []).filter(k => {
+      const tagUpper = (k.kid_tag || '').toUpperCase();
+      if (k.status === 'Sold' || (k as any).status === 'Dead') return false;
+      if (soldTags.has(tagUpper) || deadTags.has(tagUpper)) return false;
+      return !remainingGoats.some(g => (g.tag_number || '').toUpperCase() === tagUpper);
+    });
+
+    const bucksCount = remainingGoats.filter(g => g.gender === 'Male').length;
+    const doesCount = remainingGoats.filter(g => g.gender === 'Female').length;
+    const kidsCount = remainingKidsRecords.length;
+    const activeCount = remainingGoats.filter(g => g.status === 'Active' || g.status === 'Pregnant').length;
+    const totalRemaining = remainingGoats.length + remainingKidsRecords.length;
+
+    return {
+      total: totalRemaining,
+      active: activeCount,
+      kids: kidsCount,
+      bucks: bucksCount,
+      does: doesCount,
+      goatsCount: remainingGoats.length,
+    };
+  }, [goats, kidGrowthRecords, sales, mortalities]);
 
   // Track expanded state of group menus (default: all groups minimized like other pages)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
@@ -297,10 +343,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }`}
                           strokeWidth={1.75}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <div className="min-w-0">
+                          <span className="truncate">{item.label}</span>
+                          {item.id === 'records' && (
+                            <div className="text-[9.5px] text-[#A7F3D0]/80 tracking-tight leading-none mt-0.5 font-normal">
+                              Active: {herdStats.active} &bull; Kids: {herdStats.kids} &bull; Bucks: {herdStats.bucks} &bull; Does: {herdStats.does}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {item.id === 'records' && (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1D9E75] text-white shadow-2xs"
+                            title={`Remaining on farm: ${herdStats.total} (Active: ${herdStats.active}, Kids: ${herdStats.kids}, Bucks: ${herdStats.bucks}, Does: ${herdStats.does})`}
+                          >
+                            {herdStats.total}
+                          </span>
+                        )}
                         {hasSub && (
                           <span
                             onClick={(e) => toggleGroup(item.id, e)}
@@ -346,8 +407,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   : 'text-white hover:bg-[#085041] hover:text-white font-normal'
                               }`}
                             >
-                              <div className="flex items-center min-w-0">
+                              <div className="flex items-center justify-between w-full min-w-0 gap-1.5">
                                 <span className="truncate text-white">{sub.label}</span>
+                                {item.id === 'records' && sub.id === 'goats' && (
+                                  <span className="text-[10px] text-[#A7F3D0]/90 font-medium shrink-0">
+                                    {herdStats.goatsCount} ({herdStats.bucks}B/{herdStats.does}D)
+                                  </span>
+                                )}
+                                {item.id === 'records' && sub.id === 'kids' && (
+                                  <span className="text-[10px] text-[#A7F3D0]/90 font-medium shrink-0">
+                                    {herdStats.kids}
+                                  </span>
+                                )}
                               </div>
                             </button>
                           );
@@ -379,9 +450,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
           </div>
 
-          <div className="px-1 pt-2 border-t border-[#085041]/70 text-[11px] text-[#E7F4EE]">
+          <div className="px-1 pt-2 border-t border-[#085041]/70 text-[11px] text-[#E7F4EE] space-y-1">
             <div className="text-stone-300 font-medium">
               Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
+            </div>
+            <div>
+              <a
+                href="tel:0703165843"
+                className="inline-flex items-center gap-1.5 text-[#5DCAA5] hover:text-white transition-colors"
+              >
+                <Phone className="w-3 h-3 text-[#5DCAA5]" />
+                <span>tel: 0703165843</span>
+              </a>
             </div>
           </div>
         </div>

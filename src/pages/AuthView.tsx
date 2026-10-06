@@ -131,7 +131,7 @@ export const AuthView: React.FC = () => {
       {/* ========================================================================= */}
       <div className="w-full lg:w-1/2 xl:w-7/12 h-80 sm:h-96 lg:h-full relative overflow-hidden bg-gradient-to-br from-stone-900 via-emerald-950 to-stone-950 flex items-center justify-center p-4 sm:p-8 lg:p-10 shrink-0">
         <img
-          src="/lula-goat.png"
+          src="/app.png"
           alt="Lula Farm SGM System Goat"
           className="w-full h-full max-h-full max-w-full object-contain object-center drop-shadow-2xl"
         />

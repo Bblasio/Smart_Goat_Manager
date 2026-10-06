@@ -340,23 +340,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [fodder, setFodder] = useState<FodderRecord[]>(() => {
-    const mockIds = new Set(['fdr-1', 'fdr-2', 'fdr-3', 'fdr-4', 'fdr-5', 'fdr-6', 'fdr-7', 'fdr-8', 'fdr-9']);
     const saved = localStorage.getItem('sgm_fodder');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter((f: any) => !mockIds.has(f?.id));
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch {
         // ignore
       }
     }
     const initialSavedFodder = getInitialSaved('fodder');
-    if (initialSavedFodder && Array.isArray(initialSavedFodder)) {
-      return initialSavedFodder.filter((f: any) => !mockIds.has(f?.id));
-    }
-    return [];
+    if (initialSavedFodder && initialSavedFodder.length > 0) return initialSavedFodder;
+    return initialFodder;
   });
 
   const [mortalities, setMortalities] = useState<MortalityRecord[]>(() => {

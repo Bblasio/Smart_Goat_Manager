@@ -446,6 +446,61 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
 
   return (
     <div className="space-y-6 pb-16">
+      {/* Module Sub-Navigation Bar */}
+      <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-850 rounded-xl w-fit overflow-x-auto text-xs font-semibold">
+        <button
+          type="button"
+          onClick={() => setActiveTab('feeds')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+            activeTab === 'feeds'
+              ? 'bg-white dark:bg-stone-800 text-[#0F6E56] dark:text-[#5DCAA5] shadow-2xs font-bold'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+          }`}
+        >
+          <Package className="w-3.5 h-3.5" />
+          <span>Feed Stockpile ({feeds.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('fodder')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+            activeTab === 'fodder'
+              ? 'bg-white dark:bg-stone-800 text-[#0F6E56] dark:text-[#5DCAA5] shadow-2xs font-bold'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+          }`}
+        >
+          <Wheat className="w-3.5 h-3.5 text-amber-600" />
+          <span>Fodder Management ({fodder.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('meds')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+            activeTab === 'meds'
+              ? 'bg-white dark:bg-stone-800 text-[#0F6E56] dark:text-[#5DCAA5] shadow-2xs font-bold'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+          }`}
+        >
+          <Layers className="w-3.5 h-3.5 text-blue-600" />
+          <span>Medication Inventory ({medications.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('alerts')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+            activeTab === 'alerts'
+              ? 'bg-white dark:bg-stone-800 text-rose-600 dark:text-rose-400 shadow-2xs font-bold'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+          }`}
+        >
+          <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+          <span>Alerts ({totalAlertsCount})</span>
+        </button>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

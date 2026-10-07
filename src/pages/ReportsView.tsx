@@ -525,12 +525,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           {/* Title & Action Bar (screen only) */}
           <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Analytical Reports & Projections
+              <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                Analytical Reports &amp; Projections
               </h2>
-              <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
-                Comprehensive farm reports, cash flow analysis, net margins, export and print operations.
-              </p>
             </div>
 
             {/* Download & Print Report Actions */}

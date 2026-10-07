@@ -55,11 +55,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     switch (tab) {
       case 'dashboard': return 'Dashboard';
       case 'records': return 'Herd Records';
-      case 'breeding_estimator': return 'Breeding Management';
+      case 'breeding_estimator': return 'Breeding';
       case 'health_vet': return 'Health & Vet';
       case 'tasks': return 'Daily Tasks';
       case 'feed_supply': return 'Feed & Supply';
-      case 'reports': return 'Financials & Reports';
+      case 'reports': return 'Finances';
       case 'settings': return 'Farm Settings';
       case 'profile': return 'Farmer Profile';
       default: return 'Farm Management';

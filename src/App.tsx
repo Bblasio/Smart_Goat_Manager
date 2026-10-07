@@ -291,8 +291,8 @@ const MainLayout: React.FC = () => {
         activeSubTab={currentActiveSubTab}
       />
 
-      {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-56 when expanded) */}
-      <div className={`flex-1 w-full max-w-full min-w-0 ${isSidebarCollapsed ? 'md:pl-0 xl:pl-0' : 'md:pl-56 xl:pl-56'} print:pl-0 flex flex-col transition-[padding] duration-300 ease-in-out`}>
+      {/* Main Content Area (ChatGPT-style: 0 padding when sidebar is collapsed, pl-60 when expanded) */}
+      <div className={`flex-1 w-full max-w-full min-w-0 ${isSidebarCollapsed ? 'md:pl-0 xl:pl-0' : 'md:pl-60 xl:pl-60'} print:pl-0 flex flex-col transition-[padding] duration-300 ease-in-out`}>
         {/* Top Header Bar (Desktop & Mobile) */}
         <DesktopHeader
           activeTab={activeTab}

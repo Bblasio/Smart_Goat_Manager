@@ -53,6 +53,7 @@ export interface BreedingRecord {
   mating_method?: MatingMethod;
   breed?: string;
   actual_birth_date?: string;
+  delivered_date?: string;
   kids_born?: number;
   kid_tags?: string[];
   registered_kids?: RegisteredKidSummary[];

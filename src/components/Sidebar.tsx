@@ -144,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
         {
           id: 'tasks',
-          label: 'Tasks & Schedules',
+          label: 'Daily Tasks',
           icon: CheckSquare,
         },
         {
@@ -153,8 +153,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Package,
           subItems: [
             { id: 'feeds', label: 'Feed Stockpile' },
-            { id: 'fodder', label: 'Fodder Management' },
-            { id: 'meds', label: 'Medication Inventory' },
+            { id: 'fodder', label: 'Fodder' },
+            { id: 'meds', label: 'Medications' },
           ],
         },
       ],
@@ -174,12 +174,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
         {
           id: 'breeding_estimator',
-          label: 'Breeding Management',
+          label: 'Breeding',
           icon: Calendar,
           subItems: [
-            { id: 'pre_breeding', label: 'Pre-Breeding Preparation' },
-            { id: 'mating_breeding', label: 'Mating & Breeding' },
-            { id: 'pregnancy_kidding', label: 'Pregnancy & Kidding' },
+            { id: 'pre_breeding', label: 'Pre-Breeding' },
+            { id: 'mating_breeding', label: 'Mating' },
+            { id: 'pregnancy_kidding', label: 'Pregnancy' },
           ],
         },
         {
@@ -187,25 +187,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           label: 'Health & Vet',
           icon: Stethoscope,
           subItems: [
-            { id: 'checkups', label: 'Health Check ups' },
-            { id: 'vaccinations', label: 'Vaccination Schedule' },
-            { id: 'treatments', label: 'Medical Treatment' },
+            { id: 'checkups', label: 'Checkups' },
+            { id: 'vaccinations', label: 'Vaccinations' },
+            { id: 'treatments', label: 'Treatments' },
             { id: 'mortality', label: 'Mortality' },
           ],
         },
       ],
     },
     {
-      title: 'Financials & Reports',
+      title: 'Finance & Analytics',
       items: [
         {
           id: 'reports',
-          label: 'Financials & Reports',
+          label: 'Finances',
           icon: TrendingUp,
           subItems: [
-            { id: 'sales', label: 'Sales Records' },
+            { id: 'sales', label: 'Sales' },
             { id: 'expenses', label: 'Expenses' },
-            { id: 'analytical', label: 'Analytical Reports' },
+            { id: 'analytical', label: 'Analytics' },
           ],
         },
       ],
@@ -236,7 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Dark Themed Navigation Pane covering up to the top */}
       <aside
         aria-label="Application Navigation"
-        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-56 h-screen max-w-[85vw] bg-[#04342C] text-[#E7F4EE] flex flex-col justify-between border-r border-[#085041] transition-transform duration-300 ease-in-out select-none shadow-xl ${
+        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-60 h-screen max-w-[85vw] bg-[#04342C] text-[#E7F4EE] flex flex-col justify-between border-r border-[#085041] transition-transform duration-300 ease-in-out select-none shadow-xl ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : isCollapsed
@@ -335,23 +335,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           : 'text-[#E7F4EE]/90 hover:text-white hover:bg-[#085041] active:bg-[#02241E] font-medium'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1.5">
                         <Icon
                           className={`w-4.5 h-4.5 shrink-0 transition-colors ${
                             isParentActive ? 'text-white' : 'text-[#5DCAA5] group-hover:text-white'
                           }`}
                           strokeWidth={1.75}
                         />
-                        <div className="min-w-0">
-                          <span className="truncate">{item.label}</span>
+                        <div className="min-w-0 flex-1">
+                          <span className="truncate block">{item.label}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                         {hasSub && (
                           <span
                             onClick={(e) => toggleGroup(item.id, e)}
-                            className={`p-0.5 rounded transition-colors ${
+                            className={`p-1 rounded transition-colors ${
                               isParentActive
                                 ? 'text-white hover:bg-black/15'
                                 : 'text-[#5DCAA5]/70 group-hover:text-white hover:bg-[#04342C]'

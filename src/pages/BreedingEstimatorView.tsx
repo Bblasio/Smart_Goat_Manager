@@ -30,6 +30,7 @@ import {
 } from '../types';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { DoeFlushingBuckConditioning } from '../components/DoeFlushingBuckConditioning';
+import { Pagination } from '../components/Pagination';
 import { useToast } from '../context/ToastContext';
 import {
   formatGoatAge,
@@ -624,6 +625,44 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return list;
   }, [pregnancyTabFilter, activeConfirmedDoes, deliveredConfirmedRecords, pregnancySearchQuery]);
 
+  // Mated records pagination
+  const [matedPage, setMatedPage] = useState<number>(1);
+  const [matedPageSize, setMatedPageSize] = useState<number | 'all'>(12);
+  const totalMatedPages = matedPageSize === 'all' ? 1 : Math.max(1, Math.ceil(displayedMatedRecords.length / matedPageSize));
+
+  useEffect(() => {
+    if (matedPage > totalMatedPages) setMatedPage(1);
+  }, [totalMatedPages, matedPage]);
+
+  useEffect(() => {
+    setMatedPage(1);
+  }, [breeding.length, matingTableFilter, matingSearchQuery]);
+
+  const paginatedMatedRecords = useMemo(() => {
+    if (matedPageSize === 'all') return displayedMatedRecords;
+    const start = (matedPage - 1) * matedPageSize;
+    return displayedMatedRecords.slice(start, start + matedPageSize);
+  }, [displayedMatedRecords, matedPage, matedPageSize]);
+
+  // Pregnancy watchlist pagination
+  const [pregnancyPage, setPregnancyPage] = useState<number>(1);
+  const [pregnancyPageSize, setPregnancyPageSize] = useState<number | 'all'>(12);
+  const totalPregnancyPages = pregnancyPageSize === 'all' ? 1 : Math.max(1, Math.ceil(displayedPregnancyRecords.length / pregnancyPageSize));
+
+  useEffect(() => {
+    if (pregnancyPage > totalPregnancyPages) setPregnancyPage(1);
+  }, [totalPregnancyPages, pregnancyPage]);
+
+  useEffect(() => {
+    setPregnancyPage(1);
+  }, [breeding.length, pregnancyTabFilter, pregnancySearchQuery]);
+
+  const paginatedPregnancyRecords = useMemo(() => {
+    if (pregnancyPageSize === 'all') return displayedPregnancyRecords;
+    const start = (pregnancyPage - 1) * pregnancyPageSize;
+    return displayedPregnancyRecords.slice(start, start + pregnancyPageSize);
+  }, [displayedPregnancyRecords, pregnancyPage, pregnancyPageSize]);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 w-full">
       {/* HEADER */}
@@ -918,7 +957,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 w-full">
-                  {displayedMatedRecords.map(rec => {
+                  {paginatedMatedRecords.map(rec => {
                     const doeGoat = goatMap.get(rec.female_id.trim().toUpperCase());
                     const sireGoat = goatMap.get(rec.male_id.trim().toUpperCase());
                     const doeAge = formatGoatAge(doeGoat?.dob);
@@ -1048,6 +1087,21 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   })}
                 </div>
               )}
+
+              {/* Mated Records Pagination */}
+              {displayedMatedRecords.length > 0 && (
+                <Pagination
+                  currentPage={matedPage}
+                  totalPages={totalMatedPages}
+                  totalRecords={displayedMatedRecords.length}
+                  pageSize={matedPageSize}
+                  onPageChange={setMatedPage}
+                  onPageSizeChange={setMatedPageSize}
+                  pageSizeOptions={[6, 12, 24, 48, 'all']}
+                  itemName="mating records"
+                  className="mt-4"
+                />
+              )}
             </div>
           </div>
         </div>
@@ -1122,7 +1176,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 w-full">
-                  {displayedPregnancyRecords.map(b => {
+                  {paginatedPregnancyRecords.map(b => {
                     const doeGoat = goatMap.get(b.female_id.trim().toUpperCase());
                     const doeAge = formatGoatAge(doeGoat?.dob);
 
@@ -1312,6 +1366,21 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     );
                   })}
                 </div>
+              )}
+
+              {/* Pregnancy Watchlist Pagination */}
+              {displayedPregnancyRecords.length > 0 && (
+                <Pagination
+                  currentPage={pregnancyPage}
+                  totalPages={totalPregnancyPages}
+                  totalRecords={displayedPregnancyRecords.length}
+                  pageSize={pregnancyPageSize}
+                  onPageChange={setPregnancyPage}
+                  onPageSizeChange={setPregnancyPageSize}
+                  pageSizeOptions={[6, 12, 24, 48, 'all']}
+                  itemName="pregnancy records"
+                  className="mt-4"
+                />
               )}
             </div>
           </div>

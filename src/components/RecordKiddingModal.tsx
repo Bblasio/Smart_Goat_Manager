@@ -296,14 +296,23 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         notes: k.notes.trim() || '',
       }));
 
-      // 1. Remove female schedule from breeding records now that birth is confirmed
-      await deleteBreeding(breedingRecord.id);
+      // 1. Mark breeding record as Delivered so it is retained in the functional Delivered section
+      await updateBreeding(breedingRecord.id, {
+        status: 'Delivered',
+        delivered_date: deliveryDate,
+        actual_birth_date: deliveryDate,
+        kids_born: kids.length,
+        kid_tags: kidTags,
+        registered_kids: registeredKidsSummary,
+        notes: `Delivered on ${deliveryDate}. Kids: ${kidTags.join(', ')}`,
+      });
 
-      // Also ensure any other active breeding records for this same dam are removed to prevent duplicate entry
+      // Also ensure any other active (non-delivered) breeding records for this same dam are cleaned up
       const otherActiveForDam = breeding.filter(
         b =>
           b.id !== breedingRecord.id &&
-          b.female_id.trim().toUpperCase() === femaleTag
+          b.female_id.trim().toUpperCase() === femaleTag &&
+          b.status !== 'Delivered'
       );
       for (const other of otherActiveForDam) {
         await deleteBreeding(other.id);

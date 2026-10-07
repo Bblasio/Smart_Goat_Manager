@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useUnits } from '../context/UnitsContext';
 import { useToast } from '../context/ToastContext';
 import { ExpenseCategory } from '../types';
+import { Pagination } from './Pagination';
 import {
   TrendingUp,
   TrendingDown,
@@ -185,6 +186,28 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       return true;
     });
   }, [unifiedLedger, activeFilter, searchQuery]);
+
+  // Pagination for financial transactions
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number | 'all'>(25);
+
+  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredLedger.length / pageSize));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [totalPages, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [unifiedLedger.length, activeFilter, searchQuery]);
+
+  const paginatedLedger = useMemo(() => {
+    if (pageSize === 'all') return filteredLedger;
+    const start = (currentPage - 1) * pageSize;
+    return filteredLedger.slice(start, start + pageSize);
+  }, [filteredLedger, currentPage, pageSize]);
 
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,12 +413,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       {mode === 'sales_only' ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+            <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
               Sales Records
             </h2>
-            <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
-              Commercial livestock sales, buyer details, and recorded transactions.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -403,7 +423,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               type="button"
               id="btn-log-revenue-trigger"
               onClick={() => setShowAddRevenueModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Record Sale</span>
@@ -413,12 +433,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       ) : mode === 'expenses_only' ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+            <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
               Operating Expenses
             </h2>
-            <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
-              Track farm operational expenditures across Feed, Vet Care, Equipment, and Labor.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -426,7 +443,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               type="button"
               id="btn-log-expense-trigger"
               onClick={() => setShowAddExpenseModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Record Expense</span>
@@ -711,7 +728,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         {/* Mobile View (<768px): Stacked Cards */}
         <div className="md:hidden divide-y divide-stone-100 p-3 space-y-3">
           {filteredLedger.length > 0 ? (
-            filteredLedger.map(entry => (
+            paginatedLedger.map(entry => (
               <div
                 key={`mobile-${entry.id}`}
                 className="p-3 bg-white rounded-xl border border-stone-200/80 shadow-2xs space-y-2 hover:border-stone-300 transition-colors"
@@ -800,7 +817,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             </thead>
             <tbody className="bg-white">
               {filteredLedger.length > 0 ? (
-                filteredLedger.map(entry => (
+                paginatedLedger.map(entry => (
                   <tr key={entry.id} className="group hover:bg-stone-50/70 transition-colors">
                     {/* Sticky Column 1: Date */}
                     <td className="px-4 py-3.5 text-xs text-stone-500 font-mono whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-stone-50/70 transition-colors">
@@ -883,6 +900,21 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             )}
           </table>
         </div>
+
+        {/* Financial Transactions Pagination */}
+        {filteredLedger.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalRecords={filteredLedger.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[10, 25, 50, 100, 'all']}
+            itemName="transactions"
+            className="mt-4"
+          />
+        )}
       </div>
 
       {/* LOG EXPENSE MODAL */}

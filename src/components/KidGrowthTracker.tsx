@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { KidGrowthRecord } from '../types';
+import { Pagination } from './Pagination';
 import {
   PawPrint,
   Scale,
@@ -148,6 +149,28 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       return sortOrder === 'asc' ? comp : -comp;
     });
   }, [filteredKids, sortField, sortOrder]);
+
+  // Pagination for large kid rosters
+  const [pageSize, setPageSize] = useState<number | 'all'>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(sortedKids.length / pageSize));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [totalPages, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [kidGrowthRecords.length, searchQuery, statusFilter, breedFilter, sortField, sortOrder]);
+
+  const paginatedKids = useMemo(() => {
+    if (pageSize === 'all') return sortedKids;
+    const start = (currentPage - 1) * pageSize;
+    return sortedKids.slice(start, start + pageSize);
+  }, [sortedKids, currentPage, pageSize]);
 
   const toggleSort = (field: typeof sortField) => {
     if (sortField === field) {
@@ -470,7 +493,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-stone-900">
-                {sortedKids.map(kid => {
+                {paginatedKids.map(kid => {
                   const ageDays = calculateAgeDays(kid.dob);
                   const ageWeeks = (ageDays / 7).toFixed(1);
 
@@ -640,6 +663,21 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           </div>
         )}
       </div>
+
+      {/* Pagination Controls */}
+      {sortedKids.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalRecords={sortedKids.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={[10, 25, 50, 100, 'all']}
+          itemName="kids"
+          className="mt-4"
+        />
+      )}
 
       {/* Modal: Log Weight / Wean */}
       {showWeanModal && selectedKid && (

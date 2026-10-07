@@ -39,6 +39,7 @@ import { PedigreeTreeModal } from '../components/PedigreeTreeModal';
 import { HerdRecordsHeaderTemplate } from '../components/HerdRecordsHeaderTemplate';
 import { GoatRecordsTableTemplate } from '../components/GoatRecordsTableTemplate';
 import { KidGrowthTracker } from '../components/KidGrowthTracker';
+import { Pagination } from '../components/Pagination';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { GoatKidIcon } from '../components/GoatKidIcon';
 import { useUnits } from '../context/UnitsContext';
@@ -723,6 +724,21 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     );
   }, [workers, searchQuery]);
 
+  const [workerPage, setWorkerPage] = useState(1);
+  const [workerPageSize, setWorkerPageSize] = useState<number | 'all'>(25);
+
+  const totalWorkerPages = workerPageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredWorkers.length / workerPageSize));
+
+  const paginatedWorkers = useMemo(() => {
+    if (workerPageSize === 'all') return filteredWorkers;
+    const start = (workerPage - 1) * workerPageSize;
+    return filteredWorkers.slice(start, start + workerPageSize);
+  }, [filteredWorkers, workerPage, workerPageSize]);
+
+  useEffect(() => {
+    setWorkerPage(1);
+  }, [workers.length, searchQuery]);
+
   const healthFilterCounts = useMemo(() => {
     let healthy = 0;
     let underTreatment = 0;
@@ -866,18 +882,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
         {/* Farm Staffs Page Header */}
-        <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              <Users className="w-4 h-4" />
-              <span>Herd Records / Farm Staffs</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
+            <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
               Farm Staffs &amp; Workers
             </h1>
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
-              Active employees, caretakers, veterinary assistants, and operational personnel registered at {farmName || 'Smart Goat Farm'}.
-            </p>
           </div>
           <button
             type="button"
@@ -926,8 +935,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
-                {filteredWorkers.length > 0 ? (
-                  filteredWorkers.map((item, index) => {
+                {paginatedWorkers.length > 0 ? (
+                  paginatedWorkers.map((item, index) => {
                     const isEven = index % 2 === 1;
                     return (
                       <tr
@@ -974,6 +983,21 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </table>
           </div>
         </div>
+
+        {/* Workers Pagination */}
+        {filteredWorkers.length > 0 && (
+          <Pagination
+            currentPage={workerPage}
+            totalPages={totalWorkerPages}
+            totalRecords={filteredWorkers.length}
+            pageSize={workerPageSize}
+            onPageChange={setWorkerPage}
+            onPageSizeChange={setWorkerPageSize}
+            pageSizeOptions={[10, 25, 50, 100, 'all']}
+            itemName="workers"
+            className="mt-4"
+          />
+        )}
       </div>
     );
   }
@@ -985,19 +1009,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
         {/* Kids Registry Page Header */}
-        <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              <GoatKidIcon className="w-4 h-4 text-amber-600" />
-              <span>Herd Records / Kids</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
-              Kids Registry &amp; Nursery
-            </h1>
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
-              Track newborn kids, nursing stages, weaning progress, weight development trajectories, and nursery care at {farmName || 'Smart Goat Farm'}. New kids are added directly from Breeding Management when a kidding is recorded.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+            Kids Registry
+          </h1>
         </div>
 
         {/* Kids Tracker Component */}
@@ -1081,23 +1096,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Clean Goats Registry Header */}
-      <div className="rounded-2xl p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-            <Tag className="w-4 h-4" />
-            <span>Herd Records / Goats Registry</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight mt-1">
-            Goats Registry
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
-            Official caprine herd register containing all livestock on the farm ({goats.length} total animals) with complete pedigree and live status.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-medium text-stone-600 dark:text-stone-300 shadow-2xs shrink-0 self-start sm:self-center">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-          <span>Synced with cloud ledger</span>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+          Goats Registry
+        </h1>
       </div>
 
       {/* Action Toolbar & Filters */}

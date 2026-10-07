@@ -30,6 +30,7 @@ import {
   Download
 } from 'lucide-react';
 import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
+import { Pagination } from '../components/Pagination';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -315,6 +316,28 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     });
   }, [health, searchTerm, activeSubTab]);
 
+  // Clinical records pagination
+  const [healthPage, setHealthPage] = useState<number>(1);
+  const [healthPageSize, setHealthPageSize] = useState<number | 'all'>(25);
+
+  const totalHealthPages = healthPageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredRecords.length / healthPageSize));
+
+  useEffect(() => {
+    if (healthPage > totalHealthPages) {
+      setHealthPage(1);
+    }
+  }, [totalHealthPages, healthPage]);
+
+  useEffect(() => {
+    setHealthPage(1);
+  }, [health.length, searchTerm, activeSubTab]);
+
+  const paginatedHealthRecords = useMemo(() => {
+    if (healthPageSize === 'all') return filteredRecords;
+    const start = (healthPage - 1) * healthPageSize;
+    return filteredRecords.slice(start, start + healthPageSize);
+  }, [filteredRecords, healthPage, healthPageSize]);
+
   // Open Add Mortality Modal
   const handleOpenAddMortality = () => {
     setEditingMortalityItem(null);
@@ -401,6 +424,28 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       item.breed.toLowerCase().includes(term)
     );
   }, [mortalityList, searchTerm]);
+
+  // Mortality records pagination
+  const [mortalityPage, setMortalityPage] = useState<number>(1);
+  const [mortalityPageSize, setMortalityPageSize] = useState<number | 'all'>(25);
+
+  const totalMortalityPages = mortalityPageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredMortalityList.length / mortalityPageSize));
+
+  useEffect(() => {
+    if (mortalityPage > totalMortalityPages) {
+      setMortalityPage(1);
+    }
+  }, [totalMortalityPages, mortalityPage]);
+
+  useEffect(() => {
+    setMortalityPage(1);
+  }, [mortalityList.length, searchTerm]);
+
+  const paginatedMortalityList = useMemo(() => {
+    if (mortalityPageSize === 'all') return filteredMortalityList;
+    const start = (mortalityPage - 1) * mortalityPageSize;
+    return filteredMortalityList.slice(start, start + mortalityPageSize);
+  }, [filteredMortalityList, mortalityPage, mortalityPageSize]);
 
   // Export Mortality CSV
   const handleExportMortalityCSV = () => {
@@ -966,7 +1011,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                    {filteredMortalityList.map(item => {
+                    {paginatedMortalityList.map(item => {
                       return (
                         <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
                           <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
@@ -1044,6 +1089,21 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                   </tbody>
                 </table>
               </div>
+            )}
+
+            {/* Mortality Pagination Controls */}
+            {filteredMortalityList.length > 0 && (
+              <Pagination
+                currentPage={mortalityPage}
+                totalPages={totalMortalityPages}
+                totalRecords={filteredMortalityList.length}
+                pageSize={mortalityPageSize}
+                onPageChange={setMortalityPage}
+                onPageSizeChange={setMortalityPageSize}
+                pageSizeOptions={[10, 25, 50, 100, 'all']}
+                itemName="mortality events"
+                className="mt-4"
+              />
             )}
           </div>
 
@@ -1127,7 +1187,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+            <>
+              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
                   <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
@@ -1142,7 +1203,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                  {filteredRecords.map(record => (
+                  {paginatedHealthRecords.map(record => (
                     <tr key={record.id} className="hover:bg-stone-50 dark:hover:bg-stone-850/50">
                       <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
                         {record.goat_id}
@@ -1190,7 +1251,23 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                 </tbody>
               </table>
             </div>
-          )}
+
+            {/* Clinical Health Records Pagination */}
+            {filteredRecords.length > 0 && (
+              <Pagination
+                currentPage={healthPage}
+                totalPages={totalHealthPages}
+                totalRecords={filteredRecords.length}
+                pageSize={healthPageSize}
+                onPageChange={setHealthPage}
+                onPageSizeChange={setHealthPageSize}
+                pageSizeOptions={[10, 25, 50, 100, 'all']}
+                itemName="health records"
+                className="mt-4"
+              />
+            )}
+          </>
+        )}
         </div>
       )}
 

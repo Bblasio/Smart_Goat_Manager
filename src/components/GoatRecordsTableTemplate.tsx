@@ -6,6 +6,7 @@ import {
   SaleRecord,
 } from '../types';
 import { useUnits } from '../context/UnitsContext';
+import { Pagination } from './Pagination';
 import {
   Search,
   Eye,
@@ -286,7 +287,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   };
 
   // Pagination for high responsiveness with large herds
-  const [pageSize, setPageSize] = useState<number | 'all'>(50);
+  const [pageSize, setPageSize] = useState<number | 'all'>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(sortedGoats.length / pageSize));
@@ -843,78 +844,19 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
         </div>
       </div>
 
-      {/* Responsive Pagination Controls */}
+      {/* Responsive Numbered Pagination Controls */}
       {sortedGoats.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 px-4 py-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl text-xs shadow-2xs">
-          <div className="flex items-center gap-2 text-stone-600 dark:text-stone-400">
-            <span>
-              Showing <strong className="text-stone-900 dark:text-stone-100">{pageSize === 'all' ? 1 : Math.min((currentPage - 1) * pageSize + 1, sortedGoats.length)}</strong>–<strong className="text-stone-900 dark:text-stone-100">{pageSize === 'all' ? sortedGoats.length : Math.min(currentPage * pageSize, sortedGoats.length)}</strong> of <strong className="text-stone-900 dark:text-stone-100">{sortedGoats.length}</strong> goats
-            </span>
-            <div className="flex items-center gap-1.5 ml-3 pl-3 border-l border-stone-200 dark:border-stone-700">
-              <span className="text-[11px] text-stone-500">Per page:</span>
-              <select
-                value={pageSize}
-                onChange={e => {
-                  const val = e.target.value === 'all' ? 'all' : Number(e.target.value);
-                  setPageSize(val as any);
-                  setCurrentPage(1);
-                }}
-                className="bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg px-2 py-1 text-xs font-semibold text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-              >
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-                <option value="all">All</option>
-              </select>
-            </div>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(1)}
-                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors"
-                title="First Page"
-              >
-                <ChevronsLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors"
-                title="Previous Page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <div className="px-3 py-1 font-semibold text-stone-800 dark:text-stone-200 text-xs">
-                Page {currentPage} of {totalPages}
-              </div>
-
-              <button
-                type="button"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors"
-                title="Next Page"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(totalPages)}
-                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors"
-                title="Last Page"
-              >
-                <ChevronsRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalRecords={sortedGoats.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={[10, 25, 50, 100, 'all']}
+          itemName="goats"
+          className="mt-4"
+        />
       )}
 
       {/* Quick View Modal */}

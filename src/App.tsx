@@ -213,7 +213,7 @@ const MainLayout: React.FC = () => {
   const handleNavigate = (newTab: AppView, subTab?: string) => {
     setIsSettingsDrilledIn(false);
     if (newTab === 'breeding_estimator') {
-      setBreedingInitialTab((subTab || 'pregnancy_kidding') as any);
+      setBreedingInitialTab((subTab || 'pre_breeding') as any);
     }
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);

@@ -123,7 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               { id: 'tasks' as const, label: 'Tasks', icon: CheckSquare },
               { id: 'feed_supply' as const, label: 'Feed & Supply', icon: Package },
               { id: 'records' as const, label: 'Records', icon: ClipboardList },
-              { id: 'reports' as const, label: 'Reports', icon: TrendingUp },
+              { id: 'reports' as const, label: 'Finances & Reports', icon: TrendingUp },
             ].map((tab) => {
               const isActive = activeTab === tab.id;
               const Icon = tab.icon;

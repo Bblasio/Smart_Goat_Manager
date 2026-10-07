@@ -30,6 +30,7 @@ import {
   MIN_DOE_BREEDING_AGE_MONTHS,
   MIN_BUCK_BREEDING_AGE_MONTHS,
 } from '../utils/dateHelper';
+import { useToast } from '../context/ToastContext';
 
 interface DoeFlushingBuckConditioningProps {
   goats: GoatRecord[];
@@ -55,6 +56,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   matedDoeTags,
   matedBuckTags,
 }) => {
+  const { showToast } = useToast();
+
   // Map goats by tag for quick lookup
   const goatMap = useMemo(() => {
     const map = new Map<string, GoatRecord>();
@@ -90,7 +93,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       const saved = localStorage.getItem(STORAGE_KEY_DOE_FLUSHING);
       if (saved) return JSON.parse(saved);
     } catch {}
-    const initialDam = activeDoes[0] || goats.find(g => g.gender === 'Female' && g.status === 'Active');
+    const initialDam = activeDoes[0];
     if (initialDam) {
       const today = new Date();
       const end = new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000);
@@ -124,7 +127,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       const saved = localStorage.getItem(STORAGE_KEY_BUCK_CONDITIONING);
       if (saved) return JSON.parse(saved);
     } catch {}
-    const initialBuck = activeBucks[0] || goats.find(g => g.gender === 'Male' && g.status === 'Active');
+    const initialBuck = activeBucks[0];
     if (initialBuck) {
       const today = new Date();
       const end = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
@@ -259,7 +262,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
     const matchedGoat = goatMap.get(doeFormTag.trim().toUpperCase());
     if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_DOE_BREEDING_AGE_MONTHS)) {
-      alert(`Doe ${doeFormTag} must be at least 8 months old for breeding.`);
+      showToast(`Doe ${doeFormTag} must be at least 8 months old for breeding.`, 'error');
       return;
     }
 
@@ -338,7 +341,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
     const matchedGoat = goatMap.get(buckFormTag.trim().toUpperCase());
     if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_BUCK_BREEDING_AGE_MONTHS)) {
-      alert(`Buck ${buckFormTag} must be at least 8 months old for breeding.`);
+      showToast(`Buck ${buckFormTag} must be at least 8 months old for breeding.`, 'error');
       return;
     }
 

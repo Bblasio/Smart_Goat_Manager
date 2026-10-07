@@ -3,8 +3,13 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { RecordType, ExpenseCategory } from '../types';
-import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet } from 'lucide-react';
+import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
+import {
+  isGoatKid,
+  formatGoatAgeShort,
+  MIN_BREEDING_AGE_MONTHS
+} from '../utils/breedingHelper';
 
 interface AddRecordModalProps {
   isOpen: boolean;
@@ -30,6 +35,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     addWorker,
     addMilk,
     addKidGrowthRecord,
+    kidGrowthRecords,
     goats
   } = useFarm();
   const { showToast } = useToast();
@@ -226,6 +232,28 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         }
         const cleanFemale = breedFemale.trim().toUpperCase();
         const cleanMale = breedMale.trim().toUpperCase();
+
+        const femaleGoat = goats.find(
+          g => g.tag_number.trim().toUpperCase() === cleanFemale || g.id === cleanFemale
+        );
+        if (femaleGoat && isGoatKid(femaleGoat, kidGrowthRecords)) {
+          const ageLabel = formatGoatAgeShort(femaleGoat.dob);
+          setErrorMsg(
+            `Underage Dam: Doe ${cleanFemale} is an immature kid (${ageLabel}). Goats must be at least 8 months old for breeding.`
+          );
+          return;
+        }
+
+        const maleGoat = goats.find(
+          g => g.tag_number.trim().toUpperCase() === cleanMale || g.id === cleanMale
+        );
+        if (maleGoat && isGoatKid(maleGoat, kidGrowthRecords)) {
+          const ageLabel = formatGoatAgeShort(maleGoat.dob);
+          setErrorMsg(
+            `Underage Sire: Buck ${cleanMale} is an immature kid (${ageLabel}). Goats must be at least 8 months old for breeding.`
+          );
+          return;
+        }
 
         const activeExisting = breeding.find(
           b => b.female_id.trim().toUpperCase() === cleanFemale && (b.status === 'Active' || !b.status)

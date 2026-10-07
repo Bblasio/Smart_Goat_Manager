@@ -174,7 +174,7 @@ const MainLayout: React.FC = () => {
       case 'health_vet':
         return 'veterinary schedules & health logs...';
       case 'reports':
-        return 'financial reports & lactation analytics...';
+        return 'finances & farm reports...';
       case 'profile':
       case 'settings':
         return 'farm configuration & system settings...';

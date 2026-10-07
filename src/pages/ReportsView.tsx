@@ -497,6 +497,51 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         </div>
       </div>
 
+      {/* Top Module Sub-Tab Switcher */}
+      <div className="no-print flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-stone-200/80 dark:border-stone-800">
+        <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-2xl">
+          <button
+            type="button"
+            id="tab-btn-sales"
+            onClick={() => setActiveSection('sales')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeSection === 'sales'
+                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+            }`}
+          >
+            <DollarSign className="w-4 h-4 text-emerald-600" />
+            <span>Sales</span>
+          </button>
+          <button
+            type="button"
+            id="tab-btn-expenses"
+            onClick={() => setActiveSection('expenses')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeSection === 'expenses'
+                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-rose-500" />
+            <span>Expenses</span>
+          </button>
+          <button
+            type="button"
+            id="tab-btn-reports"
+            onClick={() => setActiveSection('analytics')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeSection === 'analytics'
+                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+            }`}
+          >
+            <FileText className="w-4 h-4 text-[#0F6E56]" />
+            <span>Reports</span>
+          </button>
+        </div>
+      </div>
+
       {/* ------------------------------------------------------------- */}
       {/* 1. SALES SECTION: Sales records list & Add Sale only          */}
       {/* ------------------------------------------------------------- */}
@@ -518,7 +563,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 3. ANALYTICAL REPORTS: Full Badges, Projections, Dossier      */}
+      {/* 3. FARM REPORTS: Complete Reports, Projections, Audits        */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'analytics' && (
         <div className="space-y-6">
@@ -526,7 +571,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Analytical Reports &amp; Projections
+                Farm Reports &amp; Projections
               </h2>
             </div>
 

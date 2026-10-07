@@ -155,6 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { id: 'feeds', label: 'Feed Stockpile' },
             { id: 'fodder', label: 'Fodder' },
             { id: 'meds', label: 'Medications' },
+            { id: 'alerts', label: 'Low-Stock Alerts' },
           ],
         },
       ],
@@ -179,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           subItems: [
             { id: 'pre_breeding', label: 'Pre-Breeding' },
             { id: 'mating_breeding', label: 'Mating' },
-            { id: 'pregnancy_kidding', label: 'Pregnancy' },
+            { id: 'pregnancy_kidding', label: 'Pregnancy & Kidding' },
           ],
         },
         {
@@ -196,16 +197,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
-      title: 'Finance & Analytics',
+      title: 'Finances & Reports',
       items: [
         {
           id: 'reports',
-          label: 'Finances',
+          label: 'Finances & Reports',
           icon: TrendingUp,
           subItems: [
             { id: 'sales', label: 'Sales' },
             { id: 'expenses', label: 'Expenses' },
-            { id: 'analytical', label: 'Analytics' },
+            { id: 'analytical', label: 'Reports' },
           ],
         },
       ],

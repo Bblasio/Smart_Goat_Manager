@@ -329,15 +329,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           setMobileOpen(false);
                         }
                       }}
-                      className={`group w-full flex items-center justify-between px-3.5 py-2 text-left transition-colors cursor-pointer text-xs sm:text-[13px] ${
+                      className={`group w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer text-[15px] ${
                         isParentActive
-                          ? 'bg-[#0F6E56] text-white font-medium shadow-xs'
-                          : 'text-[#E7F4EE]/90 hover:text-white hover:bg-[#085041] active:bg-[#02241E] font-normal'
+                          ? 'bg-[#0F6E56] text-white font-semibold shadow-xs'
+                          : 'text-[#E7F4EE]/90 hover:text-white hover:bg-[#085041] active:bg-[#02241E] font-medium'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Icon
-                          className={`w-4 h-4 shrink-0 transition-colors ${
+                          className={`w-4.5 h-4.5 shrink-0 transition-colors ${
                             isParentActive ? 'text-white' : 'text-[#5DCAA5] group-hover:text-white'
                           }`}
                           strokeWidth={1.75}
@@ -387,10 +387,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 setActiveTab(item.id, sub.id);
                                 setMobileOpen(false);
                               }}
-                              className={`group w-full flex items-center justify-between pl-8 pr-3 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                              className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-colors cursor-pointer ${
                                 isSubActive
-                                  ? 'bg-[#0F6E56] text-white font-medium border-l-4 border-l-[#5DCAA5] shadow-xs'
-                                  : 'text-white hover:bg-[#085041] hover:text-white font-normal'
+                                  ? 'bg-[#0F6E56] text-white font-semibold border-l-4 border-l-[#5DCAA5] shadow-xs'
+                                  : 'text-white hover:bg-[#085041] hover:text-white font-medium'
                               }`}
                             >
                               <div className="flex items-center justify-between w-full min-w-0 gap-1.5">

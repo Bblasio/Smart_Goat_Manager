@@ -449,13 +449,13 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+          <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {activeTab === 'feeds' && 'Feed Stockpile'}
             {activeTab === 'fodder' && 'Fodder & Forage Management'}
             {activeTab === 'meds' && 'Medication Inventory'}
             {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
           </h2>
-          <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+          <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
             {activeTab === 'feeds' && 'Track purchased concentrates, minerals, commercial supplements, and inventory safety thresholds.'}
             {activeTab === 'fodder' && 'Farm-produced forage & vegetative nutrition: Napier, Fresh grass, Hay, Lucerne, Rhodes grass, Maize fodder, Silage, Crop residues, and Tree fodder.'}
             {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}

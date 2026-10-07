@@ -415,9 +415,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   {filteredDoeRecords.length}
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                Nutritional preparation prior to mating.
-              </p>
             </div>
 
             <button
@@ -469,9 +466,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No flushing records found
                 </p>
-                <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                  Click &quot;Add Doe&quot; to begin.
-                </p>
               </div>
             ) : (
               filteredDoeRecords.map(record => {
@@ -491,11 +485,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
                             {record.doe_tag}
                           </span>
-                          {goat?.name && (
-                            <span className="text-xs text-stone-600 dark:text-stone-300 font-medium">
-                              ({goat.name})
-                            </span>
-                          )}
                           {goat?.breed && (
                             <span className="text-xs text-stone-500 dark:text-stone-400">
                               · {goat.breed}
@@ -618,9 +607,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   {filteredBuckRecords.length}
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                Physical vigor and fertility preparation.
-              </p>
             </div>
 
             <button
@@ -672,9 +658,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No buck conditioning records found
                 </p>
-                <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                  Click &quot;Add Buck&quot; to begin.
-                </p>
               </div>
             ) : (
               filteredBuckRecords.map(record => {
@@ -695,11 +678,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
                             {record.buck_tag}
                           </span>
-                          {goat?.name && (
-                            <span className="text-xs text-stone-600 dark:text-stone-300 font-medium">
-                              ({goat.name})
-                            </span>
-                          )}
                           {goat?.breed && (
                             <span className="text-xs text-stone-500 dark:text-stone-400">
                               · {goat.breed}
@@ -845,7 +823,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     const age = formatGoatAge(d.dob);
                     return (
                       <option key={d.id} value={d.tag_number}>
-                        {d.tag_number} — {d.breed} ({age}) {d.name ? `[${d.name}]` : ''}
+                        {d.tag_number} — {d.breed} ({age})
                       </option>
                     );
                   })}
@@ -993,7 +971,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     const age = formatGoatAge(b.dob);
                     return (
                       <option key={b.id} value={b.tag_number}>
-                        {b.tag_number} — {b.breed} ({age}) {b.name ? `[${b.name}]` : ''}
+                        {b.tag_number} — {b.breed} ({age})
                       </option>
                     );
                   })}

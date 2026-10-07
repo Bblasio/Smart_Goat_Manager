@@ -637,13 +637,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       {/* Page Header with Tab-Specific Action Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+          <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {activeSubTab === 'checkups' && 'Health Check ups'}
             {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
             {activeSubTab === 'treatments' && 'Medical Treatment'}
             {activeSubTab === 'mortality' && 'Mortality Records'}
           </h2>
-          <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-[13px] mt-0.5 max-w-2xl">
+          <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
             {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
             {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
             {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}

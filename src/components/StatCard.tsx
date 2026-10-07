@@ -69,10 +69,10 @@ export const StatCard: React.FC<StatCardProps> = ({
       } ${className}`}
     >
       <div>
-        {/* Top Header: Eyebrow Label (11px, 500, 1.4, tracking 0.03em) + Icon */}
+        {/* Top Header: Small Label (12–13px, 500) + Icon */}
         <div className="flex items-center justify-between mb-1.5">
           <span
-            className={`text-[11px] font-medium uppercase tracking-[0.03em] leading-[1.4] ${labelColor}`}
+            className={`text-[12px] sm:text-[13px] font-medium leading-[1.4] ${labelColor}`}
           >
             {label}
           </span>
@@ -88,29 +88,29 @@ export const StatCard: React.FC<StatCardProps> = ({
           )}
         </div>
 
-        {/* Big Stat Number: 22px, 500, 1.2, tabular figures */}
+        {/* Big Stat Number: 28–32px, 600–700, tabular figures */}
         <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-[21px] sm:text-[23px] font-medium leading-[1.2] font-mono tabular-nums text-[#1F1F1D] dark:text-[#F1F0EA]">
+          <span className="text-[28px] sm:text-[30px] font-bold leading-[1.15] font-mono tabular-nums text-[#1F1F1D] dark:text-[#F1F0EA]">
             {value}
           </span>
           {unit && (
-            <span className="text-[11px] font-normal text-[#8A897F] dark:text-[#7C7A72]">
+            <span className="text-xs sm:text-sm font-medium text-[#8A897F] dark:text-[#7C7A72]">
               {unit}
             </span>
           )}
         </div>
 
-        {/* Optional subtext: 12px, 400, 1.4 */}
+        {/* Optional subtext: 13–14px, 400–500 */}
         {subtext && (
-          <div className="mt-0.5 text-[12px] font-normal leading-[1.4] text-[#5F5E5A] dark:text-[#B4B2A9]">
+          <div className="mt-1 text-[13px] sm:text-sm font-normal leading-[1.4] text-[#5F5E5A] dark:text-[#B4B2A9]">
             {subtext}
           </div>
         )}
       </div>
 
-      {/* Optional Card Footer: 13px, 400, 1.5 */}
+      {/* Optional Card Footer: 14px, 400–500 */}
       {footer && (
-        <div className="mt-3 pt-2.5 border-t border-[#E3E1D8] dark:border-[#33322E] text-[13px] font-normal leading-[1.5]">
+        <div className="mt-3 pt-2.5 border-t border-[#E3E1D8] dark:border-[#33322E] text-sm font-normal leading-[1.5]">
           {footer}
         </div>
       )}

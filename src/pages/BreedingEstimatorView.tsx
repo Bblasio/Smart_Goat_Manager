@@ -10,7 +10,6 @@ import {
   Info,
   Plus,
   Lock,
-  Baby,
   Check,
   Trash2,
   Edit2,
@@ -30,7 +29,6 @@ import {
   MatingMethod
 } from '../types';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
-import { GoatKidIcon } from '../components/GoatKidIcon';
 import { DoeFlushingBuckConditioning } from '../components/DoeFlushingBuckConditioning';
 import { useToast } from '../context/ToastContext';
 import {
@@ -43,17 +41,16 @@ import {
 interface BreedPreset {
   name: string;
   defaultGestation: number;
-  description: string;
 }
 
 const BREED_PRESETS: BreedPreset[] = [
-  { name: 'Boer (Meat)', defaultGestation: 150, description: 'Standard meat goat gestation (148-152 days)' },
-  { name: 'Galla / Boran', defaultGestation: 150, description: 'Hardy indigenous pastoral breed' },
-  { name: 'Saanen (Dairy)', defaultGestation: 151, description: 'High-yield dairy goat gestation' },
-  { name: 'Alpine (Dairy)', defaultGestation: 150, description: 'Cold-hardy commercial dairy doe' },
-  { name: 'Toggenburg', defaultGestation: 151, description: 'Swiss dairy breed gestation' },
-  { name: 'Nubian / Anglo-Nubian', defaultGestation: 150, description: 'Dual-purpose high butterfat doe' },
-  { name: 'East African Dwarf / Pygmy', defaultGestation: 145, description: 'Shorter gestation period (143-147 days)' },
+  { name: 'Boer (Meat)', defaultGestation: 150 },
+  { name: 'Galla / Boran', defaultGestation: 150 },
+  { name: 'Saanen (Dairy)', defaultGestation: 151 },
+  { name: 'Alpine (Dairy)', defaultGestation: 150 },
+  { name: 'Toggenburg', defaultGestation: 151 },
+  { name: 'Nubian / Anglo-Nubian', defaultGestation: 150 },
+  { name: 'East African Dwarf / Pygmy', defaultGestation: 145 },
 ];
 
 export type BreedingTab = 'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding';
@@ -174,47 +171,96 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
   // All active mature does enrolled in Doe Flushing
   const allFlushingDoes = useMemo(() => {
-    const activeFemaleGoats = goats.filter(
-      g =>
-        g.gender === 'Female' &&
-        g.status === 'Active' &&
-        !isGoatKid(g.dob, MIN_DOE_BREEDING_AGE_MONTHS)
-    );
     const flushingTags = new Set(doeRecords.map(r => r.doe_tag.trim().toUpperCase()));
-    return activeFemaleGoats.filter(d => flushingTags.has(d.tag_number.trim().toUpperCase()));
-  }, [goats, doeRecords]);
+    const matched: GoatRecord[] = [];
+    const matchedTags = new Set<string>();
+
+    goats.forEach(g => {
+      const t = g.tag_number?.trim().toUpperCase();
+      if (
+        t &&
+        flushingTags.has(t) &&
+        g.gender === 'Female' &&
+        (g.status === 'Active' || !g.status || g.status.toLowerCase() === 'active') &&
+        !isGoatKid(g.dob, MIN_DOE_BREEDING_AGE_MONTHS)
+      ) {
+        matched.push(g);
+        matchedTags.add(t);
+      }
+    });
+
+    doeRecords.forEach(r => {
+      const t = r.doe_tag.trim().toUpperCase();
+      if (!matchedTags.has(t)) {
+        const found = goatMap.get(t);
+        if (found && !isGoatKid(found.dob, MIN_DOE_BREEDING_AGE_MONTHS)) {
+          matched.push(found);
+          matchedTags.add(t);
+        } else if (!found) {
+          matched.push({
+            id: `flush-${t}`,
+            tag_number: r.doe_tag,
+            gender: 'Female',
+            breed: 'Caprine',
+            status: 'Active',
+            created_at: r.created_at,
+          } as GoatRecord);
+          matchedTags.add(t);
+        }
+      }
+    });
+
+    return matched;
+  }, [goats, doeRecords, goatMap]);
 
   // Available does awaiting mating: active flushing does that are NOT yet moved to the mating roster
   const availableFlushingDoes = useMemo(() => {
     return allFlushingDoes.filter(d => !matedDoeTags.has(d.tag_number.trim().toUpperCase()));
   }, [allFlushingDoes, matedDoeTags]);
 
-  // When inputting mating: conditioning mature bucks prioritized
+  // When inputting mating: both Doe and Sire must be from Pre-Breeding Preparation
   const conditioningBucks = useMemo(() => {
-    const activeMaleGoats = goats.filter(
-      g =>
-        (g.gender === 'Male' || (g as any).sex === 'Male') &&
-        (g.status === 'Active' || !g.status || g.status.toLowerCase() === 'active') &&
-        !isGoatKid(g.dob, MIN_BUCK_BREEDING_AGE_MONTHS)
-    );
     const conditioningTags = new Set(buckRecords.map(r => r.buck_tag.trim().toUpperCase()));
-    return activeMaleGoats.filter(b => conditioningTags.has(b.tag_number.trim().toUpperCase()));
-  }, [goats, buckRecords]);
+    const matched: GoatRecord[] = [];
+    const matchedTags = new Set<string>();
 
-  const availableBucksForMating = useMemo(() => {
-    const activeMaleGoats = goats.filter(
-      g =>
+    goats.forEach(g => {
+      const t = g.tag_number?.trim().toUpperCase();
+      if (
+        t &&
+        conditioningTags.has(t) &&
         (g.gender === 'Male' || (g as any).sex === 'Male') &&
         (g.status === 'Active' || !g.status || g.status.toLowerCase() === 'active') &&
         !isGoatKid(g.dob, MIN_BUCK_BREEDING_AGE_MONTHS)
-    );
-    const conditioningTags = new Set(buckRecords.map(r => r.buck_tag.trim().toUpperCase()));
-    return [...activeMaleGoats].sort((a, b) => {
-      const aCond = conditioningTags.has(a.tag_number.trim().toUpperCase()) ? 1 : 0;
-      const bCond = conditioningTags.has(b.tag_number.trim().toUpperCase()) ? 1 : 0;
-      return bCond - aCond;
+      ) {
+        matched.push(g);
+        matchedTags.add(t);
+      }
     });
-  }, [goats, buckRecords]);
+
+    buckRecords.forEach(r => {
+      const t = r.buck_tag.trim().toUpperCase();
+      if (!matchedTags.has(t)) {
+        const found = goatMap.get(t);
+        if (found && !isGoatKid(found.dob, MIN_BUCK_BREEDING_AGE_MONTHS)) {
+          matched.push(found);
+          matchedTags.add(t);
+        } else if (!found) {
+          matched.push({
+            id: `cond-${t}`,
+            tag_number: r.buck_tag,
+            gender: 'Male',
+            breed: 'Caprine',
+            status: 'Active',
+            created_at: r.created_at,
+          } as GoatRecord);
+          matchedTags.add(t);
+        }
+      }
+    });
+
+    return matched;
+  }, [goats, buckRecords, goatMap]);
 
   // Current Active Module Tab
   const [activeBreedingTab, setActiveBreedingTab] = useState<BreedingTab>(initialTab || 'pre_breeding');
@@ -230,17 +276,14 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       case 'pre_breeding':
         return {
           title: 'Pre-Breeding Preparation',
-          description: 'Track doe flushing and buck conditioning before the breeding period.',
         };
       case 'mating_breeding':
         return {
           title: 'Mating & Breeding',
-          description: 'Record mating events and track conception.',
         };
       case 'pregnancy_kidding':
         return {
           title: 'Pregnancy & Kidding',
-          description: 'Monitor confirmed pregnancies through delivery.',
         };
     }
   }, [activeBreedingTab]);
@@ -269,20 +312,16 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   // Milestone Modal State
   const [selectedMilestoneRecord, setSelectedMilestoneRecord] = useState<BreedingRecord | null>(null);
 
-  // Keep selectedSireTag in sync with available eligible bucks
+  // Keep selectedSireTag in sync with available conditioned bucks from pre-breeding preparation
   useEffect(() => {
     if (conditioningBucks.length > 0) {
       if (!selectedSireTag || !conditioningBucks.some(b => b.tag_number.toUpperCase() === selectedSireTag.toUpperCase())) {
         setSelectedSireTag(conditioningBucks[0].tag_number);
       }
-    } else if (availableBucksForMating.length > 0) {
-      if (!selectedSireTag || !availableBucksForMating.some(b => b.tag_number.toUpperCase() === selectedSireTag.toUpperCase())) {
-        setSelectedSireTag(availableBucksForMating[0].tag_number);
-      }
     } else {
       setSelectedSireTag('');
     }
-  }, [conditioningBucks, availableBucksForMating, selectedSireTag]);
+  }, [conditioningBucks, selectedSireTag]);
 
   // Keep selectedDoeTag in sync with available eligible does
   useEffect(() => {
@@ -377,7 +416,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       )
     );
 
-    showToast(`Doe ${cleanDoe} added to Mating Roster (Expected kidding: ${formattedKiddingDate}).`, 'success');
+    showToast(`Doe ${cleanDoe} added to Mating Roster (Expected delivery: ${formattedKiddingDate}).`, 'success');
   };
 
   // 1-Click Confirm Pregnancy from Mating & Breeding table
@@ -587,14 +626,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 w-full">
-      {/* HEADER (Clean, no redundant tabs or badges above) */}
+      {/* HEADER */}
       <div>
         <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
           {pageDetails.title}
         </h2>
-        <p className="text-stone-500 text-sm max-w-2xl mt-1">
-          {pageDetails.description}
-        </p>
       </div>
 
       {/* ========================================================================= */}
@@ -625,46 +661,50 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   <Heart className="w-5 h-5 text-rose-500" />
                   <span>Log Mating Event</span>
                 </h3>
-                <p className="text-sm text-stone-600 dark:text-stone-300 mt-0.5">
-                  Record mating for prepared does.
-                </p>
               </div>
 
-              {availableFlushingDoes.length > 0 && (
-                <span className="text-sm text-stone-600 dark:text-stone-300 font-medium">
-                  <strong className="text-stone-900 dark:text-white font-mono">{availableFlushingDoes.length}</strong>{' '}
-                  available
+              <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400 font-medium">
+                <span>
+                  <strong className="text-stone-900 dark:text-white font-mono">{availableFlushingDoes.length}</strong> does
                 </span>
-              )}
+                <span>·</span>
+                <span>
+                  <strong className="text-stone-900 dark:text-white font-mono">{conditioningBucks.length}</strong> bucks
+                </span>
+              </div>
             </div>
 
-            {availableFlushingDoes.length === 0 ? (
+            {availableFlushingDoes.length === 0 || conditioningBucks.length === 0 ? (
               <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="text-stone-700 dark:text-stone-200">
                   <span className="font-semibold text-stone-900 dark:text-white">
-                    All prepared does have been moved to the Mating Roster below.
+                    {availableFlushingDoes.length === 0 && conditioningBucks.length === 0
+                      ? 'No does or bucks available in Pre-Breeding Preparation.'
+                      : availableFlushingDoes.length === 0
+                      ? 'No does available in Pre-Breeding Preparation.'
+                      : 'No bucks available in Pre-Breeding Preparation.'}
                   </span>
-                  <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-                    To mate additional does, enroll them in Pre-Breeding Preparation first.
-                  </p>
                 </div>
                 {onNavigate && (
                   <button
                     type="button"
-                    onClick={() => onNavigate('breeding_estimator', 'pre_breeding')}
+                    onClick={() => {
+                      setActiveBreedingTab('pre_breeding');
+                      onNavigate('breeding_estimator', 'pre_breeding');
+                    }}
                     className="px-4 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#0c5945] text-white text-sm font-semibold shrink-0 cursor-pointer"
                   >
-                    Pre-Breeding Preparation →
+                    Go to Pre-Breeding Preparation
                   </button>
                 )}
               </div>
             ) : (
               <form onSubmit={e => { e.preventDefault(); handleSaveToBreeding(); }} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* 1. Doe Selection */}
+                  {/* 1. Doe Selection - strictly from Pre-Breeding Preparation */}
                   <div>
                     <label className="block text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1.5">
-                      Doe (Dam) * <span className="text-xs font-normal text-stone-500">({availableFlushingDoes.length} available)</span>
+                      Doe (Dam) *
                     </label>
                     <select
                       id="select-doe-tag"
@@ -677,17 +717,17 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                         const age = formatGoatAge(d.dob);
                         return (
                           <option key={d.id} value={d.tag_number}>
-                            {d.tag_number} — {d.breed} ({age}) {d.name ? `[${d.name}]` : ''}
+                            {d.tag_number} — {d.breed} ({age})
                           </option>
                         );
                       })}
                     </select>
                   </div>
 
-                  {/* 2. Sire Selection */}
+                  {/* 2. Sire Selection - strictly from Pre-Breeding Preparation */}
                   <div>
                     <label className="block text-sm font-semibold text-stone-800 dark:text-stone-200 mb-1.5">
-                      Sire (Buck) * <span className="text-xs font-normal text-stone-500">({conditioningBucks.length} conditioned)</span>
+                      Sire (Buck) *
                     </label>
                     <select
                       id="select-sire-tag"
@@ -697,15 +737,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                       className="w-full px-3.5 py-2.5 border border-stone-300 dark:border-stone-700 rounded-xl text-sm bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
                       {conditioningBucks.map(b => {
-                        const age = formatGoatAge(b.dob);
-                        return (
-                          <option key={b.id} value={b.tag_number}>
-                            {b.tag_number} — {b.breed} ({age}) {b.name ? `[${b.name}]` : ''}
-                          </option>
-                        );
-                      })}
-
-                      {availableBucksForMating.filter(b => !conditioningBucks.some(cb => cb.tag_number === b.tag_number)).map(b => {
                         const age = formatGoatAge(b.dob);
                         return (
                           <option key={b.id} value={b.tag_number}>
@@ -784,7 +815,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-stone-100 dark:border-stone-800 text-sm">
                   <div className="text-stone-600 dark:text-stone-300 text-xs sm:text-sm">
                     Gestation: <strong className="text-stone-900 dark:text-white font-bold">{gestationDays}d</strong> ·
-                    Expected Kidding:{' '}
+                    Expected Delivery:{' '}
                     <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">
                       {kiddingTargetDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </strong>
@@ -812,9 +843,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   <Heart className="w-5 h-5 text-rose-500" />
                   <span>Mated Animals Roster</span>
                 </h3>
-                <p className="text-sm text-stone-600 dark:text-stone-300 mt-0.5">
-                  Manage mated does awaiting pregnancy confirmation.
-                </p>
               </div>
 
               {/* Filter controls & Search */}
@@ -885,10 +913,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 <div className="py-12 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
                   <Heart className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
                   <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">
-                    No mated animals found in this view
-                  </p>
-                  <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                    Use the form above to record a mating event for prepared does.
+                    No mated records found
                   </p>
                 </div>
               ) : (
@@ -970,7 +995,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             </span>
                           </div>
                           <div className="flex items-center justify-between">
-                            <span className="text-stone-500">Expected Kidding:</span>
+                            <span className="text-stone-500">Expected Delivery:</span>
                             <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                               {rec.expected_birth}
                             </span>
@@ -1037,12 +1062,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-stone-100 dark:border-stone-800">
               <div>
                 <h3 className="text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                  <Baby className="w-5 h-5 text-amber-500" />
+                  <Calendar className="w-5 h-5 text-emerald-600" />
                   <span>Confirmed Pregnancies</span>
                 </h3>
-                <p className="text-sm text-stone-600 dark:text-stone-300 mt-0.5">
-                  Gestation tracking through delivery.
-                </p>
               </div>
 
               {/* Filter controls & Search */}
@@ -1091,16 +1113,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
             <div className="w-full">
               {displayedPregnancyRecords.length === 0 ? (
                 <div className="py-12 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
-                  <Baby className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
+                  <Calendar className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
                   <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">
                     {pregnancyTabFilter === 'delivered'
-                      ? 'No delivered kidding records yet'
+                      ? 'No delivered records'
                       : 'No confirmed pregnancies'}
-                  </p>
-                  <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                    {pregnancyTabFilter === 'delivered'
-                      ? 'When expectant does give birth, click "Goat Gave Birth" to record deliveries.'
-                      : 'To add does here, confirm pregnancy in Mating & Breeding.'}
                   </p>
                 </div>
               ) : (
@@ -1150,11 +1167,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                                 <span className="font-mono font-bold text-base text-stone-900 dark:text-white">
                                   {b.female_id}
                                 </span>
-                                {doeGoat?.name && (
-                                  <span className="text-xs text-stone-600 dark:text-stone-300 font-medium">
-                                    ({doeGoat.name})
-                                  </span>
-                                )}
                               </div>
                               <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                                 Sire: <span className="font-mono">{b.male_id}</span> · Breed: {b.breed || doeGoat?.breed || 'Caprine'}
@@ -1253,7 +1265,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                                 onClick={() => setSelectedBreedingForDelivery(b)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition-colors cursor-pointer"
                               >
-                                <GoatKidIcon className="w-4 h-4" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                                 <span>Delivered ({b.kids_born || b.registered_kids?.length || (b.kid_tags ? b.kid_tags.length : 1)})</span>
                               </button>
                             ) : isDue ? (
@@ -1263,8 +1275,8 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                                 onClick={() => setSelectedBreedingForDelivery(b)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer ring-2 ring-emerald-500/20"
                               >
-                                <GoatKidIcon className="w-4 h-4" />
-                                <span>Goat Gave Birth</span>
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>Record Birth</span>
                               </button>
                             ) : (
                               <div className="flex items-center gap-1">

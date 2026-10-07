@@ -820,7 +820,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Farm Overview Metrics */}
       <div>
-        <h3 className="text-[18px] font-medium text-[#1F1F1D] dark:text-[#F1F0EA] mb-4 flex items-center gap-2">
+        <h3 className="text-[18px] sm:text-[20px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] mb-4 flex items-center gap-2">
           <span>Farm Overview</span>
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -830,14 +830,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={onNavigateToRecords}
             className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
           >
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
               <span>Total Goats</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
                 {activeGoats} Active
               </span>
             </div>
-            <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#1F1F1D] dark:text-[#F1F0EA]">{totalGoats}</div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
+            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalGoats}</div>
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
               <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● {activeGoats} active in herd</span>
             </div>
           </div>
@@ -847,11 +847,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             id="metric-male-goats"
             className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
           >
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Male Goats
             </div>
-            <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#1F1F1D] dark:text-[#F1F0EA]">{males}</div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
+            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{males}</div>
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
               {totalGoats > 0 ? `${Math.round((males / totalGoats) * 100)}% of herd` : '0%'}
             </div>
           </div>
@@ -861,11 +861,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             id="metric-female-goats"
             className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
           >
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Female Goats
             </div>
-            <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#0F6E56] dark:text-[#5DCAA5]">{females}</div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
+            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#0F6E56] dark:text-[#5DCAA5]">{females}</div>
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
               {totalGoats > 0 ? `${Math.round((females / totalGoats) * 100)}% of herd` : '0%'}
             </div>
           </div>
@@ -876,25 +876,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
             className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
           >
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Confirmed Pregnancies
             </div>
-            <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#0F6E56] dark:text-[#5DCAA5]">{pregnantCount}</div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-normal">● Confirmed gestation</span>
+            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#0F6E56] dark:text-[#5DCAA5]">{pregnantCount}</div>
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
+              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● Confirmed gestation</span>
             </div>
           </div>
 
           {/* Daily Milk */}
           <div className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none">
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Milk Yield
             </div>
-            <div className="text-[26px] font-medium text-[#0F6E56] dark:text-[#5DCAA5] font-mono tabular-nums leading-[1.2]">
+            <div className="text-[28px] sm:text-[30px] font-bold text-[#0F6E56] dark:text-[#5DCAA5] font-mono tabular-nums leading-tight">
               {todayMilk > 0 ? `${todayMilk.toFixed(1)}L` : '0.0L'}
             </div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <Droplet className="w-3 h-3 text-[#0F6E56] dark:text-[#5DCAA5]" />
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
+              <Droplet className="w-3.5 h-3.5 text-[#0F6E56] dark:text-[#5DCAA5]" />
               <span>Daily production</span>
             </div>
           </div>
@@ -904,12 +904,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             id="metric-farm-workers"
             className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
           >
-            <div className="text-[12px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Farm Staff
             </div>
-            <div className="text-[26px] font-medium font-mono tabular-nums leading-[1.2] text-[#1F1F1D] dark:text-[#F1F0EA]">{totalWorkers}</div>
-            <div className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <Users className="w-3 h-3 text-[#5F5E5A] dark:text-[#B4B2A9]" />
+            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalWorkers}</div>
+            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-[#5F5E5A] dark:text-[#B4B2A9]" />
               <span>Personnel</span>
             </div>
           </div>

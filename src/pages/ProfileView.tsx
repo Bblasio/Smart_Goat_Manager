@@ -252,7 +252,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Active for {formatActiveDuration(daysActive)}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-white">
                 {user?.farm_name || farmName}
               </h1>
               <p className="text-emerald-100/80 text-sm mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">

@@ -87,7 +87,7 @@ export function formatGoatAge(dobString?: string): string {
   const now = new Date();
   const diffDays = Math.floor((now.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24));
   if (diffDays < 0) return 'Newborn';
-  if (diffDays < 60) return `${Math.max(1, diffDays)}d (Kid)`;
+  if (diffDays < 60) return `${Math.max(1, diffDays)}d`;
   const months = getGoatAgeInMonths(dobString) ?? 0;
   if (months < 12) return `${months} mos`;
   const yrs = (months / 12).toFixed(1);

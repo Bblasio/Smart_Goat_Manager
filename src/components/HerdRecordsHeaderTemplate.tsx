@@ -24,10 +24,10 @@ export const HerdRecordsHeaderTemplate: React.FC<HerdRecordsHeaderTemplateProps>
       {/* Compact Hero: Title + one line + "Synced just now" with dot */}
       <div className="rounded-2xl p-4 sm:p-5 bg-stone-50 dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight font-serif">
+          <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             Herd &amp; Farm Records
           </h1>
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
+          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl font-normal">
             Comprehensive livestock pedigree registry, reproductive tracking, veterinary health certificates, and operational herd ledgers.
           </p>
         </div>
@@ -44,7 +44,7 @@ export const HerdRecordsHeaderTemplate: React.FC<HerdRecordsHeaderTemplateProps>
             key={tab.id}
             type="button"
             onClick={() => onSelectTab(tab.id)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[14px] font-semibold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800'

@@ -587,10 +587,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 <CheckSquare className="w-3.5 h-3.5" />
                 <span>Farm Operations & Task Center</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white tracking-tight">
+              <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
                 Tasks &amp; Important Farm Records
               </h1>
-              <p className="text-stone-500 dark:text-stone-400 text-sm mt-1 max-w-2xl">
+              <p className="text-stone-500 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
                 Track pending livestock management tasks, log completed health actions, and review the chronological history of vital farm records.
               </p>
             </div>
@@ -601,7 +601,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               type="button"
               id="btn-create-task-modal"
               onClick={() => setShowAddTaskModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Add Farm Task</span>

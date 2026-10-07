@@ -525,10 +525,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           {/* Title & Action Bar (screen only) */}
           <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100 tracking-tight">
+              <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                 Analytical Reports & Projections
               </h2>
-              <p className="text-stone-600 dark:text-stone-400 text-xs sm:text-sm mt-1 max-w-2xl">
+              <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
                 Comprehensive farm reports, cash flow analysis, net margins, export and print operations.
               </p>
             </div>
@@ -539,7 +539,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 id="btn-generate-duration-report"
                 type="button"
                 onClick={() => setIsReportModalOpen(true)}
-                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="w-full min-[1100px]:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
                 title="Generate custom duration report (Yesterday, Today, Specific Day, 2 Days, 1 Month) for Sales, Expenses, Milk, or Summary"
               >
                 <FileText className="w-4 h-4 shrink-0" />

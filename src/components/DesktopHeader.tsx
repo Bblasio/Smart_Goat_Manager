@@ -84,8 +84,8 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           </button>
         )}
 
-        {/* Current Active Page Title */}
-        <h1 className="text-base sm:text-lg font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-none">
+        {/* Current Active Page Title: 22–24px, 600–700 */}
+        <h1 className="text-lg sm:text-[22px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-tight">
           {getPageTitle(_activeTab)}
         </h1>
       </div>

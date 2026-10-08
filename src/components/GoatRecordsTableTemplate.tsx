@@ -515,11 +515,11 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       <div className="hidden md:block bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-3xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-230px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
-            {/* Sticky Table Header (#f7f6f2 with 1px bottom border) */}
+            {/* Sticky Table Header with Colored Light and Dark Mode Theme */}
             <thead className="sticky top-0 z-20 select-none">
-              <tr className="border-b border-[#e5e5dc] dark:border-stone-700 bg-[#f7f6f2] dark:bg-stone-800 text-[11px] font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+              <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
                 {isBulkMode && (
-                  <th className="px-4 py-3.5 w-12 text-center bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                  <th className="px-4 py-3.5 w-12 text-center bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -535,62 +535,62 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
                 <th
                   onClick={() => toggleSort('tag')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>TAG & NAME</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('status')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>HERD STATUS</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('breed')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>BREED</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('gender')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>GENDER</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('weight')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>WEIGHT ({weightUnit.toUpperCase()})</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
-                <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   DATE OF BIRTH
                 </th>
 
-                <th className="px-6 py-3.5 text-right bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-6 py-3.5 text-right bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   <div className="flex items-center justify-end gap-2">
                     <span>ACTIONS</span>
-                    <Settings className="w-3.5 h-3.5 text-stone-400" />
+                    <Settings className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </th>
               </tr>

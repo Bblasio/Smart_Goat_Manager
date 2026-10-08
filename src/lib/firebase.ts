@@ -23,184 +23,55 @@ import {
 } from 'firebase/database';
 
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || ''
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyAWI-FKRzV8kZna2qEUUMX4ddiswGF_LWA',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'goat-smart-farm.firebaseapp.com',
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || 'https://goat-smart-farm-default-rtdb.firebaseio.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'goat-smart-farm',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'goat-smart-farm.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '308912834329',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:308912834329:web:b7b38370133b4fd346a788',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-SWG0F5HFJP'
 };
 
-const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-  firebaseConfig.projectId &&
-  firebaseConfig.databaseURL &&
-  firebaseConfig.databaseURL.startsWith('http')
-);
+export const isFirebaseConfigured = true;
 
-let appInstance: any = null;
-let authInstance: any = { currentUser: null };
-let rtdbInstance: any = {};
+export const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+export const auth = getAuth(app);
+export const rtdb = getDatabase(app, firebaseConfig.databaseURL);
 
-if (isFirebaseConfigured) {
-  try {
-    appInstance = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-    authInstance = getAuth(appInstance);
-    rtdbInstance = getDatabase(appInstance, firebaseConfig.databaseURL);
-  } catch (err) {
-    console.warn('[Firebase] Initialization skipped or failed, using local fallback:', err);
-  }
+// Remove any legacy local mock session or unscoped shared record artifacts
+try {
+  localStorage.removeItem('sgm_backend_authorized_users_v1');
+  localStorage.removeItem('sgm_active_authenticated_session_v1');
+  localStorage.removeItem('sgm_is_demo');
+  localStorage.removeItem('sgm_records_canonical');
+  localStorage.removeItem('sgm_records_offline');
+  localStorage.removeItem('sgm_records_usr-demo-farm');
+  localStorage.removeItem('sgm_feeds');
+  localStorage.removeItem('sgm_medications');
+  localStorage.removeItem('sgm_kid_growth');
+  localStorage.removeItem('sgm_fodder');
+  localStorage.removeItem('sgm_mortalities');
+  localStorage.removeItem('sgm_expenses');
+} catch {
+  // ignore
 }
 
-export const app = appInstance;
-export const auth = authInstance;
-export const rtdb = rtdbInstance;
+export const signInWithEmailAndPassword = fbSignInWithEmailAndPassword;
+export const createUserWithEmailAndPassword = fbCreateUserWithEmailAndPassword;
+export const signInAnonymously = fbSignInAnonymously;
+export const sendPasswordResetEmail = fbSendPasswordResetEmail;
+export const sendEmailVerification = fbSendEmailVerification;
+export const signOut = fbSignOut;
+export const onAuthStateChanged = fbOnAuthStateChanged;
+export const updateProfile = fbUpdateProfile;
 
-export const signInWithEmailAndPassword: typeof fbSignInWithEmailAndPassword = ((
-  authArg: any,
-  email: string,
-  password: string
-) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const mockUser = {
-      uid: 'local-user-' + btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 10),
-      email,
-      displayName: email.split('@')[0],
-      emailVerified: true,
-      reload: async () => {}
-    };
-    authInstance.currentUser = mockUser;
-    return Promise.resolve({ user: mockUser } as any);
-  }
-  return fbSignInWithEmailAndPassword(authArg, email, password);
-}) as any;
-
-export const createUserWithEmailAndPassword: typeof fbCreateUserWithEmailAndPassword = ((
-  authArg: any,
-  email: string,
-  password: string
-) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const mockUser = {
-      uid: 'local-user-' + Date.now(),
-      email,
-      displayName: email.split('@')[0],
-      emailVerified: true,
-      reload: async () => {}
-    };
-    authInstance.currentUser = mockUser;
-    return Promise.resolve({ user: mockUser } as any);
-  }
-  return fbCreateUserWithEmailAndPassword(authArg, email, password);
-}) as any;
-
-export const signInAnonymously: typeof fbSignInAnonymously = ((authArg: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.reject(new Error('Firebase not configured — using local storage fallback'));
-  }
-  return fbSignInAnonymously(authArg);
-}) as any;
-
-export const sendPasswordResetEmail: typeof fbSendPasswordResetEmail = ((authArg: any, email: string) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve();
-  }
-  return fbSendPasswordResetEmail(authArg, email);
-}) as any;
-
-export const sendEmailVerification: typeof fbSendEmailVerification = ((userArg: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve();
-  }
-  return fbSendEmailVerification(userArg);
-}) as any;
-
-export const signOut: typeof fbSignOut = ((authArg: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    authInstance.currentUser = null;
-    return Promise.resolve();
-  }
-  return fbSignOut(authArg);
-}) as any;
-
-export const onAuthStateChanged: typeof fbOnAuthStateChanged = ((authArg: any, nextOrObserver: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const cb = typeof nextOrObserver === 'function' ? nextOrObserver : nextOrObserver?.next;
-    const timer = setTimeout(() => {
-      cb?.(authInstance.currentUser || null);
-    }, 0);
-    return () => clearTimeout(timer);
-  }
-  return fbOnAuthStateChanged(authArg, nextOrObserver);
-}) as any;
-
-export const updateProfile: typeof fbUpdateProfile = ((userArg: any, profile: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    if (userArg && profile) {
-      Object.assign(userArg, profile);
-    }
-    return Promise.resolve();
-  }
-  return fbUpdateProfile(userArg, profile);
-}) as any;
-
-export const ref: typeof fbRef = ((dbArg: any, path?: string) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const key = path ? path.split('/').filter(Boolean).pop() || null : null;
-    return { key, path: path || '' } as any;
-  }
-  return fbRef(dbArg, path);
-}) as any;
-
-export const onValue: typeof fbOnValue = ((queryArg: any, callback: any, cancelCallback?: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const timer = setTimeout(() => {
-      if (queryArg?.path === '.info/connected') {
-        callback?.({ val: () => false, exists: () => true });
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }
-  return fbOnValue(queryArg, callback, cancelCallback);
-}) as any;
-
-export const set: typeof fbSet = ((refArg: any, value: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve();
-  }
-  return fbSet(refArg, value);
-}) as any;
-
-export const push: typeof fbPush = ((refArg: any, value?: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    const key = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-    const mockRef = { key, path: `${refArg?.path || ''}/${key}` };
-    return Object.assign(Promise.resolve(mockRef), mockRef) as any;
-  }
-  return fbPush(refArg, value);
-}) as any;
-
-export const remove: typeof fbRemove = ((refArg: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve();
-  }
-  return fbRemove(refArg);
-}) as any;
-
-export const get: typeof fbGet = ((queryArg: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve({ exists: () => false, val: () => null } as any);
-  }
-  return fbGet(queryArg);
-}) as any;
-
-export const update: typeof fbUpdate = ((refArg: any, values: any) => {
-  if (!isFirebaseConfigured || !appInstance) {
-    return Promise.resolve();
-  }
-  return fbUpdate(refArg, values);
-}) as any;
+export const ref = fbRef;
+export const onValue = fbOnValue;
+export const set = fbSet;
+export const push = fbPush;
+export const remove = fbRemove;
+export const get = fbGet;
+export const update = fbUpdate;
 
 export type { User };

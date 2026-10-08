@@ -16,8 +16,8 @@ import {
 
 export const initialFarmUser: FarmUser = {
   uid: 'usr-default-01',
-  email: 'farmer@smartgoatfarm.com',
-  farm_name: 'Smart Goat Farm',
+  email: 'farm@gmail.com',
+  farm_name: 'Lula Farm',
   owner_name: '',
   location: 'Nakuru, Kenya',
   farm_size: '25 Acres',

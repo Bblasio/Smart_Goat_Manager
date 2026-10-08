@@ -4,6 +4,7 @@ import { useUnits } from '../context/UnitsContext';
 import { FinancialTrackingModule } from '../components/FinancialTrackingModule';
 import { FarmReportModal } from '../components/FarmReportModal';
 import { StatCard } from '../components/StatCard';
+import { getUnifiedMedicalTreatmentSummary } from '../utils/healthMetricsHelper';
 import {
   PawPrint,
   ChevronDown,
@@ -446,73 +447,25 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
   // 5. Smart Recommendations & Accurate Clinical / Herd Status Evaluation
   const recs: { id: string; text: string; type: 'warning' | 'info' | 'success' }[] = [];
-  const deadTags = new Set(mortalities.map(m => (m.goat_id || '').toUpperCase()));
-  const soldTags = new Set(sales.map(s => (s.goat_id || '').toUpperCase()));
+  const medicalSummary = getUnifiedMedicalTreatmentSummary(
+    goats,
+    health,
+    sales,
+    mortalities,
+    kidGrowthRecords
+  );
+  const soldOrDeadSet = medicalSummary.soldOrDeadSet;
   const activeOnFarmGoats = goats.filter(g => {
-    const tag = (g.tag_number || '').toUpperCase();
-    return g.status !== 'Dead' && g.status !== 'Sold' && !deadTags.has(tag) && !soldTags.has(tag);
+    const tag = (g.tag_number || '').trim().toUpperCase();
+    const id = (g.id || '').trim().toUpperCase();
+    return g.status !== 'Dead' && g.status !== 'Sold' && !soldOrDeadSet.has(tag) && !soldOrDeadSet.has(id);
   });
   const totalGoats = activeOnFarmGoats.length;
   const totalSalesAmount = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
 
-  // Accurately identify all animals currently under treatment, sick, or in quarantine
-  const underTreatmentRecords = health.filter(h => {
-    const goat = goats.find(
-      g => (g.tag_number || '').toUpperCase() === (h.goat_id || '').toUpperCase() || g.id === h.goat_id
-    );
-    if (goat && (goat.status === 'Dead' || goat.status === 'Sold')) return false;
-    if (deadTags.has((h.goat_id || '').toUpperCase()) || soldTags.has((h.goat_id || '').toUpperCase())) return false;
-
-    const statusLower = (h.status || '').toLowerCase();
-    const typeLower = (h.checkup_type || '').toLowerCase();
-    const condLower = (h.condition || '').toLowerCase();
-
-    // Explicitly resolved or routine checkup records are not active illnesses
-    if (statusLower === 'recovered' || statusLower === 'healthy') return false;
-
-    if (
-      statusLower === 'under treatment' ||
-      statusLower === 'quarantined' ||
-      statusLower === 'critical' ||
-      statusLower === 'observation' ||
-      typeLower === 'illness' ||
-      typeLower === 'emergency' ||
-      typeLower === 'treatment'
-    ) {
-      return true;
-    }
-
-    const isRoutineOrVaccine =
-      typeLower === 'routine' ||
-      typeLower === 'vaccination' ||
-      typeLower === 'deworming' ||
-      condLower.includes('routine') ||
-      condLower.includes('healthy') ||
-      condLower.includes('normal') ||
-      condLower.includes('general check') ||
-      condLower.includes('preventive');
-
-    return !isRoutineOrVaccine && Boolean(condLower.trim());
-  });
-
-  const quarantinedGoats = activeOnFarmGoats.filter(g => g.status === 'Quarantine');
-
-  // Unique goat tags under treatment or quarantine
-  const animalsUnderCareMap = new Map<string, string>();
-  underTreatmentRecords.forEach(h => {
-    const tag = (h.goat_id || '').toUpperCase();
-    if (tag) {
-      animalsUnderCareMap.set(tag, `${h.goat_id} (${h.condition || h.status || 'Under Treatment'})`);
-    }
-  });
-  quarantinedGoats.forEach(g => {
-    const tag = (g.tag_number || '').toUpperCase();
-    if (tag && !animalsUnderCareMap.has(tag)) {
-      animalsUnderCareMap.set(tag, `${g.tag_number} (Quarantine)`);
-    }
-  });
-
-  const activeSickOrTreatedLabels = Array.from(animalsUnderCareMap.values());
+  const activeSickOrTreatedLabels = medicalSummary.combinedCareLabels;
+  const underTreatmentCount = medicalSummary.underTreatmentRecordsCount;
+  const quarantineCount = medicalSummary.quarantinedCount;
 
   if (totalGoats > 0 && breeding.length > 0) {
     const activeBreedingCount = breeding.filter(b => b.status === 'Active' || !b.status).length;
@@ -532,10 +485,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     }
   }
 
-  if (activeSickOrTreatedLabels.length > 0) {
+  if (underTreatmentCount > 0 || quarantineCount > 0) {
     recs.push({
       id: 'rec-sick',
-      text: `⚕️ ${activeSickOrTreatedLabels.length} animal(s) currently under treatment or medical isolation: ${activeSickOrTreatedLabels.join(', ')} — follow prescribed veterinary dosages and monitor recovery closely.`,
+      text: `⚕️ ${underTreatmentCount} active medical treatment record(s) and ${quarantineCount} quarantined animal(s) (${activeSickOrTreatedLabels.join(', ')}) — follow prescribed veterinary dosages and monitor recovery closely.`,
       type: 'warning',
     });
   } else {
@@ -792,26 +745,26 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           )}
 
       {/* 2. PREDICTED BIRTH DATES (GESTATION TRACKER) */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setExpandPredictedBirths(!expandPredictedBirths)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
+          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">🤰</span>
             <div>
-              <h3 className="text-base font-bold text-stone-900">Predicted Birth Dates (Gestation Schedule)</h3>
-              <p className="text-xs text-stone-500">150-day biological gestation countdown per breeding record</p>
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Predicted Birth Dates (Gestation Schedule)</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">150-day biological gestation countdown per breeding record</p>
             </div>
           </div>
           {expandPredictedBirths ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
         </button>
 
         {expandPredictedBirths && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
+          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
             {dueSoonBirths.length > 0 && (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-900 text-sm font-semibold">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center gap-3 text-amber-900 dark:text-amber-200 text-sm font-semibold">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>
                   ⚠️ {dueSoonBirths.length} birth(s) due within 7 days! Prepare maternity pen and sterile kits.
                 </span>
@@ -821,7 +774,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
             {predictedBirthsList.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
                 <table className="w-full text-left text-sm record-table-grid">
-                  <thead className="bg-stone-50 dark:bg-stone-800/80 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+                  <thead className="bg-emerald-50 dark:bg-emerald-950/70 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider border-b border-emerald-200 dark:border-emerald-800">
                     <tr>
                       <th className="px-5 py-3">Female Tag</th>
                       <th className="px-5 py-3">Sire (Male Tag)</th>
@@ -832,19 +785,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   </thead>
                   <tbody className="bg-white dark:bg-stone-900">
                     {predictedBirthsList.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-stone-50/50">
-                        <td className="px-5 py-3 font-bold text-stone-900">{item!.femaleId}</td>
-                        <td className="px-5 py-3 text-stone-600">{item!.maleId}</td>
-                        <td className="px-5 py-3 text-stone-500 font-mono text-xs">{item!.matingDate}</td>
-                        <td className="px-5 py-3 font-semibold text-stone-900 font-mono text-xs">
+                      <tr key={idx} className="hover:bg-stone-50/50 dark:hover:bg-stone-850/50">
+                        <td className="px-5 py-3 font-bold text-stone-900 dark:text-stone-100">{item!.femaleId}</td>
+                        <td className="px-5 py-3 text-stone-600 dark:text-stone-300">{item!.maleId}</td>
+                        <td className="px-5 py-3 text-stone-500 dark:text-stone-400 font-mono text-xs">{item!.matingDate}</td>
+                        <td className="px-5 py-3 font-semibold text-stone-900 dark:text-stone-100 font-mono text-xs">
                           {item!.expectedBirthFormatted}
                         </td>
                         <td className="px-5 py-3">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
                               item!.daysLeft <= 7
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-stone-100 text-stone-700'
+                                ? 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                             }`}
                           >
                             {item!.daysLeft === 0 ? 'Today!' : `${item!.daysLeft} days`}
@@ -863,31 +816,31 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       </div>
 
       {/* 3. TRANSACTION ANOMALY DETECTION */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setExpandAnomalyDetection(!expandAnomalyDetection)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
+          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">📊</span>
             <div>
-              <h3 className="text-base font-bold text-stone-900">Transaction Anomaly Detection</h3>
-              <p className="text-xs text-stone-500">Statistical outlier detection for transaction pricing</p>
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Transaction Anomaly Detection</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Statistical outlier detection for transaction pricing</p>
             </div>
           </div>
           {expandAnomalyDetection ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
         </button>
 
         {expandAnomalyDetection && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
+          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
             {sales.length < 3 ? (
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-sm">
+              <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 text-sm">
                 ℹ️ Not enough sales data for anomaly detection (minimum 3 records required).
               </div>
             ) : anomalies.length > 0 ? (
               <>
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-900 text-sm font-semibold">
-                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex items-center gap-3 text-rose-900 dark:text-rose-200 text-sm font-semibold">
+                  <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>
                     🚨 Detected {anomalies.length} unusual sale(s) — possible pricing anomalies or premium outliers.
                   </span>
@@ -895,7 +848,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
                 <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
                   <table className="w-full text-left text-sm record-table-grid">
-                    <thead className="bg-rose-50/50 dark:bg-rose-950/40 text-xs font-semibold text-rose-900 dark:text-rose-200 uppercase tracking-wider">
+                    <thead className="bg-rose-50 dark:bg-rose-950/70 text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider border-b border-rose-200 dark:border-rose-800">
                       <tr>
                         <th className="px-5 py-3">Goat ID</th>
                         <th className="px-5 py-3">Price ({currency})</th>
@@ -906,15 +859,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                     </thead>
                     <tbody className="bg-white dark:bg-stone-900">
                       {anomalies.map(a => (
-                        <tr key={a.id} className="hover:bg-rose-50/20">
-                          <td className="px-5 py-3 font-bold text-stone-900">{a.goat_id}</td>
-                          <td className="px-5 py-3 font-bold text-rose-700">
+                        <tr key={a.id} className="hover:bg-rose-50/20 dark:hover:bg-rose-950/20">
+                          <td className="px-5 py-3 font-bold text-stone-900 dark:text-stone-100">{a.goat_id}</td>
+                          <td className="px-5 py-3 font-bold text-rose-700 dark:text-rose-400">
                             {formatCurrency(a.price)}
                           </td>
-                          <td className="px-5 py-3 text-stone-600">{a.buyer_name}</td>
-                          <td className="px-5 py-3 text-stone-500 font-mono text-xs">{a.sale_date}</td>
+                          <td className="px-5 py-3 text-stone-600 dark:text-stone-300">{a.buyer_name}</td>
+                          <td className="px-5 py-3 text-stone-500 dark:text-stone-400 font-mono text-xs">{a.sale_date}</td>
                           <td className="px-5 py-3">
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
                               Outlier Deviation
                             </span>
                           </td>
@@ -925,8 +878,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
               </>
             ) : (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3 text-emerald-900 text-sm font-semibold">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 text-emerald-900 dark:text-emerald-200 text-sm font-semibold">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>✅ No anomalies detected in sales data. Transaction prices follow normal distribution.</span>
               </div>
             )}
@@ -935,27 +888,27 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       </div>
 
       {/* 4. REVENUE FORECAST (LINEAR REGRESSION) */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setExpandRevenueForecast(!expandRevenueForecast)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
+          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">📈</span>
             <div>
-              <h3 className="text-base font-bold text-stone-900">Revenue Forecast & Projections</h3>
-              <p className="text-xs text-stone-500">Ordinary Least Squares regression projecting future quarterly sales</p>
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Revenue Forecast & Projections</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Ordinary Least Squares regression projecting future quarterly sales</p>
             </div>
           </div>
           {expandRevenueForecast ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
         </button>
 
         {expandRevenueForecast && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
+          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
             {forecastRows.length > 0 ? (
               <>
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm font-medium flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>📊 Forecast generated using linear regression across historic monthly sales totals.</span>
                 </div>
 
@@ -965,8 +918,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       key={i}
                       label={f.month}
                       value={formatCurrency(f.predictedRevenue)}
+                      variant="emerald"
                       subtext="Predicted Yield"
-                      icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+                      icon={<TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-300" />}
                     />
                   ))}
                 </div>
@@ -1008,7 +962,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
               </>
             ) : (
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-sm">
+              <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 text-sm">
                 ℹ️ Not enough historical data for revenue forecasting (at least 2 months with sales required).
               </div>
             )}
@@ -1017,41 +971,41 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       </div>
 
       {/* 5. FARM RECOMMENDATIONS */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setExpandFarmRecommendations(!expandFarmRecommendations)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
+          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">💡</span>
             <div>
-              <h3 className="text-base font-bold text-stone-900">Farm Recommendations & Advisory</h3>
-              <p className="text-xs text-stone-500">Heuristic rules for reproductive balance, biosecurity, and commercial scale</p>
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Farm Recommendations & Advisory</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Heuristic rules for reproductive balance, biosecurity, and commercial scale</p>
             </div>
           </div>
           {expandFarmRecommendations ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
         </button>
 
         {expandFarmRecommendations && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-3">
+          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-3">
             {recs.length > 0 ? (
               recs.map(rec => (
                 <div
                   key={rec.id}
                   className={`p-4 rounded-xl border text-sm flex items-start gap-3 ${
                     rec.type === 'warning'
-                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
                       : rec.type === 'success'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : 'bg-stone-50 border-stone-200 text-stone-800'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200'
                   }`}
                 >
-                  <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-stone-500" />
+                  <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
                   <span>{rec.text}</span>
                 </div>
               ))
             ) : (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm">
                 🌿 Your farm is performing optimally!
               </div>
             )}
@@ -1060,16 +1014,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       </div>
 
       {/* 6. FARM SUMMARY */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         <button
           onClick={() => setExpandFarmSummary(!expandFarmSummary)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
+          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 dark:hover:bg-stone-850 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">📋</span>
             <div>
-              <h3 className="text-base font-bold text-stone-900">Farm Summary Metrics</h3>
-              <p className="text-xs text-stone-500">Core operational index count</p>
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">Farm Summary Metrics</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400">Core operational index count</p>
             </div>
           </div>
           {expandFarmSummary ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
@@ -1081,18 +1035,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               <StatCard
                 label="Active Herd"
                 value={totalGoats}
-                icon={<PawPrint className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
+                variant="emerald"
+                icon={<PawPrint className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />}
                 subtext={`${goats.length} total registered`}
               />
               <StatCard
                 label="Under Treatment"
-                value={activeSickOrTreatedLabels.length}
-                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
-                variant={activeSickOrTreatedLabels.length > 0 ? 'rose' : 'default'}
+                value={underTreatmentCount}
+                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-300" />}
+                variant="rose"
                 subtext={
-                  activeSickOrTreatedLabels.length > 0
-                    ? `${underTreatmentRecords.length} active treatment(s)`
-                    : '0 sick animals'
+                  underTreatmentCount > 0 || quarantineCount > 0
+                    ? `${underTreatmentCount} medical treatment(s) • ${quarantineCount} quarantine`
+                    : '0 under treatment'
                 }
               />
               <StatCard
@@ -1105,22 +1060,22 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               <StatCard
                 label="Sales Revenue"
                 value={sales.length}
-                icon={<TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
+                icon={<TrendingUp className="w-5 h-5 text-sky-600 dark:text-sky-300" />}
                 variant="blue"
                 subtext={formatCurrency(totalSalesAmount)}
               />
               <StatCard
                 label="Expenses"
                 value={expenses.length}
-                icon={<DollarSign className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
+                icon={<DollarSign className="w-5 h-5 text-amber-600 dark:text-amber-300" />}
                 variant="amber"
                 subtext={formatCurrency(expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}
               />
               <StatCard
-                label="Clinical Logs"
-                value={health.length}
-                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
-                variant="rose"
+                label="Quarantine"
+                value={quarantineCount}
+                icon={<AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-300" />}
+                variant="amber"
                 subtext={`${mortalities.length} mortality record(s)`}
               />
             </div>
@@ -1136,7 +1091,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
                 <div className="overflow-x-auto rounded-lg border border-rose-200/80 dark:border-rose-800/60 bg-white dark:bg-stone-900">
                   <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-rose-50/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold uppercase">
+                    <thead className="bg-rose-50/90 dark:bg-rose-950/70 text-rose-900 dark:text-rose-200 font-bold uppercase border-b border-rose-200 dark:border-rose-800">
                       <tr>
                         <th className="px-3 py-2">Goat Tag</th>
                         <th className="px-3 py-2">Date</th>

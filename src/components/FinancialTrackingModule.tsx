@@ -354,8 +354,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const getCategoryBadge = (category: string, type: 'revenue' | 'expense') => {
     if (type === 'revenue') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-          <ArrowUpRight className="w-3 h-3 text-emerald-600" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <ArrowUpRight className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
           Revenue: {category}
         </span>
       );
@@ -363,36 +363,36 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     switch (category) {
       case 'Feed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
-            <Wheat className="w-3 h-3 text-amber-600" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <Wheat className="w-3 h-3 text-amber-600 dark:text-amber-400" />
             Feed Expense
           </span>
         );
       case 'Vet':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-200">
-            <Stethoscope className="w-3 h-3 text-sky-600" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+            <Stethoscope className="w-3 h-3 text-sky-600 dark:text-sky-400" />
             Vet Care
           </span>
         );
       case 'Equipment':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-800 border border-stone-200">
-            <Wrench className="w-3 h-3 text-stone-600" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            <Wrench className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
             Equipment
           </span>
         );
       case 'Labor':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-200">
-            <Briefcase className="w-3 h-3 text-indigo-600" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+            <Briefcase className="w-3 h-3 text-purple-600 dark:text-purple-400" />
             Farm Labor
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-800 border border-stone-200">
-            <Tag className="w-3 h-3 text-stone-500" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+            <Tag className="w-3 h-3 text-stone-500 dark:text-stone-400" />
             {category || 'Operating Cost'}
           </span>
         );
@@ -505,10 +505,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             <StatCard
               label="Total Revenue (Sales)"
               value={formatCurrency(totalRevenue)}
-              icon={<TrendingUp className="w-4 h-4 text-emerald-600" />}
-              iconBgColor="bg-emerald-50 text-emerald-600"
+              variant="emerald"
+              icon={<TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />}
               subtext={
-                <div className="text-emerald-700 font-medium flex items-center gap-1">
+                <div className="text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-1">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                   <span>{sales.length} commercial sale transaction(s)</span>
                 </div>
@@ -519,11 +519,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             <StatCard
               label="Total Operating Expenses"
               value={formatCurrency(totalExpenses)}
-              icon={<TrendingDown className="w-4 h-4 text-rose-600" />}
-              iconBgColor="bg-rose-50 text-rose-600"
+              icon={<TrendingDown className="w-4 h-4 text-rose-700 dark:text-rose-300" />}
               variant="rose"
               subtext={
-                <div className="text-rose-700 font-medium flex items-center gap-1">
+                <div className="text-rose-800 dark:text-rose-300 font-medium flex items-center gap-1">
                   <ArrowDownRight className="w-3.5 h-3.5" />
                   <span>{expenses.length} expense log(s) across operations</span>
                 </div>
@@ -534,13 +533,13 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             <StatCard
               label="Net Farm Cash Flow"
               value={`${netProfit >= 0 ? '+' : ''}${formatCurrency(netProfit)}`}
-              variant={netProfit >= 0 ? 'emerald' : 'rose'}
+              variant={netProfit >= 0 ? 'blue' : 'amber'}
               badge={
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     netProfit >= 0
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                      : 'bg-rose-100 text-rose-800 border border-rose-200'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700'
+                      : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
                   }`}
                 >
                   {profitMargin}% Margin
@@ -552,54 +551,54 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
           {/* Operating Expense Breakdown by Category: auto-fit minmax(160px, 1fr) */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
-            <div className="p-3.5 bg-amber-50/60 rounded-xl border border-amber-200/80">
-              <div className="flex items-center gap-1.5 text-amber-900 text-xs font-semibold">
-                <Wheat className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <div className="p-3.5 bg-amber-50/80 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/80">
+              <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-300 text-xs font-semibold">
+                <Wheat className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span className="truncate">Feed &amp; Forage</span>
               </div>
-              <div className="text-base font-bold text-amber-950 font-mono mt-1">
+              <div className="text-base font-bold text-amber-950 dark:text-amber-100 font-mono mt-1">
                 {formatCurrency(categoryTotals.Feed)}
               </div>
-              <div className="text-[11px] text-amber-700 mt-0.5">
+              <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
                 {totalExpenses > 0 ? Math.round((categoryTotals.Feed / totalExpenses) * 100) : 0}% of expenses
               </div>
             </div>
 
-            <div className="p-3.5 bg-sky-50/60 rounded-xl border border-sky-200/80">
-              <div className="flex items-center gap-1.5 text-sky-900 text-xs font-semibold">
-                <Stethoscope className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <div className="p-3.5 bg-sky-50/80 dark:bg-sky-950/40 rounded-xl border border-sky-200 dark:border-sky-800/80">
+              <div className="flex items-center gap-1.5 text-sky-900 dark:text-sky-300 text-xs font-semibold">
+                <Stethoscope className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                 <span className="truncate">Vet &amp; Healthcare</span>
               </div>
-              <div className="text-base font-bold text-sky-950 font-mono mt-1">
+              <div className="text-base font-bold text-sky-950 dark:text-sky-100 font-mono mt-1">
                 {formatCurrency(categoryTotals.Vet)}
               </div>
-              <div className="text-[11px] text-sky-700 mt-0.5">
+              <div className="text-[11px] text-sky-700 dark:text-sky-400 mt-0.5">
                 {totalExpenses > 0 ? Math.round((categoryTotals.Vet / totalExpenses) * 100) : 0}% of expenses
               </div>
             </div>
 
-            <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
-              <div className="flex items-center gap-1.5 text-stone-800 text-xs font-medium">
-                <Wrench className="w-3.5 h-3.5 text-stone-600 shrink-0" />
+            <div className="p-3.5 bg-indigo-50/80 dark:bg-indigo-950/40 rounded-xl border border-indigo-200 dark:border-indigo-800/80">
+              <div className="flex items-center gap-1.5 text-indigo-900 dark:text-indigo-300 text-xs font-semibold">
+                <Wrench className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span className="truncate">Equipment &amp; Tools</span>
               </div>
-              <div className="text-base font-medium text-stone-900 font-mono tabular-nums mt-1">
+              <div className="text-base font-bold text-indigo-950 dark:text-indigo-100 font-mono tabular-nums mt-1">
                 {formatCurrency(categoryTotals.Equipment)}
               </div>
-              <div className="text-[11px] text-stone-500 mt-0.5">
+              <div className="text-[11px] text-indigo-700 dark:text-indigo-400 mt-0.5">
                 {totalExpenses > 0 ? Math.round((categoryTotals.Equipment / totalExpenses) * 100) : 0}% of expenses
               </div>
             </div>
 
-            <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200">
-              <div className="flex items-center gap-1.5 text-stone-700 text-xs font-semibold">
-                <Tag className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+            <div className="p-3.5 bg-purple-50/80 dark:bg-purple-950/40 rounded-xl border border-purple-200 dark:border-purple-800/80">
+              <div className="flex items-center gap-1.5 text-purple-900 dark:text-purple-300 text-xs font-semibold">
+                <Tag className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
                 <span className="truncate">Labor &amp; Other</span>
               </div>
-              <div className="text-base font-bold text-stone-900 font-mono mt-1">
+              <div className="text-base font-bold text-purple-950 dark:text-purple-100 font-mono mt-1">
                 {formatCurrency(categoryTotals.Labor + categoryTotals.Other)}
               </div>
-              <div className="text-[11px] text-stone-500 mt-0.5">
+              <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
                 {totalExpenses > 0 ? Math.round(((categoryTotals.Labor + categoryTotals.Other) / totalExpenses) * 100) : 0}% of expenses
               </div>
             </div>
@@ -608,9 +607,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       )}
 
       {/* Summary Table with Filtering & Search */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         {/* Table Filter Tabs and Search Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-stone-100 bg-stone-50/60 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-stone-100 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-850/60 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
           {mode === 'expenses_only' && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
               <button
@@ -620,7 +619,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'expense'
                     ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All Expenses ({expenses.length})
@@ -631,8 +630,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 onClick={() => setActiveFilter('feed')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'feed'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100'
                 }`}
               >
                 Feed ({expenses.filter(e => e.category === 'Feed').length})
@@ -643,8 +642,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 onClick={() => setActiveFilter('vet')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'vet'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100'
                 }`}
               >
                 Vet Care ({expenses.filter(e => e.category === 'Vet').length})
@@ -655,8 +654,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 onClick={() => setActiveFilter('equipment')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'equipment'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
                 }`}
               >
                 Equipment ({expenses.filter(e => e.category === 'Equipment').length})
@@ -672,8 +671,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 onClick={() => setActiveFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'all'
-                    ? 'bg-stone-900 text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All Logs ({unifiedLedger.length})
@@ -685,7 +684,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'revenue'
                     ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
                 }`}
               >
                 Revenue ({sales.length})
@@ -697,7 +696,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'expense'
                     ? 'bg-rose-700 text-white shadow-xs'
-                    : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100'
                 }`}
               >
                 Expenses ({expenses.length})
@@ -720,22 +719,22 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   ? 'Search expenses by title, receipt...'
                   : 'Search description, buyer...'
               }
-              className="w-full pl-9 pr-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+              className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
             />
           </div>
         </div>
 
         {/* Mobile View (<768px): Stacked Cards */}
-        <div className="md:hidden divide-y divide-stone-100 p-3 space-y-3">
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 p-3 space-y-3">
           {filteredLedger.length > 0 ? (
             paginatedLedger.map(entry => (
               <div
                 key={`mobile-${entry.id}`}
-                className="p-3 bg-white rounded-xl border border-stone-200/80 shadow-2xs space-y-2 hover:border-stone-300 transition-colors"
+                className="p-3 bg-white dark:bg-stone-850 rounded-xl border border-stone-200/80 dark:border-stone-700 shadow-2xs space-y-2 hover:border-stone-300 transition-colors"
               >
                 {/* Top line: Date + Category pill */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-stone-500 font-mono">
+                  <span className="text-xs text-stone-500 dark:text-stone-400 font-mono">
                     {entry.date || '—'}
                   </span>
                   <div>{getCategoryBadge(entry.category, entry.type)}</div>
@@ -743,35 +742,35 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
                 {/* Description as Title */}
                 <div>
-                  <div className="font-semibold text-stone-900 text-sm leading-snug">
+                  <div className="font-semibold text-stone-900 dark:text-stone-100 text-sm leading-snug">
                     {entry.title}
                   </div>
                   {entry.reference && (
-                    <div className="text-xs text-stone-500 mt-0.5">
-                      Ref: <span className="font-medium text-stone-700">{entry.reference}</span>
+                    <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                      Ref: <span className="font-medium text-stone-700 dark:text-stone-300">{entry.reference}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Bottom line: Single colored amount (green for inflow, red for outflow) & action */}
-                <div className="flex items-center justify-between pt-2 border-t border-stone-100">
+                <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
                   <div className="text-[11px] font-medium text-stone-400 uppercase tracking-wider">
                     {entry.type === 'revenue' ? 'Inflow' : 'Outflow'}
                   </div>
                   <div className="flex items-center gap-2">
                     {entry.type === 'revenue' ? (
-                      <span className="font-bold text-sm text-emerald-700 font-mono">
+                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400 font-mono">
                         +{formatCurrency(entry.amount)}
                       </span>
                     ) : (
-                      <span className="font-bold text-sm text-rose-700 font-mono">
+                      <span className="font-bold text-sm text-rose-700 dark:text-rose-400 font-mono">
                         -{formatCurrency(entry.amount)}
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => handleDeleteItem(entry)}
-                      className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1"
+                      className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ml-1"
                       title="Delete record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -790,11 +789,27 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         {/* Tablet and Desktop Table */}
         <div className="hidden md:block overflow-x-auto relative">
           <table className="w-full text-left text-sm record-table-grid min-w-[700px]">
-            <thead className="bg-stone-50 text-xs font-semibold text-stone-600 uppercase tracking-wider border-b border-stone-200">
+            <thead className={`text-xs font-bold uppercase tracking-wider border-b ${
+              mode === 'sales_only'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
+                : mode === 'expenses_only'
+                ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800'
+                : 'bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
+            }`}>
               <tr>
-                <th className="px-4 py-3 sticky left-0 z-20 bg-stone-50 min-w-[110px]">Date</th>
+                <th className={`px-4 py-3 sticky left-0 z-20 min-w-[110px] ${
+                  mode === 'sales_only'
+                    ? 'bg-emerald-50 dark:bg-emerald-950'
+                    : mode === 'expenses_only'
+                    ? 'bg-rose-50 dark:bg-rose-950'
+                    : 'bg-emerald-50 dark:bg-emerald-950'
+                }`}>Date</th>
                 {mode !== 'sales_only' && (
-                  <th className="px-4 py-3 sticky left-[110px] z-20 bg-stone-50 min-w-[140px]">Category</th>
+                  <th className={`px-4 py-3 sticky left-[110px] z-20 min-w-[140px] ${
+                    mode === 'expenses_only'
+                      ? 'bg-rose-50 dark:bg-rose-950'
+                      : 'bg-emerald-50 dark:bg-emerald-950'
+                  }`}>Category</th>
                 )}
                 <th className="px-4 py-3 min-w-[180px]">
                   {mode === 'sales_only' ? 'Goat / Transaction' : 'Description / Item'}
@@ -815,45 +830,45 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 <th className="px-4 py-3 text-center min-w-[70px]">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white">
+            <tbody className="bg-white dark:bg-stone-900">
               {filteredLedger.length > 0 ? (
                 paginatedLedger.map(entry => (
-                  <tr key={entry.id} className="group hover:bg-stone-50/70 transition-colors">
+                  <tr key={entry.id} className="group hover:bg-stone-50/70 dark:hover:bg-stone-850/60 transition-colors">
                     {/* Sticky Column 1: Date */}
-                    <td className="px-4 py-3.5 text-xs text-stone-500 font-mono whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-stone-50/70 transition-colors">
+                    <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 bg-white dark:bg-stone-900 group-hover:bg-stone-50/70 dark:group-hover:bg-stone-850/60 transition-colors">
                       {entry.date || '—'}
                     </td>
                     {/* Sticky Column 2: Category (hidden in sales_only) */}
                     {mode !== 'sales_only' && (
-                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white group-hover:bg-stone-50/70 transition-colors">
+                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white dark:bg-stone-900 group-hover:bg-stone-50/70 dark:group-hover:bg-stone-850/60 transition-colors">
                         {getCategoryBadge(entry.category, entry.type)}
                       </td>
                     )}
-                    <td className="px-4 py-3.5 font-semibold text-stone-900">
+                    <td className="px-4 py-3.5 font-semibold text-stone-900 dark:text-stone-100">
                       {entry.title}
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-stone-500">
+                    <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400">
                       {entry.reference || '—'}
                     </td>
                     {mode !== 'expenses_only' && (
                       <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                         {entry.type === 'revenue' ? (
-                          <span className="font-bold text-emerald-700">
+                          <span className="font-bold text-emerald-700 dark:text-emerald-400">
                             +{formatCurrency(entry.amount)}
                           </span>
                         ) : (
-                          <span className="text-stone-300">—</span>
+                          <span className="text-stone-300 dark:text-stone-600">—</span>
                         )}
                       </td>
                     )}
                     {mode !== 'sales_only' && (
                       <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                         {entry.type === 'expense' ? (
-                          <span className="font-bold text-rose-700">
+                          <span className="font-bold text-rose-700 dark:text-rose-400">
                             -{formatCurrency(entry.amount)}
                           </span>
                         ) : (
-                          <span className="text-stone-300">—</span>
+                          <span className="text-stone-300 dark:text-stone-600">—</span>
                         )}
                       </td>
                     )}
@@ -861,7 +876,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       <button
                         type="button"
                         onClick={() => handleDeleteItem(entry)}
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                         title="Delete record"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -879,21 +894,25 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             </tbody>
             {/* Table Footer Totals */}
             {filteredLedger.length > 0 && (
-              <tfoot className="bg-stone-50 font-semibold text-xs border-t border-stone-200">
+              <tfoot className="bg-stone-50 dark:bg-stone-850 font-semibold text-xs border-t border-stone-200 dark:border-stone-800">
                 <tr>
-                  <td colSpan={4} className="px-4 py-3 text-stone-700 uppercase tracking-wider">
+                  <td colSpan={mode === 'sales_only' ? 3 : 4} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
                     Total Filtered ({filteredLedger.length} items)
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700">
-                    +{formatCurrency(filteredLedger
-                      .filter(e => e.type === 'revenue')
-                      .reduce((sum, e) => sum + e.amount, 0))}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono font-bold text-rose-700">
-                    -{formatCurrency(filteredLedger
-                      .filter(e => e.type === 'expense')
-                      .reduce((sum, e) => sum + e.amount, 0))}
-                  </td>
+                  {mode !== 'expenses_only' && (
+                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      +{formatCurrency(filteredLedger
+                        .filter(e => e.type === 'revenue')
+                        .reduce((sum, e) => sum + e.amount, 0))}
+                    </td>
+                  )}
+                  {mode !== 'sales_only' && (
+                    <td className="px-4 py-3 text-right font-mono font-bold text-rose-700 dark:text-rose-400">
+                      -{formatCurrency(filteredLedger
+                        .filter(e => e.type === 'expense')
+                        .reduce((sum, e) => sum + e.amount, 0))}
+                    </td>
+                  )}
                   <td></td>
                 </tr>
               </tfoot>

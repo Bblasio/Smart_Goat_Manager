@@ -380,21 +380,41 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl shrink-0">
-            {(['all', 'Nursing', 'Weaned', 'Sold', 'Retained'] as const).map(tab => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setStatusFilter(tab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  statusFilter === tab
-                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-900'
-                }`}
-              >
-                {tab === 'all' ? 'All Kids' : tab}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5 bg-stone-100/80 dark:bg-stone-800/80 p-1.5 rounded-xl shrink-0">
+            {(['all', 'Nursing', 'Weaned', 'Sold', 'Retained'] as const).map(tab => {
+              const isSelected = statusFilter === tab;
+              const badgeStyle =
+                tab === 'Nursing'
+                  ? isSelected
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/70'
+                  : tab === 'Weaned'
+                  ? isSelected
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
+                  : tab === 'Retained'
+                  ? isSelected
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
+                  : tab === 'Sold'
+                  ? isSelected
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/70'
+                  : isSelected
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/70';
+
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setStatusFilter(tab)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${badgeStyle}`}
+                >
+                  {tab === 'all' ? 'All Kids' : tab}
+                </button>
+              );
+            })}
           </div>
 
           {availableBreeds.length > 0 && (
@@ -432,7 +452,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs record-table-grid">
               <thead>
-                <tr className="border-b border-stone-200 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-800/40 text-[11px] font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+                <tr className="border-b border-teal-200 dark:border-teal-800 bg-teal-50/90 dark:bg-teal-950/70 text-[11px] font-bold text-teal-900 dark:text-teal-200 uppercase tracking-wider">
                   <th
                     onClick={() => toggleSort('tag')}
                     className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"

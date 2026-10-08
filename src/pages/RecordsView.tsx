@@ -926,12 +926,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
             <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Full Name</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Phone Contact</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Assigned Facility / Area</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Full Name</th>
+                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Phone Contact</th>
+                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Assigned Facility / Area</th>
+                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
@@ -1272,18 +1272,18 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             {activeTab === 'goats' && (
               <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-3 pt-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  {/* Herd Status Chips (Neutral "All", no duplicate "Pregnant", dimmed if count 0) */}
+                  {/* Herd Status Chips with colored light and dark mode themes */}
                   <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mr-0.5 flex items-center gap-1">
                     <Filter className="w-3 h-3 text-emerald-600" />
                     Herd:
                   </span>
                   {[
-                    { id: 'all', label: 'All Registered', count: totalHerdRegistered },
-                    { id: 'remaining', label: 'Remaining', count: remainingHeadCount },
-                    { id: 'Active', label: 'Active', count: goatCalculations.activeCount },
-                    { id: 'Quarantine', label: 'Quarantine', count: goatCalculations.quarantineCount },
-                    { id: 'Sold', label: 'Sold', count: soldCount },
-                    { id: 'Dead', label: 'Deceased', count: deceasedCount },
+                    { id: 'all', label: 'All Registered', count: totalHerdRegistered, colorClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', activeClass: 'bg-emerald-700 text-white' },
+                    { id: 'remaining', label: 'Remaining', count: remainingHeadCount, colorClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800', activeClass: 'bg-teal-700 text-white' },
+                    { id: 'Active', label: 'Active', count: goatCalculations.activeCount, colorClass: 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800', activeClass: 'bg-sky-700 text-white' },
+                    { id: 'Quarantine', label: 'Quarantine', count: goatCalculations.quarantineCount, colorClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800', activeClass: 'bg-amber-600 text-white' },
+                    { id: 'Sold', label: 'Sold', count: soldCount, colorClass: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', activeClass: 'bg-indigo-700 text-white' },
+                    { id: 'Dead', label: 'Deceased', count: deceasedCount, colorClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800', activeClass: 'bg-rose-700 text-white' },
                   ].map(pill => {
                     const isSelected = goatStatusFilter === pill.id;
                     const isZero = pill.count === 0;
@@ -1293,20 +1293,20 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         id={`pill-goat-status-${pill.id.toLowerCase()}`}
                         type="button"
                         onClick={() => setGoatStatusFilter(pill.id as any)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                          isZero ? 'opacity-40 hover:opacity-75' : 'cursor-pointer'
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                          isZero ? 'opacity-45 hover:opacity-80' : 'cursor-pointer'
                         } ${
                           isSelected
-                            ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold shadow-2xs'
-                            : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
+                            ? `${pill.activeClass} font-bold shadow-2xs border-transparent`
+                            : `${pill.colorClass} hover:opacity-90`
                         }`}
                       >
                         <span>{pill.label}</span>
                         <span
-                          className={`text-[10px] px-1 rounded-full ${
+                          className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
                             isSelected
-                              ? 'bg-stone-700 dark:bg-stone-300 text-white dark:text-stone-900'
-                              : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300'
+                              ? 'bg-black/25 text-white'
+                              : 'bg-white/80 dark:bg-black/30 text-current'
                           }`}
                         >
                           {pill.count}
@@ -1318,18 +1318,18 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   {/* Hairline Divider between Herd and Health */}
                   <div className="h-4 w-px bg-stone-300 dark:bg-stone-700 mx-1 hidden sm:block" />
 
-                  {/* Health Status Chips (Neutral "All Health", Red only for Critical, dimmed if count 0) */}
+                  {/* Health Status Chips with colored light and dark mode themes */}
                   <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mr-0.5 flex items-center gap-1">
                     <HeartPulse className="w-3 h-3 text-rose-500" />
                     Health:
                   </span>
                   {[
-                    { id: 'all', label: 'All Health', count: goats.length },
-                    { id: 'Healthy', label: 'Healthy', count: goatCalculations.healthCounts.Healthy, dot: 'bg-emerald-500' },
-                    { id: 'Under Treatment', label: 'Under Treatment', count: goatCalculations.healthCounts['Under Treatment'], dot: 'bg-amber-500' },
-                    { id: 'Critical', label: 'Critical', count: goatCalculations.healthCounts.Critical, dot: 'bg-rose-500', isCritical: true },
-                    { id: 'Observation', label: 'Observation', count: goatCalculations.healthCounts.Observation, dot: 'bg-yellow-500' },
-                    { id: 'Pregnant', label: 'Pregnant', count: goatCalculations.healthCounts.Pregnant, dot: 'bg-emerald-600' },
+                    { id: 'all', label: 'All Health', count: goats.length, dot: 'bg-emerald-500', colorClass: 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700', activeClass: 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' },
+                    { id: 'Healthy', label: 'Healthy', count: goatCalculations.healthCounts.Healthy, dot: 'bg-emerald-500', colorClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', activeClass: 'bg-emerald-700 text-white' },
+                    { id: 'Under Treatment', label: 'Under Treatment', count: goatCalculations.healthCounts['Under Treatment'], dot: 'bg-rose-500', colorClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800', activeClass: 'bg-rose-600 text-white', isCritical: true },
+                    { id: 'Critical', label: 'Critical', count: goatCalculations.healthCounts.Critical, dot: 'bg-rose-600', colorClass: 'bg-rose-100/80 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-700', activeClass: 'bg-rose-700 text-white', isCritical: true },
+                    { id: 'Observation', label: 'Observation', count: goatCalculations.healthCounts.Observation, dot: 'bg-amber-500', colorClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800', activeClass: 'bg-amber-600 text-white' },
+                    { id: 'Pregnant', label: 'Pregnant', count: goatCalculations.healthCounts.Pregnant, dot: 'bg-teal-500', colorClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800', activeClass: 'bg-teal-700 text-white' },
                   ].map(pill => {
                     const isSelected = goatHealthFilter === pill.id;
                     const isZero = pill.count === 0;
@@ -1339,25 +1339,21 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         id={`pill-goat-health-${pill.id.toLowerCase().replace(/\s+/g, '-')}`}
                         type="button"
                         onClick={() => setGoatHealthFilter(pill.id as any)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                          isZero ? 'opacity-40 hover:opacity-75' : 'cursor-pointer'
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                          isZero ? 'opacity-45 hover:opacity-80' : 'cursor-pointer'
                         } ${
                           isSelected
-                            ? pill.isCritical
-                              ? 'bg-rose-600 text-white font-semibold shadow-2xs'
-                              : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold shadow-2xs'
-                            : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
+                            ? `${pill.activeClass} font-bold shadow-2xs border-transparent`
+                            : `${pill.colorClass} hover:opacity-90`
                         }`}
                       >
-                        {pill.dot && <span className={`w-1.5 h-1.5 rounded-full ${isSelected && pill.isCritical ? 'bg-white' : pill.dot}`} />}
+                        {pill.dot && <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : pill.dot}`} />}
                         <span>{pill.label}</span>
                         <span
-                          className={`text-[10px] px-1 rounded-full ${
+                          className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
                             isSelected
-                              ? pill.isCritical
-                                ? 'bg-rose-800 text-white'
-                                : 'bg-stone-700 dark:bg-stone-300 text-white dark:text-stone-900'
-                              : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300'
+                              ? 'bg-black/25 text-white'
+                              : 'bg-white/80 dark:bg-black/30 text-current'
                           }`}
                         >
                           {pill.count}

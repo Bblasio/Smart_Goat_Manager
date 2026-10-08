@@ -11,6 +11,7 @@ import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, Expen
 import { StatCard } from './StatCard';
 import { useUnits } from '../context/UnitsContext';
 import { useFarm } from '../context/FarmContext';
+import { getUnifiedMedicalTreatmentSummary } from '../utils/healthMetricsHelper';
 
 interface DashboardSummaryCardProps {
   goats: GoatRecord[];
@@ -46,29 +47,17 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   const salesToUse = sales || farm.sales || [];
   const expensesToUse = expenses || farm.expenses || [];
   const kidsToUse = kidGrowthRecords || farm.kidGrowthRecords || [];
+  const mortalitiesToUse = farm.mortalities || [];
 
-  // Filter out sold and deceased goats/kids from active on-farm herd metrics
-  const soldOrDeadIdentifiers = new Set<string>();
-
-  goats
-    .filter(g => g.status === 'Sold' || g.status === 'Dead')
-    .forEach(g => {
-      if (g.id) soldOrDeadIdentifiers.add(g.id.toUpperCase());
-      if (g.tag_number) soldOrDeadIdentifiers.add(g.tag_number.trim().toUpperCase());
-      if (g.name) soldOrDeadIdentifiers.add(g.name.trim().toUpperCase());
-    });
-
-  salesToUse.forEach(s => {
-    if (s.goat_id) soldOrDeadIdentifiers.add(s.goat_id.toUpperCase());
-  });
-
-  kidsToUse
-    .filter(k => k.status === 'Sold')
-    .forEach(k => {
-      if (k.id) soldOrDeadIdentifiers.add(k.id.toUpperCase());
-      if (k.kid_tag) soldOrDeadIdentifiers.add(k.kid_tag.trim().toUpperCase());
-      if (k.kid_name) soldOrDeadIdentifiers.add(k.kid_name.trim().toUpperCase());
-    });
+  // Unified medical treatment & quarantine calculations across Dashboard, Health & Vet, Herd Records, and Reports
+  const medicalSummary = getUnifiedMedicalTreatmentSummary(
+    goats,
+    health,
+    salesToUse,
+    mortalitiesToUse,
+    kidsToUse
+  );
+  const soldOrDeadIdentifiers = medicalSummary.soldOrDeadSet;
 
   // Present on-farm adult goats (strictly excluding sold and deceased goats)
   const presentGoats = goats.filter(
@@ -128,7 +117,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   });
 
   const pregnantGoatsCount = confirmedPregnantDoes.size;
-  const quarantineGoats = presentGoats.filter(g => g.status === 'Quarantine').length;
+  const quarantineGoats = medicalSummary.quarantinedCount;
 
   // Inner categories:
   // 1. Active: healthy on-farm animals not pregnant and not in quarantine
@@ -152,20 +141,18 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   // 4. Does: All female animals remaining on farm (adult does + female kids)
   const females = totalHerdCount - males;
 
-  // Under treatment calculation (excluding sold/deceased goats)
-  const underTreatmentCount = health.filter(h => {
-    const cleanGoat = (h.goat_id || '').trim().toUpperCase();
-    if (soldOrDeadIdentifiers.has(cleanGoat)) return false;
-    return (
-      h.status === 'Under Treatment' ||
-      h.status === 'Critical' ||
-      h.checkup_type === 'Illness' ||
-      Boolean(h.treatment && h.treatment.trim() !== '' && h.status !== 'Recovered')
-    );
-  }).length;
+  // Synchronized Under Treatment count matching Medical Treatment records & Reports
+  const underTreatmentCount = medicalSummary.underTreatmentRecordsCount;
 
-  const deceasedGoatsCount = goats.filter(g => g.status === 'Dead').length;
-  const totalHealthFlags = quarantineGoats + underTreatmentCount;
+  const deceasedTags = new Set<string>();
+  goats.filter(g => g.status === 'Dead').forEach(g => {
+    if (g.tag_number) deceasedTags.add(g.tag_number.trim().toUpperCase());
+  });
+  mortalitiesToUse.forEach(m => {
+    if (m.goat_id) deceasedTags.add(m.goat_id.trim().toUpperCase());
+  });
+  const deceasedGoatsCount = deceasedTags.size || goats.filter(g => g.status === 'Dead').length;
+  const totalHealthFlags = medicalSummary.combinedCareCount;
 
   // Financial totals: Sales & Expenditure
   const totalSalesAmount = salesToUse.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
@@ -195,35 +182,35 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold transition-colors shadow-2xs"
             >
               <span>View Tasks & Schedules</span>
-              <ChevronRight className="w-3.5 h-3.5 text-stone-500" />
+              <ChevronRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             </button>
           )}
         </div>
       </div>
 
-      {/* 4 Core Metric Panels using unified StatCard */}
+      {/* 4 Core Metric Panels using unified colored StatCard */}
       <div className="stat-grid pt-4">
         {/* Metric 1: Herd Records (Inside: Total headcounts, Active, Kids, Bucks, Does) */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
+          variant="emerald"
           label="Herd Records"
           value={totalHerdCount}
           unit={`${activeGoats} active`}
           icon={<PawPrint className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
+              <div className="flex items-center justify-between text-stone-700 dark:text-stone-300 text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
                 <span>Active: <strong className="text-stone-900 dark:text-white font-mono font-bold">{activeGoats}</strong></span>
-                <span>Kids: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{kidsOnFarmCount}</strong></span>
+                <span>Kids: <strong className="text-emerald-700 dark:text-emerald-300 font-mono font-bold">{kidsOnFarmCount}</strong></span>
                 <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
                 <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
               </div>
-              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+              <div className="flex items-center justify-end text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold group-hover:underline">
                 <span>Herd Records</span> <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </div>
             </div>
@@ -234,14 +221,13 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
         <StatCard
           id="summary-active-pregnancies"
           onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
-          variant="brand"
+          variant="indigo"
           label="Active Pregnancies"
           value={pregnantGoatsCount}
           unit="pregnant does"
           icon={<Activity className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
-            <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
+            <div className="flex items-center justify-between text-xs text-indigo-700 dark:text-indigo-300 font-semibold">
               <span>{pregnantGoatsCount} pregnant doe{pregnantGoatsCount === 1 ? '' : 's'}</span>
               <span className="group-hover:underline flex items-center shrink-0">
                 Pregnancy &amp; Kidding <ArrowUpRight className="w-3 h-3 ml-0.5" />
@@ -254,20 +240,19 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
         <StatCard
           id="summary-health"
           onClick={onNavigateToHealth || onNavigateToTasks}
-          variant={totalHealthFlags > 0 ? 'rose' : 'default'}
-          label="Health"
-          value={totalHealthFlags}
-          unit={totalHealthFlags > 0 ? 'active flags' : 'all healthy'}
+          variant={totalHealthFlags > 0 ? 'rose' : 'amber'}
+          label="Health & Medical Care"
+          value={underTreatmentCount}
+          unit={underTreatmentCount === 1 ? 'under treatment' : 'under treatment'}
           icon={<HeartPulse className="w-4 h-4" />}
-          iconBgColor={totalHealthFlags > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
           footer={
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9] flex-wrap gap-x-2">
+              <div className="flex items-center justify-between text-xs font-normal text-stone-700 dark:text-stone-300 flex-wrap gap-x-2">
                 <span>Mortality: <strong className="text-stone-900 dark:text-white font-mono font-bold">{deceasedGoatsCount}</strong></span>
-                <span>Quarantine: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{quarantineGoats}</strong></span>
-                <span>Under Treatment: <strong className="text-rose-700 dark:text-rose-400 font-mono font-bold">{underTreatmentCount}</strong></span>
+                <span>Quarantine: <strong className="text-amber-700 dark:text-amber-300 font-mono font-bold">{quarantineGoats}</strong></span>
+                <span>Under Treatment: <strong className="text-rose-700 dark:text-rose-300 font-mono font-bold">{underTreatmentCount}</strong></span>
               </div>
-              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+              <div className="flex items-center justify-end text-[11px] text-rose-700 dark:text-rose-300 font-semibold group-hover:underline">
                 Health & Vet <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </div>
             </div>
@@ -278,21 +263,20 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
         <StatCard
           id="summary-financial"
           onClick={onNavigateToReports}
-          variant="default"
+          variant="blue"
           label="Financial"
           value={formatCurrency(netFinancialBalance)}
           unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
           icon={<DollarSign className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
-                <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
-                <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+              <div className="flex items-center justify-between text-xs font-normal text-stone-700 dark:text-stone-300">
+                <span>Sales: <strong className="text-emerald-700 dark:text-emerald-300 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
+                <span>Expenditure: <strong className="text-rose-700 dark:text-rose-300 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+              <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400">
                 <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                <span className="text-sky-700 dark:text-sky-300 font-semibold group-hover:underline flex items-center">
                   Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
                 </span>
               </div>

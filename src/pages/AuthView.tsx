@@ -82,13 +82,13 @@ export const AuthView: React.FC = () => {
             return;
           }
         }
-        setErrorMsg(res.error || 'Invalid staff credentials. Verify your username/email and password or contact the farm administrator.');
+        setErrorMsg(res.error || 'Invalid login details');
         setIsLoading(false);
       } else {
         setInfoMsg('Staff credentials verified! Opening system...');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Incorrect sign-in details. Please check your staff credentials.');
+      setErrorMsg('Invalid login details');
       setIsLoading(false);
     }
   };
@@ -193,7 +193,7 @@ export const AuthView: React.FC = () => {
                   <input
                     id="input-staff-identifier"
                     type="text"
-                    placeholder="e.g. admin or staff@farm.com"
+                    placeholder="e.g. farm@gmail.com"
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required

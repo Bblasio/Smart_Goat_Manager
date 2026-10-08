@@ -187,67 +187,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(() => new Date());
 
-  // Demo mode flag
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
-    return localStorage.getItem('sgm_is_demo') === 'true';
-  });
+  // Demo mode flag (strictly false unless explicitly entered)
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
 
-  // User state
-  const [user, setUser] = useState<FarmUser | null>(() => {
-    const isDemo = localStorage.getItem('sgm_is_demo') === 'true';
-    const saved = localStorage.getItem('sgm_user');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.uid === 'usr-default-01' || parsed.uid === 'usr-demo-farm') {
-          if (isDemo) {
-            return parsed;
-          }
-          return null;
-        }
-        return parsed;
-      } catch {
-        return isDemo ? initialFarmUser : null;
-      }
-    }
-    if (isDemo) {
-      return initialFarmUser;
-    }
-    return null;
-  });
+  // User state: starts null until verified by Firebase Auth
+  const [user, setUser] = useState<FarmUser | null>(null);
 
-  // Herd and farm records helper for cached local data
-  const getInitialSaved = (field: string) => {
+  // Herd and farm records helper for cached local data strictly scoped to a specific user UID
+  const getInitialSaved = (field: string, targetUid?: string | null) => {
     try {
-      let uid: string | null = null;
-      try {
-        const rawUser = safeGetItem('sgm_user');
-        if (rawUser) {
-          const u = JSON.parse(rawUser);
-          if (u?.uid) uid = u.uid;
-        }
-      } catch {
-        // ignore
-      }
+      const uid = targetUid !== undefined ? targetUid : null;
+      if (!uid) return null;
 
-      const candidateKeys = [
-        'sgm_records_canonical',
-        uid ? `sgm_records_${uid}` : null,
-        'sgm_records_usr-demo-farm',
-        'sgm_records_offline',
-      ].filter(Boolean) as string[];
-
-      for (const key of candidateKeys) {
-        const raw = safeGetItem(key);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed[field]) && parsed[field].length > 0) {
-              return parsed[field];
-            }
-          } catch {
-            // ignore
-          }
+      const raw = safeGetItem(`sgm_records_${uid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed[field])) {
+          return parsed[field];
         }
       }
     } catch {
@@ -256,123 +212,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   };
 
-  const [goats, setGoats] = useState<GoatRecord[]>(() => {
-    const saved = getInitialSaved('goats');
-    if (saved && saved.length > 0) return saved;
-    return initialGoats;
-  });
-
-  const [breeding, setBreeding] = useState<BreedingRecord[]>(() => {
-    const saved = getInitialSaved('breeding');
-    if (saved && saved.length > 0) return saved;
-    return initialBreeding;
-  });
-
-  const [health, setHealth] = useState<HealthRecord[]>(() => {
-    const saved = getInitialSaved('health');
-    if (saved && saved.length > 0) return saved;
-    return initialHealth;
-  });
-
-  const [sales, setSales] = useState<SaleRecord[]>(() => {
-    const saved = getInitialSaved('sales');
-    if (saved && saved.length > 0) return saved;
-    return initialSales;
-  });
-
-  const [expenses, setExpenses] = useState<ExpenseRecord[]>(() => {
-    const saved = getInitialSaved('expenses');
-    if (saved && saved.length > 0) return saved;
-    const oldSaved = localStorage.getItem('sgm_expenses');
-    if (oldSaved) {
-      try {
-        const parsed = JSON.parse(oldSaved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {
-        // ignore
-      }
-    }
-    return initialExpenses;
-  });
-
-  const [workers, setWorkers] = useState<WorkerRecord[]>(() => {
-    const saved = getInitialSaved('workers');
-    if (saved && saved.length > 0) return saved;
-    return initialWorkers;
-  });
-
-  const [milk, setMilk] = useState<MilkRecord[]>(() => {
-    const saved = getInitialSaved('milk');
-    if (saved && saved.length > 0) return saved;
-    return initialMilk;
-  });
-
-  const [feeds, setFeeds] = useState<FeedRecord[]>(() => {
-    const saved = localStorage.getItem('sgm_feeds');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Exclude any legacy mock feeds ('feed-1' through 'feed-5')
-          const customFeeds = parsed.filter(
-            (f: FeedRecord) => !['feed-1', 'feed-2', 'feed-3', 'feed-4', 'feed-5'].includes(f.id)
-          );
-          return customFeeds;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return [];
-  });
-
-  const [medications, setMedications] = useState<MedicationRecord[]>(() => {
-    const saved = localStorage.getItem('sgm_medications');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {
-        // ignore
-      }
-    }
-    return initialMedications;
-  });
-
-  const [fodder, setFodder] = useState<FodderRecord[]>(() => {
-    const mockIds = new Set(['fdr-1', 'fdr-2', 'fdr-3', 'fdr-4', 'fdr-5', 'fdr-6', 'fdr-7', 'fdr-8', 'fdr-9']);
-    const saved = localStorage.getItem('sgm_fodder');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter((f: any) => !mockIds.has(f?.id));
-        }
-      } catch {
-        // ignore
-      }
-    }
-    const initialSavedFodder = getInitialSaved('fodder');
-    if (initialSavedFodder && Array.isArray(initialSavedFodder)) {
-      return initialSavedFodder.filter((f: any) => !mockIds.has(f?.id));
-    }
-    return [];
-  });
-
-  const [mortalities, setMortalities] = useState<MortalityRecord[]>(() => {
-    const saved = localStorage.getItem('sgm_mortalities');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      } catch {
-        // ignore
-      }
-    }
-    const initialSavedMort = getInitialSaved('mortalities');
-    if (initialSavedMort && initialSavedMort.length > 0) return initialSavedMort;
-    return initialMortalities;
-  });
+  const [goats, setGoats] = useState<GoatRecord[]>([]);
+  const [breeding, setBreeding] = useState<BreedingRecord[]>([]);
+  const [health, setHealth] = useState<HealthRecord[]>([]);
+  const [sales, setSales] = useState<SaleRecord[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+  const [workers, setWorkers] = useState<WorkerRecord[]>([]);
+  const [milk, setMilk] = useState<MilkRecord[]>([]);
+  const [feeds, setFeeds] = useState<FeedRecord[]>([]);
+  const [medications, setMedications] = useState<MedicationRecord[]>([]);
+  const [fodder, setFodder] = useState<FodderRecord[]>([]);
+  const [mortalities, setMortalities] = useState<MortalityRecord[]>([]);
 
   // Helper to validate and sanitize kid growth records, eliminating corrupt phantom rows
   const sanitizeKidRecords = (records: any[]): KidGrowthRecord[] => {
@@ -421,26 +271,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .filter(Boolean) as KidGrowthRecord[];
   };
 
-  const [kidGrowthRecords, setKidGrowthRecords] = useState<KidGrowthRecord[]>(() => {
-    const saved = getInitialSaved('kid_growth');
-    if (saved && Array.isArray(saved)) {
-      const sanitized = sanitizeKidRecords(saved);
-      if (sanitized.length > 0) return sanitized;
-    }
-    const legacySaved = localStorage.getItem('sgm_kid_growth');
-    if (legacySaved) {
-      try {
-        const parsed = JSON.parse(legacySaved);
-        if (Array.isArray(parsed)) {
-          const sanitized = sanitizeKidRecords(parsed);
-          if (sanitized.length > 0) return sanitized;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return initialKidGrowthRecords;
-  });
+  const [kidGrowthRecords, setKidGrowthRecords] = useState<KidGrowthRecord[]>([]);
 
   // Ref to track active UID to avoid stale closures
   const activeUidRef = useRef<string | null>(null);
@@ -581,6 +412,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(immediateUser);
         cacheUserProfileLocally(immediateUser, fbUser.uid);
 
+        // Load only cached records strictly belonging to this specific user's UID while RTDB snapshot loads
+        const savedGoats = getInitialSaved('goats', fbUser.uid);
+        const savedBreeding = getInitialSaved('breeding', fbUser.uid);
+        const savedHealth = getInitialSaved('health', fbUser.uid);
+        const savedSales = getInitialSaved('sales', fbUser.uid);
+        const savedExpenses = getInitialSaved('expenses', fbUser.uid);
+        const savedWorkers = getInitialSaved('workers', fbUser.uid);
+        const savedMilk = getInitialSaved('milk', fbUser.uid);
+        const savedFeeds = getInitialSaved('feeds', fbUser.uid);
+        const savedMeds = getInitialSaved('medications', fbUser.uid);
+        const savedKidGrowth = getInitialSaved('kid_growth', fbUser.uid);
+        const savedFodder = getInitialSaved('fodder', fbUser.uid);
+        const savedMortalities = getInitialSaved('mortalities', fbUser.uid);
+
+        setGoats(savedGoats || []);
+        setBreeding(savedBreeding || []);
+        setHealth(savedHealth || []);
+        setSales(savedSales || []);
+        setExpenses(savedExpenses || []);
+        setWorkers(savedWorkers || []);
+        setMilk(savedMilk || []);
+        setFeeds(savedFeeds || []);
+        setMedications(savedMeds || []);
+        setKidGrowthRecords(savedKidGrowth ? sanitizeKidRecords(savedKidGrowth) : []);
+        setFodder(savedFodder || []);
+        setMortalities(savedMortalities || []);
+
         // Fetch user profile from RTDB (read-only; never overwrite with blanks if fetch is slow)
         try {
           const profileRef = ref(rtdb, `users/${fbUser.uid}/user_profile`);
@@ -623,70 +481,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn('Firebase profile fetch notice:', err.message);
         }
       } else {
-        // No Firebase user
-        const demoActive = localStorage.getItem('sgm_is_demo') === 'true';
-        if (demoActive) {
-          setIsDemoMode(true);
-          const savedDemoUser = (() => {
-            try {
-              const s = localStorage.getItem('sgm_user');
-              return s ? JSON.parse(s) : null;
-            } catch {
-              return null;
-            }
-          })();
-          setUser(savedDemoUser || initialFarmUser);
-          const savedGoats = getInitialSaved('goats');
-          const savedBreeding = getInitialSaved('breeding');
-          const savedHealth = getInitialSaved('health');
-          const savedSales = getInitialSaved('sales');
-          const savedWorkers = getInitialSaved('workers');
-          const savedMilk = getInitialSaved('milk');
-          const savedKidGrowth = getInitialSaved('kid_growth');
-
-          setGoats(savedGoats || initialGoats);
-          setBreeding(savedBreeding || initialBreeding);
-          setHealth(savedHealth || initialHealth);
-          setSales(savedSales || initialSales);
-          setWorkers(savedWorkers || initialWorkers);
-          setMilk(savedMilk || initialMilk);
-          setKidGrowthRecords(savedKidGrowth && savedKidGrowth.length > 0 ? sanitizeKidRecords(savedKidGrowth) : initialKidGrowthRecords);
-          setSyncStatus('local_fallback');
-          setRecordsLoaded(true);
-        } else {
-          // Attempt background anonymous auth to ensure live RTDB writes are authorized
-          signInAnonymously(auth).catch(err => {
-            console.warn('Anonymous sign-in fallback notice:', err.message);
-          });
-
-          const savedDemoUser = (() => {
-            try {
-              const s = localStorage.getItem('sgm_user');
-              return s ? JSON.parse(s) : null;
-            } catch {
-              return null;
-            }
-          })();
-          setUser(savedDemoUser || initialFarmUser);
-
-          const savedGoats = getInitialSaved('goats');
-          const savedBreeding = getInitialSaved('breeding');
-          const savedHealth = getInitialSaved('health');
-          const savedSales = getInitialSaved('sales');
-          const savedWorkers = getInitialSaved('workers');
-          const savedMilk = getInitialSaved('milk');
-          const savedKidGrowth = getInitialSaved('kid_growth');
-
-          setGoats(savedGoats && savedGoats.length > 0 ? savedGoats : initialGoats);
-          setBreeding(savedBreeding && savedBreeding.length > 0 ? savedBreeding : initialBreeding);
-          setHealth(savedHealth && savedHealth.length > 0 ? savedHealth : initialHealth);
-          setSales(savedSales && savedSales.length > 0 ? savedSales : initialSales);
-          setWorkers(savedWorkers && savedWorkers.length > 0 ? savedWorkers : initialWorkers);
-          setMilk(savedMilk && savedMilk.length > 0 ? savedMilk : initialMilk);
-          setKidGrowthRecords(savedKidGrowth && savedKidGrowth.length > 0 ? sanitizeKidRecords(savedKidGrowth) : initialKidGrowthRecords);
-          setSyncStatus('local_fallback');
-          setRecordsLoaded(true);
-        }
+        // No authenticated Firebase user: require explicit sign-in on AuthView
+        setFirebaseUser(null);
+        setUser(null);
+        setIsDemoMode(false);
+        setGoats([]);
+        setBreeding([]);
+        setHealth([]);
+        setSales([]);
+        setExpenses([]);
+        setWorkers([]);
+        setMilk([]);
+        setFeeds([]);
+        setMedications([]);
+        setKidGrowthRecords([]);
+        setFodder([]);
+        setMortalities([]);
+        setSyncStatus('local_fallback');
+        setRecordsLoaded(true);
       }
     });
 
@@ -696,9 +508,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Central helper to parse and apply database snapshot to state and local storage
   const applyDatabaseSnapshot = (userData: any, uid: string) => {
     if (!userData || Object.keys(userData).length === 0) {
-      // When the cloud database node is empty, do NOT wipe local records!
-      // Instead, seed RTDB with current records so all data is stored in the database.
-      syncAllCurrentRecordsToFirebase();
+      // Newly added or empty account in database: set all records to empty arrays
+      setGoats([]);
+      setBreeding([]);
+      setHealth([]);
+      setSales([]);
+      setExpenses([]);
+      setWorkers([]);
+      setMilk([]);
+      setFeeds([]);
+      setMedications([]);
+      setKidGrowthRecords([]);
+      setFodder([]);
+      setMortalities([]);
+      persistRecordsLocally(uid, {
+        goats: [],
+        breeding: [],
+        health: [],
+        sales: [],
+        expenses: [],
+        workers: [],
+        milk: [],
+        feeds: [],
+        medications: [],
+        kid_growth: [],
+        fodder: [],
+        mortalities: [],
+      });
       return;
     }
 
@@ -950,16 +786,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       parsedKids = sanitizeKidRecords(rawList);
       setKidGrowthRecords(parsedKids);
-      safeSetItem('sgm_kid_growth', JSON.stringify(parsedKids));
     } else {
-      const savedLocal = getInitialSaved('kid_growth');
-      if (savedLocal && savedLocal.length > 0) {
-        parsedKids = sanitizeKidRecords(savedLocal);
-        setKidGrowthRecords(parsedKids);
-      } else {
-        setKidGrowthRecords([]);
-        safeSetItem('sgm_kid_growth', JSON.stringify([]));
-      }
+      setKidGrowthRecords([]);
     }
 
     // Fodder
@@ -990,10 +818,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: val.created_at || undefined,
       }));
       setFodder(parsedFodder);
-      safeSetItem('sgm_fodder', JSON.stringify(parsedFodder));
     } else {
       setFodder([]);
-      safeSetItem('sgm_fodder', JSON.stringify([]));
     }
 
     // Mortalities
@@ -1016,31 +842,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: val.created_at || new Date().toISOString(),
       }));
       setMortalities(parsedMortalities);
-      safeSetItem('sgm_mortalities', JSON.stringify(parsedMortalities));
     } else {
-      const localMort = getInitialSaved('mortalities');
-      if (localMort && localMort.length > 0) {
-        parsedMortalities = localMort;
-        setMortalities(localMort);
-      } else {
-        parsedMortalities = parsedGoats
-          .filter(g => g.status === 'Dead')
-          .map(g => ({
-            id: `mort-${g.id}`,
-            goat_id: g.tag_number || g.id,
-            goat_name: g.name,
-            breed: g.breed,
-            gender: g.gender,
-            death_date: g.death_date || new Date().toISOString().split('T')[0],
-            death_cause: g.death_cause || 'Unknown',
-            death_age: g.death_age,
-            death_weight_kg: g.death_weight_kg,
-            death_examiner: g.death_examiner,
-            death_notes: g.death_notes,
-            created_at: g.created_at || new Date().toISOString(),
-          }));
-        setMortalities(parsedMortalities);
-      }
+      parsedMortalities = parsedGoats
+        .filter(g => g.status === 'Dead')
+        .map(g => ({
+          id: `mort-${g.id}`,
+          goat_id: g.tag_number || g.id,
+          goat_name: g.name,
+          breed: g.breed,
+          gender: g.gender,
+          death_date: g.death_date || new Date().toISOString().split('T')[0],
+          death_cause: g.death_cause || 'Unknown',
+          death_age: g.death_age,
+          death_weight_kg: g.death_weight_kg,
+          death_examiner: g.death_examiner,
+          death_notes: g.death_notes,
+          created_at: g.created_at || new Date().toISOString(),
+        }));
+      setMortalities(parsedMortalities);
     }
 
     // Ensure all parsed records from the database snapshot are safely backed up in local cache
@@ -1104,10 +923,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // AUTH ACTIONS
   const login = async (email: string, password?: string, farmName?: string): Promise<{ success: boolean; error?: string }> => {
-    // Demo Mode Trigger
-    if (!password || password === 'demo' || email.trim().toLowerCase() === 'demo@farm.com') {
-      enterDemoMode();
-      return { success: true };
+    if (!email || !email.trim() || !password) {
+      return {
+        success: false,
+        error: 'Please enter both your registered staff email/username and password.',
+      };
     }
 
     try {
@@ -1133,8 +953,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSyncStatus('connecting');
 
       // Establish profile immediately from local cache so sign-in is instant and full details are retained
-      const userEmail = email.trim().toLowerCase();
-      let resolvedFarmName = farmName?.trim() || fbUser.displayName || '';
+      const userEmail = (fbUser.email || email).trim().toLowerCase();
+      let resolvedFarmName = farmName?.trim() || fbUser.displayName || 'Lula Farm';
       let cachedProfile: Partial<FarmUser> = {};
       try {
         const cached =
@@ -1152,15 +972,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore
       }
 
-      if (!resolvedFarmName) {
-        const prefix = userEmail.split('@')[0];
-        resolvedFarmName = prefix.charAt(0).toUpperCase() + prefix.slice(1) + ' Goat Farm';
-      }
-
       const immediateProfile: FarmUser = {
         uid: fbUser.uid,
-        email: fbUser.email || email,
-        farm_name: cachedProfile.farm_name || resolvedFarmName,
+        email: fbUser.email || email.trim(),
+        farm_name: cachedProfile.farm_name || resolvedFarmName || 'Lula Farm',
         owner_name: cachedProfile.owner_name || '',
         location: cachedProfile.location || '',
         farm_size: cachedProfile.farm_size || '',
@@ -1176,6 +991,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setUser(immediateProfile);
       cacheUserProfileLocally(immediateProfile, fbUser.uid);
+
+      // Load only cached records strictly belonging to this user's UID (or empty arrays for new accounts)
+      const savedGoats = getInitialSaved('goats', fbUser.uid);
+      const savedBreeding = getInitialSaved('breeding', fbUser.uid);
+      const savedHealth = getInitialSaved('health', fbUser.uid);
+      const savedSales = getInitialSaved('sales', fbUser.uid);
+      const savedExpenses = getInitialSaved('expenses', fbUser.uid);
+      const savedWorkers = getInitialSaved('workers', fbUser.uid);
+      const savedMilk = getInitialSaved('milk', fbUser.uid);
+      const savedFeeds = getInitialSaved('feeds', fbUser.uid);
+      const savedMeds = getInitialSaved('medications', fbUser.uid);
+      const savedKidGrowth = getInitialSaved('kid_growth', fbUser.uid);
+      const savedFodder = getInitialSaved('fodder', fbUser.uid);
+      const savedMortalities = getInitialSaved('mortalities', fbUser.uid);
+
+      setGoats(savedGoats || []);
+      setBreeding(savedBreeding || []);
+      setHealth(savedHealth || []);
+      setSales(savedSales || []);
+      setExpenses(savedExpenses || []);
+      setWorkers(savedWorkers || []);
+      setMilk(savedMilk || []);
+      setFeeds(savedFeeds || []);
+      setMedications(savedMeds || []);
+      setKidGrowthRecords(savedKidGrowth ? sanitizeKidRecords(savedKidGrowth) : []);
+      setFodder(savedFodder || []);
+      setMortalities(savedMortalities || []);
 
       // Attempt to load profile from RTDB in background without blocking login
       withTimeout(get(ref(rtdb, `users/${fbUser.uid}/user_profile`)), 3500, null)
@@ -1219,27 +1061,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthLoading(false);
       const code = err?.code || '';
       const msg = (err?.message || '').toLowerCase();
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/user-not-found' ||
-        code === 'auth/invalid-email' ||
-        code === 'auth/user-disabled' ||
-        msg.includes('invalid-credential') ||
-        msg.includes('wrong-password') ||
-        msg.includes('user-not-found') ||
-        msg.includes('invalid_login_credentials') ||
-        msg.includes('invalid email')
-      ) {
-        return {
-          success: false,
-          error: 'Incorrect email or password. Please verify your credentials or click "Forgot password?" to reset.',
-        };
-      }
       if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
         return {
           success: false,
-          error: 'Too many failed login attempts. Access is paused temporarily. Please reset your password or retry shortly.',
+          error: 'Too many failed login attempts. Please try again later.',
         };
       }
       if (code === 'auth/network-request-failed' || msg.includes('network') || msg.includes('timed out')) {
@@ -1250,7 +1075,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       console.warn('Login error:', err.message || err);
-      return { success: false, error: err?.message || 'Incorrect sign-in details' };
+      return { success: false, error: 'Invalid login details' };
     }
   };
 
@@ -1571,6 +1396,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setExpenses([]);
     setWorkers([]);
     setMilk([]);
+    setFeeds([]);
+    setMedications([]);
+    setKidGrowthRecords([]);
+    setFodder([]);
+    setMortalities([]);
     setSyncStatus('local_fallback');
     setRecordsLoaded(true);
   };
@@ -1591,6 +1421,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLastSyncedAt(new Date());
         return { success: true, message: 'Database details successfully fetched and updated!' };
       } else {
+        applyDatabaseSnapshot(null, firebaseUser.uid);
         setSyncStatus('connected');
         setRecordsLoaded(true);
         return { success: true, message: 'Connected to database! (No stored records found for this account).' };
@@ -1602,7 +1433,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Helper to persist records in localStorage as backup
+  // Helper to persist records in localStorage strictly scoped per user UID
   const persistRecordsLocally = (
     uid: string | null | undefined,
     overrides?: {
@@ -1621,8 +1452,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   ) => {
     try {
-      const isDemo = safeGetItem('sgm_is_demo') === 'true';
-      const key = isDemo ? 'sgm_records_usr-demo-farm' : (uid ? `sgm_records_${uid}` : 'sgm_records_offline');
+      const effectiveUid = uid || activeUidRef.current;
+      if (!effectiveUid) return;
+
+      const key = `sgm_records_${effectiveUid}`;
       let existing: any = {};
       try {
         const raw = safeGetItem(key);
@@ -1648,28 +1481,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
       const jsonStr = JSON.stringify(sanitized);
-      safeSetItem('sgm_records_canonical', jsonStr);
       safeSetItem(key, jsonStr);
-      if (uid) {
-        safeSetItem(`sgm_records_${uid}`, jsonStr);
-      }
-      safeSetItem('sgm_records_offline', jsonStr);
-      safeSetItem('sgm_records_usr-demo-farm', jsonStr);
-      if (overrides?.feeds !== undefined) {
-        safeSetItem('sgm_feeds', JSON.stringify(overrides.feeds));
-      }
-      if (overrides?.medications !== undefined) {
-        safeSetItem('sgm_medications', JSON.stringify(overrides.medications));
-      }
-      if (overrides?.kid_growth !== undefined) {
-        safeSetItem('sgm_kid_growth', JSON.stringify(overrides.kid_growth));
-      }
-      if (overrides?.fodder !== undefined) {
-        safeSetItem('sgm_fodder', JSON.stringify(overrides.fodder));
-      }
-      if (overrides?.mortalities !== undefined) {
-        safeSetItem('sgm_mortalities', JSON.stringify(overrides.mortalities));
-      }
     } catch (e) {
       console.warn('LocalStorage backup notice:', e);
     }

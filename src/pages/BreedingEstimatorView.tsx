@@ -69,6 +69,7 @@ interface BreedingEstimatorViewProps {
 
 export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab }) => {
   const {
+    user,
     goats,
     breeding,
     health,
@@ -90,74 +91,54 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return map;
   }, [goats]);
 
-  // Tab 1: Synchronized Doe Flushing & Buck Conditioning records
+  const userDoeStorageKey = user?.uid ? `sgm_doe_flushing_records_${user.uid}` : 'sgm_doe_flushing_records_anon';
+  const userBuckStorageKey = user?.uid ? `sgm_buck_conditioning_records_${user.uid}` : 'sgm_buck_conditioning_records_anon';
+
+  // Tab 1: Synchronized Doe Flushing & Buck Conditioning records strictly scoped to user
   const [doeRecords, setDoeRecords] = useState<DoeFlushingRecord[]>(() => {
     try {
-      const doeSaved = localStorage.getItem('sgm_doe_flushing_records');
+      const doeSaved = localStorage.getItem(userDoeStorageKey);
       if (doeSaved) return JSON.parse(doeSaved);
     } catch {}
-    const initialDam = goats.find(
-      g => g.gender === 'Female' && g.status === 'Active' && !isGoatKid(g.dob, MIN_DOE_BREEDING_AGE_MONTHS)
-    );
-    if (initialDam) {
-      const today = new Date();
-      const end = new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000);
-      return [
-        {
-          id: 'flush-default-1',
-          doe_tag: initialDam.tag_number,
-          start_date: today.toISOString().split('T')[0],
-          end_date: end.toISOString().split('T')[0],
-          feeding_program: 'High-energy concentrate (0.35kg/day)',
-          body_condition: 'Moderate',
-          status: 'Ongoing',
-          created_at: new Date().toISOString(),
-        },
-      ];
-    }
     return [];
   });
 
   const [buckRecords, setBuckRecords] = useState<BuckConditioningRecord[]>(() => {
     try {
-      const buckSaved = localStorage.getItem('sgm_buck_conditioning_records');
+      const buckSaved = localStorage.getItem(userBuckStorageKey);
       if (buckSaved) return JSON.parse(buckSaved);
     } catch {}
-    const initialBuck = goats.find(
-      g => g.gender === 'Male' && g.status === 'Active' && !isGoatKid(g.dob, MIN_BUCK_BREEDING_AGE_MONTHS)
-    );
-    if (initialBuck) {
-      const today = new Date();
-      const end = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
-      return [
-        {
-          id: 'cond-default-1',
-          buck_tag: initialBuck.tag_number,
-          start_date: today.toISOString().split('T')[0],
-          end_date: end.toISOString().split('T')[0],
-          body_condition: 'Good',
-          health_status: 'Healthy',
-          breeding_readiness: 'Conditioning',
-          notes: 'Regular check and mineral block access',
-          created_at: new Date().toISOString(),
-        },
-      ];
-    }
     return [];
   });
+
+  // Reload user-scoped pre-breeding records when the logged-in user changes
+  useEffect(() => {
+    try {
+      const doeSaved = localStorage.getItem(userDoeStorageKey);
+      setDoeRecords(doeSaved ? JSON.parse(doeSaved) : []);
+    } catch {
+      setDoeRecords([]);
+    }
+    try {
+      const buckSaved = localStorage.getItem(userBuckStorageKey);
+      setBuckRecords(buckSaved ? JSON.parse(buckSaved) : []);
+    } catch {
+      setBuckRecords([]);
+    }
+  }, [userDoeStorageKey, userBuckStorageKey]);
 
   // Save to localStorage when updated
   useEffect(() => {
     try {
-      localStorage.setItem('sgm_doe_flushing_records', JSON.stringify(doeRecords));
+      localStorage.setItem(userDoeStorageKey, JSON.stringify(doeRecords));
     } catch {}
-  }, [doeRecords]);
+  }, [doeRecords, userDoeStorageKey]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('sgm_buck_conditioning_records', JSON.stringify(buckRecords));
+      localStorage.setItem(userBuckStorageKey, JSON.stringify(buckRecords));
     } catch {}
-  }, [buckRecords]);
+  }, [buckRecords, userBuckStorageKey]);
 
   // Set of does currently on active mating roster (not delivered, and not failed)
   const matedDoeTags = useMemo(() => {

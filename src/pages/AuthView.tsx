@@ -8,14 +8,11 @@ import {
   EyeOff,
   User,
   Lock,
-  ArrowRight,
-  ShieldCheck,
-  Briefcase,
-  UserCheck
+  ArrowRight
 } from 'lucide-react';
 
 export const AuthView: React.FC = () => {
-  const { login, resetPassword, farmName: contextFarmName, enterDemoMode, setActiveRole, setActiveStaffUser, workers } = useFarm();
+  const { login, resetPassword, farmName: contextFarmName } = useFarm();
 
   // Mode: Only 'login' and 'reset' (Self-registration is strictly disabled; accounts are provisioned directly in database)
   const [mode, setMode] = useState<'login' | 'reset'>('login');
@@ -285,72 +282,6 @@ export const AuthView: React.FC = () => {
                     </>
                   )}
                 </button>
-              </div>
-
-              {/* Direct Role Access (RBAC) */}
-              <div className="pt-4 border-t border-stone-200 dark:border-stone-800 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 text-center">
-                  Direct Role Access &amp; Testing
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      enterDemoMode();
-                      setActiveRole('Owner');
-                      setActiveStaffUser(null);
-                    }}
-                    className="p-2.5 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/70 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-left transition-all cursor-pointer group shadow-2xs"
-                    title="Direct use as Farm Owner (Admin)"
-                  >
-                    <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-bold text-xs">
-                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>Owner</span>
-                    </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1 leading-tight">
-                      Full system access &amp; staff management
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      enterDemoMode();
-                      setActiveRole('Manager');
-                      setActiveStaffUser(null);
-                    }}
-                    className="p-2.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-left transition-all cursor-pointer group shadow-2xs"
-                    title="Direct use as Farm Manager"
-                  >
-                    <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300 font-bold text-xs">
-                      <Briefcase className="w-3.5 h-3.5 shrink-0" />
-                      <span>Manager</span>
-                    </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1 leading-tight">
-                      Daily ops, supervision &amp; reports
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      enterDemoMode();
-                      setActiveRole('Staff');
-                      const sampleStaff = workers && workers.length > 0 ? workers.find(w => w.role === 'Staff') || workers[0] : null;
-                      setActiveStaffUser(sampleStaff || null);
-                    }}
-                    className="p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-left transition-all cursor-pointer group shadow-2xs"
-                    title="Direct use as Farm Staff Operator"
-                  >
-                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
-                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>Staff</span>
-                    </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1 leading-tight">
-                      Simplified tasks, herd care &amp; logs
-                    </p>
-                  </button>
-                </div>
               </div>
             </form>
           ) : (

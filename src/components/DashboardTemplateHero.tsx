@@ -19,6 +19,7 @@ export const DashboardTemplateHero: React.FC<DashboardTemplateHeroProps> = ({
   goats,
   breeding,
   health,
+  milk = [],
   onNavigateToRecords,
   onNavigateToBreedingEstimator,
   onNavigateToHealth,
@@ -39,68 +40,89 @@ export const DashboardTemplateHero: React.FC<DashboardTemplateHeroProps> = ({
     }).toUpperCase();
   }, [now]);
 
-  // Total herd count
-  const totalHerd = goats.length > 0 ? goats.length : 1284;
+  // Total active herd count
+  const totalHerd = goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length;
   
   // Active health alerts count
   const sickCount = health.filter(
-    h => h.condition && (
-      h.condition.toLowerCase().includes('sick') ||
-      h.condition.toLowerCase().includes('mastitis') ||
-      h.condition.toLowerCase().includes('fever') ||
-      h.condition.toLowerCase().includes('critical') ||
-      h.condition.toLowerCase().includes('treatment')
-    )
+    h => (h.status === 'Under Treatment' || h.status === 'Critical' || (h.checkup_type === 'Illness' && h.status !== 'Healthy' && h.status !== 'Recovered'))
   ).length;
-  const healthAlertsCount = sickCount > 0 ? sickCount : 7;
+  const healthAlertsCount = sickCount;
 
-  // Active pregnant / births this month
-  const activePregnant = breeding.filter(b => b.status === 'Active' || !b.status).length;
+  // Active pregnant does
+  const activePregnant = breeding.filter(
+    b => (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') && (b.status === 'Active' || !b.status)
+  ).length;
   const birthsThisMonth = activePregnant;
 
-  // Recent operational activity items list matching Image 1
-  const activities = [
-    {
-      id: 'act-1',
-      title: 'Vaccination scheduled',
-      subtitle: 'Herd B - 42 cattle',
-      time: '09:14',
-      dotColor: 'bg-blue-400 shadow-[0_0_8px_#60a5fa]',
-      onClick: onNavigateToTasks || onNavigateToHealth,
-    },
-    {
-      id: 'act-2',
-      title: 'Feed delivery confirmed',
-      subtitle: 'Paddock 3 & 4',
-      time: '08:50',
-      dotColor: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
-      onClick: onNavigateToRecords,
-    },
-    {
-      id: 'act-3',
-      title: 'New calf registered',
-      subtitle: '#ID 2847 - Angus',
-      time: '07:30',
-      dotColor: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
-      onClick: onNavigateToRecords,
-    },
-    {
-      id: 'act-4',
-      title: 'Breeding estimate run',
-      subtitle: 'Season Q4 2026',
-      time: 'Yesterday',
-      dotColor: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
-      onClick: onNavigateToBreedingEstimator,
-    },
-    {
-      id: 'act-5',
-      title: 'Health check completed',
-      subtitle: '18 cattle cleared',
-      time: 'Yesterday',
-      dotColor: 'bg-blue-400 shadow-[0_0_8px_#60a5fa]',
-      onClick: onNavigateToHealth || onNavigateToRecords,
-    },
-  ];
+  // Real operational activity items generated from actual farm records
+  const activities = useMemo(() => {
+    const list: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      time: string;
+      dotColor: string;
+      onClick?: () => void;
+    }> = [];
+
+    // Latest health intervention
+    if (health.length > 0) {
+      const sortedH = [...health].sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
+      const latestH = sortedH[0];
+      list.push({
+        id: `act-h-${latestH.id}`,
+        title: `${latestH.checkup_type || 'Clinical'} Log: ${latestH.goat_id}`,
+        subtitle: latestH.condition || latestH.treatment || 'Health Examination',
+        time: latestH.checkup_date,
+        dotColor: latestH.status === 'Under Treatment' ? 'bg-rose-400 shadow-[0_0_8px_#f43f5e]' : 'bg-blue-400 shadow-[0_0_8px_#60a5fa]',
+        onClick: onNavigateToHealth,
+      });
+    }
+
+    // Latest breeding or mating
+    if (breeding.length > 0) {
+      const sortedB = [...breeding].sort((a, b) => new Date(b.mating_date).getTime() - new Date(a.mating_date).getTime());
+      const latestB = sortedB[0];
+      list.push({
+        id: `act-b-${latestB.id}`,
+        title: latestB.status === 'Delivered' ? `Kidding Delivery: ${latestB.female_id}` : `Mating Service: ${latestB.female_id} × ${latestB.male_id}`,
+        subtitle: latestB.expected_birth ? `Expected Kidding: ${latestB.expected_birth}` : (latestB.breed || 'Breeding Record'),
+        time: latestB.mating_date,
+        dotColor: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
+        onClick: onNavigateToBreedingEstimator,
+      });
+    }
+
+    // Latest registered goat
+    if (goats.length > 0) {
+      const latestG = goats[goats.length - 1];
+      list.push({
+        id: `act-g-${latestG.id}`,
+        title: `Registered: ${latestG.tag_number}`,
+        subtitle: `${latestG.breed} · ${latestG.gender} ${latestG.name ? `(${latestG.name})` : ''}`,
+        time: latestG.dob || 'Recent',
+        dotColor: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
+        onClick: onNavigateToRecords,
+      });
+    }
+
+    // Latest milk record if any
+    if (milk.length > 0) {
+      const sortedM = [...milk].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      const latestM = sortedM[0];
+      list.push({
+        id: `act-m-${latestM.id}`,
+        title: `Milk Harvest: ${latestM.total_liters}L`,
+        subtitle: `Doe Tag ${latestM.goat_id}`,
+        time: latestM.date,
+        dotColor: 'bg-teal-400 shadow-[0_0_8px_#2dd4bf]',
+        onClick: onNavigateToRecords,
+      });
+    }
+
+    return list.slice(0, 4);
+  }, [health, breeding, goats, milk, onNavigateToHealth, onNavigateToBreedingEstimator, onNavigateToRecords]);
 
   return (
     <div className="space-y-6">

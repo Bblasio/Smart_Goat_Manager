@@ -39,8 +39,10 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     addGoat,
     updateGoat,
     breeding,
-    updateBreeding
+    updateBreeding,
+    activeRole,
   } = useFarm();
+  const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { weightUnit, formatWeight } = useUnits();
 
@@ -657,22 +659,24 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                               <span className="hidden md:inline">To Herd</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            id={`btn-delete-kid-${kid.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteKidGrowthRecord(kid.id);
-                                showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete kid record', 'error');
-                              }
-                            }}
-                            className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                            title="Delete Record"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              id={`btn-delete-kid-${kid.id}`}
+                              onClick={async () => {
+                                try {
+                                  await deleteKidGrowthRecord(kid.id);
+                                  showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete kid record', 'error');
+                                }
+                              }}
+                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                              title="Delete Record"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

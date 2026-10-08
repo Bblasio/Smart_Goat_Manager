@@ -7,6 +7,7 @@ import {
   Activity,
   Clock,
   CheckCircle2,
+  Baby,
   Info,
   Plus,
   Lock,
@@ -78,8 +79,10 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     updateBreeding,
     deleteBreeding,
     updateGoat,
-    addHealth
+    addHealth,
+    activeRole,
   } = useFarm();
+  const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
 
   // Map goats by uppercase tag for quick lookup
@@ -261,14 +264,17 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       case 'pre_breeding':
         return {
           title: 'Pre-Breeding Preparation',
+          description: 'Flushing does with high-energy nutrition and conditioning bucks for optimal reproductive soundness.',
         };
       case 'mating_breeding':
         return {
           title: 'Mating & Breeding',
+          description: 'Record natural and hand-mating services, calculate expected parturition, and track pending conception cycles.',
         };
       case 'pregnancy_kidding':
         return {
           title: 'Pregnancy & Kidding',
+          description: 'Monitor confirmed gestating does, countdown to expected kidding dates, and review delivered kidding records with newborn kids.',
         };
     }
   }, [activeBreedingTab]);
@@ -293,6 +299,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
   // Kidding & delivery state
   const [selectedBreedingForDelivery, setSelectedBreedingForDelivery] = useState<BreedingRecord | null>(null);
+  const [selectedDeliveredRecord, setSelectedDeliveredRecord] = useState<BreedingRecord | null>(null);
 
   // Milestone Modal State
   const [selectedMilestoneRecord, setSelectedMilestoneRecord] = useState<BreedingRecord | null>(null);
@@ -650,6 +657,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
         <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
           {pageDetails.title}
         </h2>
+        <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
+          {pageDetails.description}
+        </p>
       </div>
 
       {/* ========================================================================= */}
@@ -1041,14 +1051,16 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                               <option value="Failed">Failed</option>
                             </select>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteMatingRecord(rec.id, rec.female_id)}
-                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="Delete"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMatingRecord(rec.id, rec.female_id)}
+                                className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="Delete"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1213,7 +1225,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             </button>
                           </div>
 
-                          {/* Paired Pairs: Dam & Sire */}
+                          {/* Paired Parents: Dam & Sire */}
                           <div className="p-3 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200/80 dark:border-stone-700/80 space-y-2">
                             <div className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                               Paired Parents
@@ -1264,9 +1276,144 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             </div>
                           </div>
 
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 italic">
-                            Kids were automatically added into the herd registry during birth confirmation.
-                          </p>
+                          {/* Functional Registered Kids in Nursery Section */}
+                          {(() => {
+                            const cleanDamTag = (b.female_id || '').trim().toUpperCase();
+                            const bKidTags = b.kid_tags || [];
+                            const bRegKids = b.registered_kids || [];
+
+                            const associatedKids: Array<{
+                              tag: string;
+                              name?: string;
+                              gender?: string;
+                              weight?: string | number;
+                              breed?: string;
+                            }> = [];
+
+                            const seenTags = new Set<string>();
+
+                            bRegKids.forEach(rk => {
+                              const t = (rk.tag || '').trim().toUpperCase();
+                              if (t && !seenTags.has(t)) {
+                                seenTags.add(t);
+                                associatedKids.push({
+                                  tag: rk.tag,
+                                  name: rk.name,
+                                  gender: rk.gender,
+                                  weight: rk.birthWeight,
+                                  breed: rk.breed || b.breed,
+                                });
+                              }
+                            });
+
+                            bKidTags.forEach(kt => {
+                              const t = (kt || '').trim().toUpperCase();
+                              if (t && !seenTags.has(t)) {
+                                seenTags.add(t);
+                                const nurseryKid = kidGrowthRecords.find(k => (k.kid_tag || '').toUpperCase() === t);
+                                const goatKid = goats.find(g => (g.tag_number || '').toUpperCase() === t);
+                                associatedKids.push({
+                                  tag: kt,
+                                  name: nurseryKid?.kid_name || goatKid?.name,
+                                  gender: nurseryKid?.gender || goatKid?.gender,
+                                  weight: nurseryKid?.birth_weight_kg || goatKid?.weight_kg,
+                                  breed: nurseryKid?.breed || goatKid?.breed || b.breed,
+                                });
+                              }
+                            });
+
+                            if (associatedKids.length === 0) {
+                              kidGrowthRecords.forEach(k => {
+                                if (k.dam_tag && k.dam_tag.trim().toUpperCase() === cleanDamTag) {
+                                  if ((b.actual_birth_date && k.dob === b.actual_birth_date) || (b.delivered_date && k.dob === b.delivered_date)) {
+                                    const t = (k.kid_tag || '').trim().toUpperCase();
+                                    if (t && !seenTags.has(t)) {
+                                      seenTags.add(t);
+                                      associatedKids.push({
+                                        tag: k.kid_tag,
+                                        name: k.kid_name,
+                                        gender: k.gender,
+                                        weight: k.birth_weight_kg,
+                                        breed: k.breed || b.breed,
+                                      });
+                                    }
+                                  }
+                                }
+                              });
+                            }
+
+                            if (associatedKids.length === 0) {
+                              goats.forEach(g => {
+                                const isDam = (g.dam_tag && g.dam_tag.trim().toUpperCase() === cleanDamTag) ||
+                                              ((g as any).dam_id && (g as any).dam_id.trim().toUpperCase() === cleanDamTag);
+                                if (isDam && ((b.actual_birth_date && g.dob === b.actual_birth_date) || (b.delivered_date && g.dob === b.delivered_date))) {
+                                  const t = (g.tag_number || '').trim().toUpperCase();
+                                  if (t && !seenTags.has(t)) {
+                                    seenTags.add(t);
+                                    associatedKids.push({
+                                      tag: g.tag_number,
+                                      name: g.name,
+                                      gender: g.gender,
+                                      weight: g.weight_kg,
+                                      breed: g.breed || b.breed,
+                                    });
+                                  }
+                                }
+                              });
+                            }
+
+                            return (
+                              <div className="p-3 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                                    <Baby className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>Delivered Kids ({associatedKids.length > 0 ? associatedKids.length : (b.kids_born || 1)})</span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => onNavigate?.('records', 'kids')}
+                                    className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                                  >
+                                    Kids List →
+                                  </button>
+                                </div>
+
+                                {associatedKids.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {associatedKids.map((kid, kIdx) => (
+                                      <button
+                                        key={`k-${b.id}-${kid.tag}-${kIdx}`}
+                                        type="button"
+                                        onClick={() => onNavigate?.('records', 'kids')}
+                                        title={`View ${kid.tag} in Kids Registry`}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-300 dark:border-emerald-700 text-xs text-stone-900 dark:text-stone-100 hover:border-emerald-500 shadow-2xs transition-colors cursor-pointer"
+                                      >
+                                        <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">{kid.tag}</span>
+                                        {kid.name && <span className="text-[11px] text-stone-600 dark:text-stone-400">({kid.name})</span>}
+                                        <span className="text-[10px] text-stone-500">
+                                          {kid.gender === 'Male' ? '♂' : kid.gender === 'Female' ? '♀' : ''}
+                                          {kid.weight ? ` · ${kid.weight}kg` : ''}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="text-stone-600 dark:text-stone-400">
+                                      {b.kids_born || 1} kid(s) registered in nursery
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => onNavigate?.('records', 'kids')}
+                                      className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] cursor-pointer"
+                                    >
+                                      Open Kids List
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className="pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs">
@@ -1275,10 +1422,10 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                           </span>
                           <button
                             type="button"
-                            onClick={() => setSelectedBreedingForDelivery(b)}
+                            onClick={() => setSelectedDeliveredRecord(b)}
                             className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline cursor-pointer"
                           >
-                            View Details →
+                            Delivery Details &amp; Kids →
                           </button>
                         </div>
                       </div>
@@ -1452,16 +1599,18 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            id={`btn-del-pregnancy-${b.id}`}
-                            onClick={() => handleDeleteConfirmedPregnancy(b)}
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            title="Delete"
-                            aria-label={`Delete record for Doe ${b.female_id}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              id={`btn-del-pregnancy-${b.id}`}
+                              onClick={() => handleDeleteConfirmedPregnancy(b)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="Delete"
+                              aria-label={`Delete record for Doe ${b.female_id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1623,6 +1772,234 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   type="button"
                   onClick={() => setSelectedMilestoneRecord(null)}
                   className="px-4 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-800 dark:text-stone-200 text-xs font-semibold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Delivery & Newborn Kids Details Modal */}
+      {selectedDeliveredRecord && (() => {
+        const b = selectedDeliveredRecord;
+        const cleanDamTag = (b.female_id || '').trim().toUpperCase();
+        const damGoat = goats.find(g => (g.tag_number || '').toUpperCase() === cleanDamTag || g.id === b.female_id);
+        const sireGoat = goats.find(g => (g.tag_number || '').toUpperCase() === (b.male_id || '').trim().toUpperCase() || g.id === b.male_id);
+        const bKidTags = b.kid_tags || [];
+        const bRegKids = b.registered_kids || [];
+
+        const associatedKids: Array<{
+          tag: string;
+          name?: string;
+          gender?: string;
+          weight?: string | number;
+          breed?: string;
+          notes?: string;
+        }> = [];
+
+        const seenTags = new Set<string>();
+
+        bRegKids.forEach(rk => {
+          const t = (rk.tag || '').trim().toUpperCase();
+          if (t && !seenTags.has(t)) {
+            seenTags.add(t);
+            associatedKids.push({
+              tag: rk.tag,
+              name: rk.name,
+              gender: rk.gender,
+              weight: rk.birthWeight,
+              breed: rk.breed || b.breed,
+              notes: rk.notes,
+            });
+          }
+        });
+
+        bKidTags.forEach(kt => {
+          const t = (kt || '').trim().toUpperCase();
+          if (t && !seenTags.has(t)) {
+            seenTags.add(t);
+            const nurseryKid = kidGrowthRecords.find(k => (k.kid_tag || '').toUpperCase() === t);
+            const goatKid = goats.find(g => (g.tag_number || '').toUpperCase() === t);
+            associatedKids.push({
+              tag: kt,
+              name: nurseryKid?.kid_name || goatKid?.name,
+              gender: nurseryKid?.gender || goatKid?.gender,
+              weight: nurseryKid?.birth_weight_kg || goatKid?.weight_kg,
+              breed: nurseryKid?.breed || goatKid?.breed || b.breed,
+              notes: nurseryKid?.notes,
+            });
+          }
+        });
+
+        if (associatedKids.length === 0) {
+          kidGrowthRecords.forEach(k => {
+            if (k.dam_tag && k.dam_tag.trim().toUpperCase() === cleanDamTag) {
+              if ((b.actual_birth_date && k.dob === b.actual_birth_date) || (b.delivered_date && k.dob === b.delivered_date)) {
+                const t = (k.kid_tag || '').trim().toUpperCase();
+                if (t && !seenTags.has(t)) {
+                  seenTags.add(t);
+                  associatedKids.push({
+                    tag: k.kid_tag,
+                    name: k.kid_name,
+                    gender: k.gender,
+                    weight: k.birth_weight_kg,
+                    breed: k.breed || b.breed,
+                    notes: k.notes,
+                  });
+                }
+              }
+            }
+          });
+        }
+
+        if (associatedKids.length === 0) {
+          goats.forEach(g => {
+            const isDam = (g.dam_tag && g.dam_tag.trim().toUpperCase() === cleanDamTag) ||
+                          ((g as any).dam_id && (g as any).dam_id.trim().toUpperCase() === cleanDamTag);
+            if (isDam && ((b.actual_birth_date && g.dob === b.actual_birth_date) || (b.delivered_date && g.dob === b.delivered_date))) {
+              const t = (g.tag_number || '').trim().toUpperCase();
+              if (t && !seenTags.has(t)) {
+                seenTags.add(t);
+                associatedKids.push({
+                  tag: g.tag_number,
+                  name: g.name,
+                  gender: g.gender,
+                  weight: g.weight_kg,
+                  breed: g.breed || b.breed,
+                });
+              }
+            }
+          });
+        }
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white dark:bg-stone-900 w-full max-w-xl rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-6 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                    <Baby className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-stone-900 dark:text-white">
+                      Kidding Delivery &amp; Newborn Records
+                    </h3>
+                    <p className="text-xs text-stone-500">
+                      Dam {b.female_id} × Sire {b.male_id}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveredRecord(null)}
+                  className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Delivery Meta Details */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700">
+                  <span className="text-stone-500 text-[10px] uppercase font-bold tracking-wider">Birth Date</span>
+                  <div className="font-mono font-bold text-sm text-stone-900 dark:text-white mt-0.5">
+                    {b.actual_birth_date || b.delivered_date || '—'}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700">
+                  <span className="text-stone-500 text-[10px] uppercase font-bold tracking-wider">Gestation Duration</span>
+                  <div className="font-mono font-bold text-sm text-stone-900 dark:text-white mt-0.5">
+                    {b.gestation_days || 150} days
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 col-span-2 sm:col-span-1">
+                  <span className="text-emerald-800 dark:text-emerald-300 text-[10px] uppercase font-bold tracking-wider">Kids Delivered</span>
+                  <div className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-200 mt-0.5">
+                    {associatedKids.length > 0 ? associatedKids.length : (b.kids_born || 1)} Head
+                  </div>
+                </div>
+              </div>
+
+              {/* Registered Kids List */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-stone-800 dark:text-stone-200 uppercase tracking-wider text-[11px]">
+                    Kids Recorded in Nursery Registry ({associatedKids.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedDeliveredRecord(null);
+                      onNavigate?.('records', 'kids');
+                    }}
+                    className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    Open Kids Registry →
+                  </button>
+                </div>
+
+                {associatedKids.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto">
+                    {associatedKids.map((kid, idx) => (
+                      <div
+                        key={`modal-kid-${kid.tag}-${idx}`}
+                        className="p-3 rounded-xl bg-white dark:bg-stone-850 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-sm text-emerald-800 dark:text-emerald-300">
+                            {kid.tag}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            kid.gender === 'Male'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                          }`}>
+                            {kid.gender === 'Male' ? '♂ Buck Kid' : '♀ Doe Kid'}
+                          </span>
+                        </div>
+                        {kid.name && (
+                          <div className="text-xs text-stone-700 dark:text-stone-300 font-medium">
+                            Name: {kid.name}
+                          </div>
+                        )}
+                        <div className="text-[11px] text-stone-500 flex items-center justify-between pt-0.5">
+                          <span>Breed: {kid.breed || b.breed || 'Caprine'}</span>
+                          {kid.weight && <span className="font-mono font-semibold">{kid.weight} kg</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs text-stone-500 text-center">
+                    No kid tags explicitly bound. Kids are tracked in the Kids Nursery registry.
+                  </div>
+                )}
+              </div>
+
+              {b.notes && (
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/80 dark:border-stone-700/60 text-xs text-stone-600 dark:text-stone-400">
+                  <span className="font-bold text-stone-700 dark:text-stone-300 block mb-0.5">Kidding Notes:</span>
+                  {b.notes}
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-between gap-3 border-t border-stone-100 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDeliveredRecord(null);
+                    onNavigate?.('records', 'kids');
+                  }}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                >
+                  View in Kids Nursery
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeliveredRecord(null)}
+                  className="px-4 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Close
                 </button>

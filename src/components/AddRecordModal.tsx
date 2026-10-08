@@ -36,7 +36,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     addMilk,
     addKidGrowthRecord,
     kidGrowthRecords,
-    goats
+    goats,
+    activeRole
   } = useFarm();
   const { showToast } = useToast();
   const { currency, weightUnit, milkUnit, formatCurrency } = useUnits();
@@ -116,6 +117,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [workerLocation, setWorkerLocation] = useState('');
   const [workerRole, setWorkerRole] = useState<UserRole>('Staff');
   const [workerEmail, setWorkerEmail] = useState('');
+  const [workerPassword, setWorkerPassword] = useState('password123');
 
   // Milk form state
   const [milkGoatId, setMilkGoatId] = useState('');
@@ -369,18 +371,28 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Worker full name is required.');
           return;
         }
+        if (!workerEmail.trim()) {
+          setErrorMsg('Staff email address is required for system login.');
+          return;
+        }
+        if (!workerPassword.trim()) {
+          setErrorMsg('Assigned login password is required.');
+          return;
+        }
         addWorker({
           full_name: workerName.trim(),
           phone: workerPhone.trim() || '—',
           location: workerLocation.trim() || 'Main Farm',
           role: workerRole,
-          email: workerEmail.trim() || undefined,
+          email: workerEmail.trim(),
+          password: workerPassword.trim(),
         });
         setSuccessMsg(`Team member ${workerName.trim()} added with role ${workerRole}!`);
         setWorkerName('');
         setWorkerPhone('');
         setWorkerLocation('');
         setWorkerEmail('');
+        setWorkerPassword('password123');
         setWorkerRole('Staff');
       } else if (recordType === 'milk') {
         if (!milkGoatId.trim()) {
@@ -438,14 +450,14 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-stone-100 rounded-xl">
             {(
               [
-                { type: 'goat', label: 'Goat', icon: '📋' },
-                { type: 'breeding', label: 'Breed', icon: '🧬' },
-                { type: 'health', label: 'Health', icon: '💊' },
-                { type: 'milk', label: 'Milk', icon: '🥛' },
-                { type: 'sale', label: 'Sale', icon: '💰' },
-                { type: 'expense', label: 'Expense', icon: '💸' },
-                { type: 'worker', label: 'Staff', icon: '👷' },
-              ] as const
+                { type: 'goat' as RecordType, label: 'Goat', icon: '📋' },
+                { type: 'breeding' as RecordType, label: 'Breed', icon: '🧬' },
+                { type: 'health' as RecordType, label: 'Health', icon: '💊' },
+                { type: 'milk' as RecordType, label: 'Milk', icon: '🥛' },
+                { type: 'sale' as RecordType, label: 'Sale', icon: '💰' },
+                { type: 'expense' as RecordType, label: 'Expense', icon: '💸' },
+                ...(activeRole === 'Owner' ? [{ type: 'worker' as RecordType, label: 'Staff', icon: '👷' }] : []),
+              ]
             ).map(item => (
               <button
                 key={item.type}
@@ -1355,7 +1367,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Email Address (Optional)
+                  Email Address (System Login ID) *
                 </label>
                 <input
                   id="input-worker-email"
@@ -1363,8 +1375,27 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. samuel@farm.com"
                   value={workerEmail}
                   onChange={e => setWorkerEmail(e.target.value)}
+                  required
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Assign Login Password *
+                </label>
+                <input
+                  id="input-worker-password"
+                  type="text"
+                  placeholder="e.g. password123"
+                  value={workerPassword}
+                  onChange={e => setWorkerPassword(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                />
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                  The staff member will use this password and email to sign in to the farm system.
+                </p>
               </div>
             </>
           )}

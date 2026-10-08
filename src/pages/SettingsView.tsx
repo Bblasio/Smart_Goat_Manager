@@ -1212,9 +1212,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="w-9 h-9 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <Settings className="w-5 h-5" />
               </div>
-              <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-                Settings
-              </h1>
+              <div>
+                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                  Settings
+                </h1>
+                <p className="text-stone-500 dark:text-stone-400 text-xs hidden sm:block">
+                  Configure farm identity, production goals, alerts, and system preferences.
+                </p>
+              </div>
             </div>
 
             <div className="max-w-md w-full relative">

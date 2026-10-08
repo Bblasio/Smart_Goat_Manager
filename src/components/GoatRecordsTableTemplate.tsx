@@ -44,10 +44,11 @@ interface GoatRecordsTableTemplateProps {
   onSelectAllFiltered: (checked: boolean) => void;
   onUpdateGoatStatus: (id: string, newStatus: GoatRecord['status']) => void;
   onEditGoat: (goat: GoatRecord) => void;
-  onDeleteGoat: (id: string) => void;
+  onDeleteGoat?: (id: string) => void;
   onViewPedigree: (goat: GoatRecord) => void;
   onNavigateToHealthWithGoat?: (goatTag: string) => void;
   onViewGoatRecord?: (goat: GoatRecord) => void;
+  isOwner?: boolean;
 }
 
 export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> = ({
@@ -65,6 +66,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   onViewPedigree,
   onNavigateToHealthWithGoat,
   onViewGoatRecord,
+  isOwner = true,
 }) => {
   const { formatWeight, weightUnit, formatCurrency } = useUnits();
   const [activeMenuGoatId, setActiveMenuGoatId] = useState<string | null>(null);
@@ -490,14 +492,16 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onDeleteGoat(goat.id)}
-                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs"
-                        title="Delete record"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {isOwner && onDeleteGoat && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteGoat(goat.id)}
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs"
+                          title="Delete record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -811,19 +815,22 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                                   </button>
                                 )}
 
-                                <div className="border-t border-stone-100 dark:border-stone-800 my-1" />
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    onDeleteGoat(goat.id);
-                                    setActiveMenuGoatId(null);
-                                  }}
-                                  className="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete Record</span>
-                                </button>
+                                {isOwner && onDeleteGoat && (
+                                  <>
+                                    <div className="border-t border-stone-100 dark:border-stone-800 my-1" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        onDeleteGoat(goat.id);
+                                        setActiveMenuGoatId(null);
+                                      }}
+                                      className="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Delete Record</span>
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             )}
                           </div>

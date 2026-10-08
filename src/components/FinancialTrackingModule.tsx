@@ -36,7 +36,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   initialView = 'all',
   mode = 'full',
 }) => {
-  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName } = useFarm();
+  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName, activeRole } = useFarm();
+  const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
 
@@ -767,14 +768,16 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         -{formatCurrency(entry.amount)}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteItem(entry)}
-                      className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ml-1"
-                      title="Delete record"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteItem(entry)}
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ml-1"
+                        title="Delete record"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -873,14 +876,18 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       </td>
                     )}
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteItem(entry)}
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                        title="Delete record"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {isOwner ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteItem(entry)}
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                          title="Delete record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                      )}
                     </td>
                   </tr>
                 ))

@@ -126,6 +126,9 @@ const MainLayout: React.FC = () => {
     if (activeRole === 'Staff' && (activeTab === 'settings' || activeTab === 'profile')) {
       setActiveTab('tasks');
     }
+    if (activeRole !== 'Owner' && (activeTab as string) === 'workers') {
+      setActiveTab(activeRole === 'Staff' ? 'tasks' : 'dashboard');
+    }
   }, [activeRole, activeTab]);
 
   // Sidebar Navigation minimized state with localStorage persistence

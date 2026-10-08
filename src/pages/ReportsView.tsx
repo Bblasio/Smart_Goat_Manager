@@ -4,6 +4,9 @@ import { useUnits } from '../context/UnitsContext';
 import { FinancialTrackingModule } from '../components/FinancialTrackingModule';
 import { FarmReportModal } from '../components/FarmReportModal';
 import { StatCard } from '../components/StatCard';
+import { Pagination } from '../components/Pagination';
+import { HealthRecord } from '../types';
+import { getUnifiedMedicalTreatmentSummary, getSoldOrDeadIdentifiers } from '../utils/healthMetricsHelper';
 import {
   PawPrint,
   ChevronDown,
@@ -22,7 +25,10 @@ import {
   DollarSign,
   Stethoscope,
   Printer,
-  ClipboardList
+  ClipboardList,
+  Search,
+  X,
+  Eye
 } from 'lucide-react';
 import {
   LineChart,
@@ -75,6 +81,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [modalInitialCategory, setModalInitialCategory] = useState<'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding'>('summary');
+  const [selectedHealthRecordForModal, setSelectedHealthRecordForModal] = useState<HealthRecord | null>(null);
 
   const openReportModalWithCategory = (category: 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding') => {
     setModalInitialCategory(category);
@@ -344,12 +351,23 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
   };
 
   const today = new Date();
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 
-  // 1. Predicted Birth Dates (Strictly from the confirmed list on pregnancy & kidding records)
+  // 1. Predicted Birth Dates (Strictly from the confirmed active list on pregnancy & kidding records)
   const confirmedBreedingList = breeding.filter(b => 
     (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
-    (b.status === 'Active' || !b.status)
+    (b.status === 'Active' || !b.status) &&
+    !b.actual_birth_date
   );
+
+  const awaitingConfirmationBreeding = breeding.filter(b => b.conception_status === 'Pending' || b.conception_status === 'Suspected' || !b.conception_status);
+  const deliveredBreedingList = breeding.filter(b => b.status === 'Delivered' || Boolean(b.actual_birth_date));
+  const failedBreedingList = breeding.filter(b => b.conception_status === 'Failed' || b.status === 'Failed');
+  const totalKidsBornFromBreeding = deliveredBreedingList.reduce((acc, curr) => acc + (curr.kids_born || 1), 0);
+  const activeKidsCount = (kidGrowthRecords || []).filter(k => k.status !== 'Sold' && (k as any).status !== 'Dead').length;
+  const conceptionRate = breeding.length > 0
+    ? Math.round(((confirmedBreedingList.length + deliveredBreedingList.length) / breeding.length) * 100)
+    : 100;
 
   const predictedBirthsList = confirmedBreedingList
     .map(b => {
@@ -361,7 +379,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         expDate = new Date(b.mating_date);
         expDate.setDate(expDate.getDate() + 150);
       }
-      const daysLeft = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const expMidnight = new Date(expDate.getFullYear(), expDate.getMonth(), expDate.getDate()).getTime();
+      const daysLeft = Math.ceil((expMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
       return {
         femaleId: b.female_id,
         maleId: b.male_id,
@@ -371,13 +390,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           day: 'numeric',
           year: 'numeric',
         }),
-        daysLeft: Math.max(0, daysLeft),
+        daysLeft,
+        isOverdue: daysLeft < 0,
+        isDueSoon: daysLeft >= 0 && daysLeft <= 7,
       };
     })
-    .filter(Boolean)
-    .sort((a, b) => a!.daysLeft - b!.daysLeft);
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const dueSoonBirths = predictedBirthsList.filter(b => b!.daysLeft <= 7);
+  const dueSoonBirths = predictedBirthsList.filter(b => b.isDueSoon);
+  const overdueBirths = predictedBirthsList.filter(b => b.isOverdue);
 
   // 3. Statistical Anomaly Detection (Statistical Outlier Model on sales)
   let anomalies: typeof sales = [];
@@ -455,86 +477,82 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     ];
   }
 
+  // Fast goat lookup map
+  const goatMap = React.useMemo(() => {
+    const map = new Map<string, typeof goats[0]>();
+    goats.forEach(g => {
+      if (g.tag_number) map.set(g.tag_number.trim().toUpperCase(), g);
+      if (g.id) map.set(g.id.trim().toUpperCase(), g);
+    });
+    return map;
+  }, [goats]);
+
   // 5. Smart Recommendations & Accurate Clinical / Herd Status Evaluation
-  const recs: { id: string; text: string; type: 'warning' | 'info' | 'success' }[] = [];
-  const deadTags = new Set(mortalities.map(m => (m.goat_id || '').toUpperCase()));
-  const soldTags = new Set(sales.map(s => (s.goat_id || '').toUpperCase()));
-  const activeOnFarmGoats = goats.filter(g => {
-    const tag = (g.tag_number || '').toUpperCase();
-    return g.status !== 'Dead' && g.status !== 'Sold' && !deadTags.has(tag) && !soldTags.has(tag);
-  });
+  const soldOrDeadSet = React.useMemo(() => {
+    return getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords);
+  }, [goats, sales, mortalities, kidGrowthRecords]);
+
+  const activeOnFarmGoats = React.useMemo(() => {
+    return goats.filter(g => {
+      const tag = (g.tag_number || '').trim().toUpperCase();
+      const id = (g.id || '').trim().toUpperCase();
+      return g.status !== 'Dead' && g.status !== 'Sold' && !soldOrDeadSet.has(tag) && !soldOrDeadSet.has(id);
+    });
+  }, [goats, soldOrDeadSet]);
+
   const totalGoats = activeOnFarmGoats.length;
+  const activeNurseryKids = kidGrowthRecords.filter(k => k.status !== 'Sold' && (k as any).status !== 'Dead');
+  const totalActiveHerdCount = totalGoats + activeNurseryKids.length;
   const totalSalesAmount = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const totalExpensesAmount = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const netCashFlow = totalSalesAmount - totalExpensesAmount;
+  const avgPricePerGoat = sales.length > 0 ? Math.round(totalSalesAmount / sales.length) : 0;
 
-  // Accurately identify all animals currently under treatment, sick, or in quarantine
-  const underTreatmentRecords = health.filter(h => {
-    const goat = goats.find(
-      g => (g.tag_number || '').toUpperCase() === (h.goat_id || '').toUpperCase() || g.id === h.goat_id
+  // Synchronized clinical summary strictly matching HealthCareView & healthMetricsHelper
+  const unifiedHealthSummary = React.useMemo(() => {
+    return getUnifiedMedicalTreatmentSummary(goats, health, sales, mortalities, kidGrowthRecords);
+  }, [goats, health, sales, mortalities, kidGrowthRecords]);
+
+  const underTreatmentRecords = unifiedHealthSummary.activeTreatmentRecords;
+  const quarantinedGoats = unifiedHealthSummary.quarantinedGoats;
+  const activeSickOrTreatedLabels = unifiedHealthSummary.combinedCareLabels;
+
+  // Breakdown of clinical records
+  const routineCheckupRecords = React.useMemo(() => {
+    return health.filter(
+      h =>
+        h.checkup_type === 'Routine' ||
+        (!h.checkup_type && h.status !== 'Under Treatment' && h.status !== 'Critical')
     );
-    if (goat && (goat.status === 'Dead' || goat.status === 'Sold')) return false;
-    if (deadTags.has((h.goat_id || '').toUpperCase()) || soldTags.has((h.goat_id || '').toUpperCase())) return false;
+  }, [health]);
 
-    const statusLower = (h.status || '').toLowerCase();
-    const typeLower = (h.checkup_type || '').toLowerCase();
-    const condLower = (h.condition || '').toLowerCase();
+  const vaccinationRecords = React.useMemo(() => {
+    return health.filter(
+      h =>
+        h.checkup_type === 'Vaccination' ||
+        (h.treatment && (h.treatment.toLowerCase().includes('vaccin') || h.treatment.toLowerCase().includes('cd/t')))
+    );
+  }, [health]);
 
-    // Explicitly resolved or routine checkup records are not active illnesses
-    if (statusLower === 'recovered' || statusLower === 'healthy') return false;
+  const clinicalTreatmentRecords = React.useMemo(() => {
+    return health.filter(
+      h =>
+        h.checkup_type === 'Illness' ||
+        h.checkup_type === 'Deworming' ||
+        h.status === 'Under Treatment' ||
+        h.status === 'Critical' ||
+        h.status === 'Observation'
+    );
+  }, [health]);
 
-    if (
-      statusLower === 'under treatment' ||
-      statusLower === 'quarantined' ||
-      statusLower === 'critical' ||
-      statusLower === 'observation' ||
-      typeLower === 'illness' ||
-      typeLower === 'emergency' ||
-      typeLower === 'treatment'
-    ) {
-      return true;
-    }
-
-    const isRoutineOrVaccine =
-      typeLower === 'routine' ||
-      typeLower === 'vaccination' ||
-      typeLower === 'deworming' ||
-      condLower.includes('routine') ||
-      condLower.includes('healthy') ||
-      condLower.includes('normal') ||
-      condLower.includes('general check') ||
-      condLower.includes('preventive');
-
-    return !isRoutineOrVaccine && Boolean(condLower.trim());
-  });
-
-  const quarantinedGoats = activeOnFarmGoats.filter(g => g.status === 'Quarantine');
-
-  // Unique goat tags under treatment or quarantine
-  const animalsUnderCareMap = new Map<string, string>();
-  underTreatmentRecords.forEach(h => {
-    const tag = (h.goat_id || '').toUpperCase();
-    if (tag) {
-      animalsUnderCareMap.set(tag, `${h.goat_id} (${h.condition || h.status || 'Under Treatment'})`);
-    }
-  });
-  quarantinedGoats.forEach(g => {
-    const tag = (g.tag_number || '').toUpperCase();
-    if (tag && !animalsUnderCareMap.has(tag)) {
-      animalsUnderCareMap.set(tag, `${g.tag_number} (Quarantine)`);
-    }
-  });
-
-  const activeSickOrTreatedLabels = Array.from(animalsUnderCareMap.values());
-
-  // Detailed Health & Vet Breakdown matching HealthCareView
-  const routineCheckupRecords = health.filter(
-    h => h.checkup_type === 'Routine' || (!h.checkup_type && h.status !== 'Under Treatment' && h.status !== 'Critical')
-  );
-  const vaccinationRecords = health.filter(
-    h => h.checkup_type === 'Vaccination' || (h.treatment && (h.treatment.toLowerCase().includes('vaccin') || h.treatment.toLowerCase().includes('cd/t')))
-  );
-  const clinicalTreatmentRecords = health.filter(
-    h => h.checkup_type === 'Illness' || h.checkup_type === 'Deworming' || h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation'
-  );
+  const pregnancyExamRecords = React.useMemo(() => {
+    return health.filter(
+      h =>
+        h.checkup_type === 'Pregnancy Check' ||
+        (h.condition && (h.condition.toLowerCase().includes('pregnancy') || h.condition.toLowerCase().includes('ultrasound') || h.condition.toLowerCase().includes('gestat'))) ||
+        (h.treatment && h.treatment.toLowerCase().includes('gestat'))
+    );
+  }, [health]);
 
   // Unified Mortality & Herd Survival Metrics
   const deadGoatsFromHerd = goats.filter(g => g.status === 'Dead');
@@ -551,73 +569,182 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
   // Detailed Breeding & Reproductive Breakdown
-  const awaitingConfirmationBreeding = breeding.filter(
-    b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Confirmed' && (b as any).pregnancy_status !== 'Confirmed' && b.conception_status !== 'Failed'
-  );
-  const deliveredBreedingList = breeding.filter(b => b.status === 'Delivered' || Boolean(b.actual_birth_date));
-  const failedBreedingList = breeding.filter(b => b.status === 'Failed' || b.conception_status === 'Failed');
-  const totalKidsBornFromBreeding = breeding.reduce((sum, b) => sum + (Number(b.kids_born) || (b.registered_kids ? b.registered_kids.length : 0)), 0);
-  const activeKidsCount = kidGrowthRecords.filter(k => k.status !== 'Sold').length;
-  const conceptionRate = breeding.length > 0
-    ? Math.round(((confirmedBreedingList.length + deliveredBreedingList.length) / breeding.length) * 100)
-    : 0;
+  const confirmedBreedingDoeSet = React.useMemo(() => {
+    const set = new Set<string>();
+    confirmedBreedingList.forEach(b => {
+      if (b.female_id) set.add(b.female_id.trim().toUpperCase());
+    });
+    activeOnFarmGoats.forEach(g => {
+      if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
+        const cleanTag = (g.tag_number || '').trim().toUpperCase();
+        if (cleanTag) set.add(cleanTag);
+      }
+    });
+    return set;
+  }, [confirmedBreedingList, activeOnFarmGoats]);
 
-  if (totalGoats > 0 && breeding.length > 0) {
-    const activeBreedingCount = breeding.filter(b => b.status === 'Active' || !b.status).length;
-    const ratio = activeBreedingCount / totalGoats;
-    if (ratio < 0.2) {
-      recs.push({
-        id: 'rec-low-ratio',
-        text: '🔁 Low breeding ratio (< 20%) — consider synchronizing mating schedules with prime bucks.',
-        type: 'warning',
-      });
-    } else if (ratio > 0.6) {
-      recs.push({
-        id: 'rec-high-preg',
-        text: 'High pregnancy rate (> 60%) — ensure sufficient maternity pen space, creep feed, and colostrum supplies.',
-        type: 'info',
-      });
+  const activeConfirmedBreedingCount = confirmedBreedingDoeSet.size;
+  const breedingDoesCount = activeOnFarmGoats.filter(g => g.gender?.toLowerCase().startsWith('f')).length;
+  const breedingDoeRatio = breedingDoesCount > 0 ? (activeConfirmedBreedingCount / breedingDoesCount) : 0;
+
+  // Clinical Table Controls & Pagination
+  const [clinicalTabFilter, setClinicalTabFilter] = useState<'all' | 'routine' | 'vaccination' | 'treatment' | 'pregnancy'>('all');
+  const [clinicalSearchQuery, setClinicalSearchQuery] = useState('');
+  const [clinicalPage, setClinicalPage] = useState(1);
+  const [clinicalPageSize, setClinicalPageSize] = useState<number | 'all'>(15);
+
+  const sortedAndFilteredHealth = React.useMemo(() => {
+    let list = [...health];
+
+    // Filter by clinical category
+    if (clinicalTabFilter === 'routine') {
+      list = routineCheckupRecords;
+    } else if (clinicalTabFilter === 'vaccination') {
+      list = vaccinationRecords;
+    } else if (clinicalTabFilter === 'treatment') {
+      list = clinicalTreatmentRecords;
+    } else if (clinicalTabFilter === 'pregnancy') {
+      list = pregnancyExamRecords;
     }
-  }
 
+    // Filter by search query
+    if (clinicalSearchQuery.trim()) {
+      const q = clinicalSearchQuery.toLowerCase().trim();
+      list = list.filter(h =>
+        h.goat_id.toLowerCase().includes(q) ||
+        h.condition.toLowerCase().includes(q) ||
+        h.treatment.toLowerCase().includes(q) ||
+        (h.vet_name && h.vet_name.toLowerCase().includes(q)) ||
+        ((h as any).administered_by && (h as any).administered_by.toLowerCase().includes(q))
+      );
+    }
+
+    // Sort chronologically descending (newest clinical logs first)
+    return list.sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
+  }, [health, clinicalTabFilter, clinicalSearchQuery, routineCheckupRecords, vaccinationRecords, clinicalTreatmentRecords, pregnancyExamRecords]);
+
+  const totalClinicalPages = clinicalPageSize === 'all'
+    ? 1
+    : Math.max(1, Math.ceil(sortedAndFilteredHealth.length / clinicalPageSize));
+
+  React.useEffect(() => {
+    setClinicalPage(1);
+  }, [clinicalTabFilter, clinicalSearchQuery, health.length]);
+
+  const paginatedHealthRecords = React.useMemo(() => {
+    if (clinicalPageSize === 'all') return sortedAndFilteredHealth;
+    const start = (clinicalPage - 1) * clinicalPageSize;
+    return sortedAndFilteredHealth.slice(start, start + clinicalPageSize);
+  }, [sortedAndFilteredHealth, clinicalPage, clinicalPageSize]);
+
+  // Generate Farm Recommendations & Advisories grounded in real fields
+  const recs: { id: string; text: string; type: 'warning' | 'info' | 'success' }[] = [];
+
+  // 1. Biosecurity & Active Medical Treatment
   if (activeSickOrTreatedLabels.length > 0) {
     recs.push({
       id: 'rec-sick',
-      text: `⚕️ ${activeSickOrTreatedLabels.length} animal(s) currently under treatment or medical isolation: ${activeSickOrTreatedLabels.join(', ')} — follow prescribed veterinary dosages and monitor recovery closely.`,
+      text: `⚕️ Active clinical care alert: ${activeSickOrTreatedLabels.length} animal(s) currently under active veterinary treatment or quarantine (${activeSickOrTreatedLabels.join(', ')}) — administer prescribed dosages on schedule and observe isolation.`,
       type: 'warning',
     });
   } else {
     recs.push({
       id: 'rec-healthy',
-      text: '✅ All active goats on the farm are healthy with no animals currently under treatment or quarantine.',
+      text: '✅ Clean biosecurity status: All active animals on the farm are cleared and healthy with zero clinical infections or animals in quarantine.',
       type: 'success',
     });
   }
 
-  const lowFeedsCount = feeds.filter(f => f.quantity <= f.min_threshold).length;
-  const lowFodderCount = fodder.filter(f => f.quantity <= f.min_threshold).length;
-  const lowMedsCount = medications.filter(m => m.quantity <= m.min_threshold).length;
-  if (lowFeedsCount + lowFodderCount + lowMedsCount > 0) {
+  // 2. Upcoming & Overdue Kidding Window
+  if (dueSoonBirths.length > 0) {
     recs.push({
-      id: 'rec-low-supplies',
-      text: `📦 Inventory alert: ${lowFeedsCount} feed item(s), ${lowFodderCount} forage variety(s), and ${lowMedsCount} medication(s) are at or below minimum safety stock levels.`,
-      type: 'warning',
-    });
-  }
-
-  if (totalSalesAmount > 0) {
-    recs.push({
-      id: 'rec-revenue',
-      text: `💰 Commercial revenue to date: ${formatCurrency(totalSalesAmount)} across ${sales.length} sale transaction(s).`,
+      id: 'rec-due-soon',
+      text: `🐐 Parturition window alert: ${dueSoonBirths.length} doe(s) due within next 7 days (${dueSoonBirths.map(b => `${b.femaleId} due ${b.daysLeft === 0 ? 'Today' : `in ${b.daysLeft}d`} (${b.expectedBirthFormatted})`).join(', ')}) — prepare warm kidding pens, fresh bedding, and colostrum reserves.`,
       type: 'info',
     });
   }
-
-  if (totalGoats < 5) {
+  if (overdueBirths.length > 0) {
     recs.push({
-      id: 'rec-herd-size',
-      text: '📉 Low herd size (< 5 goats) — consider acquiring breeding stock to improve commercial economies of scale.',
+      id: 'rec-overdue',
+      text: `⏰ Gestation schedule alert: ${overdueBirths.length} doe(s) have passed their expected delivery date (${overdueBirths.map(b => `${b.femaleId} expected ${b.expectedBirthFormatted}, ${Math.abs(b.daysLeft)}d overdue`).join(', ')}) — perform physical palpation/ultrasound or log completed delivery in Pregnancy & Kidding.`,
       type: 'warning',
+    });
+  }
+
+  // 3. Reproductive Efficiency & Breeding Does Ratio
+  if (breedingDoesCount > 0) {
+    if (breedingDoeRatio < 0.35) {
+      recs.push({
+        id: 'rec-low-ratio',
+        text: `🔁 Breeding doe utilization: Only ${Math.round(breedingDoeRatio * 100)}% of mature females (${activeConfirmedBreedingCount}/${breedingDoesCount} does) are confirmed gestating. Consider synchronizing estrus cycles with conditioned prime bucks.`,
+        type: 'warning',
+      });
+    } else if (breedingDoeRatio > 0.65) {
+      recs.push({
+        id: 'rec-high-preg',
+        text: `📈 Strong pregnancy index: ${Math.round(breedingDoeRatio * 100)}% of breeding does are gestating. Ensure gestational nutrition flushing and pre-kidding CD/T vaccinations.`,
+        type: 'info',
+      });
+    } else {
+      recs.push({
+        id: 'rec-balanced-preg',
+        text: `🐐 Balanced reproductive cycle: ${Math.round(breedingDoeRatio * 100)}% of mature females (${activeConfirmedBreedingCount}/${breedingDoesCount} does) are confirmed gestating with ${conceptionRate}% overall conception rate.`,
+        type: 'info',
+      });
+    }
+  }
+
+  // 4. Mortality Rate vs Veterinary Benchmark (< 8.0%)
+  if (annualMortalityRate > 8.0) {
+    recs.push({
+      id: 'rec-high-mortality',
+      text: `⚠️ Mortality rate alert: Annual mortality is ${annualMortalityRate}% (${totalMortalityCount} deceased), which exceeds the standard < 8.0% veterinary ceiling. Review post-mortem records and strengthen parasite and respiratory biosecurity.`,
+      type: 'warning',
+    });
+  } else if (totalMortalityCount > 0 && annualMortalityRate <= 5.0) {
+    recs.push({
+      id: 'rec-good-survival',
+      text: `🛡️ Excellent herd survival rate (${herdSurvivalRate}%): Annual mortality of ${annualMortalityRate}% (${totalMortalityCount} deceased) strictly complies with the < 5.0% optimum target.`,
+      type: 'success',
+    });
+  } else if (totalMortalityCount === 0) {
+    recs.push({
+      id: 'rec-zero-mortality',
+      text: `🛡️ 100% Herd survival rate: Zero mortalities logged across the entire registered herd inventory.`,
+      type: 'success',
+    });
+  }
+
+  // 5. Feed, Fodder & Medicine Safety Stock Alert
+  const lowFeeds = feeds.filter(f => f.quantity <= f.min_threshold);
+  const lowFodder = fodder.filter(f => f.quantity <= f.min_threshold);
+  const lowMeds = medications.filter(m => m.quantity <= m.min_threshold);
+  const totalLowSupplies = lowFeeds.length + lowFodder.length + lowMeds.length;
+  if (totalLowSupplies > 0) {
+    const lowDetails = [
+      lowFeeds.length > 0 ? `${lowFeeds.length} feed(s): ${lowFeeds.map(f => `${f.name} (${f.quantity} ${f.unit || 'kg'} left)`).join(', ')}` : '',
+      lowFodder.length > 0 ? `${lowFodder.length} forage plot(s): ${lowFodder.map(f => `${f.name} (${f.quantity} ${f.unit || 'kg'})`).join(', ')}` : '',
+      lowMeds.length > 0 ? `${lowMeds.length} med(s): ${lowMeds.map(m => `${m.name} (${m.quantity} ${m.unit || 'doses'})`).join(', ')}` : '',
+    ].filter(Boolean).join('; ');
+    recs.push({
+      id: 'rec-low-supplies',
+      text: `📦 Inventory safety alert: ${totalLowSupplies} item(s) at or below minimum threshold — ${lowDetails}. Restock before depletion.`,
+      type: 'warning',
+    });
+  } else {
+    recs.push({
+      id: 'rec-stocks-good',
+      text: `🌾 Fully provisioned inventory: All ${feeds.length} feed stockpiles, ${fodder.length} forage resources, and ${medications.length} veterinary medications are above safety reserve thresholds.`,
+      type: 'success',
+    });
+  }
+
+  // 6. Commercial Performance
+  if (sales.length > 0) {
+    recs.push({
+      id: 'rec-revenue',
+      text: `💰 Commercial performance: ${formatCurrency(totalSalesAmount)} generated across ${sales.length} verified animal sale(s) (average ${formatCurrency(avgPricePerGoat)}/head). Operating expenditures: ${formatCurrency(totalExpensesAmount)} (${expenses.length} logs) with net cash position of ${formatCurrency(netCashFlow)}.`,
+      type: 'info',
     });
   }
 
@@ -696,6 +823,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       {/* ------------------------------------------------------------- */}
       {activeSection === 'sales' && (
         <div className="space-y-6">
+          <div className="no-print">
+            <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+              Sales Records &amp; Commercial Inflows
+            </h2>
+            <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5">
+              Verified transaction ledger for goat sales, buyer accounts, and commercial livestock revenue generation.
+            </p>
+          </div>
           {/* Sales Transaction Ledger only (table of sales + record sale) */}
           <FinancialTrackingModule mode="sales_only" />
         </div>
@@ -706,6 +841,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       {/* ------------------------------------------------------------- */}
       {activeSection === 'expenses' && (
         <div className="space-y-6">
+          <div className="no-print">
+            <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+              Operational Expenditures
+            </h2>
+            <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5">
+              Comprehensive farm expense ledger tracking feed supplies, veterinary healthcare, labor, and farm maintenance.
+            </p>
+          </div>
           {/* Expenses Ledger only (table of expenses + record expense) */}
           <FinancialTrackingModule mode="expenses_only" />
         </div>
@@ -722,6 +865,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                 Farm Reports &amp; Projections
               </h2>
+              <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5">
+                Comprehensive livestock audit, clinical health interventions, breeding projections, and financial performance analytics.
+              </p>
             </div>
 
             {/* Download & Print Report Actions */}
@@ -872,64 +1018,160 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
 
                 {/* Complete Veterinary & Clinical Interventions Table */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                      Veterinary Consultation &amp; Clinical Log Register ({health.length})
-                    </h4>
-                    <span className="text-xs text-stone-500">
-                      Showing latest clinical examinations, vaccinations &amp; treatments
-                    </span>
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
+                        Veterinary Consultation &amp; Clinical Log Register ({sortedAndFilteredHealth.length} of {health.length})
+                      </h4>
+                      <p className="text-[11px] text-stone-500">
+                        Synchronized records of physical checkups, vaccinations administered, medical diagnoses, and attending staff
+                      </p>
+                    </div>
+
+                    {/* Category Filter Pills */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setClinicalTabFilter('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          clinicalTabFilter === 'all'
+                            ? 'bg-[#0F6E56] text-white shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        All ({health.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClinicalTabFilter('routine')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          clinicalTabFilter === 'routine'
+                            ? 'bg-blue-600 text-white shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        Routine ({routineCheckupRecords.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClinicalTabFilter('vaccination')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          clinicalTabFilter === 'vaccination'
+                            ? 'bg-emerald-600 text-white shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        Vaccines ({vaccinationRecords.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClinicalTabFilter('treatment')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          clinicalTabFilter === 'treatment'
+                            ? 'bg-amber-600 text-white shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        Treatments ({clinicalTreatmentRecords.length})
+                      </button>
+                    </div>
                   </div>
 
-                  {health.length > 0 ? (
-                    <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                      <table className="w-full text-left text-xs record-table-grid">
-                        <thead className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-300 font-bold uppercase tracking-wider">
-                          <tr>
-                            <th className="px-4 py-2.5">Date</th>
-                            <th className="px-4 py-2.5">Goat Tag</th>
-                            <th className="px-4 py-2.5">Category / Type</th>
-                            <th className="px-4 py-2.5">Condition / Diagnosis</th>
-                            <th className="px-4 py-2.5">Treatment / Protocol Administered</th>
-                            <th className="px-4 py-2.5">Attending Vet</th>
-                            <th className="px-4 py-2.5">Clinical Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100 dark:divide-stone-800 bg-white dark:bg-stone-900">
-                          {health.slice(0, 15).map(h => {
-                            const statusStr = h.status || 'Healthy';
-                            const isCritOrTreat = statusStr === 'Under Treatment' || statusStr === 'Critical' || statusStr === 'Observation';
-                            return (
-                              <tr key={h.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/50">
-                                <td className="px-4 py-2.5 font-mono text-stone-500 whitespace-nowrap">{h.checkup_date || '—'}</td>
-                                <td className="px-4 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
-                                <td className="px-4 py-2.5">
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                    {h.checkup_type || 'Routine'}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-2.5 font-semibold text-stone-800 dark:text-stone-200">{h.condition || 'General Checkup'}</td>
-                                <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.treatment || '—'}</td>
-                                <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.vet_name || 'Farm Vet Officer'}</td>
-                                <td className="px-4 py-2.5">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    isCritOrTreat
-                                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                  }`}>
-                                    {statusStr}
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                  {/* Search Bar */}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search clinical register by goat tag, diagnosed condition, prescribed drug, or attending vet..."
+                      value={clinicalSearchQuery}
+                      onChange={e => setClinicalSearchQuery(e.target.value)}
+                      className="w-full pl-9 pr-9 py-1.5 bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                    />
+                    {clinicalSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setClinicalSearchQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {sortedAndFilteredHealth.length > 0 ? (
+                    <>
+                      <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                        <table className="w-full text-left text-xs record-table-grid">
+                          <thead className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-300 font-bold uppercase tracking-wider">
+                            <tr>
+                              <th className="px-4 py-2.5">Date</th>
+                              <th className="px-4 py-2.5">Goat Tag / Info</th>
+                              <th className="px-4 py-2.5">Category / Type</th>
+                              <th className="px-4 py-2.5">Condition / Diagnosis</th>
+                              <th className="px-4 py-2.5">Treatment / Protocol Administered</th>
+                              <th className="px-4 py-2.5">Attending Vet / Officer</th>
+                              <th className="px-4 py-2.5">Clinical Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100 dark:divide-stone-800 bg-white dark:bg-stone-900">
+                            {paginatedHealthRecords.map(h => {
+                              const goat = goatMap.get((h.goat_id || '').toUpperCase());
+                              const statusStr = h.status || 'Healthy';
+                              const isCritOrTreat = statusStr === 'Under Treatment' || statusStr === 'Critical' || statusStr === 'Observation';
+                              return (
+                                <tr key={h.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/50">
+                                  <td className="px-4 py-2.5 font-mono text-stone-500 whitespace-nowrap">{h.checkup_date || '—'}</td>
+                                  <td className="px-4 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
+                                    <div className="flex items-center gap-1.5">
+                                      <span>{h.goat_id}</span>
+                                      {goat && (
+                                        <span className="text-[10px] font-normal text-stone-500">
+                                          ({goat.breed} · {goat.gender})
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5">
+                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                      {h.checkup_type || 'Routine'}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 font-semibold text-stone-800 dark:text-stone-200">{h.condition || 'General Checkup'}</td>
+                                  <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.treatment || '—'}</td>
+                                  <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.vet_name || <span className="text-stone-400 italic">—</span>}</td>
+                                  <td className="px-4 py-2.5">
+                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      isCritOrTreat
+                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                    }`}>
+                                      {statusStr}
+                                    </span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Pagination Controls */}
+                      <Pagination
+                        currentPage={clinicalPage}
+                        totalPages={totalClinicalPages}
+                        totalRecords={sortedAndFilteredHealth.length}
+                        pageSize={clinicalPageSize}
+                        onPageChange={setClinicalPage}
+                        onPageSizeChange={setClinicalPageSize}
+                        pageSizeOptions={[10, 15, 25, 50, 'all']}
+                        itemName="clinical logs"
+                        className="mt-3"
+                      />
+                    </>
                   ) : (
                     <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-stone-500 text-xs">
-                      No veterinary or clinical health records logged for this farm account yet.
+                      {clinicalSearchQuery ? `No clinical records match "${clinicalSearchQuery}".` : 'No veterinary or clinical health records logged for this category yet.'}
                     </div>
                   )}
                 </div>
@@ -1398,10 +1640,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               />
               <StatCard
                 label="Breeding & Pregnant"
-                value={confirmedBreedingList.length}
+                value={activeConfirmedBreedingCount}
                 icon={<Calendar className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
                 variant="brand"
-                subtext={`${breeding.length} total mating logs`}
+                subtext={`${breedingDoesCount} breeding doe(s) · ${deliveredBreedingList.length} delivered`}
               />
               <StatCard
                 label="Sales Revenue"
@@ -1422,7 +1664,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 value={health.length}
                 icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
                 variant="rose"
-                subtext={`${mortalities.length} mortality record(s)`}
+                subtext={`${routineCheckupRecords.length} checkups · ${vaccinationRecords.length} vaccines`}
               />
             </div>
 
@@ -1439,29 +1681,41 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   <table className="w-full text-left text-xs record-table-grid">
                     <thead className="bg-rose-50/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold uppercase">
                       <tr>
-                        <th className="px-3 py-2">Goat Tag</th>
+                        <th className="px-3 py-2">Goat Tag / Info</th>
                         <th className="px-3 py-2">Date</th>
                         <th className="px-3 py-2">Condition / Diagnosis</th>
                         <th className="px-3 py-2">Prescribed Treatment</th>
-                        <th className="px-3 py-2">Attending Vet</th>
+                        <th className="px-3 py-2">Attending Vet / Officer</th>
                         <th className="px-3 py-2">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {underTreatmentRecords.map(h => (
-                        <tr key={h.id}>
-                          <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
-                          <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{h.checkup_date}</td>
-                          <td className="px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">{h.condition}</td>
-                          <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{h.treatment}</td>
-                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || '—'}</td>
-                          <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                              {h.status || 'Under Treatment'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {underTreatmentRecords.map(h => {
+                        const goat = goatMap.get((h.goat_id || '').toUpperCase());
+                        return (
+                          <tr key={h.id}>
+                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
+                              <div className="flex items-center gap-1.5">
+                                <span>{h.goat_id}</span>
+                                {goat && (
+                                  <span className="text-[10px] font-normal text-stone-500">
+                                    ({goat.breed} · {goat.gender})
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{h.checkup_date}</td>
+                            <td className="px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">{h.condition}</td>
+                            <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{h.treatment}</td>
+                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || <span className="text-stone-400 italic">—</span>}</td>
+                            <td className="px-3 py-2">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
+                                {h.status || 'Under Treatment'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

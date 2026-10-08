@@ -15,9 +15,6 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
-  ShieldCheck,
-  Briefcase,
-  UserCheck,
   LucideIcon
 } from 'lucide-react';
 import { AppView, UserRole } from '../types';
@@ -56,7 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   activeSubTab,
 }) => {
-  const { farmName, user, daysActive, isDemoMode, resetToSampleData, goats = [], kidGrowthRecords = [], sales = [], mortalities = [], activeRole, setActiveRole } = useFarm();
+  const { farmName, user, daysActive, isDemoMode, resetToSampleData, goats = [], kidGrowthRecords = [], sales = [], mortalities = [], activeRole } = useFarm();
 
   // Accurate Herd Numbers: Total remaining on farm (excluding dead and sold, including kids)
   const herdStats = React.useMemo(() => {
@@ -293,7 +290,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         title: 'System & Settings',
         items: [
           {
-            id: 'settings',
+            id: 'settings' as AppView,
             label: 'Settings',
             icon: Settings,
           },
@@ -372,64 +369,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               aria-label="Close Navigation"
             >
               <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* RBAC Active Role Indicator & Direct Role Switcher */}
-        <div className="px-3 py-2 bg-[#02241E]/90 border-b border-[#085041] flex flex-col gap-1.5 shrink-0 select-none">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-wider font-bold text-[#5DCAA5]/80">Active Role</span>
-            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-              activeRole === 'Owner'
-                ? 'bg-purple-900/60 text-purple-200 border-purple-700/60'
-                : activeRole === 'Manager'
-                ? 'bg-blue-900/60 text-blue-200 border-blue-700/60'
-                : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60'
-            }`}>
-              {activeRole === 'Owner' && <ShieldCheck className="w-3 h-3 text-purple-300" />}
-              {activeRole === 'Manager' && <Briefcase className="w-3 h-3 text-blue-300" />}
-              {activeRole === 'Staff' && <UserCheck className="w-3 h-3 text-emerald-300" />}
-              <span>{activeRole}</span>
-            </span>
-          </div>
-          {/* Quick direct switch buttons */}
-          <div className="grid grid-cols-3 gap-1 pt-0.5">
-            <button
-              type="button"
-              onClick={() => setActiveRole('Owner')}
-              title="Full system access & staff administration"
-              className={`py-1 px-1 rounded-lg text-[10px] font-semibold transition-all text-center cursor-pointer ${
-                activeRole === 'Owner'
-                  ? 'bg-purple-600 text-white font-bold shadow-xs'
-                  : 'bg-[#085041] text-[#C3E6D6] hover:bg-[#0F6E56] hover:text-white'
-              }`}
-            >
-              Owner
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRole('Manager')}
-              title="Farm operations & supervision"
-              className={`py-1 px-1 rounded-lg text-[10px] font-semibold transition-all text-center cursor-pointer ${
-                activeRole === 'Manager'
-                  ? 'bg-blue-600 text-white font-bold shadow-xs'
-                  : 'bg-[#085041] text-[#C3E6D6] hover:bg-[#0F6E56] hover:text-white'
-              }`}
-            >
-              Manager
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRole('Staff')}
-              title="Simplified interface: daily tasks, records, feeding, health, breeding, small sales/expenses"
-              className={`py-1 px-1 rounded-lg text-[10px] font-semibold transition-all text-center cursor-pointer ${
-                activeRole === 'Staff'
-                  ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                  : 'bg-[#085041] text-[#C3E6D6] hover:bg-[#0F6E56] hover:text-white'
-              }`}
-            >
-              Staff
             </button>
           </div>
         </div>

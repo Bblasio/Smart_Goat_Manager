@@ -105,6 +105,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     addKidGrowthRecord,
     updateBreeding,
   } = useFarm();
+  const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { currency, weightUnit, milkUnit, formatCurrency, formatWeight, formatMilk } = useUnits();
 
@@ -171,12 +172,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     location: string;
     role: UserRole;
     email: string;
+    password?: string;
   }>({
     full_name: '',
     phone: '',
     location: '',
     role: 'Staff',
     email: '',
+    password: '',
   });
 
   const handleOpenAddStaff = () => {
@@ -186,6 +189,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       location: 'Barn 1 - Main Yard',
       role: 'Staff',
       email: '',
+      password: 'password123',
     });
     setIsAddStaffModalOpen(true);
   };
@@ -198,6 +202,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       location: worker.location || '',
       role: worker.role || 'Staff',
       email: worker.email || '',
+      password: worker.password || 'password123',
     });
     setIsEditWorkerModalOpen(true);
   };
@@ -208,6 +213,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       showToast('Staff full name is required', 'error');
       return;
     }
+    if (!staffForm.email.trim()) {
+      showToast('Staff email address is required for system login', 'error');
+      return;
+    }
+    if (!staffForm.password?.trim()) {
+      showToast('Assigned login password is required', 'error');
+      return;
+    }
     try {
       if (isEditWorkerModalOpen && editingWorkerId) {
         await updateWorker(editingWorkerId, {
@@ -215,7 +228,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           phone: staffForm.phone.trim() || '—',
           location: staffForm.location.trim() || 'Main Farm',
           role: staffForm.role,
-          email: staffForm.email.trim() || undefined,
+          email: staffForm.email.trim(),
+          password: staffForm.password.trim(),
         });
         showToast(`Staff profile for ${staffForm.full_name.trim()} updated with role: ${staffForm.role}`, 'success');
         setIsEditWorkerModalOpen(false);
@@ -226,7 +240,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           phone: staffForm.phone.trim() || '—',
           location: staffForm.location.trim() || 'Main Farm',
           role: staffForm.role,
-          email: staffForm.email.trim() || undefined,
+          email: staffForm.email.trim(),
+          password: staffForm.password.trim(),
         });
         showToast(`New staff member ${staffForm.full_name.trim()} added with role: ${staffForm.role}!`, 'success');
         setIsAddStaffModalOpen(false);
@@ -966,8 +981,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // HERD RECORDS: FARM STAFFS (Role-Based Access Control)
   // -------------------------------------------------------------
   if ((activeTab as string) === 'workers') {
-    // 1. Staff Role: Simplified interface restriction
-    if (activeRole === 'Staff') {
+    // Farm staff records and account administration are confidential and reserved exclusively for the Farm Owner
+    if (!isOwner) {
       return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-in fade-in duration-200">
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 sm:p-12 text-center shadow-xs space-y-5">
@@ -976,20 +991,20 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </div>
             <div className="max-w-md mx-auto space-y-2">
               <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Staff Interface Notice
+                Restricted Access
               </h2>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                As a Staff member, your interface is streamlined for daily tasks, animal records, feeding, health, breeding, and small sales/expenses. Herd staff administration is reserved for the Farm Owner (Admin).
+                Farm staff records and account administration are confidential and reserved exclusively for the Farm Owner.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate?.('tasks')}
+                onClick={() => onNavigate?.(activeRole === 'Staff' ? 'tasks' : 'dashboard')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
               >
                 <CheckSquare className="w-4 h-4" />
-                <span>Go to Daily Tasks</span>
+                <span>Go to {activeRole === 'Staff' ? 'Daily Tasks' : 'Dashboard'}</span>
               </button>
               <button
                 type="button"
@@ -997,17 +1012,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
               >
                 <Users className="w-4 h-4" />
-                <span>View Goats Registry</span>
+                <span>View Herd Registry</span>
               </button>
             </div>
           </div>
         </div>
       );
     }
-
-    // 2. Owner & Manager views
-    const isOwner = activeRole === 'Owner';
-    const isManager = activeRole === 'Manager';
 
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
@@ -1016,46 +1027,28 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Herd Staff &amp; Role Management
+                Farm Staff &amp; Role Management
               </h1>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                isOwner
-                  ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                  : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-              }`}>
-                {isOwner ? 'Admin Privileges Active' : 'Manager Supervisory View'}
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800">
+                Owner Administration
               </span>
             </div>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
-              {isOwner
-                ? 'Full system access: add personnel, edit staff records, delete profiles, and assign roles (Owner, Manager, Staff).'
-                : 'Supervise daily activities & staff station assignments. Role assignments, staff additions, and deletions are reserved for the Farm Owner.'}
+              Add personnel to the farm account, assign their system role (Manager, Staff), and set their login password.
             </p>
           </div>
 
-          {/* Owner-only Add Staff Button */}
-          {isOwner && (
-            <button
-              type="button"
-              id="btn-add-worker-main"
-              onClick={handleOpenAddStaff}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-center"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Staff / Assign Role</span>
-            </button>
-          )}
+          {/* Owner Add Staff Button */}
+          <button
+            type="button"
+            id="btn-add-worker-main"
+            onClick={handleOpenAddStaff}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-center"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Staff Account</span>
+          </button>
         </div>
-
-        {/* Manager Supervisory Notice */}
-        {isManager && (
-          <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 rounded-2xl flex items-center gap-3 text-xs text-blue-900 dark:text-blue-200 shadow-2xs">
-            <Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-            <p className="leading-relaxed">
-              <strong>Supervisor Directory View:</strong> You have full visibility over staff contacts and assigned barn sections to organize daily farm operations. Staff profile changes, deletions, and role assignments are restricted to the Farm Owner (Admin).
-            </p>
-          </div>
-        )}
 
         {/* Search Toolbar */}
         <div className="flex items-center gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
@@ -1343,15 +1336,34 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 {/* Email Address */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Email Address (Optional)
+                    Staff Email Address (System Login ID) *
                   </label>
                   <input
                     type="email"
+                    required
                     value={staffForm.email}
                     onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
                     placeholder="e.g. samuel@farm.com"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
+                </div>
+
+                {/* Assigned Password */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Assign Login Password *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={staffForm.password || ''}
+                    onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                    placeholder="e.g. password123"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  />
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                    This password will be used by the staff member to sign in to their account.
+                  </p>
                 </div>
 
                 {/* Modal Buttons */}
@@ -1939,18 +1951,20 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   <span>Edit Details ({selectedGoatIds.length})</span>
                 </button>
 
-                {/* Batch Delete Button */}
-                <button
-                  type="button"
-                  id="btn-open-batch-delete-modal"
-                  disabled={selectedGoatIds.length === 0 || isBulkUpdating}
-                  onClick={() => setIsBatchDeleteModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 active:scale-98 text-white transition-all shadow-xs flex items-center gap-1.5"
-                  title="Permanently delete all selected goat records"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Selected ({selectedGoatIds.length})</span>
-                </button>
+                {/* Batch Delete Button (Owner Only) */}
+                {isOwner && (
+                  <button
+                    type="button"
+                    id="btn-open-batch-delete-modal"
+                    disabled={selectedGoatIds.length === 0 || isBulkUpdating}
+                    onClick={() => setIsBatchDeleteModalOpen(true)}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 active:scale-98 text-white transition-all shadow-xs flex items-center gap-1.5"
+                    title="Permanently delete all selected goat records"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Selected ({selectedGoatIds.length})</span>
+                  </button>
+                )}
 
                 {/* Export Selected to Excel & CSV */}
                 <button
@@ -2047,10 +2061,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               await updateGoat(updatedGoat.id, updatedGoat);
               showToast(`Updated goat ${updatedGoat.tag_number}`, 'success');
             }}
-            onDeleteGoat={async (id) => {
+            onDeleteGoat={isOwner ? async (id) => {
               await deleteGoat(id);
               showToast(`Goat record deleted`, 'info');
-            }}
+            } : undefined}
+            isOwner={isOwner}
             onViewPedigree={(goat) => {
               setPedigreeTargetGoat(goat);
             }}
@@ -2223,21 +2238,23 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               <ChevronRight className="w-3 h-3" />
                             </button>
                           )}
-                          <button
-                            id={`btn-del-breed-${item.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteBreeding(item.id);
-                                showToast('Breeding record deleted', 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete breeding record', 'error');
-                              }
-                            }}
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {isOwner && (
+                            <button
+                              id={`btn-del-breed-${item.id}`}
+                              onClick={async () => {
+                                try {
+                                  await deleteBreeding(item.id);
+                                  showToast('Breeding record deleted', 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete breeding record', 'error');
+                                }
+                              }}
+                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -2375,21 +2392,25 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {item.vet_name || 'Staff Attendant'}
                         </td>
                         <td className="px-6 py-[15px] text-right">
-                          <button
-                            id={`btn-del-health-${item.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteHealth(item.id);
-                                showToast('Health record deleted', 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete health record', 'error');
-                              }
-                            }}
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {isOwner ? (
+                            <button
+                              id={`btn-del-health-${item.id}`}
+                              onClick={async () => {
+                                try {
+                                  await deleteHealth(item.id);
+                                  showToast('Health record deleted', 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete health record', 'error');
+                                }
+                              }}
+                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -2475,21 +2496,25 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           </span>
                         </td>
                         <td className="px-6 py-[15px] text-right">
-                          <button
-                            id={`btn-del-milk-${m.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteMilk(m.id);
-                                showToast('Milk log deleted', 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete milk log', 'error');
-                              }
-                            }}
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {isOwner ? (
+                            <button
+                              id={`btn-del-milk-${m.id}`}
+                              onClick={async () => {
+                                try {
+                                  await deleteMilk(m.id);
+                                  showToast('Milk log deleted', 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete milk log', 'error');
+                                }
+                              }}
+                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -2566,21 +2591,25 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {formatCurrency(item.price)}
                         </td>
                         <td className="px-6 py-[15px] text-right">
-                          <button
-                            id={`btn-del-sale-${item.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteSale(item.id);
-                                showToast('Sale record deleted', 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete sale record', 'error');
-                              }
-                            }}
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {isOwner ? (
+                            <button
+                              id={`btn-del-sale-${item.id}`}
+                              onClick={async () => {
+                                try {
+                                  await deleteSale(item.id);
+                                  showToast('Sale record deleted', 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete sale record', 'error');
+                                }
+                              }}
+                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                          )}
                         </td>
                       </tr>
                     );

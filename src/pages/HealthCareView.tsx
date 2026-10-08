@@ -57,7 +57,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     updateMortality,
     deleteMortality,
     restoreMortalityGoat,
+    activeRole,
   } = useFarm();
+  const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
@@ -1094,15 +1096,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                                 <RotateCcw className="w-3.5 h-3.5" />
                               </button>
 
-                              {/* Delete Button */}
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMortalityRecord(item)}
-                                className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                title="Delete Mortality Record"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {/* Delete Button (Owner only) */}
+                              {isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMortalityRecord(item)}
+                                  className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                  title="Delete Mortality Record"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -1265,14 +1269,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                         {record.vet_name || 'Farm Staff'}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteHealth(record.id)}
-                          className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                          title="Delete entry"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isOwner ? (
+                          <button
+                            type="button"
+                            onClick={() => deleteHealth(record.id)}
+                            className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                            title="Delete entry"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -164,7 +164,7 @@ export function getUnifiedMedicalTreatmentSummary(
       allCareAnimalsMap.set(tag, {
         tag: g.tag_number || g.id,
         label: `${g.tag_number || g.id} (Quarantine)`,
-        condition: g.quarantine_reason || 'Biosecurity Quarantine',
+        condition: g.quarantine_reason || g.health_notes || 'Biosecurity Quarantine',
         status: 'Quarantine',
       });
     }

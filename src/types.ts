@@ -9,6 +9,8 @@ export interface GoatRecord {
   weight_kg?: number;
   status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead';
   quarantine_start_date?: string;
+  quarantine_reason?: string;
+  health_notes?: string;
   dam_tag?: string;
   sire_tag?: string;
   photo_url?: string;

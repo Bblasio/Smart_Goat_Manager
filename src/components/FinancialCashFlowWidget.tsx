@@ -83,44 +83,87 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
     };
   }, [sales, expenses]);
 
-  // Monthly 6-Month Cash Flow Bar Comparison
+  // Monthly 6-Month Cash Flow Bar Comparison (dynamically anchored to the latest transaction month)
   const cashFlowData = useMemo(() => {
-    const months = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
-    const currentYear = 2026;
+    // Find the latest valid transaction date across both sales and expenses
+    let maxTimestamp = 0;
 
-    // Map month names to index
-    const monthMap: Record<string, { income: number; expense: number }> = {
-      Apr: { income: 0, expense: 0 },
-      May: { income: 0, expense: 0 },
-      Jun: { income: 0, expense: 0 },
-      Jul: { income: 0, expense: 0 },
-      Aug: { income: 0, expense: 0 },
-      Sep: { income: 0, expense: 0 },
-    };
+    sales.forEach(s => {
+      if (!s.sale_date) return;
+      const t = new Date(s.sale_date).getTime();
+      if (!isNaN(t) && t > maxTimestamp) {
+        maxTimestamp = t;
+      }
+    });
+
+    expenses.forEach(e => {
+      if (!e.date) return;
+      const t = new Date(e.date).getTime();
+      if (!isNaN(t) && t > maxTimestamp) {
+        maxTimestamp = t;
+      }
+    });
+
+    const anchorDate = maxTimestamp > 0 ? new Date(maxTimestamp) : new Date();
+    const anchorYear = anchorDate.getFullYear();
+    const anchorMonth = anchorDate.getMonth();
+
+    // Build the 6-month window ending at the latest transaction month
+    const buckets: {
+      key: string;
+      month: string;
+      year: number;
+      monthIdx: number;
+      income: number;
+      expense: number;
+    }[] = [];
+
+    const bucketMap: Record<string, { income: number; expense: number }> = {};
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(anchorYear, anchorMonth - i, 1);
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+      const shortMonth = d.toLocaleString('en-US', { month: 'short' });
+      const label = y !== anchorYear ? `${shortMonth} '${String(y).slice(-2)}` : shortMonth;
+
+      buckets.push({
+        key,
+        month: label,
+        year: y,
+        monthIdx: m,
+        income: 0,
+        expense: 0,
+      });
+      bucketMap[key] = { income: 0, expense: 0 };
+    }
 
     sales.forEach(s => {
       if (!s.sale_date) return;
       const d = new Date(s.sale_date);
-      const m = d.toLocaleString('en-US', { month: 'short' });
-      if (monthMap[m]) {
-        monthMap[m].income += Number(s.price) || 0;
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      if (bucketMap[key]) {
+        bucketMap[key].income += Number(s.price) || 0;
       }
     });
 
     expenses.forEach(e => {
       if (!e.date) return;
       const d = new Date(e.date);
-      const m = d.toLocaleString('en-US', { month: 'short' });
-      if (monthMap[m]) {
-        monthMap[m].expense += Number(e.amount) || 0;
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      if (bucketMap[key]) {
+        bucketMap[key].expense += Number(e.amount) || 0;
       }
     });
 
-    return months.map(m => ({
-      month: m,
-      Income: monthMap[m].income,
-      Expense: monthMap[m].expense,
-      Net: monthMap[m].income - monthMap[m].expense,
+    return buckets.map(b => ({
+      month: b.month,
+      Income: bucketMap[b.key].income,
+      Expense: bucketMap[b.key].expense,
+      Net: bucketMap[b.key].income - bucketMap[b.key].expense,
     }));
   }, [sales, expenses]);
 

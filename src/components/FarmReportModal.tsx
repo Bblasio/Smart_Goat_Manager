@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export type ReportCategory = 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding';
-export type DurationPreset = 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
+export type DurationPreset = 'all_time' | 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
 
 interface FarmReportModalProps {
   isOpen: boolean;
@@ -36,10 +36,10 @@ interface FarmReportModalProps {
 export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   isOpen,
   onClose,
-  initialPreset = 'today',
+  initialPreset = 'all_time',
   initialCategory = 'summary',
 }) => {
-  const { farmName, user, goats, breeding, sales, expenses, health, milk } = useFarm();
+  const { farmName, user, goats, breeding, sales, expenses, health, milk, mortalities = [], kidGrowthRecords = [], feeds = [], fodder = [], medications = [] } = useFarm();
 
   const [preset, setPreset] = useState<DurationPreset>(initialPreset);
   const [reportCategory, setReportCategory] = useState<ReportCategory>(initialCategory);
@@ -82,10 +82,27 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   const { startDate, endDate, durationLabel, durationDays } = useMemo(() => {
     let start = todayStr;
     let end = todayStr;
-    let label = 'Today';
+    let label = 'All Recorded Data';
     let days = 1;
 
-    if (preset === 'today') {
+    if (preset === 'all_time') {
+      const allDates: string[] = [];
+      sales.forEach(s => s.sale_date && allDates.push(s.sale_date.split('T')[0]));
+      expenses.forEach(e => e.date && allDates.push(e.date.split('T')[0]));
+      health.forEach(h => h.checkup_date && allDates.push(h.checkup_date.split('T')[0]));
+      breeding.forEach(b => b.mating_date && allDates.push(b.mating_date.split('T')[0]));
+      milk.forEach(m => m.date && allDates.push(m.date.split('T')[0]));
+      mortalities.forEach(m => m.death_date && allDates.push(m.death_date.split('T')[0]));
+      allDates.sort();
+
+      start = allDates.length > 0 ? allDates[0] : monthAgoStr;
+      end = allDates.length > 0 && allDates[allDates.length - 1] > todayStr ? allDates[allDates.length - 1] : todayStr;
+      const d1 = new Date(start);
+      const d2 = new Date(end);
+      const diffTime = Math.max(0, d2.getTime() - d1.getTime());
+      days = Math.max(1, Math.round(diffTime / (1000 * 3600 * 24)) + 1);
+      label = 'All Farm Records';
+    } else if (preset === 'today') {
       start = todayStr;
       end = todayStr;
       label = 'Today';
@@ -126,7 +143,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     }
 
     return { startDate: start, endDate: end, durationLabel: label, durationDays: days };
-  }, [preset, todayStr, yesterdayStr, specificDay, twoDaysAgoStr, weekAgoStr, monthAgoStr, customStartDate, customEndDate]);
+  }, [preset, todayStr, yesterdayStr, specificDay, twoDaysAgoStr, weekAgoStr, monthAgoStr, customStartDate, customEndDate, sales, expenses, health, breeding, milk, mortalities]);
 
   // Document Reference ID for audit trail
   const docRefId = useMemo(() => {
@@ -135,6 +152,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
   // Date checker (inclusive)
   const isWithinRange = (dateString?: string) => {
+    if (preset === 'all_time') return true;
     if (!dateString) return false;
     const itemDate = dateString.split('T')[0];
     return itemDate >= startDate && itemDate <= endDate;
@@ -179,8 +197,11 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   }, [filteredExpenses]);
 
   // Herd status counts (current snapshot)
-  // For pregnancies badges on reports, strictly take the number from the confirmed list on pregnancy & kidding records
+  // Accurately reflects active goats, pregnant does, animals under treatment/sick, quarantined, sold, and deceased
   const statusCounts = useMemo(() => {
+    const deadTagSet = new Set(mortalities.map(m => (m.goat_id || '').trim().toUpperCase()));
+    const soldTagSet = new Set(sales.map(s => (s.goat_id || '').trim().toUpperCase()));
+
     const confirmedActiveBreedingRecords = breeding.filter(b => 
       (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
       (b.status === 'Active' || !b.status)
@@ -190,23 +211,80 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
       confirmedActiveBreedingRecords.map(b => (b.female_id || '').trim().toUpperCase())
     );
 
+    // Animals currently under treatment from health records
+    const underTreatmentTagSet = new Set<string>();
+    health.forEach(h => {
+      const tag = (h.goat_id || '').trim().toUpperCase();
+      if (!tag || deadTagSet.has(tag) || soldTagSet.has(tag)) return;
+      const statusLower = (h.status || '').toLowerCase();
+      const typeLower = (h.checkup_type || '').toLowerCase();
+      const condLower = (h.condition || '').toLowerCase();
+      if (statusLower === 'recovered' || statusLower === 'healthy') return;
+      if (
+        statusLower === 'under treatment' ||
+        statusLower === 'quarantined' ||
+        statusLower === 'critical' ||
+        statusLower === 'observation' ||
+        typeLower === 'illness' ||
+        typeLower === 'emergency' ||
+        typeLower === 'treatment'
+      ) {
+        underTreatmentTagSet.add(tag);
+        return;
+      }
+      const isRoutineOrVaccine =
+        typeLower === 'routine' ||
+        typeLower === 'vaccination' ||
+        typeLower === 'deworming' ||
+        condLower.includes('routine') ||
+        condLower.includes('healthy') ||
+        condLower.includes('normal');
+      if (!isRoutineOrVaccine && Boolean(condLower.trim())) {
+        underTreatmentTagSet.add(tag);
+      }
+    });
+
+    const isDead = (g: any) =>
+      g.status === 'Dead' || (g as any).status === 'Deceased' || deadTagSet.has((g.tag_number || '').trim().toUpperCase());
+
+    const isSold = (g: any) =>
+      g.status === 'Sold' || soldTagSet.has((g.tag_number || '').trim().toUpperCase());
+
     const isPregnant = (g: any) =>
-      g.status === 'Pregnant' ||
-      confirmedBreedingDoeSet.has((g.tag_number || '').trim().toUpperCase()) ||
-      confirmedBreedingDoeSet.has((g.id || '').trim().toUpperCase());
+      !isDead(g) &&
+      !isSold(g) &&
+      (g.status === 'Pregnant' ||
+        confirmedBreedingDoeSet.has((g.tag_number || '').trim().toUpperCase()) ||
+        confirmedBreedingDoeSet.has((g.id || '').trim().toUpperCase()));
+
+    const isQuarantinedOrSick = (g: any) =>
+      !isDead(g) &&
+      !isSold(g) &&
+      (g.status === 'Quarantine' || underTreatmentTagSet.has((g.tag_number || '').trim().toUpperCase()));
 
     const confirmedCount = confirmedActiveBreedingRecords.length > 0
       ? confirmedActiveBreedingRecords.length
-      : goats.filter(g => isPregnant(g) && g.status !== 'Sold' && g.status !== 'Dead').length;
+      : goats.filter(g => isPregnant(g)).length;
+
+    const onFarmGoats = goats.filter(g => !isDead(g) && !isSold(g));
+    const quarantinedAndSickCount = Math.max(
+      onFarmGoats.filter(g => isQuarantinedOrSick(g)).length,
+      underTreatmentTagSet.size
+    );
+    const soldCount = Math.max(goats.filter(g => isSold(g)).length, soldTagSet.size);
+    const deadCount = Math.max(goats.filter(g => isDead(g)).length, deadTagSet.size);
 
     return {
-      active: goats.filter(g => !isPregnant(g) && g.status !== 'Quarantine' && g.status !== 'Sold' && g.status !== 'Dead').length,
+      active: onFarmGoats.length,
       pregnant: confirmedCount,
-      quarantine: goats.filter(g => g.status === 'Quarantine').length,
-      sold: goats.filter(g => g.status === 'Sold').length,
-      total: goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length,
+      quarantine: quarantinedAndSickCount,
+      underTreatment: underTreatmentTagSet.size,
+      sold: soldCount,
+      dead: deadCount,
+      kids: kidGrowthRecords.filter(k => k.status !== 'Sold' && (k as any).status !== 'Dead').length,
+      total: Math.max(goats.length, onFarmGoats.length + soldCount + deadCount),
     };
-  }, [goats, breeding]);
+  }, [goats, breeding, health, sales, mortalities, kidGrowthRecords]);
 
   // Goat lookup
   const goatMap = useMemo(() => new Map(goats.map(g => [g.tag_number.toUpperCase(), g])), [goats]);
@@ -277,7 +355,13 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <td style="padding:6px 10px;font-weight:bold;">Active On-Farm Herd Inventory</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.active} Head Present</td>
               <td style="padding:6px 10px;text-align:right;">—</td>
-              <td style="padding:6px 10px;color:#475569;">${statusCounts.pregnant} Pregnant • ${statusCounts.quarantine} Quarantined • ${statusCounts.sold} Sold</td>
+              <td style="padding:6px 10px;color:#475569;">${statusCounts.pregnant} Pregnant • ${statusCounts.underTreatment} Under Treatment • ${statusCounts.quarantine} Sick/Quarantined • ${statusCounts.sold} Sold • ${statusCounts.dead} Deceased</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;font-weight:bold;">Feed, Forage & Veterinary Inventory</td>
+              <td style="padding:6px 10px;text-align:center;">${feeds.length} Feeds • ${fodder.length} Forage • ${medications.length} Meds</td>
+              <td style="padding:6px 10px;text-align:right;">—</td>
+              <td style="padding:6px 10px;color:#475569;">${feeds.filter(f => f.quantity <= f.min_threshold).length + fodder.filter(f => f.quantity <= f.min_threshold).length + medications.filter(m => m.quantity <= m.min_threshold).length} Low-Stock Alert(s)</td>
             </tr>
           </tbody>
         </table>
@@ -533,16 +617,22 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <td style="padding:6px 10px;color:#475569;">Confirmed gestation / expectant maternity pens</td>
             </tr>
             <tr>
-              <td style="padding:6px 10px;font-weight:bold;color:#b45309;">Quarantined Stock</td>
+              <td style="padding:6px 10px;font-weight:bold;color:#b45309;">Under Treatment / Sick / Quarantined</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.quarantine}</td>
               <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.quarantine / statusCounts.total) * 100) : 0}%</td>
-              <td style="padding:6px 10px;color:#475569;">Medical isolation / biosecurity protocol</td>
+              <td style="padding:6px 10px;color:#475569;">Active veterinary treatment (${statusCounts.underTreatment}) &amp; biosecurity isolation</td>
             </tr>
             <tr>
               <td style="padding:6px 10px;font-weight:bold;color:#475569;">Sold / Commercial Offtake</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.sold}</td>
               <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.sold / statusCounts.total) * 100) : 0}%</td>
-              <td style="padding:6px 10px;color:#475569;">Completed commercial livestock sales & transfers</td>
+              <td style="padding:6px 10px;color:#475569;">Completed commercial livestock sales &amp; transfers</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;font-weight:bold;color:#991b1b;">Mortality / Deceased</td>
+              <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.dead}</td>
+              <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.dead / statusCounts.total) * 100) : 0}%</td>
+              <td style="padding:6px 10px;color:#475569;">Recorded herd mortalities</td>
             </tr>
           </tbody>
           <tfoot>
@@ -992,6 +1082,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               Duration:
             </span>
             {[
+              { id: 'all_time', label: 'All Records' },
               { id: 'today', label: 'Today' },
               { id: 'yesterday', label: 'Yesterday' },
               { id: 'specific_day', label: 'Specific Day' },
@@ -1625,24 +1716,28 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 Herd Census & Current Classification
               </h3>
               {/* Screen: Card layout */}
-              <div className="no-print print:hidden grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+              <div className="no-print print:hidden grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
                 <div className="p-3 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl">
                   <div className="text-lg font-black text-emerald-800 dark:text-emerald-300">{statusCounts.active}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Active Goats</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Active On-Farm</div>
                 </div>
                 <div className="p-3 bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] rounded-xl">
                   <div className="text-lg font-black text-[#085041] dark:text-[#5DCAA5]">{statusCounts.pregnant}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#0F6E56] dark:text-[#5DCAA5]">Pregnant Does</div>
                 </div>
-                <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl">
-                  <div className="text-lg font-black text-amber-900 dark:text-amber-300">{statusCounts.quarantine}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Quarantined</div>
+                <div className="p-3 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl">
+                  <div className="text-lg font-black text-rose-900 dark:text-rose-300">{statusCounts.quarantine}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">Sick / Treatment</div>
                 </div>
                 <div className="p-3 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">
                   <div className="text-lg font-black text-stone-800 dark:text-stone-200">{statusCounts.sold}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">Sold / Transferred</div>
                 </div>
-                <div className="p-3 bg-stone-900 text-white rounded-xl col-span-2 sm:col-span-1">
+                <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl">
+                  <div className="text-lg font-black text-amber-900 dark:text-amber-300">{statusCounts.dead}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Deceased</div>
+                </div>
+                <div className="p-3 bg-stone-900 text-white rounded-xl">
                   <div className="text-lg font-black text-emerald-400">{statusCounts.total}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-stone-300">Total Registered</div>
                 </div>

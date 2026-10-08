@@ -186,7 +186,7 @@ const MainLayout: React.FC = () => {
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
-  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'fodder' | 'meds' | 'alerts'>('feeds');
+  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'fodder' | 'meds'>('feeds');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
@@ -222,7 +222,8 @@ const MainLayout: React.FC = () => {
       setHealthInitialTab(subTab as any);
     }
     if (newTab === 'feed_supply' && subTab) {
-      setFeedInitialTab(subTab as any);
+      const normalizedFeedTab = subTab === 'medications' ? 'meds' : subTab === 'alerts' ? 'feeds' : subTab;
+      setFeedInitialTab(normalizedFeedTab as any);
     }
     if (newTab === 'reports' && subTab) {
       const normalized = subTab === 'analytical' ? 'analytics' : subTab;

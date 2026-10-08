@@ -155,7 +155,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { id: 'feeds', label: 'Feed Stockpile' },
             { id: 'fodder', label: 'Fodder' },
             { id: 'meds', label: 'Medications' },
-            { id: 'alerts', label: 'Low-Stock Alerts' },
           ],
         },
       ],

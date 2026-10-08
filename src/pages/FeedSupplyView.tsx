@@ -73,12 +73,18 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
   const { showToast } = useToast();
   const { currency, formatCurrency } = useUnits();
 
-  const [activeTab, setActiveTab] = useState<'feeds' | 'fodder' | 'meds' | 'alerts'>(initialTab);
+  const normalizeFeedTab = (tab?: string): 'feeds' | 'fodder' | 'meds' => {
+    if (tab === 'fodder') return 'fodder';
+    if (tab === 'meds' || tab === 'medications') return 'meds';
+    return 'feeds';
+  };
+
+  const [activeTab, setActiveTab] = useState<'feeds' | 'fodder' | 'meds'>(() => normalizeFeedTab(initialTab));
 
   // Keep activeTab in sync if parent navigates to a subTab
   useEffect(() => {
     if (initialTab) {
-      setActiveTab(initialTab);
+      setActiveTab(normalizeFeedTab(initialTab));
     }
   }, [initialTab]);
 
@@ -446,69 +452,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Top Module Sub-Tab Switcher matching Finances & Reports layout */}
-      <div className="no-print flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-stone-200/80 dark:border-stone-800">
-        <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-2xl">
-          <button
-            type="button"
-            id="tab-btn-feeds"
-            onClick={() => setActiveTab('feeds')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'feeds'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <Package className="w-4 h-4 text-emerald-600" />
-            <span>Feed Stockpile</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-fodder"
-            onClick={() => setActiveTab('fodder')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'fodder'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <Wheat className="w-4 h-4 text-amber-600" />
-            <span>Fodder &amp; Forage</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-meds"
-            onClick={() => setActiveTab('meds')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'meds'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <Pill className="w-4 h-4 text-teal-600" />
-            <span>Medications</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-alerts"
-            onClick={() => setActiveTab('alerts')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === 'alerts'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4 text-rose-500" />
-            <span>Low-Stock &amp; Alerts</span>
-            {totalAlertsCount > 0 && (
-              <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">
-                {totalAlertsCount}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -516,13 +459,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             {activeTab === 'feeds' && 'Feed Stockpile'}
             {activeTab === 'fodder' && 'Fodder & Forage Management'}
             {activeTab === 'meds' && 'Medication Inventory'}
-            {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
           </h2>
           <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
             {activeTab === 'feeds' && 'Track purchased concentrates, minerals, commercial supplements, and inventory safety thresholds.'}
             {activeTab === 'fodder' && 'Farm-produced forage & vegetative nutrition: Napier, Fresh grass, Hay, Lucerne, Rhodes grass, Maize fodder, Silage, Crop residues, and Tree fodder.'}
             {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
-            {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
           </p>
         </div>
 
@@ -589,7 +530,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
               <Plus className="w-4 h-4" />
               <span>Add Feed Stock</span>
             </button>
-          ) : activeTab === 'meds' ? (
+          ) : (
             <button
               id="btn-add-medication"
               onClick={() => {
@@ -601,32 +542,189 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
               <Plus className="w-4 h-4" />
               <span>Add Medication</span>
             </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setEditingFeed(null);
-                  setIsAddFeedOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Feed</span>
-              </button>
-              <button
-                onClick={() => {
-                  setEditingMed(null);
-                  setIsAddMedOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Med</span>
-              </button>
-            </div>
           )}
         </div>
       </div>
+
+      {/* Sub-Page Specific Low-Stock & Expiry Notification Banners */}
+      {activeTab === 'feeds' && lowStockFeeds.length > 0 && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/30 rounded-2xl border border-amber-300 dark:border-amber-800/70 p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                  Feed Stockpile Low-Stock Notification ({lowStockFeeds.length} {lowStockFeeds.length === 1 ? 'Item' : 'Items'} Below Threshold)
+                </h3>
+                <p className="text-xs text-amber-800 dark:text-amber-300">
+                  The following feed rations have reached or dropped below their minimum safety threshold and require restocking.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {lowStockFeeds.map(feed => (
+              <div
+                key={`alert-feed-${feed.id}`}
+                className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">
+                      {feed.name}
+                    </span>
+                    {feed.quantity === 0 && (
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                        Out of Stock
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-stone-500 mt-0.5">
+                    Remaining: <strong className={feed.quantity === 0 ? 'text-rose-600' : 'text-amber-600'}>{feed.quantity} {feed.unit}</strong> (Min: {feed.min_threshold} {feed.unit})
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestockItem({ type: 'feed', item: feed });
+                    setRestockCost(feed.cost_per_unit ? String(feed.cost_per_unit) : '');
+                  }}
+                  className="shrink-0 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Restock</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'fodder' && fodderStats.lowReserveItems.length > 0 && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/30 rounded-2xl border border-amber-300 dark:border-amber-800/70 p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                  Forage &amp; Fodder Low-Reserve Notification ({fodderStats.lowReserveItems.length} {fodderStats.lowReserveItems.length === 1 ? 'Variety' : 'Varieties'} Low)
+                </h3>
+                <p className="text-xs text-amber-800 dark:text-amber-300">
+                  Available farm-produced forage is at or below minimum reserve threshold. Harvest more from farm plots or replenish storage.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {fodderStats.lowReserveItems.map(item => (
+              <div
+                key={`alert-fodder-${item.id}`}
+                className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">
+                      {item.name}
+                    </span>
+                    <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                      {item.fodder_type}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-stone-500 mt-0.5">
+                    Available: <strong className={item.quantity === 0 ? 'text-rose-600' : 'text-amber-600'}>{item.quantity} {item.unit}</strong> (Min: {item.min_threshold} {item.unit})
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHarvestFodderItem(item);
+                    setFodderHarvestAmount(50);
+                    setFodderActionNotes('');
+                  }}
+                  className="shrink-0 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer"
+                >
+                  <Scissors className="w-3.5 h-3.5" />
+                  <span>Harvest</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'meds' && (lowStockMeds.length > 0 || expiringMeds.length > 0) && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/30 rounded-2xl border border-amber-300 dark:border-amber-800/70 p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                  Veterinary Medication Stock &amp; Expiry Notifications ({lowStockMeds.length} Low Stock, {expiringMeds.length} Expiring/Expired)
+                </h3>
+                <p className="text-xs text-amber-800 dark:text-amber-300">
+                  Review medicines below minimum safety levels or nearing manufacturer expiration dates.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {lowStockMeds.map(med => (
+              <div
+                key={`alert-med-low-${med.id}`}
+                className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">
+                      {med.name}
+                    </span>
+                    <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                      Low Stock
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-stone-500 mt-0.5">
+                    Remaining: <strong className="text-rose-600">{med.quantity} {med.unit}</strong> (Min: {med.min_threshold} {med.unit})
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestockItem({ type: 'med', item: med });
+                    setRestockCost(med.cost_per_unit ? String(med.cost_per_unit) : '');
+                  }}
+                  className="shrink-0 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Restock</span>
+                </button>
+              </div>
+            ))}
+            {expiringMeds.map(med => {
+              const isExp = new Date(med.expiry_date).getTime() < Date.now();
+              return (
+                <div
+                  key={`alert-med-exp-${med.id}`}
+                  className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 shadow-2xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">
+                        {med.name}
+                      </span>
+                      <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded ${isExp ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300' : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'}`}>
+                        {isExp ? 'Expired' : 'Expiring Soon'}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-stone-500 mt-0.5">
+                      Expiry Date: <strong className={isExp ? 'text-rose-600' : 'text-amber-600'}>{med.expiry_date}</strong> • Stock: {med.quantity} {med.unit}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Metrics Row tailored specifically per sub-page */}
       {activeTab === 'fodder' && (
@@ -834,37 +932,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             icon={<Clock className="w-4 h-4" />}
             variant="amber"
             subtext={expiringMeds.length > 0 ? 'Prioritize before shelf expiry' : 'Zero expired medications'}
-          />
-        </div>
-      )}
-
-      {activeTab === 'alerts' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            label="Low Stock Feeds"
-            value={lowStockFeeds.length}
-            unit="rations low"
-            icon={<AlertTriangle className="w-4 h-4" />}
-            variant={lowStockFeeds.length > 0 ? 'amber' : 'default'}
-            subtext="Feeds below minimum threshold"
-          />
-
-          <StatCard
-            label="Low Stock Medicines"
-            value={lowStockMeds.length}
-            unit="meds low"
-            icon={<AlertTriangle className="w-4 h-4" />}
-            variant={lowStockMeds.length > 0 ? 'amber' : 'default'}
-            subtext="Pharmaceuticals below safety threshold"
-          />
-
-          <StatCard
-            label="Expiring Medications"
-            value={expiringMeds.length}
-            unit="within 60 days"
-            icon={<Clock className="w-4 h-4" />}
-            variant="amber"
-            subtext={expiringMeds.length > 0 ? 'Check expiration dates' : 'All medications shelf stable'}
           />
         </div>
       )}
@@ -1676,147 +1743,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
               >
                 + Add Medication
               </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 3: Alerts & Low-Stock Focus */}
-      {activeTab === 'alerts' && (
-        <div className="space-y-6">
-          {totalAlertsCount === 0 ? (
-            <div className="py-16 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-8 shadow-xs">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 mx-auto flex items-center justify-center">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <h2 className="mt-4 text-lg font-bold text-stone-900 dark:text-stone-100">
-                All Farm Supplies are Adequately Stocked
-              </h2>
-              <p className="mt-1 text-sm text-stone-500 max-w-md mx-auto">
-                No feed reserves or veterinary medicines are currently below their minimum safety thresholds or expiring within 60 days.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Low stock feeds */}
-              {lowStockFeeds.length > 0 && (
-                <div className="bg-white dark:bg-stone-900 rounded-2xl border border-amber-200 dark:border-amber-900/60 p-5 shadow-xs">
-                  <div className="flex items-center gap-2 mb-4">
-                    <AlertTriangle className="w-5 h-5 text-amber-600" />
-                    <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                      Low Feed & Forage Reserves ({lowStockFeeds.length})
-                    </h3>
-                  </div>
-
-                  <div className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {lowStockFeeds.map(feed => (
-                      <div key={feed.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-stone-900 dark:text-stone-100">
-                              {feed.name}
-                            </span>
-                            <span className="text-xs px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600">
-                              {feed.category}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-xs text-stone-500 flex items-center gap-3">
-                            <span>Current: <strong className="text-amber-600">{feed.quantity} {feed.unit}</strong></span>
-                            <span>Min Safe: {feed.min_threshold} {feed.unit}</span>
-                            {feed.supplier && <span>Supplier: {feed.supplier}</span>}
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => {
-                            setRestockItem({ type: 'feed', item: feed });
-                            setRestockCost(feed.cost_per_unit ? String(feed.cost_per_unit) : '');
-                          }}
-                          className="self-start sm:self-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5"
-                        >
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                          <span>Restock Now</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Low stock meds */}
-              {lowStockMeds.length > 0 && (
-                <div className="bg-white dark:bg-stone-900 rounded-2xl border border-blue-200 dark:border-blue-900/60 p-5 shadow-xs">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Pill className="w-5 h-5 text-blue-600" />
-                    <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                      Low Veterinary Medication Stocks ({lowStockMeds.length})
-                    </h3>
-                  </div>
-
-                  <div className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {lowStockMeds.map(med => (
-                      <div key={med.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-stone-900 dark:text-stone-100">
-                              {med.name}
-                            </span>
-                            <span className="text-xs px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700">
-                              {med.category}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-xs text-stone-500 flex items-center gap-3">
-                            <span>Remaining: <strong className="text-rose-600">{med.quantity} {med.unit}</strong></span>
-                            <span>Min Threshold: {med.min_threshold} {med.unit}</span>
-                            <span>Expiry: {med.expiry_date}</span>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => {
-                            setRestockItem({ type: 'med', item: med });
-                            setRestockCost(med.cost_per_unit ? String(med.cost_per_unit) : '');
-                          }}
-                          className="self-start sm:self-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5"
-                        >
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                          <span>Restock Cabinet</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Expiring meds */}
-              {expiringMeds.length > 0 && (
-                <div className="bg-white dark:bg-stone-900 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] p-5 shadow-none">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Clock className="w-5 h-5 text-[#854F0B] dark:text-[#EF9F27]" />
-                    <h3 className="text-base font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
-                      Pharmaceuticals Expiring Soon ({expiringMeds.length})
-                    </h3>
-                  </div>
-
-                  <div className="divide-y divide-stone-100 dark:divide-stone-800">
-                    {expiringMeds.map(med => (
-                      <div key={med.id} className="py-3 flex items-center justify-between gap-3">
-                        <div>
-                          <span className="font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
-                            {med.name}
-                          </span>
-                          <p className="text-xs text-stone-500">
-                            Expires on <strong className="text-[#854F0B] dark:text-[#EF9F27] font-medium">{med.expiry_date}</strong>. Batch: {med.batch_number || 'N/A'}. Quantity: {med.quantity} {med.unit}.
-                          </p>
-                        </div>
-                        <span className="text-xs px-2.5 py-1 bg-[#FAEEDA] dark:bg-[#412402] text-[#854F0B] dark:text-[#EF9F27] border border-[#E3E1D8] dark:border-[#33322E] rounded-lg font-medium">
-                          Use or Replace
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>

@@ -41,7 +41,7 @@ interface ReportsViewProps {
 }
 
 export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }) => {
-  const { farmName, user, goats, breeding, sales, expenses, health, milk, workers } = useFarm();
+  const { farmName, user, goats, breeding, sales, expenses, health, milk, workers, kidGrowthRecords = [], mortalities = [], feeds = [], fodder = [], medications = [] } = useFarm();
   const { currency, weightUnit, formatCurrency, formatWeight } = useUnits();
 
   const normalizeSection = (tab?: string): 'sales' | 'expenses' | 'analytics' => {
@@ -256,6 +256,39 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         });
         csv += '\n';
       }
+
+      if (kidGrowthRecords.length > 0) {
+        csv += `--- KIDS & WEANERS REGISTRY ---\n`;
+        csv += ['Kid Tag', 'Name', 'Dam Tag', 'Sire Tag', 'Gender', 'DOB', 'Birth Weight (kg)', 'Weaning / 30d Weight (kg)', 'Status'].map(escapeCsv).join(',') + '\n';
+        kidGrowthRecords.forEach(k => {
+          csv += [k.kid_tag, k.kid_name || '—', k.dam_tag || '—', k.sire_tag || '—', k.gender || '—', k.dob || '—', k.birth_weight_kg ?? '—', k.weaning_weight_kg ?? k.thirty_day_weight_kg ?? '—', k.status || 'Nursing'].map(escapeCsv).join(',') + '\n';
+        });
+        csv += '\n';
+      }
+
+      if (mortalities.length > 0) {
+        csv += `--- MORTALITY RECORDS ---\n`;
+        csv += ['Record ID', 'Goat Tag', 'Date of Death', 'Cause of Death', 'Breed', 'Age at Death', 'Examiner / Vet'].map(escapeCsv).join(',') + '\n';
+        mortalities.forEach(m => {
+          csv += [m.id, m.goat_id, m.death_date, m.death_cause, m.breed || '—', m.death_age || '—', m.death_examiner || '—'].map(escapeCsv).join(',') + '\n';
+        });
+        csv += '\n';
+      }
+
+      if (feeds.length > 0 || fodder.length > 0 || medications.length > 0) {
+        csv += `--- FEED, FORAGE & MEDICATION INVENTORY ---\n`;
+        csv += ['Type', 'Item Name', 'Category', 'Current Quantity', 'Unit', 'Min Threshold', 'Status'].map(escapeCsv).join(',') + '\n';
+        feeds.forEach(f => {
+          csv += ['Feed Stock', f.name, f.category, f.quantity, f.unit, f.min_threshold, f.quantity <= f.min_threshold ? 'Low Stock' : 'Stocked'].map(escapeCsv).join(',') + '\n';
+        });
+        fodder.forEach(f => {
+          csv += ['Forage / Fodder', f.name, f.fodder_type, f.quantity, f.unit, f.min_threshold, f.quantity <= f.min_threshold ? 'Low Reserve' : 'Stocked'].map(escapeCsv).join(',') + '\n';
+        });
+        medications.forEach(m => {
+          csv += ['Medication', m.name, m.category, m.quantity, m.unit, m.min_threshold, m.quantity <= m.min_threshold ? 'Low Stock' : 'Stocked'].map(escapeCsv).join(',') + '\n';
+        });
+        csv += '\n';
+      }
     }
 
     // Trigger instant browser download
@@ -411,18 +444,79 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     ];
   }
 
-  // 5. Smart Recommendations
+  // 5. Smart Recommendations & Accurate Clinical / Herd Status Evaluation
   const recs: { id: string; text: string; type: 'warning' | 'info' | 'success' }[] = [];
-  const totalGoats = goats.length;
-  const totalSalesAmount = sales.reduce((sum, s) => sum + s.price, 0);
-  const sickGoats = health.filter(h =>
-    h.condition.toLowerCase().includes('sick') ||
-    h.condition.toLowerCase().includes('weak') ||
-    h.condition.toLowerCase().includes('fever')
-  );
+  const deadTags = new Set(mortalities.map(m => (m.goat_id || '').toUpperCase()));
+  const soldTags = new Set(sales.map(s => (s.goat_id || '').toUpperCase()));
+  const activeOnFarmGoats = goats.filter(g => {
+    const tag = (g.tag_number || '').toUpperCase();
+    return g.status !== 'Dead' && g.status !== 'Sold' && !deadTags.has(tag) && !soldTags.has(tag);
+  });
+  const totalGoats = activeOnFarmGoats.length;
+  const totalSalesAmount = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+
+  // Accurately identify all animals currently under treatment, sick, or in quarantine
+  const underTreatmentRecords = health.filter(h => {
+    const goat = goats.find(
+      g => (g.tag_number || '').toUpperCase() === (h.goat_id || '').toUpperCase() || g.id === h.goat_id
+    );
+    if (goat && (goat.status === 'Dead' || goat.status === 'Sold')) return false;
+    if (deadTags.has((h.goat_id || '').toUpperCase()) || soldTags.has((h.goat_id || '').toUpperCase())) return false;
+
+    const statusLower = (h.status || '').toLowerCase();
+    const typeLower = (h.checkup_type || '').toLowerCase();
+    const condLower = (h.condition || '').toLowerCase();
+
+    // Explicitly resolved or routine checkup records are not active illnesses
+    if (statusLower === 'recovered' || statusLower === 'healthy') return false;
+
+    if (
+      statusLower === 'under treatment' ||
+      statusLower === 'quarantined' ||
+      statusLower === 'critical' ||
+      statusLower === 'observation' ||
+      typeLower === 'illness' ||
+      typeLower === 'emergency' ||
+      typeLower === 'treatment'
+    ) {
+      return true;
+    }
+
+    const isRoutineOrVaccine =
+      typeLower === 'routine' ||
+      typeLower === 'vaccination' ||
+      typeLower === 'deworming' ||
+      condLower.includes('routine') ||
+      condLower.includes('healthy') ||
+      condLower.includes('normal') ||
+      condLower.includes('general check') ||
+      condLower.includes('preventive');
+
+    return !isRoutineOrVaccine && Boolean(condLower.trim());
+  });
+
+  const quarantinedGoats = activeOnFarmGoats.filter(g => g.status === 'Quarantine');
+
+  // Unique goat tags under treatment or quarantine
+  const animalsUnderCareMap = new Map<string, string>();
+  underTreatmentRecords.forEach(h => {
+    const tag = (h.goat_id || '').toUpperCase();
+    if (tag) {
+      animalsUnderCareMap.set(tag, `${h.goat_id} (${h.condition || h.status || 'Under Treatment'})`);
+    }
+  });
+  quarantinedGoats.forEach(g => {
+    const tag = (g.tag_number || '').toUpperCase();
+    if (tag && !animalsUnderCareMap.has(tag)) {
+      animalsUnderCareMap.set(tag, `${g.tag_number} (Quarantine)`);
+    }
+  });
+
+  const activeSickOrTreatedLabels = Array.from(animalsUnderCareMap.values());
 
   if (totalGoats > 0 && breeding.length > 0) {
-    const ratio = breeding.length / totalGoats;
+    const activeBreedingCount = breeding.filter(b => b.status === 'Active' || !b.status).length;
+    const ratio = activeBreedingCount / totalGoats;
     if (ratio < 0.2) {
       recs.push({
         id: 'rec-low-ratio',
@@ -438,24 +532,35 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     }
   }
 
-  if (sickGoats.length > 0) {
+  if (activeSickOrTreatedLabels.length > 0) {
     recs.push({
       id: 'rec-sick',
-      text: `⚕️ ${sickGoats.length} goat(s) recently reported with illness symptoms (${sickGoats.map(s => s.goat_id).join(', ')}) — verify strict isolation and treatment compliance.`,
+      text: `⚕️ ${activeSickOrTreatedLabels.length} animal(s) currently under treatment or medical isolation: ${activeSickOrTreatedLabels.join(', ')} — follow prescribed veterinary dosages and monitor recovery closely.`,
       type: 'warning',
     });
   } else {
     recs.push({
       id: 'rec-healthy',
-      text: '✅ All goats appear healthy with no active infection indicators reported.',
+      text: '✅ All active goats on the farm are healthy with no animals currently under treatment or quarantine.',
       type: 'success',
+    });
+  }
+
+  const lowFeedsCount = feeds.filter(f => f.quantity <= f.min_threshold).length;
+  const lowFodderCount = fodder.filter(f => f.quantity <= f.min_threshold).length;
+  const lowMedsCount = medications.filter(m => m.quantity <= m.min_threshold).length;
+  if (lowFeedsCount + lowFodderCount + lowMedsCount > 0) {
+    recs.push({
+      id: 'rec-low-supplies',
+      text: `📦 Inventory alert: ${lowFeedsCount} feed item(s), ${lowFodderCount} forage variety(s), and ${lowMedsCount} medication(s) are at or below minimum safety stock levels.`,
+      type: 'warning',
     });
   }
 
   if (totalSalesAmount > 0) {
     recs.push({
       id: 'rec-revenue',
-      text: `💰 Commercial revenue to date: ${formatCurrency(totalSalesAmount)}. Strong transaction velocity.`,
+      text: `💰 Commercial revenue to date: ${formatCurrency(totalSalesAmount)} across ${sales.length} sale transaction(s).`,
       type: 'info',
     });
   }
@@ -494,51 +599,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               Total Herd: <strong>{goats.length}</strong> | Clinical Logs: <strong>{health.length}</strong> | Breeding: <strong>{breeding.length}</strong>
             </p>
           </div>
-        </div>
-      </div>
-
-      {/* Top Module Sub-Tab Switcher */}
-      <div className="no-print flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-stone-200/80 dark:border-stone-800">
-        <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-2xl">
-          <button
-            type="button"
-            id="tab-btn-sales"
-            onClick={() => setActiveSection('sales')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeSection === 'sales'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-            <span>Sales</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-expenses"
-            onClick={() => setActiveSection('expenses')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeSection === 'expenses'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-rose-500" />
-            <span>Expenses</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-reports"
-            onClick={() => setActiveSection('analytics')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              activeSection === 'analytics'
-                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <FileText className="w-4 h-4 text-[#0F6E56]" />
-            <span>Reports</span>
-          </button>
         </div>
       </div>
 
@@ -1016,43 +1076,96 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         </button>
 
         {expandFarmSummary && (
-          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               <StatCard
-                label="Total Goats"
-                value={goats.length}
+                label="Active Herd"
+                value={totalGoats}
                 icon={<PawPrint className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
-                subtext="Registered herd"
+                subtext={`${goats.length} total registered`}
               />
               <StatCard
-                label="Breeding Records"
-                value={breeding.length}
+                label="Under Treatment"
+                value={activeSickOrTreatedLabels.length}
+                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
+                variant={activeSickOrTreatedLabels.length > 0 ? 'rose' : 'default'}
+                subtext={
+                  activeSickOrTreatedLabels.length > 0
+                    ? `${underTreatmentRecords.length} active treatment(s)`
+                    : '0 sick animals'
+                }
+              />
+              <StatCard
+                label="Breeding & Pregnant"
+                value={confirmedBreedingList.length}
                 icon={<Calendar className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
                 variant="brand"
-                subtext="Matings & gestations"
+                subtext={`${breeding.length} total mating logs`}
               />
               <StatCard
-                label="Sales"
+                label="Sales Revenue"
                 value={sales.length}
                 icon={<TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
                 variant="blue"
-                subtext="Transactions"
+                subtext={formatCurrency(totalSalesAmount)}
               />
               <StatCard
                 label="Expenses"
                 value={expenses.length}
                 icon={<DollarSign className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
                 variant="amber"
-                subtext="Disbursements"
+                subtext={formatCurrency(expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}
               />
               <StatCard
-                label="Health Records"
+                label="Clinical Logs"
                 value={health.length}
                 icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
                 variant="rose"
-                subtext="Vet checkups"
+                subtext={`${mortalities.length} mortality record(s)`}
               />
             </div>
+
+            {/* Active Clinical / Treatment Snapshot inside Reports */}
+            {underTreatmentRecords.length > 0 && (
+              <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
+                    <Stethoscope className="w-4 h-4 text-rose-600" />
+                    <span>Animals Currently Under Veterinary Treatment ({underTreatmentRecords.length})</span>
+                  </h4>
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-rose-200/80 dark:border-rose-800/60 bg-white dark:bg-stone-900">
+                  <table className="w-full text-left text-xs record-table-grid">
+                    <thead className="bg-rose-50/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold uppercase">
+                      <tr>
+                        <th className="px-3 py-2">Goat Tag</th>
+                        <th className="px-3 py-2">Date</th>
+                        <th className="px-3 py-2">Condition / Diagnosis</th>
+                        <th className="px-3 py-2">Prescribed Treatment</th>
+                        <th className="px-3 py-2">Attending Vet</th>
+                        <th className="px-3 py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                      {underTreatmentRecords.map(h => (
+                        <tr key={h.id}>
+                          <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
+                          <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{h.checkup_date}</td>
+                          <td className="px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">{h.condition}</td>
+                          <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{h.treatment}</td>
+                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || '—'}</td>
+                          <td className="px-3 py-2">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
+                              {h.status || 'Under Treatment'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

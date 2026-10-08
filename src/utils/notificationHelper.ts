@@ -160,7 +160,7 @@ export function getFarmNotifications(
         details: `Category: ${m.category} • Current: ${m.quantity} ${m.unit}`,
         badge: isOut ? '🚨 Med Depleted' : '💊 Low Meds Stock',
         actionView: 'feed_supply',
-        actionSubTab: 'medications',
+        actionSubTab: 'meds',
         actionLabel: 'Restock Veterinary Supply',
       });
     }
@@ -181,7 +181,7 @@ export function getFarmNotifications(
           details: `Batch: ${m.batch_number || 'Standard'} • Expiry: ${m.expiry_date}`,
           badge: expDiff <= 0 ? '⚠️ Expired Meds' : '⏳ Expiring Soon',
           actionView: 'feed_supply',
-          actionSubTab: 'medications',
+          actionSubTab: 'meds',
           actionLabel: 'Review Medical Cabinet',
         });
       }

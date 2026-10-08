@@ -12,7 +12,8 @@ import {
   MedicationRecord,
   KidGrowthRecord,
   MortalityRecord,
-  FodderRecord
+  FodderRecord,
+  UserRole
 } from '../types';
 import {
   initialFarmUser,
@@ -81,6 +82,10 @@ interface FarmContextType {
   sales: SaleRecord[];
   expenses: ExpenseRecord[];
   workers: WorkerRecord[];
+  activeRole: UserRole;
+  setActiveRole: (role: UserRole) => void;
+  activeStaffUser: WorkerRecord | null;
+  setActiveStaffUser: (worker: WorkerRecord | null) => void;
   milk: MilkRecord[];
   feeds: FeedRecord[];
   fodder: FodderRecord[];
@@ -125,6 +130,7 @@ interface FarmContextType {
   addExpense: (expense: Omit<ExpenseRecord, 'id'>) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
   addWorker: (worker: Omit<WorkerRecord, 'id'>) => Promise<void>;
+  updateWorker: (id: string, updates: Partial<WorkerRecord>) => Promise<void>;
   deleteWorker: (id: string) => Promise<void>;
   addMilk: (milkItem: Omit<MilkRecord, 'id'>) => Promise<void>;
   deleteMilk: (id: string) => Promise<void>;
@@ -218,6 +224,56 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [workers, setWorkers] = useState<WorkerRecord[]>([]);
+
+  // Role-Based Access Control (RBAC): Owner, Manager, Staff
+  const [activeRole, setActiveRoleState] = useState<UserRole>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_active_role');
+      if (saved === 'Owner' || saved === 'Manager' || saved === 'Staff') {
+        return saved as UserRole;
+      }
+    } catch {
+      // ignore
+    }
+    return 'Owner';
+  });
+
+  const [activeStaffUser, setActiveStaffUserState] = useState<WorkerRecord | null>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_active_staff_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const setActiveRole = (role: UserRole) => {
+    setActiveRoleState(role);
+    try {
+      localStorage.setItem('sgm_active_role', role);
+    } catch {
+      // ignore
+    }
+  };
+
+  const setActiveStaffUser = (worker: WorkerRecord | null) => {
+    setActiveStaffUserState(worker);
+    if (worker) {
+      const role = worker.role || 'Staff';
+      setActiveRole(role);
+      try {
+        localStorage.setItem('sgm_active_staff_user', JSON.stringify(worker));
+      } catch {
+        // ignore
+      }
+    } else {
+      try {
+        localStorage.removeItem('sgm_active_staff_user');
+      } catch {
+        // ignore
+      }
+    }
+  };
   const [milk, setMilk] = useState<MilkRecord[]>([]);
   const [feeds, setFeeds] = useState<FeedRecord[]>([]);
   const [medications, setMedications] = useState<MedicationRecord[]>([]);
@@ -696,6 +752,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         full_name: val.full_name || val.name || '',
         phone: val.phone || val.phoneNumber || '',
         location: val.location || val.address || '',
+        role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
+        email: val.email || '',
+        notes: val.notes || '',
       }));
       setWorkers(parsedWorkers);
     } else {
@@ -2589,6 +2648,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newRecord: WorkerRecord = {
       ...data,
       id,
+      role: data.role || 'Staff',
     };
 
     setWorkers(prev => {
@@ -2604,6 +2664,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           full_name: newRecord.full_name,
           phone: newRecord.phone,
           location: newRecord.location,
+          role: newRecord.role || 'Staff',
+          email: newRecord.email || '',
+          notes: newRecord.notes || '',
         });
         setSyncStatus('connected');
         setSyncError(null);
@@ -2611,6 +2674,35 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Firebase addWorker error:', err);
         setSyncStatus('error');
         setSyncError(err.message || 'Failed to save worker record to database');
+      }
+    }
+  };
+
+  const updateWorker = async (id: string, updates: Partial<WorkerRecord>) => {
+    const activeUid = firebaseUser?.uid;
+    setWorkers(prev => {
+      const updated = prev.map(w => (w.id === id ? { ...w, ...updates } : w));
+      persistRecordsLocally(activeUid, { workers: updated });
+      return updated;
+    });
+
+    if (activeUid) {
+      try {
+        const itemRef = ref(rtdb, `users/${activeUid}/records/workers/${id}`);
+        const payload: Record<string, any> = {};
+        if (updates.full_name !== undefined) payload.full_name = updates.full_name;
+        if (updates.phone !== undefined) payload.phone = updates.phone;
+        if (updates.location !== undefined) payload.location = updates.location;
+        if (updates.role !== undefined) payload.role = updates.role;
+        if (updates.email !== undefined) payload.email = updates.email;
+        if (updates.notes !== undefined) payload.notes = updates.notes;
+        await update(itemRef, payload);
+        setSyncStatus('connected');
+        setSyncError(null);
+      } catch (err: any) {
+        console.warn('Firebase updateWorker error:', err);
+        setSyncStatus('error');
+        setSyncError(err.message || 'Failed to update worker record');
       }
     }
   };
@@ -4073,6 +4165,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sales,
         expenses,
         workers,
+        activeRole,
+        setActiveRole,
+        activeStaffUser,
+        setActiveStaffUser,
         milk,
         feeds,
         fodder,
@@ -4102,6 +4198,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addExpense,
         deleteExpense,
         addWorker,
+        updateWorker,
         deleteWorker,
         addMilk,
         deleteMilk,

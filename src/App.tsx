@@ -31,9 +31,17 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Menu, X, Bell, Search, WifiOff } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
-  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, fodder, isOnline } = useFarm();
+  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, fodder, isOnline, activeRole } = useFarm();
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<AppView>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppView>(() => {
+    try {
+      const savedRole = localStorage.getItem('sgm_active_role');
+      if (savedRole === 'Staff') return 'tasks';
+    } catch {
+      // ignore
+    }
+    return 'dashboard';
+  });
   const [isNavigating, setIsNavigating] = useState(false);
   const [navigatingMessage, setNavigatingMessage] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -112,6 +120,13 @@ const MainLayout: React.FC = () => {
     }, 1100);
     return () => clearTimeout(timer);
   }, []);
+
+  // Role-Based Access Control: ensure Staff stays within their operational views
+  useEffect(() => {
+    if (activeRole === 'Staff' && (activeTab === 'settings' || activeTab === 'profile')) {
+      setActiveTab('tasks');
+    }
+  }, [activeRole, activeTab]);
 
   // Sidebar Navigation minimized state with localStorage persistence
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {

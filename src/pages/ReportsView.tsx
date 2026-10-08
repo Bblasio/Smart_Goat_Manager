@@ -41,10 +41,13 @@ interface ReportsViewProps {
 }
 
 export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }) => {
-  const { farmName, user, goats, breeding, sales, expenses, health, milk, workers, kidGrowthRecords = [], mortalities = [], feeds = [], fodder = [], medications = [] } = useFarm();
+  const { farmName, user, goats, breeding, sales, expenses, health, milk, workers, kidGrowthRecords = [], mortalities = [], feeds = [], fodder = [], medications = [], activeRole } = useFarm();
   const { currency, weightUnit, formatCurrency, formatWeight } = useUnits();
 
   const normalizeSection = (tab?: string): 'sales' | 'expenses' | 'analytics' => {
+    if (activeRole === 'Staff') {
+      return tab === 'expenses' ? 'expenses' : 'sales';
+    }
     if (tab === 'expenses') return 'expenses';
     if (tab === 'analytics' || tab === 'analytical') return 'analytics';
     return 'sales';
@@ -56,7 +59,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     if (initialTab) {
       setActiveSection(normalizeSection(initialTab));
     }
-  }, [initialTab]);
+  }, [initialTab, activeRole]);
 
   // Collapsible section states
   const [expandFinancialTracking, setExpandFinancialTracking] = useState(true);
@@ -646,6 +649,47 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
         </div>
       </div>
+
+      {/* Staff Simplified Mode Banner */}
+      {activeRole === 'Staff' && (
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <span>Operational Ledger</span>
+              <span className="text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                Staff Simplified
+              </span>
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Record small sales transactions and daily operational expenses directly.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActiveSection('sales')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeSection === 'sales'
+                  ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              Record Sales
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('expenses')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeSection === 'expenses'
+                  ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              Record Expenses
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ------------------------------------------------------------- */}
       {/* 1. SALES SECTION: Sales records list & Add Sale only          */}

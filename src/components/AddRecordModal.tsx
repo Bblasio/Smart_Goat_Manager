@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
-import { RecordType, ExpenseCategory } from '../types';
+import { RecordType, ExpenseCategory, UserRole } from '../types';
 import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
 import {
@@ -114,6 +114,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [workerName, setWorkerName] = useState('');
   const [workerPhone, setWorkerPhone] = useState('');
   const [workerLocation, setWorkerLocation] = useState('');
+  const [workerRole, setWorkerRole] = useState<UserRole>('Staff');
+  const [workerEmail, setWorkerEmail] = useState('');
 
   // Milk form state
   const [milkGoatId, setMilkGoatId] = useState('');
@@ -371,11 +373,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           full_name: workerName.trim(),
           phone: workerPhone.trim() || '—',
           location: workerLocation.trim() || 'Main Farm',
+          role: workerRole,
+          email: workerEmail.trim() || undefined,
         });
-        setSuccessMsg(`Worker ${workerName.trim()} added!`);
+        setSuccessMsg(`Team member ${workerName.trim()} added with role ${workerRole}!`);
         setWorkerName('');
         setWorkerPhone('');
         setWorkerLocation('');
+        setWorkerEmail('');
+        setWorkerRole('Staff');
       } else if (recordType === 'milk') {
         if (!milkGoatId.trim()) {
           setErrorMsg('Goat Tag ID is required.');
@@ -1284,7 +1290,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           {recordType === 'worker' && (
             <>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                   Full Name *
                 </label>
                 <input
@@ -1293,14 +1299,33 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. Samuel Kipchoge"
                   value={workerName}
                   onChange={e => setWorkerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  System Role (RBAC) *
+                </label>
+                <select
+                  id="select-worker-role"
+                  value={workerRole}
+                  onChange={e => setWorkerRole(e.target.value as UserRole)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="Staff">Staff — Daily tasks, animal records, feeding, health, breeding, small sales & expenses</option>
+                  <option value="Manager">Manager — Daily farm operations, schedules, supervision & herd records</option>
+                  <option value="Owner">Owner — Administrator with full system access & role assignment</option>
+                </select>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                  Controls appropriate privileges based on each user&apos;s farm responsibilities.
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                     Phone Number
                   </label>
                   <input
@@ -1309,12 +1334,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="+254 7..."
                     value={workerPhone}
                     onChange={e => setWorkerPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                     Assigned Barn / Area
                   </label>
                   <input
@@ -1323,9 +1348,23 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Maternity Pen, Pasture..."
                     value={workerLocation}
                     onChange={e => setWorkerLocation(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Email Address (Optional)
+                </label>
+                <input
+                  id="input-worker-email"
+                  type="email"
+                  placeholder="e.g. samuel@farm.com"
+                  value={workerEmail}
+                  onChange={e => setWorkerEmail(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
               </div>
             </>
           )}

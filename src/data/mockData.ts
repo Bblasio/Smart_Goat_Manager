@@ -591,18 +591,27 @@ export const initialWorkers: WorkerRecord[] = [
     full_name: 'Samuel Kipchoge',
     phone: '+254 712 345 678',
     location: 'Barn 1 - Breeding & Maternity Section',
+    role: 'Manager',
+    email: 'samuel@farm.com',
+    password: 'password123',
   },
   {
     id: 'wrk-2',
     full_name: 'Mary Wambui',
     phone: '+254 723 456 789',
     location: 'Feed & Veterinary Dispensary',
+    role: 'Staff',
+    email: 'mary@farm.com',
+    password: 'password123',
   },
   {
     id: 'wrk-3',
     full_name: 'John Omondi',
     phone: '+254 734 567 890',
     location: 'Pasture & Grazing Field',
+    role: 'Staff',
+    email: 'john@farm.com',
+    password: 'password123',
   }
 ];
 

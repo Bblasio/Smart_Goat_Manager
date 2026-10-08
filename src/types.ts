@@ -116,11 +116,18 @@ export interface ExpenseRecord {
   receipt_number?: string;
 }
 
+export type UserRole = 'Owner' | 'Manager' | 'Staff';
+
 export interface WorkerRecord {
   id: string;
   full_name: string;
   phone: string;
   location: string;
+  role?: UserRole;
+  email?: string;
+  password?: string;
+  notes?: string;
+  created_at?: string;
 }
 
 export interface MilkRecord {
@@ -138,6 +145,7 @@ export interface FarmUser {
   farm_name: string;
   owner_name?: string;
   manager_name?: string;
+  role?: UserRole;
   location?: string;
   country?: string;
   county?: string;

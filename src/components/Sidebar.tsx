@@ -252,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             subItems: [
               { id: 'goats', label: 'Goats Registry' },
               { id: 'kids', label: 'Kids Nursery' },
-              ...(activeRole === 'Owner'
+              ...(activeRole === 'Owner' || activeRole === 'Manager'
                 ? [{ id: 'workers', label: 'Farm Staff' }]
                 : []),
             ],
@@ -493,21 +493,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           ))}
         </div>
-
-        {/* Bottom Section: Reset Data (Demo only), Farm Copyright & Developer Contact */}
+        {/* Bottom Section: Farm Copyright & Developer Contact */}
         <div className="border-t border-[#085041] bg-[#02241E] p-3 shrink-0 space-y-2">
-          {isDemoMode && (
-            <button
-              type="button"
-              onClick={resetToSampleData}
-              title="Reset Sample Records"
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#085041] hover:bg-[#0F6E56] text-[#E7F4EE] hover:text-white text-xs font-medium transition-colors cursor-pointer border border-[#1D9E75]/30 shadow-2xs"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-[#5DCAA5]" />
-              <span>Reset Sample Records</span>
-            </button>
-          )}
-
           <div className="px-1 text-[11px] text-[#5DCAA5]/70 font-mono truncate">
             &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
           </div>

@@ -114,6 +114,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     updateBreeding,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
+  const isManagement = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
   const { currency, weightUnit, milkUnit, formatCurrency, formatWeight, formatMilk } = useUnits();
 
@@ -121,13 +122,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   useEffect(() => {
     if (initialTab) {
-      if (initialTab === 'workers' && !isOwner) {
+      if (initialTab === 'workers' && !isManagement) {
         setActiveTab('goats');
       } else {
         setActiveTab(initialTab);
       }
     }
-  }, [initialTab, isOwner]);
+  }, [initialTab, isManagement]);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedGoatIds, setSelectedGoatIds] = useState<string[]>([]);
   const [bulkStatusTarget, setBulkStatusTarget] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead'>('Quarantine');
@@ -1079,20 +1080,20 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // HERD RECORDS: FARM STAFF & ACCESS PRIVILEGES (OWNER ONLY)
   // -------------------------------------------------------------
   if ((activeTab as string) === 'workers') {
-    if (!isOwner) {
+    if (!isManagement) {
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <HerdRecordsHeaderTemplate
             farmName={farmName}
             userName={user?.owner_name}
             activeTab="goats"
-            isOwner={isOwner}
+            isOwner={isManagement}
           />
           <div className="p-8 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-center space-y-3">
             <Shield className="w-10 h-10 text-amber-500 mx-auto" />
             <h2 className="text-lg font-bold text-stone-900 dark:text-white">Restricted Access</h2>
             <p className="text-sm text-stone-600 dark:text-stone-400 max-w-md mx-auto">
-              Farm Staff records, salary credentials, and system login access are restricted exclusively to the Farm Owner.
+              Farm Staff records and system login credentials are restricted to Farm Management (Owner &amp; Managers).
             </p>
             <button
               type="button"

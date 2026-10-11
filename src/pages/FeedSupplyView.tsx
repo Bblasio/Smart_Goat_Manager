@@ -831,7 +831,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             />
           </div>
 
-          {activeTab === 'fodder' && isOwner && fodder.length > 0 && (
+          {activeTab === 'fodder' && fodder.length > 0 && (
             <button
               type="button"
               id="btn-clear-all-fodder"
@@ -844,7 +844,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
             </button>
           )}
 
-          {activeTab === 'feeds' && isOwner && feeds.length > 0 && (
+          {activeTab === 'feeds' && feeds.length > 0 && (
             <button
               type="button"
               id="btn-clear-all-feeds"
@@ -1176,17 +1176,15 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      {isOwner && (
-                        <button
-                          type="button"
-                          id={`btn-fodder-delete-${item.id}`}
-                          onClick={() => setDeleteConfirmFodder(item)}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                          title="Delete forage resource"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        id={`btn-fodder-delete-${item.id}`}
+                        onClick={() => setDeleteConfirmFodder(item)}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                        title="Delete forage resource"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1369,23 +1367,21 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    {isOwner && (
-                      <button
-                        id={`btn-feed-delete-${feed.id}`}
-                        onClick={() => {
-                          setDeleteConfirmItem({
-                            type: 'feed',
-                            id: feed.id,
-                            name: feed.name,
-                            unit: feed.unit,
-                          });
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                        title="Delete item"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      id={`btn-feed-delete-${feed.id}`}
+                      onClick={() => {
+                        setDeleteConfirmItem({
+                          type: 'feed',
+                          id: feed.id,
+                          name: feed.name,
+                          unit: feed.unit,
+                        });
+                      }}
+                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
+                      title="Delete item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1585,23 +1581,21 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    {isOwner && (
-                      <button
-                        id={`btn-med-delete-${med.id}`}
-                        onClick={() => {
-                          setDeleteConfirmItem({
-                            type: 'med',
-                            id: med.id,
-                            name: med.name,
-                            unit: med.unit,
-                          });
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                        title="Delete medication"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      id={`btn-med-delete-${med.id}`}
+                      onClick={() => {
+                        setDeleteConfirmItem({
+                          type: 'med',
+                          id: med.id,
+                          name: med.name,
+                          unit: med.unit,
+                        });
+                      }}
+                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
+                      title="Delete medication"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               </div>

@@ -85,42 +85,64 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
 
   // Monthly 6-Month Cash Flow Bar Comparison
   const cashFlowData = useMemo(() => {
-    const months = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
-    const currentYear = 2026;
+    // Generate the last 6 rolling months chronologically (e.g. May to Oct)
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
 
-    // Map month names to index
-    const monthMap: Record<string, { income: number; expense: number }> = {
-      Apr: { income: 0, expense: 0 },
-      May: { income: 0, expense: 0 },
-      Jun: { income: 0, expense: 0 },
-      Jul: { income: 0, expense: 0 },
-      Aug: { income: 0, expense: 0 },
-      Sep: { income: 0, expense: 0 },
-    };
+    const monthBuckets: {
+      label: string;
+      year: number;
+      monthIndex: number;
+      income: number;
+      expense: number;
+    }[] = [];
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(currentYear, currentMonth - i, 1);
+      monthBuckets.push({
+        label: d.toLocaleString('en-US', { month: 'short' }),
+        year: d.getFullYear(),
+        monthIndex: d.getMonth(),
+        income: 0,
+        expense: 0,
+      });
+    }
 
     sales.forEach(s => {
       if (!s.sale_date) return;
       const d = new Date(s.sale_date);
-      const m = d.toLocaleString('en-US', { month: 'short' });
-      if (monthMap[m]) {
-        monthMap[m].income += Number(s.price) || 0;
+      if (isNaN(d.getTime())) return;
+      const sYear = d.getFullYear();
+      const sMonth = d.getMonth();
+      const sLabel = d.toLocaleString('en-US', { month: 'short' });
+
+      // Match exact year and month, or month label if in current/adjacent calendar cycle
+      const match = monthBuckets.find(b => (b.year === sYear && b.monthIndex === sMonth) || b.label === sLabel);
+      if (match) {
+        match.income += Number(s.price) || 0;
       }
     });
 
     expenses.forEach(e => {
       if (!e.date) return;
       const d = new Date(e.date);
-      const m = d.toLocaleString('en-US', { month: 'short' });
-      if (monthMap[m]) {
-        monthMap[m].expense += Number(e.amount) || 0;
+      if (isNaN(d.getTime())) return;
+      const eYear = d.getFullYear();
+      const eMonth = d.getMonth();
+      const eLabel = d.toLocaleString('en-US', { month: 'short' });
+
+      const match = monthBuckets.find(b => (b.year === eYear && b.monthIndex === eMonth) || b.label === eLabel);
+      if (match) {
+        match.expense += Number(e.amount) || 0;
       }
     });
 
-    return months.map(m => ({
-      month: m,
-      Income: monthMap[m].income,
-      Expense: monthMap[m].expense,
-      Net: monthMap[m].income - monthMap[m].expense,
+    return monthBuckets.map(b => ({
+      month: b.label,
+      Income: b.income,
+      Expense: b.expense,
+      Net: b.income - b.expense,
     }));
   }, [sales, expenses]);
 
@@ -280,7 +302,16 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
                   stroke="#94a3b8"
                   fontSize={10}
                   tickLine={false}
-                  tickFormatter={val => `${val / 1000}k`}
+                  allowDecimals={false}
+                  domain={[0, (dataMax: number) => {
+                    if (!dataMax || dataMax <= 0) return 20000;
+                    return Math.max(20000, Math.ceil((dataMax * 1.15) / 10000) * 10000);
+                  }]}
+                  tickFormatter={val => {
+                    if (val === 0) return '0';
+                    if (val >= 1000) return `${Math.round(val / 1000)}k`;
+                    return `${val}`;
+                  }}
                 />
                 <Tooltip
                   contentStyle={{
@@ -290,10 +321,10 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
                     fontSize: '11px',
                     border: 'none',
                   }}
-                  formatter={(val: any) => [formatCurrency(Number(val)), '']}
+                  formatter={(val: any, name: any) => [formatCurrency(Number(val)), name]}
                 />
-                <Bar dataKey="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Expense" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Income" name="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Expense" name="Expense" fill="#f43f5e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

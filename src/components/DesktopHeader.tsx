@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { formatActiveDurationCompact } from '../utils/dateHelper';
 import { AppView } from '../types';
 import {
   Bell,
@@ -9,9 +8,7 @@ import {
   User,
   Settings,
   LogOut,
-  RotateCcw,
   Search,
-  Calendar
 } from 'lucide-react';
 
 interface DesktopHeaderProps {
@@ -33,7 +30,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   isSidebarCollapsed: _isSidebarCollapsed = false,
   onToggleSidebar,
 }) => {
-  const { farmName, user, daysActive, logout, isDemoMode, resetToSampleData } = useFarm();
+  const {
+    farmName: _farmName,
+    user,
+    logout,
+    activeStaffUser,
+  } = useFarm();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -48,8 +50,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const displayName = user?.owner_name || user?.manager_name || 'Farmer';
-  const displayFarmName = farmName || user?.farm_name || 'Smart Goat Farm';
+  const displayName = activeStaffUser?.full_name || user?.owner_name || 'Blasio Ochieng';
 
   const getPageTitle = (tab: AppView): string => {
     switch (tab) {
@@ -68,9 +69,8 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
 
   return (
     <header className="no-print sticky top-0 z-30 h-13 w-full bg-white dark:bg-[#1A1A18] border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-5 flex items-center justify-between shadow-2xs transition-colors">
-      {/* Left: Navigation Menu Toggle + Current Page Title (Farm Name is on Left Navigation Pane) */}
+      {/* Left: Navigation Menu Toggle + Current Page Title */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-        {/* Hamburger / Toggle Button */}
         {onToggleSidebar && (
           <button
             type="button"
@@ -84,13 +84,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           </button>
         )}
 
-        {/* Current Active Page Title: 22–24px, 600–700 */}
         <h1 className="text-lg sm:text-[22px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-tight">
           {getPageTitle(_activeTab)}
         </h1>
       </div>
 
-      {/* Right: Quick Search + Notification Bell (with notification indicator) + Profile Avatar */}
+      {/* Right: Quick Search + Notification Bell + Profile Avatar with Role Badge */}
       <div className="flex items-center gap-1.5 sm:gap-2.5">
         {/* Quick Search Button */}
         <button
@@ -102,13 +101,13 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           <Search className="w-5 h-5" />
         </button>
 
-        {/* Notification Bell WITH NOTIFICATION INDICATOR BADGE */}
+        {/* Notification Bell */}
         <button
           type="button"
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
           className="relative p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
-          title={todayNotificationCount > 0 ? `Notification Centre (${todayNotificationCount} section${todayNotificationCount > 1 ? 's' : ''} with active alerts)` : 'Notification Centre'}
+          title={todayNotificationCount > 0 ? `Notification Centre (${todayNotificationCount} alert${todayNotificationCount > 1 ? 's' : ''})` : 'Notification Centre'}
           aria-label="Notification Centre"
         >
           <Bell className="w-5 h-5 text-current" />
@@ -122,7 +121,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           )}
         </button>
 
-        {/* Profile Avatar + "Hi, Owner" + Chevron Down */}
+        {/* Profile Avatar + Active Role Badge + Chevron Down */}
         <div className="relative" ref={profileMenuRef}>
           <button
             type="button"
@@ -143,10 +142,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
               />
             </div>
 
-            {/* Greeting Text */}
-            <span className="text-sm font-medium text-[#1F1F1D] dark:text-[#F1F0EA] hidden sm:inline whitespace-nowrap">
-              Hi, {displayName}
-            </span>
+            {/* User Name */}
+            <div className="hidden sm:flex flex-col items-start leading-tight">
+              <span className="text-xs font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] truncate max-w-[130px]">
+                {displayName}
+              </span>
+            </div>
 
             {/* Chevron Down */}
             <ChevronDown className={`w-3.5 h-3.5 text-[#8A897F] dark:text-[#7C7A72] transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
@@ -154,17 +155,19 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
 
           {/* Profile Dropdown Menu */}
           {isProfileMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1A1A18] border border-[#E3E1D8] dark:border-[#2D2D29] rounded-xl shadow-lg py-1.5 z-50 animate-in fade-in">
-              <div className="px-4 py-2 border-b border-[#E3E1D8] dark:border-[#2D2D29]">
-                <p className="text-xs text-[#8A897F] dark:text-[#7C7A72]">Signed in as</p>
-                <p className="text-sm font-medium text-[#0F6E56] dark:text-[#5DCAA5] truncate">
+            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1A1A18] border border-[#E3E1D8] dark:border-[#2D2D29] rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
+              <div className="px-4 py-2.5 border-b border-[#E3E1D8] dark:border-[#2D2D29]">
+                <p className="text-sm font-bold text-[#0F6E56] dark:text-[#5DCAA5] truncate">
                   {displayName}
                 </p>
-                <p className="text-xs text-[#5F5E5A] dark:text-[#B4B2A9] truncate font-mono">
-                  {user?.email || 'farm@caprasense.com'}
-                </p>
+                {user?.email && (
+                  <p className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] truncate mt-0.5">
+                    {user.email}
+                  </p>
+                )}
               </div>
 
+              {/* Navigation links */}
               <div className="py-1 text-xs sm:text-sm font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
                 <button
                   type="button"
@@ -189,20 +192,6 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                   <Settings className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
                   <span>Settings &amp; Preferences</span>
                 </button>
-
-                {isDemoMode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetToSampleData();
-                      setIsProfileMenuOpen(false);
-                    }}
-                    className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 text-[#854F0B] dark:text-[#EF9F27] cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Reset Demo Data</span>
-                  </button>
-                )}
               </div>
 
               <div className="border-t border-[#E3E1D8] dark:border-[#2D2D29] pt-1">

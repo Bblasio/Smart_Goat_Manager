@@ -126,6 +126,7 @@ export interface WorkerRecord {
   email?: string;
   password?: string;
   permissions?: string[];
+  status?: string;
   notes?: string;
   created_at?: string;
 }

@@ -8,7 +8,7 @@ import {
   EyeOff,
   User,
   Lock,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 
 interface AuthViewProps {
@@ -287,7 +287,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     </>
                   ) : (
                     <>
-                      <span>Sign in</span>
+                      <span>Sign in to Lula Farm</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

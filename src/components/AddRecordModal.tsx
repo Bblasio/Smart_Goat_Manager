@@ -113,6 +113,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   // Worker form state
   const [workerName, setWorkerName] = useState('');
+  const [workerUsername, setWorkerUsername] = useState('');
   const [workerPhone, setWorkerPhone] = useState('');
   const [workerLocation, setWorkerLocation] = useState('');
   const [workerRole, setWorkerRole] = useState<UserRole>('Staff');
@@ -379,16 +380,19 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Assigned login password is required.');
           return;
         }
+        const usernameResolved = workerUsername.trim() || workerEmail.trim().split('@')[0];
         addWorker({
           full_name: workerName.trim(),
+          username: usernameResolved,
           phone: workerPhone.trim() || '—',
           location: workerLocation.trim() || 'Main Farm',
           role: workerRole,
           email: workerEmail.trim(),
           password: workerPassword.trim(),
         });
-        setSuccessMsg(`Team member ${workerName.trim()} added with role ${workerRole}!`);
+        setSuccessMsg(`Team member ${workerName.trim()} added with username @${usernameResolved} and role ${workerRole}!`);
         setWorkerName('');
+        setWorkerUsername('');
         setWorkerPhone('');
         setWorkerLocation('');
         setWorkerEmail('');
@@ -1365,19 +1369,36 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Email Address (System Login ID) *
-                </label>
-                <input
-                  id="input-worker-email"
-                  type="email"
-                  placeholder="e.g. samuel@farm.com"
-                  value={workerEmail}
-                  onChange={e => setWorkerEmail(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Staff Username *
+                  </label>
+                  <input
+                    id="input-worker-username"
+                    type="text"
+                    placeholder="e.g. samuel"
+                    value={workerUsername}
+                    onChange={e => setWorkerUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+                    required
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    id="input-worker-email"
+                    type="email"
+                    placeholder="e.g. samuel@farm.com"
+                    value={workerEmail}
+                    onChange={e => setWorkerEmail(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1394,7 +1415,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                 />
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                  The staff member will use this password and email to sign in to the farm system.
+                  This password is provided on the admin account and will be used by the staff member to sign in.
                 </p>
               </div>
             </>

@@ -359,6 +359,7 @@ const MainLayout: React.FC = () => {
             {activeTab === 'dashboard' && (
               <DashboardView
                 onNavigateToRecords={() => handleNavigate('records')}
+                onNavigateToFarmStaff={() => handleNavigate('records', 'workers')}
                 onNavigateToReports={() => handleNavigate('reports')}
                 onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
                 onNavigateToHealth={() => handleNavigate('health_vet')}
@@ -366,6 +367,7 @@ const MainLayout: React.FC = () => {
                 onNavigateToTasks={() => handleNavigate('tasks')}
                 onNavigateToFeedSupply={() => handleNavigate('feed_supply')}
                 onNavigateToProfile={() => handleNavigate('profile')}
+                onOpenAddModal={() => handleOpenAddModal('goat')}
                 onOpenAddHealthModal={() => handleOpenAddModal('health')}
                 onOpenAddSaleModal={() => handleOpenAddModal('sale')}
                 onOpenAddExpenseModal={() => handleOpenAddModal('expense')}

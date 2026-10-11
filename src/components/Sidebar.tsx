@@ -167,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           items: [
             {
               id: 'records',
-              label: 'Animal Records',
+              label: 'Herd Records',
               icon: ClipboardList,
               subItems: [
                 { id: 'goats', label: 'Goats Registry' },

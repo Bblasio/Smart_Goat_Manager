@@ -1213,16 +1213,18 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               <span>Delivered</span>
                             </span>
-                            <button
-                              type="button"
-                              id={`btn-del-delivered-${b.id}`}
-                              onClick={() => handleDeleteConfirmedPregnancy(b)}
-                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="Delete record"
-                              aria-label={`Delete record for Doe ${b.female_id}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                id={`btn-del-delivered-${b.id}`}
+                                onClick={() => handleDeleteConfirmedPregnancy(b)}
+                                className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="Delete record"
+                                aria-label={`Delete record for Doe ${b.female_id}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
 
                           {/* Paired Parents: Dam & Sire */}

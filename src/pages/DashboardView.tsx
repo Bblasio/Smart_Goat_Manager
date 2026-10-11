@@ -63,6 +63,7 @@ import { formatActiveDuration } from '../utils/dateHelper';
 
 interface DashboardViewProps {
   onNavigateToRecords: () => void;
+  onNavigateToFarmStaff?: () => void;
   onNavigateToReports: () => void;
   onNavigateToBreedingEstimator: (subTab?: string) => void;
   onOpenAddModal?: () => void;
@@ -79,6 +80,7 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToRecords,
+  onNavigateToFarmStaff,
   onNavigateToReports,
   onNavigateToBreedingEstimator,
   onOpenAddModal,
@@ -1083,16 +1085,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
             <span>Customize</span>
           </button>
-
-          {onOpenAddModal && (
-            <button
-              id="btn-dashboard-add-goat"
-              onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
-            >
-              <span>Add Record</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -1449,7 +1441,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Female Goats */}
           <div
             id="metric-female-goats"
-            className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
+            onClick={onNavigateToRecords}
+            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
           >
             <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Female Goats
@@ -1476,7 +1469,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Daily Milk */}
-          <div className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none">
+          <div
+            id="metric-milk-yield"
+            onClick={onNavigateToRecords}
+            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
+          >
             <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
               Milk Yield
             </div>
@@ -1492,15 +1489,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Farm Staff */}
           <div
             id="metric-farm-workers"
-            className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
+            onClick={onNavigateToFarmStaff || onNavigateToRecords}
+            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none group"
+            title="Click to view and manage Farm Staff under Herd records"
           >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Farm Staff
+            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
+              <span>Farm Staff</span>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold group-hover:underline">
+                Manage &rarr;
+              </span>
             </div>
             <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalWorkers}</div>
             <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
               <Users className="w-3.5 h-3.5 text-[#5F5E5A] dark:text-[#B4B2A9]" />
-              <span>Personnel</span>
+              <span className="group-hover:text-stone-900 dark:group-hover:text-stone-200 transition-colors">Personnel Accounts</span>
             </div>
           </div>
         </div>

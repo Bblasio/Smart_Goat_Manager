@@ -202,6 +202,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const [editingWorkerId, setEditingWorkerId] = useState<string | null>(null);
   const [staffForm, setStaffForm] = useState<{
     full_name: string;
+    username: string;
     phone: string;
     location: string;
     role: UserRole;
@@ -210,6 +211,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     permissions: string[];
   }>({
     full_name: '',
+    username: '',
     phone: '',
     location: '',
     role: 'Staff',
@@ -221,6 +223,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const handleOpenAddStaff = () => {
     setStaffForm({
       full_name: '',
+      username: '',
       phone: '',
       location: 'Barn 1 - Main Yard',
       role: 'Staff',
@@ -235,6 +238,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     setEditingWorkerId(worker.id);
     setStaffForm({
       full_name: worker.full_name,
+      username: worker.username || (worker.email ? worker.email.split('@')[0] : ''),
       phone: worker.phone || '',
       location: worker.location || '',
       role: worker.role || 'Staff',
@@ -259,10 +263,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       showToast('Assigned login password is required', 'error');
       return;
     }
+    const resolvedUsername = staffForm.username.trim() || (staffForm.email ? staffForm.email.trim().split('@')[0] : '');
     try {
       if (isEditWorkerModalOpen && editingWorkerId) {
         await updateWorker(editingWorkerId, {
           full_name: staffForm.full_name.trim(),
+          username: resolvedUsername,
           phone: staffForm.phone.trim() || '—',
           location: staffForm.location.trim() || 'Main Farm',
           role: staffForm.role,
@@ -276,6 +282,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       } else if (isAddStaffModalOpen) {
         await addWorker({
           full_name: staffForm.full_name.trim(),
+          username: resolvedUsername,
           phone: staffForm.phone.trim() || '—',
           location: staffForm.location.trim() || 'Main Farm',
           role: staffForm.role,
@@ -1105,6 +1112,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           farmName={farmName}
           userName={user?.owner_name}
           activeTab="workers"
+          onSelectTab={(tabId: string) => setActiveTab(tabId as TabType)}
           isOwner={isOwner}
         />
 
@@ -1250,25 +1258,46 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         {/* System Login Details (Email / Username & Password) */}
                         <td className="px-5 py-3.5">
                           <div className="space-y-1.5">
-                            {/* Login ID / Email */}
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">ID:</span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
-                                {item.email || '—'}
-                              </span>
-                              {item.email && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(item.email || '');
-                                    showToast(`Copied login email: ${item.email}`, 'info');
-                                  }}
-                                  className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
-                                  title="Copy Login Email"
-                                >
-                                  <Copy className="w-3 h-3" />
-                                </button>
+                            {/* Login ID / Username & Email */}
+                            <div className="space-y-1">
+                              {item.username && (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400">User:</span>
+                                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
+                                    @{item.username}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(item.username || '');
+                                      showToast(`Copied username: ${item.username}`, 'info');
+                                    }}
+                                    className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                                    title="Copy Username"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </button>
+                                </div>
                               )}
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400">Email:</span>
+                                <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
+                                  {item.email || '—'}
+                                </span>
+                                {item.email && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(item.email || '');
+                                      showToast(`Copied login email: ${item.email}`, 'info');
+                                    }}
+                                    className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                                    title="Copy Login Email"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
 
                             {/* Password */}
@@ -1532,21 +1561,40 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 {/* 2. System Login Credentials */}
                 <div className="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
                   <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">2. System Login Credentials</h4>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      Staff Email Address (System Login ID) *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={staffForm.email}
-                      onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
-                      placeholder="e.g. samuel@farm.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                    />
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                      The staff member will enter this email address as their username on the sign-in screen.
-                    </p>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Staff Username / Login ID
+                      </label>
+                      <input
+                        type="text"
+                        value={staffForm.username}
+                        onChange={e => setStaffForm(prev => ({ ...prev, username: e.target.value }))}
+                        placeholder="e.g. samuel"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      />
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                        Short sign-in identifier (optional fallback to email prefix).
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Staff Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={staffForm.email}
+                        onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="e.g. samuel@farm.com"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      />
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                        Primary system email identifier for sign-in.
+                      </p>
+                    </div>
                   </div>
 
                   <div>
@@ -1701,6 +1749,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           farmName={farmName}
           userName={user?.owner_name}
           activeTab="kids"
+          onSelectTab={(tabId: string) => setActiveTab(tabId as TabType)}
           isOwner={isOwner}
         />
 
@@ -1807,6 +1856,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         farmName={farmName}
         userName={user?.owner_name}
         activeTab="goats"
+        onSelectTab={(tabId: string) => setActiveTab(tabId as TabType)}
         isOwner={isOwner}
       />
 

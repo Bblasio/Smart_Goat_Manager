@@ -19,8 +19,18 @@ import {
   Bell,
   Pin,
   SlidersHorizontal,
-  LayoutGrid
+  LayoutGrid,
+  CheckSquare,
+  Package,
+  ClipboardList,
+  HeartPulse,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  ShieldAlert
 } from 'lucide-react';
+import { QuarantineActionModal } from '../components/QuarantineActionModal';
+import { RecentActivitiesSection } from '../components/RecentActivitiesSection';
 import {
   PieChart,
   Pie,
@@ -57,6 +67,7 @@ interface DashboardViewProps {
   onNavigateToBreedingEstimator: (subTab?: string) => void;
   onOpenAddModal?: () => void;
   onNavigateToHealth?: () => void;
+  onNavigateToMortality?: () => void;
   onNavigateToTasks?: () => void;
   onNavigateToFeedSupply?: () => void;
   onNavigateToProfile?: () => void;
@@ -72,6 +83,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToBreedingEstimator,
   onOpenAddModal,
   onNavigateToHealth,
+  onNavigateToMortality,
   onNavigateToTasks,
   onNavigateToFeedSupply,
   onNavigateToProfile,
@@ -92,7 +104,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     kidGrowthRecords,
     firebaseUser,
     user,
+    activeRole,
+    activeStaffUser,
+    mortalities,
+    feeds,
+    fodder,
+    medications,
   } = useFarm();
+
+  const [isQuarantineModalOpen, setIsQuarantineModalOpen] = useState<boolean>(false);
 
   // Farm Profile Completion Checklist
   const profileFields = [
@@ -455,6 +475,576 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   };
 
+  // -------------------------------------------------------------
+  // 1. STAFF DASHBOARD: Concise, shift-focused, action-oriented
+  // -------------------------------------------------------------
+  if (activeRole === 'Staff') {
+    const lowFeeds = feeds.filter(f => f.quantity <= (f.min_threshold || 10));
+    const quarantinedGoatsCount = goats.filter(g => g.status === 'Quarantine').length;
+
+    return (
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
+        {/* Staff Shift Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0 border border-emerald-200/70 dark:border-emerald-800/70 shadow-2xs">
+              <CheckSquare className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 flex-wrap">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400 text-[11px] uppercase tracking-wider">
+                  Staff Shift Portal
+                </span>
+                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
+                <span>
+                  {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white mt-1 tracking-tight truncate">
+                Welcome back, {activeStaffUser?.full_name || 'Staff Member'}
+              </h1>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span className="font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
+                <span className="text-stone-300 dark:text-stone-700">·</span>
+                <span>Daily Operations &amp; Livestock Care</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+            {onNavigateToTasks && (
+              <button
+                type="button"
+                onClick={onNavigateToTasks}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
+              >
+                <CheckSquare className="w-4 h-4 text-emerald-200" />
+                <span>Today's Tasks</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Clean Primary Shift Metrics */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors">
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Active Herd</span>
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <PawPrint className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {presentGoats.length}
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              In barns &amp; paddocks
+            </p>
+          </div>
+
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
+              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <Baby className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {kidGrowthRecords.length}
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              Growing kids under care
+            </p>
+          </div>
+
+          <div
+            onClick={onNavigateToTasks}
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Shift Tasks</span>
+              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Clock className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              Daily
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1">
+              <span>Routine chores</span>
+              <ArrowUpRight className="w-3 h-3 text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </p>
+          </div>
+
+          <div
+            onClick={() => setIsQuarantineModalOpen(true)}
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-rose-400 dark:hover:border-rose-700 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Pen</span>
+              <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ShieldAlert className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {quarantinedGoatsCount}
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              Isolated for observation
+            </p>
+          </div>
+        </div>
+
+        {/* 4 Direct Work Action Cards */}
+        <div>
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              Quick Shift Actions
+            </h2>
+            <span className="text-[11px] text-stone-400">Operational Shortcuts</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={onNavigateToTasks}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border border-stone-200/90 hover:border-emerald-300 dark:border-stone-800 dark:hover:border-emerald-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs">
+                  <CheckSquare className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                Daily Shift Tasks
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Scheduled chores, watering, pen cleaning, and grazing schedules.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToFeedSupply}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 border border-stone-200/90 hover:border-amber-300 dark:border-stone-800 dark:hover:border-amber-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shadow-2xs">
+                  <Package className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
+                Feeding &amp; Supplies
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Check feed stockpiles, pasture fodder levels, and daily rations.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToHealth}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 border border-stone-200/90 hover:border-blue-300 dark:border-stone-800 dark:hover:border-blue-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 shadow-2xs">
+                  <Stethoscope className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                Health &amp; Checkups
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Log veterinary observations, treatments, and vaccine doses.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsQuarantineModalOpen(true)}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 border border-stone-200/90 hover:border-rose-300 dark:border-stone-800 dark:hover:border-rose-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 shadow-2xs">
+                  <ShieldAlert className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-rose-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-400 transition-colors">
+                Quarantine Livestock
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Isolate clinical cases or incoming stock into secure biosecurity pens.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* 2 Focused Operational Panels */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Shift Priority Checklist */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
+                    <CheckCircle2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Today's Standard Shift Checklist
+                    </h3>
+                    <p className="text-[11px] text-stone-400">5 Daily Operational Protocols</p>
+                  </div>
+                </div>
+                {onNavigateToTasks && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToTasks}
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                  >
+                    View Tasks &rarr;
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {[
+                  'Morning herd health & demeanor walk-through in all pens',
+                  'Inspect freshwater supply and scrub water troughs',
+                  'Nursery supplemental milk and creep feed for young kids',
+                  'Paddock rotation inspection and boundary fence check',
+                  'Evening head count and secure barn lock-in',
+                ].map((task, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-3 p-3 rounded-xl bg-stone-50/80 hover:bg-stone-100/70 dark:bg-stone-800/40 dark:hover:bg-stone-800/70 border border-stone-200/60 dark:border-stone-800 transition-colors"
+                  >
+                    <span className="w-5 h-5 rounded-md bg-white dark:bg-stone-800 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <p className="text-xs text-stone-700 dark:text-stone-300 font-medium leading-relaxed">
+                      {task}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Standard operating procedure</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold font-mono">Shift Active</span>
+            </div>
+          </div>
+
+          {/* Recent Team Activities Stream */}
+          <RecentActivitiesSection title="Recent Shift Activities" />
+        </div>
+
+        {/* Quarantine Action Modal */}
+        <QuarantineActionModal
+          isOpen={isQuarantineModalOpen}
+          onClose={() => setIsQuarantineModalOpen(false)}
+        />
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // 2. MANAGER DASHBOARD: Flock supervision & inventory control
+  // -------------------------------------------------------------
+  if (activeRole === 'Manager') {
+    const lowFeeds = feeds.filter(f => f.quantity <= (f.min_threshold || 10));
+    const totalAnimals = presentGoats.length + kidGrowthRecords.length;
+    const quarantinedGoatsCount = goats.filter(g => g.status === 'Quarantine').length;
+
+    return (
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
+        {/* Manager Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold shrink-0 border border-blue-200/70 dark:border-blue-800/70 shadow-2xs">
+              <ClipboardList className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 flex-wrap">
+                <span className="font-semibold text-blue-700 dark:text-blue-400 text-[11px] uppercase tracking-wider">
+                  Manager Oversight Portal
+                </span>
+                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
+                <span>
+                  {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white mt-1 tracking-tight truncate">
+                Overview — {activeStaffUser?.full_name || user?.owner_name || 'Farm Manager'}
+              </h1>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                <span className="font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
+                <span className="text-stone-300 dark:text-stone-700">·</span>
+                <span>Flock Supervision, Inventory Control &amp; Biosecurity</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+            {onNavigateToTasks && (
+              <button
+                type="button"
+                onClick={onNavigateToTasks}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
+              >
+                <CheckSquare className="w-4 h-4 text-emerald-200" />
+                <span>Today's Tasks</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Manager Operational KPIs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Livestock</span>
+              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <PawPrint className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {totalAnimals}
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              {presentGoats.length} Goats • {kidGrowthRecords.length} Kids
+            </p>
+          </div>
+
+          <div
+            onClick={() => setIsQuarantineModalOpen(true)}
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
+              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ShieldAlert className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {quarantinedGoatsCount}
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1">
+              <span>Active isolation cases</span>
+              <ArrowUpRight className="w-3 h-3 text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </p>
+          </div>
+
+          <div
+            onClick={onNavigateToFeedSupply}
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Feed Stockpile</span>
+              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Package className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              {feeds.length + fodder.length} Items
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              {lowFeeds.length > 0 ? `${lowFeeds.length} items low stock` : 'Healthy stockpile'}
+            </p>
+          </div>
+
+          <div
+            onClick={onNavigateToTasks}
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-700 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Staff Operations</span>
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Users className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
+              Active Shift
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              Operational supervision
+            </p>
+          </div>
+        </div>
+
+        {/* Manager Quick Navigation Shortcuts */}
+        <div>
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              Managerial Shortcuts
+            </h2>
+            <span className="text-[11px] text-stone-400">Oversight &amp; Auditing</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={onNavigateToTasks}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border border-stone-200/90 hover:border-emerald-300 dark:border-stone-800 dark:hover:border-emerald-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs">
+                  <CheckSquare className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                Staff Task Supervision
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Assign and inspect chores, pen assignments, and task completion.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToFeedSupply}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 border border-stone-200/90 hover:border-amber-300 dark:border-stone-800 dark:hover:border-amber-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shadow-2xs">
+                  <Package className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
+                Feed Stockpile Audit
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Verify fodder levels, restock alerts, and daily rations.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToHealth}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 border border-stone-200/90 hover:border-blue-300 dark:border-stone-800 dark:hover:border-blue-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 shadow-2xs">
+                  <Stethoscope className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                Veterinary &amp; Health Care
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Clinical observations, treatments, and herd vaccination logs.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsQuarantineModalOpen(true)}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 border border-stone-200/90 hover:border-rose-300 dark:border-stone-800 dark:hover:border-rose-800 text-left transition-all cursor-pointer group shadow-2xs"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 shadow-2xs">
+                  <ShieldAlert className="w-5 h-5" />
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-rose-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-400 transition-colors">
+                Quarantine &amp; Biosecurity
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                Isolate clinical cases or incoming stock into monitored isolation.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* 2 Manager Oversight Panels */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Feed & Inventory Reorder Watch */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center font-bold">
+                    <Package className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Feed &amp; Inventory Watch
+                    </h3>
+                    <p className="text-[11px] text-stone-400">Stockpile &amp; Restock Thresholds</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToFeedSupply}
+                  className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-semibold"
+                >
+                  Feed Ledger &rarr;
+                </button>
+              </div>
+
+              {lowFeeds.length > 0 ? (
+                <div className="space-y-2">
+                  {lowFeeds.map(f => (
+                    <div
+                      key={f.id}
+                      className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <span className="font-bold text-amber-950 dark:text-amber-200">
+                          {f.name}
+                        </span>
+                        <span className="text-stone-500 dark:text-stone-400 ml-2">
+                          {f.category || 'Feed'}
+                        </span>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
+                        {f.quantity} {f.unit} left
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <ShieldCheck className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-stone-900 dark:text-stone-200">
+                    Stock levels are adequate
+                  </p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                    All feed items are currently above minimum reorder thresholds.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Automated inventory monitor</span>
+              <span className="text-stone-600 dark:text-stone-400 font-semibold font-mono">{feeds.length + fodder.length} items tracked</span>
+            </div>
+          </div>
+
+          {/* Recent Team Activities & Audit */}
+          <RecentActivitiesSection title="Recent Team Activities & Audit" />
+        </div>
+
+        {/* Quarantine Action Modal */}
+        <QuarantineActionModal
+          isOpen={isQuarantineModalOpen}
+          onClose={() => setIsQuarantineModalOpen(false)}
+        />
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // 3. OWNER / EXECUTIVE DASHBOARD (Default full dashboard)
+  // -------------------------------------------------------------
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Header and Summary Card */}
@@ -970,8 +1560,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
+      {/* Real-time Team Activity & Shift Operations Log */}
+      <RecentActivitiesSection title="Recent Team Activities" />
+
       {/* Monthly Breeding Activity Bar Chart */}
       {!pinnedWidgetIds.includes('breeding_trends') && renderBreedingActivityCard()}
+
+      {/* Quarantine Action Modal */}
+      <QuarantineActionModal
+        isOpen={isQuarantineModalOpen}
+        onClose={() => setIsQuarantineModalOpen(false)}
+      />
 
       {/* Dashboard Customizer Modal for Pinning & Ordering Preferred Widgets */}
       <DashboardCustomizerModal

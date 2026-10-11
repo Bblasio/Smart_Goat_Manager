@@ -26,29 +26,13 @@ import {
   Tag,
   Trash2
 } from 'lucide-react';
-import { AppView } from '../types';
+import { AppView, FarmTaskItem } from '../types';
 import { suggestTaskTagAndCategory, GoatTaskSuggestion, createQuarantineBiosecurityTasks } from '../utils/taskHelper';
 
 export type TaskTab = 'pending' | 'done' | 'important_history';
 export type TaskCategory = 'all' | 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
 export type TaskUrgency = 'overdue' | 'due_today' | 'upcoming' | 'routine';
-
-export interface FarmTaskItem {
-  id: string;
-  title: string;
-  goat_id?: string;
-  goat_name?: string;
-  tag?: 'Health Check' | 'Gestation' | string;
-  category: 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
-  due_date: string;
-  days_remaining: number;
-  urgency: TaskUrgency;
-  description: string;
-  is_important: boolean;
-  is_completed: boolean;
-  completed_at?: string;
-  created_at: string;
-}
+export type { FarmTaskItem };
 
 interface TasksViewProps {
   onNavigate?: (view: AppView) => void;
@@ -56,8 +40,22 @@ interface TasksViewProps {
 }
 
 export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal }) => {
-  const { goats, health, breeding, sales, farmName } = useFarm();
+  const {
+    goats,
+    health,
+    breeding,
+    sales,
+    farmName,
+    activeRole,
+    activeStaffUser,
+    logActivity,
+    farmTasks,
+    addFarmTask,
+    toggleTaskDone
+  } = useFarm();
   const { showToast } = useToast();
+
+  const canAddTask = activeRole === 'Owner' || activeRole === 'Manager';
 
   const [activeTab, setActiveTab] = useState<TaskTab>('pending');
   const [selectedCategory, setSelectedCategory] = useState<TaskCategory>('all');
@@ -333,13 +331,21 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
   // Combine system tasks with custom farm tasks (excluding dismissed tasks)
   const allTasks: FarmTaskItem[] = useMemo(() => {
-    const combined = [...systemGeneratedTasks, ...customTasks].filter(t => !dismissedTaskIds.includes(t.id));
-    return combined.map(t => ({
+    const rawList = [...systemGeneratedTasks, ...customTasks, ...(farmTasks || [])];
+    const seen = new Set<string>();
+    const uniqueCombined: FarmTaskItem[] = [];
+    for (const t of rawList) {
+      if (!dismissedTaskIds.includes(t.id) && !seen.has(t.id)) {
+        seen.add(t.id);
+        uniqueCombined.push(t);
+      }
+    }
+    return uniqueCombined.map(t => ({
       ...t,
-      is_completed: !!completedTaskMap[t.id],
+      is_completed: completedTaskMap[t.id] ? true : t.is_completed,
       completed_at: completedTaskMap[t.id]?.completed_at || t.completed_at,
     }));
-  }, [systemGeneratedTasks, customTasks, completedTaskMap, dismissedTaskIds]);
+  }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds]);
 
   // Handler to permanently delete or dismiss a task
   const handleDeleteTask = (taskId: string) => {
@@ -379,6 +385,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
   // Handler to toggle task completion
   const handleToggleTask = (taskId: string) => {
+    const isNowCompleted = !completedTaskMap[taskId];
+    const targetTask = allTasks.find(t => t.id === taskId);
+    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+
     setCompletedTaskMap(prev => {
       const updated = { ...prev };
       if (updated[taskId]) {
@@ -393,11 +403,28 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       }
       return updated;
     });
+
+    if (targetTask) {
+      toggleTaskDone(taskId, isNowCompleted, targetTask.title).catch(err => console.warn('toggleTaskDone notice:', err));
+    }
+
+    if (isNowCompleted && targetTask) {
+      logActivity(
+        `${currentUserName} (${activeRole}) marked task "${targetTask.title}" as Done`,
+        'Task',
+        `Category: ${targetTask.category} • Due: ${targetTask.due_date}`
+      );
+      showToast(`Completed: ${targetTask.title}`, 'success');
+    }
   };
 
-  // Handler to create a new farm task
+  // Handler to create a new farm task (Manager and Owner only)
   const handleCreateCustomTask = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canAddTask) {
+      showToast('Only farm managers and owners can schedule new tasks.', 'error');
+      return;
+    }
     if (!newTitle.trim()) return;
 
     const diff = getDaysDiff(newDueDate);
@@ -416,7 +443,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       due_date: newDueDate,
       days_remaining: diff,
       urgency,
-      description: newDescription.trim() || 'Custom farm task recorded by manager.',
+      description: newDescription.trim() || 'Custom farm task scheduled by management.',
       is_important: newIsImportant,
       is_completed: false,
       created_at: todayStr,
@@ -429,6 +456,26 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     } catch (err) {
       console.warn('Failed to save custom task', err);
     }
+
+    addFarmTask({
+      title: newTask.title,
+      category: newTask.category,
+      due_date: newTask.due_date,
+      urgency: newTask.urgency,
+      description: newTask.description,
+      goat_id: newTask.goat_id,
+      tag: newTask.tag,
+      is_important: newTask.is_important,
+      is_completed: false,
+    }).catch(err => console.warn('addFarmTask notice:', err));
+
+    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
+    logActivity(
+      `${currentUserName} (${activeRole}) scheduled farm task "${newTask.title}"`,
+      'Task',
+      `Category: ${newTask.category} • Due: ${newTask.due_date}`
+    );
+    showToast(`Farm task "${newTask.title}" scheduled for ${newTask.due_date}.`, 'success');
 
     setNewTitle('');
     setNewGoatId('');
@@ -462,7 +509,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           type: 'task_done',
           badge: 'Completed Task',
           goat_id: t.goat_id,
-          description: t.description,
+          description: t.description || 'Task completed as scheduled',
           importance: 'high',
         });
       });
@@ -530,7 +577,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
         const q = searchQuery.toLowerCase();
         const matchTitle = t.title.toLowerCase().includes(q);
         const matchGoat = t.goat_id?.toLowerCase().includes(q);
-        const matchDesc = t.description.toLowerCase().includes(q);
+        const matchDesc = t.description?.toLowerCase().includes(q) || false;
         return matchTitle || matchGoat || matchDesc;
       }
       return true;
@@ -597,15 +644,22 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              id="btn-create-task-modal"
-              onClick={() => setShowAddTaskModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Farm Task</span>
-            </button>
+            {canAddTask ? (
+              <button
+                type="button"
+                id="btn-create-task-modal"
+                onClick={() => setShowAddTaskModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Farm Task</span>
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold">
+                <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Staff Task Execution View</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -822,7 +876,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
                           {isOverdue && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                              Overdue by {Math.abs(task.days_remaining)}d
+                              Overdue by {Math.abs(task.days_remaining ?? 0)}d
                             </span>
                           )}
 

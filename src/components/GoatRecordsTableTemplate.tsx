@@ -265,9 +265,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
     }
   }
 
+  // Deduplicate goats by ID to guarantee unique keys across herd lists
+  const uniqueGoats = useMemo(() => {
+    const seen = new Set<string>();
+    return goats.filter(g => {
+      if (!g || !g.id) return false;
+      if (seen.has(g.id)) return false;
+      seen.add(g.id);
+      return true;
+    });
+  }, [goats]);
+
   // Sorting
   const sortedGoats = useMemo(() => {
-    return [...goats].sort((a, b) => {
+    return [...uniqueGoats].sort((a, b) => {
       let comp = 0;
       if (sortField === 'tag') comp = a.tag_number.localeCompare(b.tag_number, undefined, { numeric: true });
       else if (sortField === 'status') comp = (a.status || '').localeCompare(b.status || '');
@@ -277,7 +288,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       else if (sortField === 'dob') comp = (a.dob || '').localeCompare(b.dob || '');
       return sortOrder === 'asc' ? comp : -comp;
     });
-  }, [goats, sortField, sortOrder]);
+  }, [uniqueGoats, sortField, sortOrder]);
 
   const toggleSort = (field: typeof sortField) => {
     if (sortField === field) {
@@ -302,7 +313,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [goats.length, sortField, sortOrder]);
+  }, [uniqueGoats.length, sortField, sortOrder]);
 
   const paginatedGoats = useMemo(() => {
     if (pageSize === 'all') return sortedGoats;
@@ -310,15 +321,15 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
     return sortedGoats.slice(start, start + pageSize);
   }, [sortedGoats, currentPage, pageSize]);
 
-  const isAllSelected = goats.length > 0 && selectedGoatIds.length === goats.length;
-  const isIndeterminate = selectedGoatIds.length > 0 && selectedGoatIds.length < goats.length;
+  const isAllSelected = uniqueGoats.length > 0 && selectedGoatIds.length === uniqueGoats.length;
+  const isIndeterminate = selectedGoatIds.length > 0 && selectedGoatIds.length < uniqueGoats.length;
 
   return (
     <div className="w-full">
       {/* Mobile Card-per-Row Fallback (visible on screens < 768px) */}
       <div className="block md:hidden space-y-3 mb-4">
         {sortedGoats.length > 0 ? (
-          paginatedGoats.map(goat => {
+          paginatedGoats.map((goat, index) => {
             const effectiveStatus = getGoatEffectiveStatus(goat);
             const healthInfo = getGoatHealthInfo(goat);
             const salePrice = effectiveStatus === 'Sold' ? getSaleInfo(goat) : null;
@@ -327,7 +338,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
             return (
               <div
-                key={`mobile-${goat.id}`}
+                key={`mobile-${goat.id}-${index}`}
                 className={`p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs transition-all ${
                   isSelected ? 'ring-2 ring-amber-500/60' : ''
                 }`}
@@ -519,11 +530,11 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       <div className="hidden md:block bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-3xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-230px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
-            {/* Sticky Table Header with Colored Light and Dark Mode Theme */}
+            {/* Sticky Table Header (#f7f6f2 with 1px bottom border) */}
             <thead className="sticky top-0 z-20 select-none">
-              <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+              <tr className="border-b border-[#e5e5dc] dark:border-stone-700 bg-[#f7f6f2] dark:bg-stone-800 text-[11px] font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
                 {isBulkMode && (
-                  <th className="px-4 py-3.5 w-12 text-center bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                  <th className="px-4 py-3.5 w-12 text-center bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -539,62 +550,62 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
                 <th
                   onClick={() => toggleSort('tag')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
+                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>TAG & NAME</span>
-                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
+                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('status')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
+                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>HERD STATUS</span>
-                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
+                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('breed')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
+                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>BREED</span>
-                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
+                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('gender')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
+                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>GENDER</span>
-                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
+                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('weight')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-950 dark:hover:text-white transition-colors bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
+                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>WEIGHT ({weightUnit.toUpperCase()})</span>
-                    <span className="text-emerald-600/70 dark:text-emerald-400/70 font-mono text-[10px]">⇅</span>
+                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
-                <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
                   DATE OF BIRTH
                 </th>
 
-                <th className="px-6 py-3.5 text-right bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-6 py-3.5 text-right bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
                   <div className="flex items-center justify-end gap-2">
                     <span>ACTIONS</span>
-                    <Settings className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <Settings className="w-3.5 h-3.5 text-stone-400" />
                   </div>
                 </th>
               </tr>
@@ -615,7 +626,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
                   return (
                     <tr
-                      key={goat.id}
+                      key={`goat-row-${goat.id}-${index}`}
                       className={`transition-colors ${zebraBgClass} hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35 ${
                         isSelected ? 'ring-2 ring-amber-500/60 ring-inset' : ''
                       }`}

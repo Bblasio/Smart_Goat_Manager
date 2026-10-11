@@ -35,7 +35,15 @@ import {
   ShieldCheck,
   Briefcase,
   UserCheck,
-  Shield
+  Shield,
+  Copy,
+  Eye,
+  EyeOff,
+  Key,
+  Sparkles,
+  Package,
+  Stethoscope,
+  BadgeCheck
 } from 'lucide-react';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { FarmReportModal } from '../components/FarmReportModal';
@@ -113,9 +121,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   useEffect(() => {
     if (initialTab) {
-      setActiveTab(initialTab);
+      if (initialTab === 'workers' && !isOwner) {
+        setActiveTab('goats');
+      } else {
+        setActiveTab(initialTab);
+      }
     }
-  }, [initialTab]);
+  }, [initialTab, isOwner]);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedGoatIds, setSelectedGoatIds] = useState<string[]>([]);
   const [bulkStatusTarget, setBulkStatusTarget] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead'>('Quarantine');
@@ -163,6 +175,28 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const [pedigreeTargetGoat, setPedigreeTargetGoat] = useState<GoatRecord | null>(null);
 
   // Staff RBAC Modals State
+  const ALL_PRIVILEGES = [
+    { id: 'tasks', label: 'Daily Tasks', desc: 'Routine tasks and chores check-off' },
+    { id: 'records', label: 'Herd Records', desc: 'Goats registry and kid growth nursery' },
+    { id: 'feeding', label: 'Feeding & Supplies', desc: 'Feed stockpile and fodder management' },
+    { id: 'health', label: 'Health & Vet', desc: 'Clinical checkups, vaccines and meds' },
+    { id: 'breeding', label: 'Breeding', desc: 'Mating and gestation tracking' },
+    { id: 'finances', label: 'Sales & Expenses', desc: 'Record sales and operating expenses' },
+    { id: 'reports', label: 'Farm Reports', desc: 'Analytical reports and livestock audits' },
+    { id: 'settings', label: 'Settings', desc: 'Farm configuration and preferences' },
+  ];
+
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
+  const togglePasswordReveal = (id: string) => {
+    setRevealedPasswords(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleCopyCredentials = (worker: WorkerRecord) => {
+    const creds = `Farm Account: ${farmName || 'Lula Farm'}\nStaff Member: ${worker.full_name}\nAssigned Role: ${worker.role || 'Staff'}\nSystem Login ID: ${worker.email || ''}\nPassword: ${worker.password || 'password123'}`;
+    navigator.clipboard.writeText(creds);
+    showToast(`Login credentials for ${worker.full_name} copied to clipboard!`, 'success');
+  };
+
   const [isEditWorkerModalOpen, setIsEditWorkerModalOpen] = useState(false);
   const [isAddStaffModalOpen, setIsAddStaffModalOpen] = useState(false);
   const [editingWorkerId, setEditingWorkerId] = useState<string | null>(null);
@@ -173,6 +207,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     role: UserRole;
     email: string;
     password?: string;
+    permissions: string[];
   }>({
     full_name: '',
     phone: '',
@@ -180,6 +215,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     role: 'Staff',
     email: '',
     password: '',
+    permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
   });
 
   const handleOpenAddStaff = () => {
@@ -190,6 +226,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       role: 'Staff',
       email: '',
       password: 'password123',
+      permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
     });
     setIsAddStaffModalOpen(true);
   };
@@ -203,6 +240,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       role: worker.role || 'Staff',
       email: worker.email || '',
       password: worker.password || 'password123',
+      permissions: worker.permissions || (worker.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : worker.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
     });
     setIsEditWorkerModalOpen(true);
   };
@@ -230,6 +268,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           role: staffForm.role,
           email: staffForm.email.trim(),
           password: staffForm.password.trim(),
+          permissions: staffForm.permissions,
         });
         showToast(`Staff profile for ${staffForm.full_name.trim()} updated with role: ${staffForm.role}`, 'success');
         setIsEditWorkerModalOpen(false);
@@ -242,12 +281,58 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           role: staffForm.role,
           email: staffForm.email.trim(),
           password: staffForm.password.trim(),
+          permissions: staffForm.permissions,
         });
         showToast(`New staff member ${staffForm.full_name.trim()} added with role: ${staffForm.role}!`, 'success');
         setIsAddStaffModalOpen(false);
       }
     } catch (err: any) {
       showToast(err?.message || 'Failed to save staff member', 'error');
+    }
+  };
+
+  const handleGeneratePassword = () => {
+    const pin = Math.floor(1000 + Math.random() * 9000);
+    setStaffForm(prev => ({ ...prev, password: `Staff@${pin}` }));
+    showToast(`Generated password: Staff@${pin}`, 'info');
+  };
+
+  const togglePermission = (permId: string) => {
+    setStaffForm(prev => {
+      const exists = prev.permissions.includes(permId);
+      const next = exists ? prev.permissions.filter(p => p !== permId) : [...prev.permissions, permId];
+      return { ...prev, permissions: next };
+    });
+  };
+
+  const applyPermissionPreset = (preset: 'staff' | 'manager' | 'all') => {
+    if (preset === 'staff') {
+      setStaffForm(prev => ({
+        ...prev,
+        role: 'Staff',
+        permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
+      }));
+    } else if (preset === 'manager') {
+      setStaffForm(prev => ({
+        ...prev,
+        role: 'Manager',
+        permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'],
+      }));
+    } else {
+      setStaffForm(prev => ({
+        ...prev,
+        permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'],
+      }));
+    }
+  };
+
+  const handleTestStaffView = (worker: WorkerRecord) => {
+    const targetRole = worker.role || 'Staff';
+    setActiveRole(targetRole);
+    setActiveStaffUser(worker);
+    showToast(`Signed into farm view as staff: ${worker.full_name} (${targetRole})`, 'info');
+    if (targetRole === 'Staff') {
+      onNavigate?.('tasks');
     }
   };
 
@@ -688,7 +773,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // Search & Status filters
   const filteredGoats = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const seen = new Set<string>();
     return goats.filter(g => {
+      if (!g || !g.id) return false;
+      if (seen.has(g.id)) return false;
+
       const meta = goatCalculations.metaMap.get(g.id);
       const effectiveStatus = meta?.effectiveStatus || 'Active';
       const healthInfo = meta?.healthInfo || { status: 'Healthy' as const };
@@ -726,7 +815,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         goatBreedFilter === 'all' ||
         g.breed.toLowerCase() === goatBreedFilter.toLowerCase();
 
-      return matchesSearch && matchesHerdStatus && matchesHealthStatus && matchesBreed;
+      const isMatch = matchesSearch && matchesHerdStatus && matchesHealthStatus && matchesBreed;
+      if (isMatch) {
+        seen.add(g.id);
+        return true;
+      }
+      return false;
     });
   }, [goats, goatCalculations.metaMap, searchQuery, goatStatusFilter, goatHealthFilter, goatBreedFilter]);
 
@@ -975,46 +1069,31 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   };
 
   // -------------------------------------------------------------
-  // HERD RECORDS: FARM STAFFS (Specific items only, no tabs above)
-  // -------------------------------------------------------------
-  // -------------------------------------------------------------
-  // HERD RECORDS: FARM STAFFS (Role-Based Access Control)
+  // HERD RECORDS: FARM STAFF & ACCESS PRIVILEGES (OWNER ONLY)
   // -------------------------------------------------------------
   if ((activeTab as string) === 'workers') {
-    // Farm staff records and account administration are confidential and reserved exclusively for the Farm Owner
     if (!isOwner) {
       return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 sm:p-12 text-center shadow-xs space-y-5">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
-              <Shield className="w-8 h-8" />
-            </div>
-            <div className="max-w-md mx-auto space-y-2">
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Restricted Access
-              </h2>
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                Farm staff records and account administration are confidential and reserved exclusively for the Farm Owner.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigate?.(activeRole === 'Staff' ? 'tasks' : 'dashboard')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
-              >
-                <CheckSquare className="w-4 h-4" />
-                <span>Go to {activeRole === 'Staff' ? 'Daily Tasks' : 'Dashboard'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('goats')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-              >
-                <Users className="w-4 h-4" />
-                <span>View Herd Registry</span>
-              </button>
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <HerdRecordsHeaderTemplate
+            farmName={farmName}
+            userName={user?.owner_name}
+            activeTab="goats"
+            isOwner={isOwner}
+          />
+          <div className="p-8 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-center space-y-3">
+            <Shield className="w-10 h-10 text-amber-500 mx-auto" />
+            <h2 className="text-lg font-bold text-stone-900 dark:text-white">Restricted Access</h2>
+            <p className="text-sm text-stone-600 dark:text-stone-400 max-w-md mx-auto">
+              Farm Staff records, salary credentials, and system login access are restricted exclusively to the Farm Owner.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('goats')}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold cursor-pointer"
+            >
+              Go to Goats Registry
+            </button>
           </div>
         </div>
       );
@@ -1022,42 +1101,59 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
-        {/* Farm Staffs Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Farm Staff &amp; Role Management
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800">
-                Owner Administration
-              </span>
+        <HerdRecordsHeaderTemplate
+          farmName={farmName}
+          userName={user?.owner_name}
+          activeTab="workers"
+          isOwner={isOwner}
+        />
+
+        {/* Overview Metric Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Total Farm Personnel</p>
+              <Users className="w-4 h-4 text-stone-400" />
             </div>
-            <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
-              Add personnel to the farm account, assign their system role (Manager, Staff), and set their login password.
+            <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{workers.length}</p>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Active Login Accounts</p>
+              <Key className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <p className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              {workers.filter(w => w.email && w.password).length}
             </p>
           </div>
-
-          {/* Owner Add Staff Button */}
-          <button
-            type="button"
-            id="btn-add-worker-main"
-            onClick={handleOpenAddStaff}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-center"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Staff Account</span>
-          </button>
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Supervisors / Managers</p>
+              <Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            </div>
+            <p className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+              {workers.filter(w => w.role === 'Manager').length}
+            </p>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-stone-500 dark:text-stone-400">General Farm Staff</p>
+              <UserCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            </div>
+            <p className="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+              {workers.filter(w => w.role === 'Staff' || !w.role).length}
+            </p>
+          </div>
         </div>
 
-        {/* Search Toolbar */}
-        <div className="flex items-center gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+        {/* Farm Staff Action & Search Toolbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               id="input-worker-search"
-              placeholder="Search staff by name, phone contact, role, or assigned station..."
+              placeholder="Search staff by name, login email, assigned barn, phone, or role..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-9 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
@@ -1065,26 +1161,49 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
+
+          {isOwner && (
+            <button
+              type="button"
+              id="btn-add-worker-main"
+              onClick={handleOpenAddStaff}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Staff &amp; Assign Privileges</span>
+            </button>
+          )}
         </div>
 
-        {/* Workers Table */}
+        {/* Farm Staff Roster Table */}
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
             <table className="w-full text-left text-sm border-collapse record-table-grid">
               <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Staff Member</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Assigned Role (RBAC)</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Phone Contact</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">Assigned Facility / Area</th>
+                  <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                    Staff Member
+                  </th>
+                  <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                    System Login Details
+                  </th>
+                  <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                    Assigned Role
+                  </th>
+                  <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                    Assigned Privileges
+                  </th>
                   {isOwner && (
-                    <th className="px-6 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">Owner Controls</th>
+                    <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
+                      Owner Controls
+                    </th>
                   )}
                 </tr>
               </thead>
@@ -1093,6 +1212,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   paginatedWorkers.map((item, index) => {
                     const isEven = index % 2 === 1;
                     const role = item.role || 'Staff';
+                    const isPasswordRevealed = Boolean(revealedPasswords[item.id]);
+                    const itemPermissions = item.permissions || (role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']);
+
                     return (
                       <tr
                         key={item.id}
@@ -1101,19 +1223,89 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                       >
                         {/* Member Details */}
-                        <td className="px-6 py-3.5">
-                          <div className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                            <span>{item.full_name}</span>
-                          </div>
-                          {item.email && (
-                            <div className="text-xs text-stone-500 dark:text-stone-400 font-mono mt-0.5">
-                              {item.email}
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">
+                              {item.full_name.charAt(0).toUpperCase()}
                             </div>
-                          )}
+                            <div>
+                              <div className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                                <span>{item.full_name}</span>
+                              </div>
+                              <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-2">
+                                {item.location && <span>📍 {item.location}</span>}
+                                {item.phone && (
+                                  <a
+                                    href={`tel:${item.phone}`}
+                                    className="hover:text-emerald-600 dark:hover:text-emerald-400 font-mono transition-colors"
+                                  >
+                                    📞 {item.phone}
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* System Login Details (Email / Username & Password) */}
+                        <td className="px-5 py-3.5">
+                          <div className="space-y-1.5">
+                            {/* Login ID / Email */}
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">ID:</span>
+                              <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
+                                {item.email || '—'}
+                              </span>
+                              {item.email && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(item.email || '');
+                                    showToast(`Copied login email: ${item.email}`, 'info');
+                                  }}
+                                  className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                                  title="Copy Login Email"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Password */}
+                            {isOwner ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Pass:</span>
+                                <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
+                                  {isPasswordRevealed ? (item.password || 'password123') : '••••••••'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => togglePasswordReveal(item.id)}
+                                  className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
+                                  title={isPasswordRevealed ? 'Hide Password' : 'Show Password'}
+                                >
+                                  {isPasswordRevealed ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(item.password || 'password123');
+                                    showToast('Copied password to clipboard', 'info');
+                                  }}
+                                  className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                                  title="Copy Password"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="text-xs text-stone-400 font-mono">•••••••• (Secured)</div>
+                            )}
+                          </div>
                         </td>
 
                         {/* Assigned Role */}
-                        <td className="px-6 py-3.5">
+                        <td className="px-5 py-3.5">
                           {isOwner ? (
                             <div className="flex items-center gap-2">
                               <select
@@ -1154,35 +1346,64 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           )}
                         </td>
 
-                        {/* Phone */}
-                        <td className="px-6 py-3.5 text-stone-600 dark:text-stone-400 font-mono text-xs sm:text-sm">
-                          {item.phone ? (
-                            <a href={`tel:${item.phone}`} className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-                              {item.phone}
-                            </a>
-                          ) : (
-                            <span className="italic text-stone-400 text-xs font-normal">&mdash;</span>
-                          )}
+                        {/* Assigned Privileges */}
+                        <td className="px-5 py-3.5">
+                          <div className="flex flex-wrap items-center gap-1 max-w-xs">
+                            {itemPermissions.map((perm) => {
+                              const pDef = ALL_PRIVILEGES.find(p => p.id === perm);
+                              return (
+                                <span
+                                  key={perm}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700"
+                                  title={pDef?.desc || perm}
+                                >
+                                  <span>{pDef?.label || perm}</span>
+                                </span>
+                              );
+                            })}
+                          </div>
                         </td>
 
-                        {/* Location */}
-                        <td className="px-6 py-3.5 text-stone-700 dark:text-stone-300 text-xs sm:text-sm">
-                          {item.location || <span className="italic text-stone-400 text-xs font-normal">&mdash;</span>}
-                        </td>
-
-                        {/* Owner Actions */}
+                        {/* Owner Controls */}
                         {isOwner && (
-                          <td className="px-6 py-3.5 text-right">
+                          <td className="px-5 py-3.5 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              {/* Quick Test Staff View */}
                               <button
+                                type="button"
+                                id={`btn-test-staff-${item.id}`}
+                                onClick={() => handleTestStaffView(item)}
+                                className="p-1.5 text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
+                                title={`Test Farm View as ${item.full_name}`}
+                              >
+                                <UserCheck className="w-4 h-4" />
+                              </button>
+
+                              {/* Copy Full Credentials Slip */}
+                              <button
+                                type="button"
+                                id={`btn-copy-creds-${item.id}`}
+                                onClick={() => handleCopyCredentials(item)}
+                                className="p-1.5 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition-colors cursor-pointer"
+                                title="Copy full login credentials slip"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+
+                              {/* Edit Staff & Privileges */}
+                              <button
+                                type="button"
                                 id={`btn-edit-worker-${item.id}`}
                                 onClick={() => handleOpenEditStaff(item)}
                                 className="p-1.5 text-stone-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
-                                title="Edit staff member and role"
+                                title="Edit staff profile, login password & assigned privileges"
                               >
                                 <Edit className="w-4 h-4" />
                               </button>
+
+                              {/* Delete Staff */}
                               <button
+                                type="button"
                                 id={`btn-del-worker-${item.id}`}
                                 onClick={async () => {
                                   try {
@@ -1193,7 +1414,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                   }
                                 }}
                                 className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                                title="Delete staff record"
+                                title="Delete staff account"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1206,7 +1427,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 ) : (
                   <tr>
                     <td colSpan={isOwner ? 5 : 4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
-                      No worker records found.
+                      No staff records found matching your search.
                     </td>
                   </tr>
                 )}
@@ -1230,21 +1451,21 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           />
         )}
 
-        {/* Owner-Only Add / Edit Staff Modal */}
+        {/* Owner-Only Add / Edit Staff Modal with Granular Privileges */}
         {(isAddStaffModalOpen || isEditWorkerModalOpen) && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-xl shadow-2xl p-6 sm:p-7 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 sticky top-0 bg-white dark:bg-stone-900 z-10">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                      {isEditWorkerModalOpen ? 'Edit Staff Profile & Role' : 'Add Staff & Assign Role'}
+                      {isEditWorkerModalOpen ? 'Edit Staff Profile & Privileges' : 'Add Staff Member & Assign Privileges'}
                     </h3>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Owner privilege: provision responsibilities &amp; permissions
+                      Assign login credentials and operational permissions for the farm
                     </p>
                   </div>
                 </div>
@@ -1262,112 +1483,187 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               </div>
 
               <form onSubmit={handleSaveStaffForm} className="space-y-4">
-                {/* Full Name */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={staffForm.full_name}
-                    onChange={e => setStaffForm(prev => ({ ...prev, full_name: e.target.value }))}
-                    placeholder="e.g. Samuel Kipchoge"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
+                {/* 1. Personal Identity */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">1. Staff Information</h4>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={staffForm.full_name}
+                      onChange={e => setStaffForm(prev => ({ ...prev, full_name: e.target.value }))}
+                      placeholder="e.g. Samuel Kipchoge"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Phone Contact
+                      </label>
+                      <input
+                        type="text"
+                        value={staffForm.phone}
+                        onChange={e => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder="+254 7..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Assigned Station / Barn
+                      </label>
+                      <input
+                        type="text"
+                        value={staffForm.location}
+                        onChange={e => setStaffForm(prev => ({ ...prev, location: e.target.value }))}
+                        placeholder="e.g. Barn 1 - Breeding Section"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Role Assignment */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Assign System Role (RBAC) *
-                  </label>
+                {/* 2. System Login Credentials */}
+                <div className="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
+                  <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">2. System Login Credentials</h4>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Staff Email Address (System Login ID) *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={staffForm.email}
+                      onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                      placeholder="e.g. samuel@farm.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    />
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                      The staff member will enter this email address as their username on the sign-in screen.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                        Assigned Login Password *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleGeneratePassword}
+                        className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>Generate Password</span>
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={staffForm.password || ''}
+                      onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                      placeholder="e.g. password123"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    />
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+                      The staff member will use this password to enter this farm account.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 3. System Role */}
+                <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+                  <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">3. System Role (RBAC)</h4>
                   <select
                     value={staffForm.role}
-                    onChange={e => setStaffForm(prev => ({ ...prev, role: e.target.value as UserRole }))}
+                    onChange={e => {
+                      const newRole = e.target.value as UserRole;
+                      setStaffForm(prev => ({ ...prev, role: newRole }));
+                      if (newRole === 'Staff') {
+                        applyPermissionPreset('staff');
+                      } else if (newRole === 'Manager') {
+                        applyPermissionPreset('manager');
+                      } else if (newRole === 'Owner') {
+                        applyPermissionPreset('all');
+                      }
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                   >
-                    <option value="Staff">Staff — Daily tasks, animal records, feeding, health, breeding, small sales & expenses</option>
-                    <option value="Manager">Manager — Daily farm operations, schedules, supervision & herd records</option>
-                    <option value="Owner">Owner — Administrator with full system access & role assignment</option>
+                    <option value="Staff">Staff — Daily tasks, animal records, feeding, health, breeding, small sales &amp; expenses</option>
+                    <option value="Manager">Manager — Daily farm operations, schedules, supervision &amp; herd records</option>
+                    <option value="Owner">Owner — Administrator with full system access &amp; role assignment</option>
                   </select>
-                  <div className="mt-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700/60 text-[11px] text-stone-600 dark:text-stone-300 space-y-1">
-                    {staffForm.role === 'Staff' && (
-                      <p>✨ <strong>Staff:</strong> Simplified interface focused on daily tasks, herd records, feeding, health, breeding, and recording small sales & expenses.</p>
-                    )}
-                    {staffForm.role === 'Manager' && (
-                      <p>👔 <strong>Manager:</strong> Access to manage daily farm operations, schedules, reports, inventory, and supervisor activities.</p>
-                    )}
-                    {staffForm.role === 'Owner' && (
-                      <p>👑 <strong>Owner:</strong> Full system administration, financials, farm settings, and staff role management privileges.</p>
-                    )}
+                </div>
+
+                {/* 4. Granular Privileges Checkboxes */}
+                <div className="space-y-2.5 pt-2 border-t border-stone-200 dark:border-stone-800">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">4. Operational Privileges</h4>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => applyPermissionPreset('staff')}
+                        className="px-2 py-1 text-[10px] rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 cursor-pointer font-medium"
+                      >
+                        Standard Staff
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyPermissionPreset('manager')}
+                        className="px-2 py-1 text-[10px] rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 cursor-pointer font-medium"
+                      >
+                        Manager Preset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyPermissionPreset('all')}
+                        className="px-2 py-1 text-[10px] rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer font-medium"
+                      >
+                        All Access
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-200 dark:border-stone-700">
+                    {ALL_PRIVILEGES.map(p => {
+                      const isChecked = staffForm.permissions.includes(p.id);
+                      return (
+                        <label
+                          key={p.id}
+                          className={`flex items-start gap-2.5 p-2 rounded-xl cursor-pointer select-none transition-colors border ${
+                            isChecked
+                              ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
+                              : 'bg-white dark:bg-stone-800/80 border-stone-200 dark:border-stone-700/60 hover:bg-stone-100/60'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => togglePermission(p.id)}
+                            className="w-4 h-4 mt-0.5 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 leading-tight">
+                              {p.label}
+                            </p>
+                            <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 leading-tight">
+                              {p.desc}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Phone & Facility Area */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      Phone Number
-                    </label>
-                    <input
-                      type="text"
-                      value={staffForm.phone}
-                      onChange={e => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
-                      placeholder="+254 7..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      Assigned Station / Barn
-                    </label>
-                    <input
-                      type="text"
-                      value={staffForm.location}
-                      onChange={e => setStaffForm(prev => ({ ...prev, location: e.target.value }))}
-                      placeholder="e.g. Barn 1 - Breeding Section"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Email Address */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Staff Email Address (System Login ID) *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={staffForm.email}
-                    onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
-                    placeholder="e.g. samuel@farm.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                {/* Assigned Password */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Assign Login Password *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={staffForm.password || ''}
-                    onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                    placeholder="e.g. password123"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                  />
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                    This password will be used by the staff member to sign in to their account.
-                  </p>
-                </div>
-
-                {/* Modal Buttons */}
-                <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5">
+                {/* Modal Actions */}
+                <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5 sticky bottom-0 bg-white dark:bg-stone-900 z-10">
                   <button
                     type="button"
                     onClick={() => {
@@ -1383,7 +1679,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     type="submit"
                     className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
                   >
-                    {isEditWorkerModalOpen ? 'Save Changes' : 'Add Staff Member'}
+                    {isEditWorkerModalOpen ? 'Save Changes & Privileges' : 'Add Staff Member'}
                   </button>
                 </div>
               </form>
@@ -1395,17 +1691,18 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   }
 
   // -------------------------------------------------------------
-  // HERD RECORDS: KIDS (Specific items only, no adult tabs above)
+  // HERD RECORDS: KIDS
   // -------------------------------------------------------------
   if ((activeTab as string) === 'kids') {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
-        {/* Kids Registry Page Header */}
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            Kids Registry
-          </h1>
-        </div>
+        {/* Unified Subpage Switcher Navigation Header */}
+        <HerdRecordsHeaderTemplate
+          farmName={farmName}
+          userName={user?.owner_name}
+          activeTab="kids"
+          isOwner={isOwner}
+        />
 
         {/* Kids Tracker Component */}
         <KidGrowthTracker />
@@ -1414,12 +1711,18 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   }
 
   // -------------------------------------------------------------
-  // REDIRECTIONS FOR SECTIONS MOVED TO DEDICATED MODULES
+  // REDIRECTIONS FOR SECTIONS MOVED TO DEDICATED PAGES
   // -------------------------------------------------------------
   if ((activeTab as string) === 'breeding') {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <HerdRecordsHeaderTemplate
+          farmName={farmName}
+          userName={user?.owner_name}
+          activeTab="breeding"
+          isOwner={isOwner}
+        />
+        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
           <Calendar className="w-12 h-12 text-emerald-600 mx-auto" />
           <h2 className="text-xl font-bold text-stone-900 dark:text-white">Breeding Records</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
@@ -1440,8 +1743,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   if ((activeTab as string) === 'health') {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <HerdRecordsHeaderTemplate
+          farmName={farmName}
+          userName={user?.owner_name}
+          activeTab="health"
+          isOwner={isOwner}
+        />
+        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
           <HeartPulse className="w-12 h-12 text-emerald-600 mx-auto" />
           <h2 className="text-xl font-bold text-stone-900 dark:text-white">Health &amp; Vet Records</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
@@ -1462,8 +1771,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   if ((activeTab as string) === 'sales' || (activeTab as string) === 'milk') {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <HerdRecordsHeaderTemplate
+          farmName={farmName}
+          userName={user?.owner_name}
+          activeTab={activeTab}
+          isOwner={isOwner}
+        />
+        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
           <DollarSign className="w-12 h-12 text-emerald-600 mx-auto" />
           <h2 className="text-xl font-bold text-stone-900 dark:text-white">Sales &amp; Milk Production Records</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
@@ -1487,12 +1802,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // -------------------------------------------------------------
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Clean Goats Registry Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-          Goats Registry
-        </h1>
-      </div>
+      {/* Header */}
+      <HerdRecordsHeaderTemplate
+        farmName={farmName}
+        userName={user?.owner_name}
+        activeTab="goats"
+        isOwner={isOwner}
+      />
 
       {/* Action Toolbar & Filters */}
       <div className="flex flex-col gap-3">
@@ -2627,69 +2943,6 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         </div>
       )}
 
-      {/* TAB 6: WORKERS */}
-      {activeTab === 'workers' && (
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
-                <tr>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Full Name</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Phone Contact</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">Assigned Facility / Area</th>
-                  <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
-                {filteredWorkers.length > 0 ? (
-                  filteredWorkers.map((item, index) => {
-                    const isEven = index % 2 === 1;
-                    return (
-                      <tr
-                        key={item.id}
-                        className={`transition-colors ${
-                          isEven ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900'
-                        } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
-                      >
-                        <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">{item.full_name}</td>
-                        <td className="px-6 py-[15px] text-stone-600 dark:text-stone-400 font-mono text-xs">
-                          {item.phone || <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
-                        </td>
-                        <td className="px-6 py-[15px] text-stone-700 dark:text-stone-300">
-                          {item.location || <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
-                        </td>
-                        <td className="px-6 py-[15px] text-right">
-                          <button
-                            id={`btn-del-worker-${item.id}`}
-                            onClick={async () => {
-                              try {
-                                await deleteWorker(item.id);
-                                showToast('Worker record deleted', 'info');
-                              } catch (err: any) {
-                                showToast(err?.message || 'Failed to delete worker record', 'error');
-                              }
-                            }}
-                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                            title="Delete record"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
-                      No worker records found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* TAB 7: FARM ADVISOR INSIGHTS */}
       {activeTab === 'advisor' && (

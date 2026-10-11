@@ -11,7 +11,11 @@ import {
   ArrowRight
 } from 'lucide-react';
 
-export const AuthView: React.FC = () => {
+interface AuthViewProps {
+  onLoginSuccess?: () => void;
+}
+
+export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
   const { login, resetPassword, farmName: contextFarmName } = useFarm();
 
   // Mode: Only 'login' and 'reset' (Self-registration is strictly disabled; accounts are provisioned directly in database)
@@ -53,7 +57,7 @@ export const AuthView: React.FC = () => {
 
     const cleanId = identifier.trim();
     if (!cleanId || !password) {
-      setErrorMsg('Please enter both your staff username/email and password.');
+      setErrorMsg('Invalid login details, contact the admin');
       return;
     }
 
@@ -67,7 +71,7 @@ export const AuthView: React.FC = () => {
             () =>
               resolve({
                 success: false,
-                error: 'Authentication request timed out. Please check your network connection and retry.',
+                error: 'Invalid login details, contact the admin',
               }),
             12000
           )
@@ -78,17 +82,23 @@ export const AuthView: React.FC = () => {
         if (!cleanId.includes('@')) {
           const retryRes = await login(`${cleanId.toLowerCase()}@farm.com`, password);
           if (retryRes.success) {
-            setInfoMsg('Staff credentials verified! Opening system...');
+            setInfoMsg('Staff credentials verified! Opening dashboard...');
+            if (onLoginSuccess) {
+              onLoginSuccess();
+            }
             return;
           }
         }
-        setErrorMsg(res.error || 'Invalid login details');
+        setErrorMsg('Invalid login details, contact the admin');
         setIsLoading(false);
       } else {
-        setInfoMsg('Staff credentials verified! Opening system...');
+        setInfoMsg('Staff credentials verified! Opening dashboard...');
+        if (onLoginSuccess) {
+          onLoginSuccess();
+        }
       }
-    } catch (err: any) {
-      setErrorMsg('Invalid login details');
+    } catch {
+      setErrorMsg('Invalid login details, contact the admin');
       setIsLoading(false);
     }
   };
@@ -153,7 +163,7 @@ export const AuthView: React.FC = () => {
               Sign in
             </h2>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">
-              Enter your staff credentials to open the system.
+              Enter your credentials to access the farm management system.
             </p>
           </div>
 
@@ -174,7 +184,7 @@ export const AuthView: React.FC = () => {
           )}
 
           {/* ========================================================= */}
-          {/* SIGN IN FORM (STAFF LOGIN ONLY - NO ACCOUNT CREATION)     */}
+          {/* SIGN IN FORM                                              */}
           {/* ========================================================= */}
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
@@ -193,7 +203,7 @@ export const AuthView: React.FC = () => {
                   <input
                     id="input-staff-identifier"
                     type="text"
-                    placeholder="e.g. farm@gmail.com"
+                    placeholder="Enter username or email"
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required
@@ -273,7 +283,7 @@ export const AuthView: React.FC = () => {
                   {isLoading ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin text-white" />
-                      <span>Verifying credentials...</span>
+                      <span>Signing in...</span>
                     </>
                   ) : (
                     <>
@@ -292,7 +302,7 @@ export const AuthView: React.FC = () => {
                   htmlFor="input-reset-email"
                   className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5"
                 >
-                  Staff email address
+                  Email address
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
@@ -301,7 +311,7 @@ export const AuthView: React.FC = () => {
                   <input
                     id="input-reset-email"
                     type="email"
-                    placeholder="staff@farm.com"
+                    placeholder="Enter your email address"
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required

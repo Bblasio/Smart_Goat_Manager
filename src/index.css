@@ -271,7 +271,7 @@
   letter-spacing: -0.01em !important;
 }
 
-/* Table row height: min 48px & colored headings for Light and Dark mode */
+/* Table row height: min 48px & hairline borders */
 .record-table-grid {
   border-collapse: collapse !important;
   width: 100%;
@@ -282,23 +282,14 @@
   min-height: 48px;
 }
 
-.record-table-grid thead tr {
-  background-color: #E7F4EE;
-  color: #085041;
-}
-
-.dark .record-table-grid thead tr {
-  background-color: #04342C;
-  color: #5DCAA5;
-}
-
 .record-table-grid th {
   border: 1px solid var(--border-hairline) !important;
+  background-color: var(--page-bg) !important;
+  color: var(--text-primary) !important;
   font-size: 12px;
-  font-weight: 700;
-  padding-top: 11px;
-  padding-bottom: 11px;
-  color: inherit;
+  font-weight: 500;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
 .record-table-grid td {

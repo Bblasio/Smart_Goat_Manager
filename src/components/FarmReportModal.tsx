@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export type ReportCategory = 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding';
-export type DurationPreset = 'all_time' | 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
+export type DurationPreset = 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
 
 interface FarmReportModalProps {
   isOpen: boolean;
@@ -36,20 +36,14 @@ interface FarmReportModalProps {
 export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   isOpen,
   onClose,
-  initialPreset = 'all_time',
+  initialPreset = 'today',
   initialCategory = 'summary',
 }) => {
-  const { farmName, user, goats, breeding, sales, expenses, health, milk, mortalities = [], kidGrowthRecords = [], feeds = [], fodder = [], medications = [] } = useFarm();
+  const { farmName, user, goats, breeding, sales, expenses, health, milk } = useFarm();
 
   const [preset, setPreset] = useState<DurationPreset>(initialPreset);
   const [reportCategory, setReportCategory] = useState<ReportCategory>(initialCategory);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (isOpen && initialCategory) {
-      setReportCategory(initialCategory);
-    }
-  }, [isOpen, initialCategory]);
 
   // Compute reference dates
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -88,27 +82,10 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   const { startDate, endDate, durationLabel, durationDays } = useMemo(() => {
     let start = todayStr;
     let end = todayStr;
-    let label = 'All Recorded Data';
+    let label = 'Today';
     let days = 1;
 
-    if (preset === 'all_time') {
-      const allDates: string[] = [];
-      sales.forEach(s => s.sale_date && allDates.push(s.sale_date.split('T')[0]));
-      expenses.forEach(e => e.date && allDates.push(e.date.split('T')[0]));
-      health.forEach(h => h.checkup_date && allDates.push(h.checkup_date.split('T')[0]));
-      breeding.forEach(b => b.mating_date && allDates.push(b.mating_date.split('T')[0]));
-      milk.forEach(m => m.date && allDates.push(m.date.split('T')[0]));
-      mortalities.forEach(m => m.death_date && allDates.push(m.death_date.split('T')[0]));
-      allDates.sort();
-
-      start = allDates.length > 0 ? allDates[0] : monthAgoStr;
-      end = allDates.length > 0 && allDates[allDates.length - 1] > todayStr ? allDates[allDates.length - 1] : todayStr;
-      const d1 = new Date(start);
-      const d2 = new Date(end);
-      const diffTime = Math.max(0, d2.getTime() - d1.getTime());
-      days = Math.max(1, Math.round(diffTime / (1000 * 3600 * 24)) + 1);
-      label = 'All Farm Records';
-    } else if (preset === 'today') {
+    if (preset === 'today') {
       start = todayStr;
       end = todayStr;
       label = 'Today';
@@ -149,7 +126,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     }
 
     return { startDate: start, endDate: end, durationLabel: label, durationDays: days };
-  }, [preset, todayStr, yesterdayStr, specificDay, twoDaysAgoStr, weekAgoStr, monthAgoStr, customStartDate, customEndDate, sales, expenses, health, breeding, milk, mortalities]);
+  }, [preset, todayStr, yesterdayStr, specificDay, twoDaysAgoStr, weekAgoStr, monthAgoStr, customStartDate, customEndDate]);
 
   // Document Reference ID for audit trail
   const docRefId = useMemo(() => {
@@ -158,91 +135,20 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
   // Date checker (inclusive)
   const isWithinRange = (dateString?: string) => {
-    if (preset === 'all_time') return true;
     if (!dateString) return false;
     const itemDate = dateString.split('T')[0];
     return itemDate >= startDate && itemDate <= endDate;
   };
 
   // Filtered records
-  const filteredMilk = useMemo(() => milk.filter(m => isWithinRange(m.date)), [milk, startDate, endDate, preset]);
-  const filteredSales = useMemo(() => sales.filter(s => isWithinRange(s.sale_date)), [sales, startDate, endDate, preset]);
-  const filteredExpenses = useMemo(() => expenses.filter(e => isWithinRange(e.date)), [expenses, startDate, endDate, preset]);
-  const filteredHealth = useMemo(() => health.filter(h => isWithinRange(h.checkup_date)), [health, startDate, endDate, preset]);
+  const filteredMilk = useMemo(() => milk.filter(m => isWithinRange(m.date)), [milk, startDate, endDate]);
+  const filteredSales = useMemo(() => sales.filter(s => isWithinRange(s.sale_date)), [sales, startDate, endDate]);
+  const filteredExpenses = useMemo(() => expenses.filter(e => isWithinRange(e.date)), [expenses, startDate, endDate]);
+  const filteredHealth = useMemo(() => health.filter(h => isWithinRange(h.checkup_date)), [health, startDate, endDate]);
   const filteredBreeding = useMemo(
     () => breeding.filter(b => isWithinRange(b.mating_date) || isWithinRange(b.actual_birth_date)),
-    [breeding, startDate, endDate, preset]
+    [breeding, startDate, endDate]
   );
-  const filteredMortalities = useMemo(
-    () => mortalities.filter(m => isWithinRange(m.death_date)),
-    [mortalities, startDate, endDate, preset]
-  );
-
-  // Health & Vet Sub-category Aggregates
-  const healthMetrics = useMemo(() => {
-    const routine = filteredHealth.filter(
-      h => h.checkup_type === 'Routine' || (!h.checkup_type && h.status !== 'Under Treatment' && h.status !== 'Critical')
-    );
-    const vaccinations = filteredHealth.filter(
-      h => h.checkup_type === 'Vaccination' || (h.treatment && (h.treatment.toLowerCase().includes('vaccin') || h.treatment.toLowerCase().includes('cd/t')))
-    );
-    const treatments = filteredHealth.filter(
-      h => h.checkup_type === 'Illness' || h.checkup_type === 'Deworming' || h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation'
-    );
-    const activeCases = filteredHealth.filter(
-      h => h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation'
-    );
-    const recoveredCases = filteredHealth.filter(
-      h => h.status === 'Recovered' || h.status === 'Healthy'
-    );
-    const vetCosts = filteredExpenses
-      .filter(e => e.category === 'Vet')
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    const lowMeds = medications.filter(m => m.quantity <= m.min_threshold);
-
-    return {
-      total: filteredHealth.length,
-      routineCount: routine.length,
-      vaccinationCount: vaccinations.length,
-      treatmentCount: treatments.length,
-      activeCasesCount: activeCases.length,
-      recoveredCount: recoveredCases.length,
-      mortalityCount: filteredMortalities.length,
-      vetCosts,
-      medStockCount: medications.length,
-      lowMedsCount: lowMeds.length,
-    };
-  }, [filteredHealth, filteredMortalities, filteredExpenses, medications]);
-
-  // Breeding & Reproductive Sub-category Aggregates
-  const breedingMetrics = useMemo(() => {
-    const confirmed = filteredBreeding.filter(
-      b => (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') && b.status !== 'Delivered' && b.status !== 'Failed'
-    );
-    const awaiting = filteredBreeding.filter(
-      b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Confirmed' && (b as any).pregnancy_status !== 'Confirmed' && b.conception_status !== 'Failed'
-    );
-    const delivered = filteredBreeding.filter(b => b.status === 'Delivered' || Boolean(b.actual_birth_date));
-    const failed = filteredBreeding.filter(b => b.status === 'Failed' || b.conception_status === 'Failed');
-    const kidsBorn = filteredBreeding.reduce(
-      (sum, b) => sum + (Number(b.kids_born) || (b.registered_kids ? b.registered_kids.length : 0)),
-      0
-    );
-    const successRate = filteredBreeding.length > 0
-      ? Math.round(((confirmed.length + delivered.length) / filteredBreeding.length) * 100)
-      : 0;
-
-    return {
-      total: filteredBreeding.length,
-      confirmedCount: confirmed.length,
-      awaitingCount: awaiting.length,
-      deliveredCount: delivered.length,
-      failedCount: failed.length,
-      kidsBornCount: kidsBorn,
-      activeKidsRegistry: kidGrowthRecords.filter(k => k.status !== 'Sold').length,
-      successRate,
-    };
-  }, [filteredBreeding, kidGrowthRecords]);
 
   // Aggregates
   const totalMilkLiters = useMemo(
@@ -273,11 +179,8 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   }, [filteredExpenses]);
 
   // Herd status counts (current snapshot)
-  // Accurately reflects active goats, pregnant does, animals under treatment/sick, quarantined, sold, and deceased
+  // For pregnancies badges on reports, strictly take the number from the confirmed list on pregnancy & kidding records
   const statusCounts = useMemo(() => {
-    const deadTagSet = new Set(mortalities.map(m => (m.goat_id || '').trim().toUpperCase()));
-    const soldTagSet = new Set(sales.map(s => (s.goat_id || '').trim().toUpperCase()));
-
     const confirmedActiveBreedingRecords = breeding.filter(b => 
       (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
       (b.status === 'Active' || !b.status)
@@ -287,80 +190,23 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
       confirmedActiveBreedingRecords.map(b => (b.female_id || '').trim().toUpperCase())
     );
 
-    // Animals currently under treatment from health records
-    const underTreatmentTagSet = new Set<string>();
-    health.forEach(h => {
-      const tag = (h.goat_id || '').trim().toUpperCase();
-      if (!tag || deadTagSet.has(tag) || soldTagSet.has(tag)) return;
-      const statusLower = (h.status || '').toLowerCase();
-      const typeLower = (h.checkup_type || '').toLowerCase();
-      const condLower = (h.condition || '').toLowerCase();
-      if (statusLower === 'recovered' || statusLower === 'healthy') return;
-      if (
-        statusLower === 'under treatment' ||
-        statusLower === 'quarantined' ||
-        statusLower === 'critical' ||
-        statusLower === 'observation' ||
-        typeLower === 'illness' ||
-        typeLower === 'emergency' ||
-        typeLower === 'treatment'
-      ) {
-        underTreatmentTagSet.add(tag);
-        return;
-      }
-      const isRoutineOrVaccine =
-        typeLower === 'routine' ||
-        typeLower === 'vaccination' ||
-        typeLower === 'deworming' ||
-        condLower.includes('routine') ||
-        condLower.includes('healthy') ||
-        condLower.includes('normal');
-      if (!isRoutineOrVaccine && Boolean(condLower.trim())) {
-        underTreatmentTagSet.add(tag);
-      }
-    });
-
-    const isDead = (g: any) =>
-      g.status === 'Dead' || (g as any).status === 'Deceased' || deadTagSet.has((g.tag_number || '').trim().toUpperCase());
-
-    const isSold = (g: any) =>
-      g.status === 'Sold' || soldTagSet.has((g.tag_number || '').trim().toUpperCase());
-
     const isPregnant = (g: any) =>
-      !isDead(g) &&
-      !isSold(g) &&
-      (g.status === 'Pregnant' ||
-        confirmedBreedingDoeSet.has((g.tag_number || '').trim().toUpperCase()) ||
-        confirmedBreedingDoeSet.has((g.id || '').trim().toUpperCase()));
-
-    const isQuarantinedOrSick = (g: any) =>
-      !isDead(g) &&
-      !isSold(g) &&
-      (g.status === 'Quarantine' || underTreatmentTagSet.has((g.tag_number || '').trim().toUpperCase()));
+      g.status === 'Pregnant' ||
+      confirmedBreedingDoeSet.has((g.tag_number || '').trim().toUpperCase()) ||
+      confirmedBreedingDoeSet.has((g.id || '').trim().toUpperCase());
 
     const confirmedCount = confirmedActiveBreedingRecords.length > 0
       ? confirmedActiveBreedingRecords.length
-      : goats.filter(g => isPregnant(g)).length;
-
-    const onFarmGoats = goats.filter(g => !isDead(g) && !isSold(g));
-    const quarantinedAndSickCount = Math.max(
-      onFarmGoats.filter(g => isQuarantinedOrSick(g)).length,
-      underTreatmentTagSet.size
-    );
-    const soldCount = Math.max(goats.filter(g => isSold(g)).length, soldTagSet.size);
-    const deadCount = Math.max(goats.filter(g => isDead(g)).length, deadTagSet.size);
+      : goats.filter(g => isPregnant(g) && g.status !== 'Sold' && g.status !== 'Dead').length;
 
     return {
-      active: onFarmGoats.length,
+      active: goats.filter(g => !isPregnant(g) && g.status !== 'Quarantine' && g.status !== 'Sold' && g.status !== 'Dead').length,
       pregnant: confirmedCount,
-      quarantine: quarantinedAndSickCount,
-      underTreatment: underTreatmentTagSet.size,
-      sold: soldCount,
-      dead: deadCount,
-      kids: kidGrowthRecords.filter(k => k.status !== 'Sold' && (k as any).status !== 'Dead').length,
-      total: Math.max(goats.length, onFarmGoats.length + soldCount + deadCount),
+      quarantine: goats.filter(g => g.status === 'Quarantine').length,
+      sold: goats.filter(g => g.status === 'Sold').length,
+      total: goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length,
     };
-  }, [goats, breeding, health, sales, mortalities, kidGrowthRecords]);
+  }, [goats, breeding]);
 
   // Goat lookup
   const goatMap = useMemo(() => new Map(goats.map(g => [g.tag_number.toUpperCase(), g])), [goats]);
@@ -431,13 +277,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <td style="padding:6px 10px;font-weight:bold;">Active On-Farm Herd Inventory</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.active} Head Present</td>
               <td style="padding:6px 10px;text-align:right;">—</td>
-              <td style="padding:6px 10px;color:#475569;">${statusCounts.pregnant} Pregnant • ${statusCounts.underTreatment} Under Treatment • ${statusCounts.quarantine} Sick/Quarantined • ${statusCounts.sold} Sold • ${statusCounts.dead} Deceased</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 10px;font-weight:bold;">Feed, Forage & Veterinary Inventory</td>
-              <td style="padding:6px 10px;text-align:center;">${feeds.length} Feeds • ${fodder.length} Forage • ${medications.length} Meds</td>
-              <td style="padding:6px 10px;text-align:right;">—</td>
-              <td style="padding:6px 10px;color:#475569;">${feeds.filter(f => f.quantity <= f.min_threshold).length + fodder.filter(f => f.quantity <= f.min_threshold).length + medications.filter(m => m.quantity <= m.min_threshold).length} Low-Stock Alert(s)</td>
+              <td style="padding:6px 10px;color:#475569;">${statusCounts.pregnant} Pregnant • ${statusCounts.quarantine} Quarantined • ${statusCounts.sold} Sold</td>
             </tr>
           </tbody>
         </table>
@@ -588,158 +428,76 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     if (reportCategory === 'health' || reportCategory === 'summary') {
       contentHtml += `
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #1d4ed8;padding-bottom:4px;color:#1d4ed8;font-weight:800;letter-spacing:0.3px;">
-          Veterinary Care, Clinical Interventions &amp; Biosecurity Overview (${filteredHealth.length} Clinical Logs)
+          Veterinary & Health Interventions (${filteredHealth.length} Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:11px;">
-          <thead>
-            <tr style="background:#eff6ff;text-align:left;border-bottom:1.5px solid #bfdbfe;">
-              <th style="padding:6px 8px;">Routine Checkups</th>
-              <th style="padding:6px 8px;">Vaccinations</th>
-              <th style="padding:6px 8px;">Clinical Treatments</th>
-              <th style="padding:6px 8px;">Active Sick / Isolated</th>
-              <th style="padding:6px 8px;">Mortalities</th>
-              <th style="padding:6px 8px;text-align:right;">Vet Expenditure</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding:6px 8px;font-weight:bold;">${healthMetrics.routineCount} Logs</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#15803d;">${healthMetrics.vaccinationCount} Immunizations</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#b45309;">${healthMetrics.treatmentCount} Treatments</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#b91c1c;">${healthMetrics.activeCasesCount} Active Cases</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#991b1b;">${healthMetrics.mortalityCount} Deceased</td>
-              <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#1d4ed8;">KES ${healthMetrics.vetCosts.toLocaleString()}</td>
-            </tr>
-          </tbody>
-        </table>
         <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
           <thead>
             <tr style="background:#eff6ff;text-align:left;border-bottom:1.5px solid #bfdbfe;">
               <th style="padding:6px 8px;">Date</th>
               <th style="padding:6px 8px;">Goat Tag ID</th>
-              <th style="padding:6px 8px;">Checkup Type</th>
               <th style="padding:6px 8px;">Condition Diagnosed</th>
-              <th style="padding:6px 8px;">Treatment Administered</th>
+              <th style="padding:6px 8px;">Treatment Given</th>
               <th style="padding:6px 8px;">Attending Vet</th>
               <th style="padding:6px 8px;">Clinical Status</th>
             </tr>
           </thead>
           <tbody>
-            ${filteredHealth.length === 0 ? `<tr><td colspan="7" style="padding:10px;text-align:center;color:#64748b;">No medical records in this duration.</td></tr>` :
+            ${filteredHealth.length === 0 ? `<tr><td colspan="6" style="padding:10px;text-align:center;color:#64748b;">No medical records in this duration.</td></tr>` :
               filteredHealth.map(h => `
                 <tr style="border-bottom:1px solid #cbd5e1;">
                   <td style="padding:6px 8px;font-family:monospace;">${h.checkup_date}</td>
                   <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${h.goat_id}</td>
-                  <td style="padding:6px 8px;">${h.checkup_type || 'Routine'}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${h.condition}</td>
+                  <td style="padding:6px 8px;">${h.condition}</td>
                   <td style="padding:6px 8px;">${h.treatment}</td>
                   <td style="padding:6px 8px;">${h.vet_name || '—'}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${h.status || 'Healthy'}</td>
+                  <td style="padding:6px 8px;font-weight:bold;">${h.status || 'Treated'}</td>
                 </tr>
               `).join('')
             }
           </tbody>
           <tfoot>
             <tr style="background:#eff6ff;font-weight:bold;">
-              <td colspan="6" style="padding:6px 8px;text-align:right;color:#1e40af;">Total Clinical Interventions:</td>
+              <td colspan="5" style="padding:6px 8px;text-align:right;color:#1e40af;">Total Clinical Interventions:</td>
               <td style="padding:6px 8px;color:#1d4ed8;">${filteredHealth.length} Interventions</td>
             </tr>
           </tfoot>
         </table>
       `;
-
-      if (filteredMortalities.length > 0) {
-        contentHtml += `
-          <h4 style="font-size:11px;text-transform:uppercase;margin:12px 0 6px;color:#991b1b;font-weight:800;">
-            Mortality &amp; Post-Mortem Audit Log (${filteredMortalities.length} Records)
-          </h4>
-          <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
-            <thead>
-              <tr style="background:#fef2f2;text-align:left;border-bottom:1.5px solid #fecaca;">
-                <th style="padding:6px 8px;">Date of Death</th>
-                <th style="padding:6px 8px;">Goat Tag</th>
-                <th style="padding:6px 8px;">Breed / Sex</th>
-                <th style="padding:6px 8px;">Primary Cause of Death</th>
-                <th style="padding:6px 8px;">Age / Weight</th>
-                <th style="padding:6px 8px;">Examiner / Vet</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${filteredMortalities.map(m => `
-                <tr style="border-bottom:1px solid #cbd5e1;">
-                  <td style="padding:6px 8px;font-family:monospace;">${m.death_date}</td>
-                  <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${m.goat_id}</td>
-                  <td style="padding:6px 8px;">${m.breed || '—'} (${m.gender || '—'})</td>
-                  <td style="padding:6px 8px;font-weight:bold;color:#991b1b;">${m.death_cause}</td>
-                  <td style="padding:6px 8px;">${m.death_age || '—'}${m.death_weight_kg ? ` (${m.death_weight_kg} kg)` : ''}</td>
-                  <td style="padding:6px 8px;">${m.death_examiner || '—'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
-      }
     }
 
     // If Breeding Report or Summary
     if (reportCategory === 'breeding' || reportCategory === 'summary') {
       contentHtml += `
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #7e22ce;padding-bottom:4px;color:#7e22ce;font-weight:800;letter-spacing:0.3px;">
-          Breeding, Gestation &amp; Reproductive Performance (${filteredBreeding.length} Records)
+          Breeding & Gestation Schedules (${filteredBreeding.length} Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:11px;">
-          <thead>
-            <tr style="background:#faf5ff;text-align:left;border-bottom:1.5px solid #e9d5ff;">
-              <th style="padding:6px 8px;">Total Mating Logs</th>
-              <th style="padding:6px 8px;">Confirmed Pregnant</th>
-              <th style="padding:6px 8px;">Awaiting Check</th>
-              <th style="padding:6px 8px;">Delivered / Kidded</th>
-              <th style="padding:6px 8px;">Kids Born</th>
-              <th style="padding:6px 8px;text-align:right;">Conception Rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding:6px 8px;font-weight:bold;">${breedingMetrics.total} Cycles</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#15803d;">${breedingMetrics.confirmedCount} Does</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#b45309;">${breedingMetrics.awaitingCount} Pending</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#1d4ed8;">${breedingMetrics.deliveredCount} Deliveries</td>
-              <td style="padding:6px 8px;font-weight:bold;color:#7e22ce;">${breedingMetrics.kidsBornCount} Kids</td>
-              <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#15803d;">${breedingMetrics.successRate}%</td>
-            </tr>
-          </tbody>
-        </table>
         <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
           <thead>
             <tr style="background:#faf5ff;text-align:left;border-bottom:1.5px solid #e9d5ff;">
               <th style="padding:6px 8px;">Mating Date</th>
               <th style="padding:6px 8px;">Dam (Female)</th>
               <th style="padding:6px 8px;">Sire (Male)</th>
-              <th style="padding:6px 8px;">Method / Breed</th>
-              <th style="padding:6px 8px;">Conception</th>
-              <th style="padding:6px 8px;">Expected / Actual Birth</th>
-              <th style="padding:6px 8px;">Status / Kids</th>
+              <th style="padding:6px 8px;">Expected Kidding</th>
+              <th style="padding:6px 8px;">Status</th>
             </tr>
           </thead>
           <tbody>
-            ${filteredBreeding.length === 0 ? `<tr><td colspan="7" style="padding:10px;text-align:center;color:#64748b;">No breeding events in this duration.</td></tr>` :
+            ${filteredBreeding.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No breeding events in this duration.</td></tr>` :
               filteredBreeding.map(b => `
                 <tr style="border-bottom:1px solid #cbd5e1;">
                   <td style="padding:6px 8px;font-family:monospace;">${b.mating_date}</td>
                   <td style="padding:6px 8px;font-weight:bold;font-family:monospace;color:#7e22ce;">${b.female_id}</td>
                   <td style="padding:6px 8px;font-family:monospace;">${b.male_id}</td>
-                  <td style="padding:6px 8px;">${b.mating_method || 'Natural'}${b.breed ? ` (${b.breed})` : ''}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${b.conception_status || 'Pending'}</td>
-                  <td style="padding:6px 8px;font-family:monospace;">${b.actual_birth_date ? `Born: ${b.actual_birth_date}` : (b.expected_birth || '—')}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${b.status || 'Active'}${b.kids_born ? ` (${b.kids_born} kids)` : ''}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${b.expected_birth || '—'}</td>
+                  <td style="padding:6px 8px;font-weight:bold;">${b.status || 'Active'}</td>
                 </tr>
               `).join('')
             }
           </tbody>
           <tfoot>
             <tr style="background:#faf5ff;font-weight:bold;">
-              <td colspan="6" style="padding:6px 8px;text-align:right;color:#6b21a8;">Total Mating &amp; Gestation Logs:</td>
-              <td style="padding:6px 8px;color:#7e22ce;">${filteredBreeding.length} Logs (${breedingMetrics.kidsBornCount} Kids)</td>
+              <td colspan="4" style="padding:6px 8px;text-align:right;color:#6b21a8;">Total Mating & Gestation Logs:</td>
+              <td style="padding:6px 8px;color:#7e22ce;">${filteredBreeding.length} Logs</td>
             </tr>
           </tfoot>
         </table>
@@ -775,22 +533,16 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <td style="padding:6px 10px;color:#475569;">Confirmed gestation / expectant maternity pens</td>
             </tr>
             <tr>
-              <td style="padding:6px 10px;font-weight:bold;color:#b45309;">Under Treatment / Sick / Quarantined</td>
+              <td style="padding:6px 10px;font-weight:bold;color:#b45309;">Quarantined Stock</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.quarantine}</td>
               <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.quarantine / statusCounts.total) * 100) : 0}%</td>
-              <td style="padding:6px 10px;color:#475569;">Active veterinary treatment (${statusCounts.underTreatment}) &amp; biosecurity isolation</td>
+              <td style="padding:6px 10px;color:#475569;">Medical isolation / biosecurity protocol</td>
             </tr>
             <tr>
               <td style="padding:6px 10px;font-weight:bold;color:#475569;">Sold / Commercial Offtake</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.sold}</td>
               <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.sold / statusCounts.total) * 100) : 0}%</td>
-              <td style="padding:6px 10px;color:#475569;">Completed commercial livestock sales &amp; transfers</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 10px;font-weight:bold;color:#991b1b;">Mortality / Deceased</td>
-              <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.dead}</td>
-              <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.dead / statusCounts.total) * 100) : 0}%</td>
-              <td style="padding:6px 10px;color:#475569;">Recorded herd mortalities</td>
+              <td style="padding:6px 10px;color:#475569;">Completed commercial livestock sales & transfers</td>
             </tr>
           </tbody>
           <tfoot>
@@ -1073,50 +825,16 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         csv += [m.date, m.goat_id, m.morning_liters, m.evening_liters, m.total_liters].map(escapeCsv).join(',') + '\n';
       });
     } else if (reportCategory === 'health') {
-      csv += `--- VETERINARY CARE & CLINICAL HEALTH SUMMARY ---\n`;
-      csv += `Total Clinical Interventions: ${healthMetrics.total}\n`;
-      csv += `Routine Checkups: ${healthMetrics.routineCount}\n`;
-      csv += `Vaccinations Administered: ${healthMetrics.vaccinationCount}\n`;
-      csv += `Clinical Treatments / Deworming: ${healthMetrics.treatmentCount}\n`;
-      csv += `Active Sick / Isolated Cases: ${healthMetrics.activeCasesCount}\n`;
-      csv += `Recorded Mortalities: ${healthMetrics.mortalityCount}\n`;
-      csv += `Total Vet Expenditure: KES ${healthMetrics.vetCosts.toLocaleString()}\n\n`;
-
-      csv += `--- VETERINARY CONSULTATIONS & INTERVENTIONS (${filteredHealth.length} records) ---\n`;
-      csv += ['Checkup Date', 'Goat Tag', 'Checkup Type', 'Condition Diagnosed', 'Treatment Administered', 'Attending Vet', 'Clinical Status'].map(escapeCsv).join(',') + '\n';
+      csv += `--- VETERINARY CARE & CLINICAL HEALTH (${filteredHealth.length} records) ---\n`;
+      csv += ['Checkup Date', 'Goat Tag', 'Condition', 'Treatment', 'Attending Vet', 'Clinical Status'].map(escapeCsv).join(',') + '\n';
       filteredHealth.forEach(h => {
-        csv += [h.checkup_date, h.goat_id, h.checkup_type || 'Routine', h.condition, h.treatment, h.vet_name || '—', h.status || 'Healthy'].map(escapeCsv).join(',') + '\n';
+        csv += [h.checkup_date, h.goat_id, h.condition, h.treatment, h.vet_name || '—', h.status || '—'].map(escapeCsv).join(',') + '\n';
       });
-      if (filteredMortalities.length > 0) {
-        csv += `\n--- RECORDED MORTALITIES & POST-MORTEM AUDIT (${filteredMortalities.length} records) ---\n`;
-        csv += ['Death Date', 'Goat Tag', 'Breed', 'Gender', 'Cause of Death', 'Age at Death', 'Examiner / Vet'].map(escapeCsv).join(',') + '\n';
-        filteredMortalities.forEach(m => {
-          csv += [m.death_date, m.goat_id, m.breed || '—', m.gender || '—', m.death_cause, m.death_age || '—', m.death_examiner || '—'].map(escapeCsv).join(',') + '\n';
-        });
-      }
     } else if (reportCategory === 'breeding') {
-      csv += `--- BREEDING & REPRODUCTIVE PERFORMANCE SUMMARY ---\n`;
-      csv += `Total Mating Cycles: ${breedingMetrics.total}\n`;
-      csv += `Confirmed Pregnant Does: ${breedingMetrics.confirmedCount}\n`;
-      csv += `Awaiting Pregnancy Check: ${breedingMetrics.awaitingCount}\n`;
-      csv += `Completed Deliveries: ${breedingMetrics.deliveredCount}\n`;
-      csv += `Total Kids Born: ${breedingMetrics.kidsBornCount}\n`;
-      csv += `Conception Success Rate: ${breedingMetrics.successRate}%\n\n`;
-
       csv += `--- BREEDING & GESTATION REGISTRY (${filteredBreeding.length} records) ---\n`;
-      csv += ['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Method', 'Conception Status', 'Expected Kidding', 'Actual Birth Date', 'Kids Born', 'Status'].map(escapeCsv).join(',') + '\n';
+      csv += ['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Expected Kidding', 'Status'].map(escapeCsv).join(',') + '\n';
       filteredBreeding.forEach(b => {
-        csv += [
-          b.mating_date,
-          b.female_id,
-          b.male_id,
-          b.mating_method || 'Natural',
-          b.conception_status || 'Pending',
-          b.expected_birth || '—',
-          b.actual_birth_date || '—',
-          b.kids_born ?? 0,
-          b.status || 'Active',
-        ].map(escapeCsv).join(',') + '\n';
+        csv += [b.mating_date, b.female_id, b.male_id, b.expected_birth || '—', b.status || 'Active'].map(escapeCsv).join(',') + '\n';
       });
     } else {
       // Combined Summary
@@ -1136,20 +854,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
       csv += ['Date', 'Category', 'Expense Title', 'Amount (KES)'].map(escapeCsv).join(',') + '\n';
       filteredExpenses.forEach(e => {
         csv += [e.date, e.category, e.title, e.amount].map(escapeCsv).join(',') + '\n';
-      });
-      csv += '\n';
-
-      csv += `--- HEALTH & VETERINARY INTERVENTIONS (${filteredHealth.length} records) ---\n`;
-      csv += ['Checkup Date', 'Goat Tag', 'Checkup Type', 'Condition', 'Treatment', 'Attending Vet', 'Status'].map(escapeCsv).join(',') + '\n';
-      filteredHealth.forEach(h => {
-        csv += [h.checkup_date, h.goat_id, h.checkup_type || 'Routine', h.condition, h.treatment, h.vet_name || '—', h.status || 'Healthy'].map(escapeCsv).join(',') + '\n';
-      });
-      csv += '\n';
-
-      csv += `--- BREEDING & GESTATION (${filteredBreeding.length} records) ---\n`;
-      csv += ['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Conception Status', 'Expected Kidding', 'Kids Born', 'Status'].map(escapeCsv).join(',') + '\n';
-      filteredBreeding.forEach(b => {
-        csv += [b.mating_date, b.female_id, b.male_id, b.conception_status || 'Pending', b.expected_birth || '—', b.kids_born ?? 0, b.status || 'Active'].map(escapeCsv).join(',') + '\n';
       });
       csv += '\n';
 
@@ -1288,7 +992,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               Duration:
             </span>
             {[
-              { id: 'all_time', label: 'All Records' },
               { id: 'today', label: 'Today' },
               { id: 'yesterday', label: 'Yesterday' },
               { id: 'specific_day', label: 'Specific Day' },
@@ -1558,114 +1261,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                   <div className="text-[11px] text-stone-500 mt-1">Operational overhead</div>
                 </div>
               </>
-            ) : reportCategory === 'health' ? (
-              <>
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Clinical Interventions</span>
-                    <Stethoscope className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div className="text-2xl font-black text-blue-700 dark:text-blue-400">
-                    {healthMetrics.total} Logs
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    {healthMetrics.routineCount} routine • {healthMetrics.vaccinationCount} vaccines
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Treatments & Active Sick</span>
-                    <AlertCircle className="w-4 h-4 text-rose-600" />
-                  </div>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                    {healthMetrics.treatmentCount} Cases
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    {healthMetrics.activeCasesCount} currently under treatment
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Mortality & Survival</span>
-                    <Activity className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {healthMetrics.mortalityCount} Deceased
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    {statusCounts.active} active healthy goats on farm
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Vet & Medication Cost</span>
-                    <DollarSign className="w-4 h-4 text-sky-600" />
-                  </div>
-                  <div className="text-2xl font-black text-sky-700 dark:text-sky-400">
-                    KES {healthMetrics.vetCosts.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    {healthMetrics.medStockCount} med items ({healthMetrics.lowMedsCount} low stock)
-                  </div>
-                </div>
-              </>
-            ) : reportCategory === 'breeding' ? (
-              <>
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Mating & Breeding Cycles</span>
-                    <Activity className="w-4 h-4 text-purple-600" />
-                  </div>
-                  <div className="text-2xl font-black text-purple-700 dark:text-purple-400">
-                    {breedingMetrics.total} Logs
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    {breedingMetrics.awaitingCount} awaiting pregnancy check
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Confirmed Pregnant Does</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
-                    {breedingMetrics.confirmedCount} Does
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    Conception rate: {breedingMetrics.successRate}%
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Deliveries & Kids Born</span>
-                    <Baby className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {breedingMetrics.kidsBornCount} Kids
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    Across {breedingMetrics.deliveredCount} completed delivery(s)
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Active Kids & Weaners</span>
-                    <Tag className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {breedingMetrics.activeKidsRegistry} Active
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    Tracked in Kid Growth registry
-                  </div>
-                </div>
-              </>
             ) : (
               <>
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
@@ -1929,20 +1524,12 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
           {/* Section: HEALTH & VET (Rendered if category is 'health' or 'summary') */}
           {(reportCategory === 'health' || reportCategory === 'summary') && (
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-2">
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs">
+              <div className="flex items-center justify-between mb-3 border-b border-stone-100 dark:border-stone-800 pb-2">
                 <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Stethoscope className="w-4 h-4 text-blue-600" />
-                  <span>Veterinary Checkups, Vaccinations &amp; Clinical Interventions ({filteredHealth.length} Records)</span>
+                  <span>Veterinary Checkups & Clinical Interventions ({filteredHealth.length} Records)</span>
                 </h3>
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="text-stone-600 dark:text-stone-400">
-                    Routine: <strong>{healthMetrics.routineCount}</strong> • Vaccines: <strong>{healthMetrics.vaccinationCount}</strong> • Treatments: <strong>{healthMetrics.treatmentCount}</strong>
-                  </span>
-                  <span className="font-bold text-blue-700 dark:text-blue-400">
-                    Vet Spend: KES {healthMetrics.vetCosts.toLocaleString()}
-                  </span>
-                </div>
               </div>
 
               {filteredHealth.length > 0 ? (
@@ -1952,7 +1539,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                       <tr>
                         <th className="px-3 py-2">Date</th>
                         <th className="px-3 py-2">Goat Tag</th>
-                        <th className="px-3 py-2">Checkup Type</th>
                         <th className="px-3 py-2">Condition Diagnosed</th>
                         <th className="px-3 py-2">Treatment Administered</th>
                         <th className="px-3 py-2">Attending Vet</th>
@@ -1964,21 +1550,12 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         <tr key={h.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
                           <td className="px-3 py-2 font-mono">{h.checkup_date}</td>
                           <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
-                          <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                              {h.checkup_type || 'Routine'}
-                            </span>
-                          </td>
                           <td className="px-3 py-2 font-medium text-stone-800 dark:text-stone-200">{h.condition}</td>
                           <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.treatment}</td>
-                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || '—'}</td>
+                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || 'Dr. Gitau (DVM)'}</td>
                           <td className="px-3 py-2">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                              h.status === 'Under Treatment' || h.status === 'Critical'
-                                ? 'bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                                : 'bg-blue-50 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                            }`}>
-                              {h.status || 'Healthy'}
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                              {h.status || 'Treated'}
                             </span>
                           </td>
                         </tr>
@@ -1991,60 +1568,17 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                   No medical interventions recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
                 </p>
               )}
-
-              {/* Mortality Sub-table inside Health & Vet Report */}
-              {filteredMortalities.length > 0 && (
-                <div className="pt-3 border-t border-stone-100 dark:border-stone-800 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
-                    Recorded Mortalities &amp; Post-Mortem Audit ({filteredMortalities.length})
-                  </h4>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-rose-50/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 font-bold uppercase">
-                        <tr>
-                          <th className="px-3 py-2">Death Date</th>
-                          <th className="px-3 py-2">Goat Tag</th>
-                          <th className="px-3 py-2">Breed / Gender</th>
-                          <th className="px-3 py-2">Cause of Death</th>
-                          <th className="px-3 py-2">Age / Weight</th>
-                          <th className="px-3 py-2">Examiner / Vet</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                        {filteredMortalities.map(m => (
-                          <tr key={m.id}>
-                            <td className="px-3 py-2 font-mono">{m.death_date}</td>
-                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
-                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{m.breed || '—'} ({m.gender || '—'})</td>
-                            <td className="px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">{m.death_cause}</td>
-                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{m.death_age || '—'}{m.death_weight_kg ? ` • ${m.death_weight_kg} kg` : ''}</td>
-                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{m.death_examiner || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
           {/* Section: BREEDING (Rendered if category is 'breeding' or 'summary') */}
           {(reportCategory === 'breeding' || reportCategory === 'summary') && (
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800 pb-2">
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs">
+              <div className="flex items-center justify-between mb-3 border-b border-stone-100 dark:border-stone-800 pb-2">
                 <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />
-                  <span>Breeding Cycles, Gestation &amp; Kidding Performance ({filteredBreeding.length} Records)</span>
+                  <span>Breeding & Gestation Schedules ({filteredBreeding.length} Records)</span>
                 </h3>
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="text-stone-600 dark:text-stone-400">
-                    Confirmed: <strong>{breedingMetrics.confirmedCount}</strong> • Awaiting: <strong>{breedingMetrics.awaitingCount}</strong> • Delivered: <strong>{breedingMetrics.deliveredCount}</strong>
-                  </span>
-                  <span className="font-bold text-[#0F6E56] dark:text-[#5DCAA5]">
-                    Kids Born: {breedingMetrics.kidsBornCount}
-                  </span>
-                </div>
               </div>
 
               {filteredBreeding.length > 0 ? (
@@ -2055,10 +1589,8 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         <th className="px-3 py-2">Mating Date</th>
                         <th className="px-3 py-2">Dam (Female)</th>
                         <th className="px-3 py-2">Sire (Male)</th>
-                        <th className="px-3 py-2">Method / Breed</th>
-                        <th className="px-3 py-2">Conception Status</th>
-                        <th className="px-3 py-2">Expected / Actual Birth</th>
-                        <th className="px-3 py-2">Status &amp; Outcome</th>
+                        <th className="px-3 py-2">Expected Kidding</th>
+                        <th className="px-3 py-2">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -2067,18 +1599,10 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                           <td className="px-3 py-2 font-mono">{b.mating_date}</td>
                           <td className="px-3 py-2 font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id}</td>
                           <td className="px-3 py-2 font-mono text-stone-700 dark:text-stone-300">{b.male_id}</td>
-                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">
-                            {b.mating_method || 'Natural'}{b.breed ? ` (${b.breed})` : ''}
-                          </td>
-                          <td className="px-3 py-2 font-semibold text-stone-800 dark:text-stone-200">
-                            {b.conception_status || 'Pending'}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">
-                            {b.actual_birth_date ? `Born: ${b.actual_birth_date}` : (b.expected_birth || '—')}
-                          </td>
+                          <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">{b.expected_birth || '—'}</td>
                           <td className="px-3 py-2">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
-                              {b.status || 'Active'}{b.kids_born ? ` • ${b.kids_born} Kids` : ''}
+                              {b.status || 'Active'}
                             </span>
                           </td>
                         </tr>
@@ -2101,28 +1625,24 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 Herd Census & Current Classification
               </h3>
               {/* Screen: Card layout */}
-              <div className="no-print print:hidden grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
+              <div className="no-print print:hidden grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
                 <div className="p-3 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl">
                   <div className="text-lg font-black text-emerald-800 dark:text-emerald-300">{statusCounts.active}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Active On-Farm</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Active Goats</div>
                 </div>
                 <div className="p-3 bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] rounded-xl">
                   <div className="text-lg font-black text-[#085041] dark:text-[#5DCAA5]">{statusCounts.pregnant}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#0F6E56] dark:text-[#5DCAA5]">Pregnant Does</div>
                 </div>
-                <div className="p-3 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl">
-                  <div className="text-lg font-black text-rose-900 dark:text-rose-300">{statusCounts.quarantine}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">Sick / Treatment</div>
+                <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl">
+                  <div className="text-lg font-black text-amber-900 dark:text-amber-300">{statusCounts.quarantine}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Quarantined</div>
                 </div>
                 <div className="p-3 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">
                   <div className="text-lg font-black text-stone-800 dark:text-stone-200">{statusCounts.sold}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">Sold / Transferred</div>
                 </div>
-                <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl">
-                  <div className="text-lg font-black text-amber-900 dark:text-amber-300">{statusCounts.dead}</div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Deceased</div>
-                </div>
-                <div className="p-3 bg-stone-900 text-white rounded-xl">
+                <div className="p-3 bg-stone-900 text-white rounded-xl col-span-2 sm:col-span-1">
                   <div className="text-lg font-black text-emerald-400">{statusCounts.total}</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-stone-300">Total Registered</div>
                 </div>

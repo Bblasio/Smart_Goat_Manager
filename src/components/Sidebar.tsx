@@ -134,12 +134,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Grouped navigation hierarchy with section headers tailored by RBAC Role
   const navSections: NavSection[] = React.useMemo(() => {
-    // Staff Role: Simplified interface focused on daily tasks, animal records, feeding, health, breeding, and small sales/expenses
+    // Staff Role: Simplified interface focused on daily tasks, animal records, feeding, health, breeding, and logs
     if (activeRole === 'Staff') {
       return [
         {
           title: 'Daily Operations',
           items: [
+            {
+              id: 'dashboard',
+              label: 'Dashboard',
+              icon: LayoutGrid,
+            },
             {
               id: 'tasks',
               label: 'Daily Tasks',
@@ -177,6 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 { id: 'checkups', label: 'Checkups' },
                 { id: 'vaccinations', label: 'Vaccinations' },
                 { id: 'treatments', label: 'Treatments' },
+                { id: 'mortality', label: 'Mortality Logs' },
               ],
             },
             {
@@ -192,15 +198,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ],
         },
         {
-          title: 'Operational Logs',
+          title: 'Operational Logs & Reports',
           items: [
             {
               id: 'reports',
-              label: 'Sales & Expenses',
+              label: 'Finances & Reports',
               icon: TrendingUp,
               subItems: [
-                { id: 'sales', label: 'Record Sale' },
-                { id: 'expenses', label: 'Record Expense' },
+                { id: 'sales', label: 'Sales Records' },
+                { id: 'expenses', label: 'Expense Records' },
+                { id: 'analytical', label: 'Staff Reports & Mortality' },
               ],
             },
           ],
@@ -244,8 +251,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: ClipboardList,
             subItems: [
               { id: 'goats', label: 'Goats Registry' },
-              { id: 'kids', label: 'Kids' },
-              ...(activeRole === 'Owner' ? [{ id: 'workers', label: 'Herd Staff' }] : []),
+              { id: 'kids', label: 'Kids Nursery' },
+              ...(activeRole === 'Owner'
+                ? [{ id: 'workers', label: 'Farm Staff' }]
+                : []),
             ],
           },
           {

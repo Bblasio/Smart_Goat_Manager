@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
-import { getSoldOrDeadIdentifiers, isActiveMedicalTreatmentRecord } from '../utils/healthMetricsHelper';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -45,8 +44,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const {
     health,
     goats,
-    sales,
-    kidGrowthRecords,
     deleteHealth,
     updateGoat,
     addHealth,
@@ -278,39 +275,28 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     return counts;
   }, [mortalityList]);
 
-  const soldOrDeadSet = useMemo(() => {
-    return getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords);
-  }, [goats, sales, mortalities, kidGrowthRecords]);
-
   // Health record categories matching the 4 tabs
   const routineCheckups = useMemo(() => {
     return health.filter(
-      h =>
-        !soldOrDeadSet.has((h.goat_id || '').trim().toUpperCase()) &&
-        (h.checkup_type === 'Routine' ||
-          (h.checkup_type === 'Deworming' && h.status === 'Healthy') ||
-          (!h.checkup_type && h.status !== 'Under Treatment' && h.status !== 'Critical'))
+      h => h.checkup_type === 'Routine' || (!h.checkup_type && h.status !== 'Under Treatment' && h.status !== 'Critical')
     );
-  }, [health, soldOrDeadSet]);
+  }, [health]);
 
   const vaccinations = useMemo(() => {
     return health.filter(
-      h =>
-        !soldOrDeadSet.has((h.goat_id || '').trim().toUpperCase()) &&
-        (h.checkup_type === 'Vaccination' || h.treatment.toLowerCase().includes('vaccin') || h.treatment.toLowerCase().includes('cd/t'))
+      h => h.checkup_type === 'Vaccination' || h.treatment.toLowerCase().includes('vaccin') || h.treatment.toLowerCase().includes('cd/t')
     );
-  }, [health, soldOrDeadSet]);
+  }, [health]);
 
   const clinicalTreatments = useMemo(() => {
-    return health.filter(h => isActiveMedicalTreatmentRecord(h, soldOrDeadSet));
-  }, [health, soldOrDeadSet]);
+    return health.filter(
+      h => h.checkup_type === 'Illness' || h.checkup_type === 'Deworming' || h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation'
+    );
+  }, [health]);
 
   // Search filtered records based on active tab
   const filteredRecords = useMemo(() => {
     return health.filter(record => {
-      const cleanTag = (record.goat_id || '').trim().toUpperCase();
-      if (soldOrDeadSet.has(cleanTag)) return false;
-
       const matchesSearch =
         record.goat_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.condition.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -320,21 +306,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       if (!matchesSearch) return false;
 
       if (activeSubTab === 'checkups') {
-        return (
-          record.checkup_type === 'Routine' ||
-          (record.checkup_type === 'Deworming' && record.status === 'Healthy') ||
-          (!record.checkup_type && record.status !== 'Under Treatment' && record.status !== 'Critical')
-        );
+        return record.checkup_type === 'Routine' || (!record.checkup_type && record.status !== 'Under Treatment' && record.status !== 'Critical');
       }
       if (activeSubTab === 'vaccinations') {
         return record.checkup_type === 'Vaccination' || record.treatment.toLowerCase().includes('vaccin') || record.treatment.toLowerCase().includes('cd/t');
       }
       if (activeSubTab === 'treatments') {
-        return isActiveMedicalTreatmentRecord(record, soldOrDeadSet);
+        return record.checkup_type === 'Illness' || record.checkup_type === 'Deworming' || record.status === 'Under Treatment' || record.status === 'Critical' || record.status === 'Observation';
       }
       return true;
     });
-  }, [health, searchTerm, activeSubTab, soldOrDeadSet]);
+  }, [health, searchTerm, activeSubTab]);
 
   // Clinical records pagination
   const [healthPage, setHealthPage] = useState<number>(1);
@@ -853,59 +835,55 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
           {/* Metric 1: Annual Mortality Rate */}
           <div className={`p-4 rounded-xl border ${
             annualMortalityRate <= 8.0
-              ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80'
-              : 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/80'
+              ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
           }`}>
-            <span className={`text-[11px] font-bold uppercase tracking-wide ${
-              annualMortalityRate <= 8.0
-                ? 'text-emerald-800 dark:text-emerald-300'
-                : 'text-rose-800 dark:text-rose-300'
-            }`}>
+            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
               Annual Mortality
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1 font-serif">
               {annualMortalityRate}%
             </div>
-            <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               {totalDeceasedCount} of {totalHerdRegistered} total head
             </p>
           </div>
 
           {/* Metric 2: Herd Survival Rate */}
-          <div className="p-4 rounded-xl bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/80">
-            <span className="text-[11px] font-bold text-sky-800 dark:text-sky-300 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
+            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
               Herd Survival Rate
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-sky-900 dark:text-sky-200 mt-1 font-mono">
+            <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1 font-serif">
               {herdSurvivalRate}%
             </div>
-            <p className="text-[11px] text-sky-700 dark:text-sky-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               {activeGoats.length} thriving livestock
             </p>
           </div>
 
           {/* Metric 3: Adult Mortality */}
-          <div className="p-4 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80">
-            <span className="text-[11px] font-bold text-rose-800 dark:text-rose-300 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
+            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
               Adult Mortality
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-rose-900 dark:text-rose-200 mt-1 font-mono">
-              {adultDeceasedCount} <span className="text-xs font-sans font-semibold text-rose-700 dark:text-rose-300">head</span>
+            <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1 font-serif">
+              {adultDeceasedCount} <span className="text-xs font-sans font-semibold text-stone-500">head</span>
             </div>
-            <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               Mature does &amp; bucks
             </p>
           </div>
 
           {/* Metric 4: Kid Pre-Weaning Mortality */}
-          <div className="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80">
-            <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
+            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
               Kid Pre-Weaning Loss
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-amber-900 dark:text-amber-200 mt-1 font-mono">
-              {kidDeceasedCount} <span className="text-xs font-sans font-semibold text-amber-700 dark:text-amber-300">kids</span>
+            <div className="text-2xl sm:text-3xl font-black text-amber-900 dark:text-amber-400 mt-1 font-serif">
+              {kidDeceasedCount} <span className="text-xs font-sans font-semibold text-stone-500">kids</span>
             </div>
-            <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               Under 90 days of age
             </p>
           </div>
@@ -1020,9 +998,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               </div>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                <table className="w-full text-left text-xs border-collapse record-table-grid">
+                <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-rose-50 dark:bg-rose-950/70 text-rose-900 dark:text-rose-200 font-bold border-b border-rose-200 dark:border-rose-800">
+                    <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
                       <th className="py-3 px-3.5">Tag / Name</th>
                       <th className="py-3 px-3.5">Breed &amp; Gender</th>
                       <th className="py-3 px-3.5">Date of Death</th>
@@ -1215,15 +1193,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
           ) : (
             <>
               <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse record-table-grid">
+              <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className={`font-bold border-b ${
-                    activeSubTab === 'treatments'
-                      ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800'
-                      : activeSubTab === 'vaccinations'
-                      ? 'bg-sky-50 dark:bg-sky-950/70 text-sky-900 dark:text-sky-200 border-sky-200 dark:border-sky-800'
-                      : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
-                  }`}>
+                  <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
                     <th className="py-3 px-4">Goat Tag</th>
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4">Checkup Type</th>

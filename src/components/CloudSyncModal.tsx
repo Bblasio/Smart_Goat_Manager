@@ -42,7 +42,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
 
   if (!isOpen) return null;
 
-  const dbUrl = "https://goat-smart-farm-default-rtdb.firebaseio.com/";
+  const dbUrl = "https://lula-farm-default-rtdb.firebaseio.com";
+  const consoleDataUrl = "https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/data/~2F";
+  const consoleRulesUrl = "https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/rules";
 
   const handleSyncNow = async () => {
     setIsSyncing(true);
@@ -52,12 +54,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
       if (res.success) {
         setFeedback({
           type: 'success',
-          message: 'Synchronized successfully',
+          message: 'All farm records (goats, breeding, health, tasks, activities, mortalities, feeds) were written directly to the database root!',
         });
       } else {
         setFeedback({
           type: 'error',
-          message: res.message || 'Could not write to Firebase. Check database security rules.',
+          message: res.message || 'Could not write to Firebase. Check database security rules in Firebase Console.',
         });
       }
     } catch (err: any) {
@@ -91,8 +93,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
 
   const recommendedRules = `{
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    ".read": true,
+    ".write": true
   }
 }`;
 
@@ -240,19 +242,32 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
               </div>
 
               <p className="text-[11px] text-amber-900 leading-relaxed">
-                By default, newly provisioned Firebase Realtime Databases lock all read/write access. To allow your logged-in farm account to read and write records:
+                By default, newly provisioned Firebase Realtime Databases lock all read/write access. To allow your farm records to be written directly to the database:
               </p>
 
-              <ol className="text-[11px] list-decimal list-inside space-y-1 text-amber-900 font-medium">
-                <li>Go to your <strong>Firebase Console</strong> → select project <strong>goat-smart-farm</strong></li>
-                <li>In Build menu, click <strong>Realtime Database</strong></li>
-                <li>Click the <strong>Rules</strong> tab at the top</li>
+              <ol className="text-[11px] list-decimal list-inside space-y-1.5 text-amber-900 font-medium">
+                <li>
+                  Go to <a href={consoleRulesUrl} target="_blank" rel="noreferrer" className="underline font-bold text-amber-950 hover:text-black">Firebase Console Rules</a> for project <strong>lula-farm</strong>
+                </li>
+                <li>In Build menu, click <strong>Realtime Database</strong> &rarr; <strong>Rules</strong> tab</li>
                 <li>Paste the following rule and click <strong>Publish</strong>:</li>
               </ol>
 
               <pre className="p-3 bg-stone-900 text-emerald-400 font-mono text-xs rounded-xl overflow-x-auto shadow-inner">
                 {recommendedRules}
               </pre>
+
+              <div className="pt-1">
+                <a
+                  href={consoleDataUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs text-blue-700 hover:text-blue-900 font-bold underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Database Data in Firebase Console (~2F)</span>
+                </a>
+              </div>
             </div>
           )}
 
@@ -262,8 +277,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
               type="button"
               id="btn-modal-push-sync"
               onClick={handleSyncNow}
-              disabled={isSyncing || !firebaseUser}
-              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50"
+              disabled={isSyncing}
+              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
             >
               <Cloud className={`w-4 h-4 ${isSyncing ? 'animate-bounce' : ''}`} />
               <span>{isSyncing ? 'Writing to Firebase...' : 'Push All Local Records to Database'}</span>
@@ -273,8 +288,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
               type="button"
               id="btn-modal-refresh-sync"
               onClick={handleRefresh}
-              disabled={isSyncing || !firebaseUser}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 shadow-2xs"
+              disabled={isSyncing}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 shadow-2xs cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>Fetch & Poll Database</span>
@@ -284,7 +299,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
 
         {/* Modal Footer */}
         <div className="flex items-center justify-between px-6 py-3 border-t border-stone-200 bg-stone-50/80 text-xs text-stone-500">
-          <span>Target: <span className="font-mono text-stone-700">users/{firebaseUser?.uid || 'offline'}/records</span></span>
+          <span>Target: <span className="font-mono text-stone-700">Root / (/goats, /breeding, /health, /tasks, /activities)</span></span>
           <button
             type="button"
             onClick={onClose}

@@ -48,7 +48,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
   onNavigateToBreedingEstimator,
   onOpenAddHealthModal,
 }) => {
-  const { goats, health, breeding } = useFarm();
+  const { goats, health, breeding, activeRole, logActivity } = useFarm();
 
   const today = useMemo(() => new Date(), []);
   const todayDateStr = useMemo(() => today.toISOString().split('T')[0], [today]);
@@ -302,10 +302,19 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
 
   // Toggle Single Task Completion
   const toggleTaskCompletion = (taskId: string) => {
+    const isNowDone = !completedTaskIds[taskId];
     setCompletedTaskIds(prev => ({
       ...prev,
-      [taskId]: !prev[taskId],
+      [taskId]: isNowDone,
     }));
+    const target = allTasks.find(t => t.id === taskId);
+    if (isNowDone && target) {
+      logActivity(
+        `Completed daily farm task: "${target.title}"`,
+        'Task',
+        `Category: ${target.category} • Priority: ${target.priority}`
+      );
+    }
   };
 
   // Mark all completed
@@ -401,15 +410,22 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            id="btn-add-custom-daily-task"
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-all shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Add Task</span>
-          </button>
+          {activeRole !== 'Staff' ? (
+            <button
+              type="button"
+              id="btn-add-custom-daily-task"
+              onClick={() => setIsAddModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-all shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ Add Task</span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold border border-stone-200">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Staff Execution Mode</span>
+            </div>
+          )}
         </div>
       </div>
 

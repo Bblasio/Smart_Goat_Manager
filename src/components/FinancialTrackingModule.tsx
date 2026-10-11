@@ -728,9 +728,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         {/* Mobile View (<768px): Stacked Cards */}
         <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 p-3 space-y-3">
           {filteredLedger.length > 0 ? (
-            paginatedLedger.map(entry => (
+            paginatedLedger.map((entry, index) => (
               <div
-                key={`mobile-${entry.id}`}
+                key={`mobile-${entry.id}-${index}`}
                 className="p-3 bg-white dark:bg-stone-850 rounded-xl border border-stone-200/80 dark:border-stone-700 shadow-2xs space-y-2 hover:border-stone-300 transition-colors"
               >
                 {/* Top line: Date + Category pill */}

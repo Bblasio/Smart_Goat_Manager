@@ -31,17 +31,27 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Menu, X, Bell, Search, WifiOff } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
-  const { isAuthenticated, authLoading, isDemoMode, farmName, user, logout, goats, breeding, health, feeds, medications, fodder, isOnline, activeRole } = useFarm();
+  const {
+    isAuthenticated,
+    authLoading,
+    isDemoMode,
+    farmName,
+    user,
+    logout,
+    goats,
+    breeding,
+    health,
+    feeds,
+    medications,
+    fodder,
+    isOnline,
+    activeRole,
+    setActiveRole,
+    activeStaffUser,
+    setActiveStaffUser,
+  } = useFarm();
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<AppView>(() => {
-    try {
-      const savedRole = localStorage.getItem('sgm_active_role');
-      if (savedRole === 'Staff') return 'tasks';
-    } catch {
-      // ignore
-    }
-    return 'dashboard';
-  });
+  const [activeTab, setActiveTab] = useState<AppView>('dashboard');
   const [isNavigating, setIsNavigating] = useState(false);
   const [navigatingMessage, setNavigatingMessage] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -124,12 +134,16 @@ const MainLayout: React.FC = () => {
   // Role-Based Access Control: ensure Staff stays within their operational views
   useEffect(() => {
     if (activeRole === 'Staff' && (activeTab === 'settings' || activeTab === 'profile')) {
-      setActiveTab('tasks');
-    }
-    if (activeRole !== 'Owner' && (activeTab as string) === 'workers') {
-      setActiveTab(activeRole === 'Staff' ? 'tasks' : 'dashboard');
+      setActiveTab('dashboard');
     }
   }, [activeRole, activeTab]);
+
+  // Ensure that upon successful authentication/login, dashboard is always the destination page
+  useEffect(() => {
+    if (isAuthenticated) {
+      setActiveTab('dashboard');
+    }
+  }, [isAuthenticated]);
 
   // Sidebar Navigation minimized state with localStorage persistence
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -273,7 +287,7 @@ const MainLayout: React.FC = () => {
   }
 
   if (!isAuthenticated) {
-    return <AuthView />;
+    return <AuthView onLoginSuccess={() => setActiveTab('dashboard')} />;
   }
 
   const handleOpenAddModal = (type: RecordType = 'goat') => {
@@ -348,6 +362,7 @@ const MainLayout: React.FC = () => {
                 onNavigateToReports={() => handleNavigate('reports')}
                 onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
                 onNavigateToHealth={() => handleNavigate('health_vet')}
+                onNavigateToMortality={() => handleNavigate('health_vet', 'mortality')}
                 onNavigateToTasks={() => handleNavigate('tasks')}
                 onNavigateToFeedSupply={() => handleNavigate('feed_supply')}
                 onNavigateToProfile={() => handleNavigate('profile')}

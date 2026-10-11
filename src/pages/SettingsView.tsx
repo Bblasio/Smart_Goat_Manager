@@ -37,11 +37,7 @@ import {
   Volume2,
   VolumeX,
   Laptop,
-  Upload,
-  UserPlus,
-  Lock,
-  KeyRound,
-  Users
+  Upload
 } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -410,8 +406,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const displayOwnerName = user?.owner_name || ownerNameVal || 'Blasio Odhiambo';
-  const displayEmail = user?.email || 'farm@gmail.com';
-  const displayFarmName = user?.farm_name || farmNameVal || farmName || 'Lula Farm';
+  const displayEmail = user?.email || 'ochiengblasio@gmail.com';
+  const displayFarmName = user?.farm_name || farmNameVal || farmName || 'Smart Goat Farm';
 
   // Section 1: Account
   const renderYouAndFarmSection = () => (

@@ -9,7 +9,22 @@ export default defineConfig({
     dedupe: ['react', 'react-dom']
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'lucide-react']
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'lucide-react',
+      'firebase/app',
+      'firebase/auth',
+      'firebase/database',
+      'firebase/analytics',
+      'recharts',
+      'xlsx',
+      'clsx',
+      'tailwind-merge'
+    ]
   },
   server: {
     host: '0.0.0.0',

@@ -1,0 +1,341 @@
+import React, { useState } from 'react';
+import { useFarm } from '../context/FarmContext';
+import { useToast } from '../context/ToastContext';
+import { FarmActivity } from '../types';
+import {
+  Activity,
+  ShieldAlert,
+  CheckSquare,
+  Stethoscope,
+  Package,
+  HeartPulse,
+  Baby,
+  Clock,
+  Plus,
+  Send,
+  X
+} from 'lucide-react';
+
+interface RecentActivitiesSectionProps {
+  maxItems?: number;
+  title?: string;
+  allowManualLog?: boolean;
+}
+
+export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = ({
+  maxItems = 8,
+  title = 'Recent Team Activities',
+  allowManualLog = true,
+}) => {
+  const { activities, logActivity, activeRole, activeStaffUser, user } = useFarm();
+  const { showToast } = useToast();
+
+  const [filter, setFilter] = useState<'All' | 'Mine' | 'Task' | 'Health' | 'Feed' | 'Quarantine'>('All');
+  const [showLogModal, setShowLogModal] = useState<boolean>(false);
+  const [actionText, setActionText] = useState<string>('');
+  const [category, setCategory] = useState<FarmActivity['category']>('General');
+  const [detailsText, setDetailsText] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Format relative timestamp
+  const formatTime = (isoString?: string): string => {
+    if (!isoString) return 'Recent';
+    try {
+      const date = new Date(isoString);
+      const diffMs = Date.now() - date.getTime();
+      const diffMins = Math.floor(diffMs / (1000 * 60));
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours}h ago`;
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch {
+      return 'Recent';
+    }
+  };
+
+  const getCategoryIcon = (cat: FarmActivity['category']) => {
+    switch (cat) {
+      case 'Quarantine':
+        return <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />;
+      case 'Task':
+        return <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />;
+      case 'Health':
+        return <Stethoscope className="w-3.5 h-3.5 text-blue-500" />;
+      case 'Feed':
+        return <Package className="w-3.5 h-3.5 text-amber-500" />;
+      case 'Mortality':
+        return <HeartPulse className="w-3.5 h-3.5 text-rose-600" />;
+      case 'Breeding':
+        return <Baby className="w-3.5 h-3.5 text-purple-500" />;
+      default:
+        return <Activity className="w-3.5 h-3.5 text-stone-500" />;
+    }
+  };
+
+  // Helper to determine if an activity was performed by the currently active user
+  const isCurrentUserActivity = (act: FarmActivity): boolean => {
+    const actName = (act.user_name || '').trim();
+    if (actName.toLowerCase() === 'you') return true;
+
+    // 1. Direct user_id match
+    if (act.user_id) {
+      if (activeStaffUser?.id && act.user_id === activeStaffUser.id) return true;
+      if (activeRole === 'Owner' && (act.user_id === user?.uid || act.user_id === 'owner')) return true;
+    }
+
+    // 2. Logged-in Staff user match
+    if (activeStaffUser) {
+      const staffFullName = (activeStaffUser.full_name || '').toLowerCase().trim();
+      const staffUsername = (activeStaffUser.username || '').toLowerCase().trim();
+      const lowerActName = actName.toLowerCase();
+
+      if (staffFullName && lowerActName === staffFullName) return true;
+      if (staffUsername && lowerActName === staffUsername) return true;
+      if (activeRole === 'Staff' && lowerActName === 'farm staff') return true;
+    }
+
+    // 3. Logged-in Owner match
+    if (activeRole === 'Owner') {
+      const ownerName = (user?.owner_name || '').toLowerCase().trim();
+      const lowerActName = actName.toLowerCase();
+
+      if (ownerName && lowerActName === ownerName) return true;
+      if (lowerActName === 'farm owner') return true;
+      // In single-account mode, any activity logged under Owner role was performed by the owner
+      if (act.user_role === 'Owner') return true;
+    }
+
+    // 4. Logged-in Manager match
+    if (activeRole === 'Manager') {
+      const mgrName = (activeStaffUser?.full_name || user?.manager_name || '').toLowerCase().trim();
+      const lowerActName = actName.toLowerCase();
+
+      if (mgrName && lowerActName === mgrName) return true;
+      if (lowerActName === 'farm manager') return true;
+      if (act.user_role === 'Manager') return true;
+    }
+
+    return false;
+  };
+
+  const filteredActivities = activities
+    .filter(a => {
+      if (filter === 'All') return true;
+      if (filter === 'Mine') return isCurrentUserActivity(a);
+      return a.category === filter;
+    })
+    .slice(0, maxItems);
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!actionText.trim()) return;
+
+    try {
+      setIsSubmitting(true);
+      await logActivity(actionText.trim(), category, detailsText.trim() || undefined);
+      showToast('Activity successfully logged to team feed!', 'success');
+      setActionText('');
+      setDetailsText('');
+      setShowLogModal(false);
+    } catch (err: any) {
+      showToast(err.message || 'Failed to record activity', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+      <div>
+        {/* Section Header */}
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+              {title}
+            </h3>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {allowManualLog && (
+              <button
+                type="button"
+                onClick={() => setShowLogModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Log Action</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+          {([
+            { key: 'All', label: 'All Activities' },
+            { key: 'Mine', label: 'My Actions' },
+            { key: 'Task', label: 'Tasks' },
+            { key: 'Health', label: 'Health' },
+            { key: 'Feed', label: 'Feeding' },
+            { key: 'Quarantine', label: 'Quarantine' },
+          ] as const).map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                filter === tab.key
+                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900 shadow-2xs'
+                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:hover:bg-stone-700'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Activity Feed List */}
+        {filteredActivities.length > 0 ? (
+          <div className="space-y-2.5">
+            {filteredActivities.map(act => {
+              const isMe = isCurrentUserActivity(act);
+              const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
+
+              return (
+                <div
+                  key={act.id}
+                  className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-800 flex items-start gap-3 text-xs"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-700 flex items-center justify-center shrink-0 mt-0.5">
+                    {getCategoryIcon(act.category)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className={`font-bold text-xs ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">
+                        {formatTime(act.timestamp)}
+                      </span>
+                    </div>
+                    <p className="text-stone-700 dark:text-stone-300 font-medium mt-0.5 break-words">
+                      {act.action}
+                    </p>
+                    {act.details && (
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 break-words">
+                        {act.details}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+            <Clock className="w-7 h-7 text-stone-400 mx-auto mb-1.5" />
+            <p className="text-xs font-bold text-stone-700 dark:text-stone-300">
+              No recent activities recorded yet
+            </p>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              Actions taken by team members (tasks checked off, livestock quarantined, feeding logged) will appear here in real time.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Manual Activity Log Modal */}
+      {showLogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div
+            className="w-full max-w-md bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-5 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Activity className="w-5 h-5 text-white" />
+                <div>
+                  <h3 className="text-base font-bold text-white">Log Team Activity</h3>
+                  <p className="text-xs text-white/80">Record an operational chore or shift update</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLogModal(false)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleManualSubmit} className="p-5 space-y-3.5 text-stone-900 dark:text-white">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1">
+                  Category *
+                </label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-hidden"
+                >
+                  <option value="General">General Chore / Observation</option>
+                  <option value="Task">Task Completion</option>
+                  <option value="Quarantine">Quarantine &amp; Biosecurity</option>
+                  <option value="Health">Health &amp; Treatment</option>
+                  <option value="Feed">Feeding &amp; Inventory</option>
+                  <option value="Breeding">Breeding &amp; Kidding</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1">
+                  Action Performed *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={actionText}
+                  onChange={e => setActionText(e.target.value)}
+                  placeholder="e.g. Cleaned water troughs in Paddock B"
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-hidden placeholder:text-stone-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1">
+                  Additional Details
+                </label>
+                <textarea
+                  rows={2}
+                  value={detailsText}
+                  onChange={e => setDetailsText(e.target.value)}
+                  placeholder="Optional notes, pen numbers, quantities..."
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs focus:ring-2 focus:ring-emerald-500 outline-hidden placeholder:text-stone-400"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowLogModal(false)}
+                  className="px-3.5 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 font-semibold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Post Activity</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

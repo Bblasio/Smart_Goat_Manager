@@ -401,7 +401,34 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
   return (
     <div className="space-y-6 w-full">
-      {/* TWO MODULES: DOE FLUSHING & BUCK CONDITIONING */}
+      {/* Pre-Breeding Protocol Brief & Guideline */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/90 dark:from-emerald-950/40 dark:via-teal-950/30 dark:to-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 max-w-3xl">
+            <div className="flex items-center gap-2">
+              <span className="p-1 rounded-lg bg-[#0F6E56] text-white shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5" />
+              </span>
+              <h4 className="text-sm font-bold text-stone-900 dark:text-white">
+                Pre-Breeding Protocol &amp; Conditioning Overview
+              </h4>
+            </div>
+            <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+              Prepares breeding-age does and bucks (strictly ≥ 8 months) for high reproductive success. <strong>Doe Flushing</strong> enhances high-energy nutrition 2–3 weeks before mating to increase ovulation rates and multiple kidding. <strong>Buck Conditioning</strong> ensures optimal body condition (BCS 3.0–3.5), stamina, and sperm viability. Animals enrolled here become ready candidates for Mating services.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 text-xs font-mono font-semibold text-emerald-800 dark:text-emerald-300">
+            <span className="px-2.5 py-1 rounded-xl bg-white/80 dark:bg-stone-900/80 border border-emerald-200 dark:border-emerald-800">
+              {activeDoes.length} Mature Does
+            </span>
+            <span className="px-2.5 py-1 rounded-xl bg-white/80 dark:bg-stone-900/80 border border-emerald-200 dark:border-emerald-800">
+              {activeBucks.length} Mature Bucks
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* TWO SECTIONS: DOE FLUSHING & BUCK CONDITIONING */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full">
         {/* ========================================================================= */}
         {/* SECTION 1: DOE FLUSHING                                                   */}

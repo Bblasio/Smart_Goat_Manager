@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { formatActiveDurationCompact } from '../utils/dateHelper';
-import { AppView, UserRole } from '../types';
+import { AppView } from '../types';
 import {
   Bell,
   Menu,
@@ -11,10 +11,7 @@ import {
   LogOut,
   RotateCcw,
   Search,
-  Calendar,
-  ShieldCheck,
-  Briefcase,
-  UserCheck
+  Calendar
 } from 'lucide-react';
 
 interface DesktopHeaderProps {
@@ -36,20 +33,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   isSidebarCollapsed: _isSidebarCollapsed = false,
   onToggleSidebar,
 }) => {
-  const {
-    farmName,
-    user,
-    daysActive,
-    logout,
-    isDemoMode,
-    resetToSampleData,
-    activeRole,
-    activeStaffUser,
-  } = useFarm();
+  const { farmName, user, daysActive, logout, isDemoMode, resetToSampleData } = useFarm();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
+  // Close profile dropdown on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
@@ -60,7 +48,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const displayName = activeStaffUser?.full_name || user?.owner_name || user?.manager_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Field Staff');
+  const displayName = user?.owner_name || user?.manager_name || 'Farmer';
   const displayFarmName = farmName || user?.farm_name || 'Smart Goat Farm';
 
   const getPageTitle = (tab: AppView): string => {
@@ -134,7 +122,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           )}
         </button>
 
-        {/* Profile Avatar + Display Name + Chevron Down */}
+        {/* Profile Avatar + "Hi, Owner" + Chevron Down */}
         <div className="relative" ref={profileMenuRef}>
           <button
             type="button"
@@ -169,53 +157,38 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1A1A18] border border-[#E3E1D8] dark:border-[#2D2D29] rounded-xl shadow-lg py-1.5 z-50 animate-in fade-in">
               <div className="px-4 py-2 border-b border-[#E3E1D8] dark:border-[#2D2D29]">
                 <p className="text-xs text-[#8A897F] dark:text-[#7C7A72]">Signed in as</p>
-                <div className="flex items-center justify-between gap-1 mt-0.5">
-                  <p className="text-sm font-bold text-[#0F6E56] dark:text-[#5DCAA5] truncate">
-                    {displayName}
-                  </p>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                    activeRole === 'Owner'
-                      ? 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300'
-                      : activeRole === 'Manager'
-                      ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300'
-                      : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
-                  }`}>
-                    {activeRole}
-                  </span>
-                </div>
-                <p className="text-xs text-[#5F5E5A] dark:text-[#B4B2A9] truncate font-mono mt-0.5">
-                  {activeStaffUser?.email || user?.email || 'farm@farm.com'}
+                <p className="text-sm font-medium text-[#0F6E56] dark:text-[#5DCAA5] truncate">
+                  {displayName}
+                </p>
+                <p className="text-xs text-[#5F5E5A] dark:text-[#B4B2A9] truncate font-mono">
+                  {user?.email || 'farm@caprasense.com'}
                 </p>
               </div>
 
               <div className="py-1 text-xs sm:text-sm font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
-                {activeRole !== 'Staff' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('profile');
-                        setIsProfileMenuOpen(false);
-                      }}
-                      className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
-                    >
-                      <User className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
-                      <span>Farm Profile</span>
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('profile');
+                    setIsProfileMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <User className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
+                  <span>Farm Profile</span>
+                </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('settings');
-                        setIsProfileMenuOpen(false);
-                      }}
-                      className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
-                    >
-                      <Settings className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
-                      <span>Settings &amp; Preferences</span>
-                    </button>
-                  </>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('settings');
+                    setIsProfileMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Settings className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
+                  <span>Settings &amp; Preferences</span>
+                </button>
 
                 {isDemoMode && (
                   <button

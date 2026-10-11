@@ -16,8 +16,8 @@ import {
 
 export const initialFarmUser: FarmUser = {
   uid: 'usr-default-01',
-  email: 'farm@gmail.com',
-  farm_name: 'Lula Farm',
+  email: 'farmer@smartgoatfarm.com',
+  farm_name: 'Smart Goat Farm',
   owner_name: '',
   location: 'Nakuru, Kenya',
   farm_size: '25 Acres',
@@ -591,18 +591,20 @@ export const initialWorkers: WorkerRecord[] = [
     full_name: 'Samuel Kipchoge',
     phone: '+254 712 345 678',
     location: 'Barn 1 - Breeding & Maternity Section',
-    role: 'Manager',
+    role: 'Staff',
     email: 'samuel@farm.com',
     password: 'password123',
+    permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
   },
   {
     id: 'wrk-2',
     full_name: 'Mary Wambui',
     phone: '+254 723 456 789',
     location: 'Feed & Veterinary Dispensary',
-    role: 'Staff',
+    role: 'Manager',
     email: 'mary@farm.com',
     password: 'password123',
+    permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'],
   },
   {
     id: 'wrk-3',
@@ -612,6 +614,7 @@ export const initialWorkers: WorkerRecord[] = [
     role: 'Staff',
     email: 'john@farm.com',
     password: 'password123',
+    permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
   }
 ];
 

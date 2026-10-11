@@ -13,7 +13,10 @@ import {
   KidGrowthRecord,
   MortalityRecord,
   FodderRecord,
-  UserRole
+  UserRole,
+  FarmActivity,
+  QuarantineRecord,
+  FarmTaskItem
 } from '../types';
 import {
   initialFarmUser,
@@ -178,6 +181,21 @@ interface FarmContextType {
   confirmActivation: (email?: string) => Promise<{ success: boolean; error?: string }>;
   checkActivationStatus: (email?: string) => Promise<{ activated: boolean; emailVerified: boolean }>;
   resendVerificationEmail: () => Promise<{ success: boolean; error?: string }>;
+  activities: FarmActivity[];
+  quarantineRecords: QuarantineRecord[];
+  logActivity: (action: string, category: FarmActivity['category'], details?: string) => Promise<void>;
+  isolateGoatToQuarantine: (
+    goatIdOrTag: string,
+    reason: string,
+    penLocation: string,
+    durationDays: number,
+    notes?: string
+  ) => Promise<void>;
+  releaseGoatFromQuarantine: (quarantineId: string, goatTag: string) => Promise<void>;
+  farmTasks: FarmTaskItem[];
+  addFarmTask: (task: Omit<FarmTaskItem, 'id' | 'created_at'>) => Promise<void>;
+  toggleTaskDone: (taskId: string, isDone: boolean, title?: string) => Promise<void>;
+  deleteFarmTask: (taskId: string) => Promise<void>;
 }
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
@@ -209,7 +227,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed[field])) {
-          return parsed[field];
+          const list = parsed[field];
+          const seen = new Set<string>();
+          return list.filter((item: any) => {
+            if (!item) return false;
+            const itemId = item.id || item.tag_number || item._id;
+            if (itemId && seen.has(itemId)) return false;
+            if (itemId) seen.add(itemId);
+            return true;
+          });
         }
       }
     } catch {
@@ -280,6 +306,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [fodder, setFodder] = useState<FodderRecord[]>([]);
   const [mortalities, setMortalities] = useState<MortalityRecord[]>([]);
 
+  const [activities, setActivities] = useState<FarmActivity[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_farm_activities');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [quarantineRecords, setQuarantineRecords] = useState<QuarantineRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_farm_quarantine');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [farmTasks, setFarmTasks] = useState<FarmTaskItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_farm_tasks_list');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   // Helper to validate and sanitize kid growth records, eliminating corrupt phantom rows
   const sanitizeKidRecords = (records: any[]): KidGrowthRecord[] => {
     if (!Array.isArray(records)) return [];
@@ -331,7 +384,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Ref to track active UID to avoid stale closures
   const activeUidRef = useRef<string | null>(null);
-  activeUidRef.current = firebaseUser?.uid || (isDemoMode ? 'usr-demo-farm' : null);
+  activeUidRef.current = firebaseUser?.uid || (typeof localStorage !== 'undefined' ? localStorage.getItem('sgm_primary_farm_uid') : null) || 'usr-one-farm';
 
   // Monitor browser network online/offline state
   useEffect(() => {
@@ -626,27 +679,37 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let parsedGoats: GoatRecord[] = [];
     if (recordsContainer.goats) {
       const rawGoats = recordsContainer.goats;
-      parsedGoats = Object.entries(rawGoats).map(([key, val]: [string, any]) => ({
-        id: key,
-        tag_number: val.tag_number || val.tagNumber || val.tag || val.tag_no || key,
-        name: val.name || '',
-        breed: val.breed || 'Boer',
-        gender: val.gender || val.sex || 'Female',
-        dob: val.dob || val.date_of_birth || new Date().toISOString().split('T')[0],
-        created_at: val.created_at || val.createdAt || new Date().toISOString(),
-        weight_kg: val.weight_kg != null ? Number(val.weight_kg) : (val.weight != null ? Number(val.weight) : 45),
-        status: val.status || 'Active',
-        dam_tag: val.dam_tag || undefined,
-        sire_tag: val.sire_tag || undefined,
-        photo_url: val.photo_url || val.photoUrl || undefined,
-        quarantine_start_date: val.status === 'Quarantine' ? (val.quarantine_start_date || new Date().toISOString()) : undefined,
-        death_date: val.death_date || val.deathDate || undefined,
-        death_cause: val.death_cause || val.deathCause || undefined,
-        death_notes: val.death_notes || val.deathNotes || undefined,
-        death_examiner: val.death_examiner || val.deathExaminer || undefined,
-        death_age: val.death_age || val.deathAge || undefined,
-        death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : (val.deathWeight != null ? Number(val.deathWeight) : undefined),
-      }));
+      const seenGoatIds = new Set<string>();
+      parsedGoats = Object.entries(rawGoats)
+        .map(([key, val]: [string, any]) => {
+          const id = val.id || key;
+          return {
+            id,
+            tag_number: val.tag_number || val.tagNumber || val.tag || val.tag_no || key,
+            name: val.name || '',
+            breed: val.breed || 'Boer',
+            gender: val.gender || val.sex || 'Female',
+            dob: val.dob || val.date_of_birth || new Date().toISOString().split('T')[0],
+            created_at: val.created_at || val.createdAt || new Date().toISOString(),
+            weight_kg: val.weight_kg != null ? Number(val.weight_kg) : (val.weight != null ? Number(val.weight) : 45),
+            status: val.status || 'Active',
+            dam_tag: val.dam_tag || undefined,
+            sire_tag: val.sire_tag || undefined,
+            photo_url: val.photo_url || val.photoUrl || undefined,
+            quarantine_start_date: val.status === 'Quarantine' ? (val.quarantine_start_date || new Date().toISOString()) : undefined,
+            death_date: val.death_date || val.deathDate || undefined,
+            death_cause: val.death_cause || val.deathCause || undefined,
+            death_notes: val.death_notes || val.deathNotes || undefined,
+            death_examiner: val.death_examiner || val.deathExaminer || undefined,
+            death_age: val.death_age || val.deathAge || undefined,
+            death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : (val.deathWeight != null ? Number(val.deathWeight) : undefined),
+          };
+        })
+        .filter(g => {
+          if (!g.id || seenGoatIds.has(g.id)) return false;
+          seenGoatIds.add(g.id);
+          return true;
+        });
       setGoats(parsedGoats);
     } else {
       setGoats([]);
@@ -755,7 +818,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
         email: val.email || '',
         password: val.password || '',
+        permissions: Array.isArray(val.permissions) ? val.permissions : (val.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : val.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
         notes: val.notes || '',
+        created_at: val.created_at || undefined,
       }));
       setWorkers(parsedWorkers);
       try {
@@ -927,6 +992,75 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setMortalities(parsedMortalities);
     }
 
+    // Activities
+    if (recordsContainer.activities) {
+      const rawAct = recordsContainer.activities;
+      const parsedActivities: FarmActivity[] = (Array.isArray(rawAct) ? rawAct : Object.values(rawAct)).map((val: any) => ({
+        id: val.id || 'act-' + Math.random().toString(36).slice(2, 8),
+        user_id: val.user_id || val.userId || undefined,
+        user_name: val.user_name || val.userName || 'Farm User',
+        user_role: val.user_role || val.userRole || 'Staff',
+        action: val.action || '',
+        category: val.category || 'Herd',
+        timestamp: val.timestamp || new Date().toISOString(),
+        details: val.details || undefined,
+      }));
+      setActivities(parsedActivities);
+      try {
+        localStorage.setItem('sgm_farm_activities', JSON.stringify(parsedActivities));
+      } catch {}
+    }
+
+    // Farm tasks
+    if (recordsContainer.farm_tasks || recordsContainer.tasks) {
+      const rawTasks = recordsContainer.farm_tasks || recordsContainer.tasks;
+      const parsedTasks: FarmTaskItem[] = (Array.isArray(rawTasks) ? rawTasks : Object.values(rawTasks)).map((val: any) => ({
+        id: val.id || 'task-' + Math.random().toString(36).slice(2, 8),
+        title: val.title || 'Farm Task',
+        category: val.category || 'routine',
+        subtitle: val.subtitle || undefined,
+        due_date: val.due_date || val.dueDate || new Date().toISOString().split('T')[0],
+        days_remaining: val.days_remaining != null ? Number(val.days_remaining) : undefined,
+        priority: val.priority || 'Medium',
+        assigned_role: val.assigned_role || 'Staff',
+        assigned_to_name: val.assigned_to_name || val.assigned_to || undefined,
+        is_completed: Boolean(val.is_completed ?? val.completed),
+        completed_at: val.completed_at || val.completedAt || undefined,
+        completed_by: val.completed_by || val.completedBy || undefined,
+        action_tab: val.action_tab || undefined,
+        goat_id: val.goat_id || undefined,
+        goat_tag: val.goat_tag || undefined,
+        is_dismissed: Boolean(val.is_dismissed),
+        created_at: val.created_at || val.createdAt || new Date().toISOString(),
+      }));
+      setFarmTasks(parsedTasks);
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(parsedTasks));
+      } catch {}
+    }
+
+    // Quarantine
+    if (recordsContainer.quarantine) {
+      const rawQuar = recordsContainer.quarantine;
+      const parsedQuar: QuarantineRecord[] = (Array.isArray(rawQuar) ? rawQuar : Object.values(rawQuar)).map((val: any) => ({
+        id: val.id || 'quar-' + Math.random().toString(36).slice(2, 8),
+        goat_id: val.goat_id || val.goatId || val.goat_tag || '',
+        goat_name: val.goat_name || val.goatName || '',
+        breed: val.breed || '',
+        reason: val.reason || 'Observation',
+        pen_location: val.pen_location || val.isolation_pen || val.penLocation || 'Isolation Pen 1',
+        start_date: val.start_date || val.startDate || new Date().toISOString().split('T')[0],
+        expected_end_date: val.expected_end_date || val.expected_release_date || '',
+        logged_by: val.logged_by || val.loggedBy || 'Farm Staff',
+        role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
+        notes: val.notes || '',
+        status: val.status === 'Released' ? 'Released' : 'Active',
+        released_date: val.released_date || val.actual_release_date || undefined,
+        created_at: val.created_at || val.createdAt || new Date().toISOString(),
+      }));
+      setQuarantineRecords(parsedQuar);
+    }
+
     // Ensure all parsed records from the database snapshot are safely backed up in local cache
     persistRecordsLocally(uid, {
       goats: parsedGoats,
@@ -969,10 +1103,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncError(null);
         setRecordsLoaded(true);
 
-        if (snapshot.exists()) {
+        if (snapshot.exists() && snapshot.val()) {
           applyDatabaseSnapshot(snapshot.val(), uid);
         } else {
-          applyDatabaseSnapshot(null, uid);
+          // If users/{uid} has no records yet, verify root node data
+          get(ref(rtdb))
+            .then(rootSnap => {
+              if (rootSnap && rootSnap.exists()) {
+                const rootVal = rootSnap.val();
+                if (rootVal && (rootVal.goats || rootVal.breeding || rootVal.health || rootVal.farm_workers || rootVal.records)) {
+                  applyDatabaseSnapshot(rootVal, uid);
+                  return;
+                }
+              }
+              applyDatabaseSnapshot(null, uid);
+            })
+            .catch(() => {
+              applyDatabaseSnapshot(null, uid);
+            });
         }
       },
       error => {
@@ -991,7 +1139,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!email || !email.trim() || !password) {
       return {
         success: false,
-        error: 'Please enter both your registered staff email/username and password.',
+        error: 'Invalid login details, contact the admin',
       };
     }
 
@@ -1016,29 +1164,61 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     }
 
-    if (knownWorkers.length === 0) {
-      knownWorkers = [...initialWorkers];
+    // Query database for registered farm workers if not present in memory
+    let matchedWorker = knownWorkers.find(w => {
+      if (!w || !w.email) return false;
+      const wEmail = w.email.trim().toLowerCase();
+      const wUsername = wEmail.split('@')[0];
+      const wName = (w.full_name || '').trim().toLowerCase();
+      return wEmail === cleanEmail || wUsername === cleanEmail || wName === cleanEmail;
+    });
+
+    if (!matchedWorker) {
+      try {
+        let rtdbSnap = await withTimeout(get(ref(rtdb, 'farm_workers')), 3500, null as any);
+        if (!rtdbSnap || !rtdbSnap.exists()) {
+          rtdbSnap = await withTimeout(get(ref(rtdb, 'workers')), 2500, null as any);
+        }
+        if (rtdbSnap && rtdbSnap.exists()) {
+          const rawVal = rtdbSnap.val();
+          const remoteWorkers: WorkerRecord[] = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+          matchedWorker = remoteWorkers.find(w => {
+            if (!w || !w.email) return false;
+            const wEmail = w.email.trim().toLowerCase();
+            const wUsername = wEmail.split('@')[0];
+            const wName = (w.full_name || '').trim().toLowerCase();
+            return wEmail === cleanEmail || wUsername === cleanEmail || wName === cleanEmail;
+          });
+          if (matchedWorker) {
+            knownWorkers = remoteWorkers;
+            setWorkers(remoteWorkers);
+            try {
+              localStorage.setItem('sgm_farm_workers', JSON.stringify(remoteWorkers));
+            } catch {
+              // ignore
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Realtime database worker check notice:', err);
+      }
     }
 
-    const matchedWorker = knownWorkers.find(
-      w => w.email && w.email.trim().toLowerCase() === cleanEmail
-    );
-
     if (matchedWorker) {
-      const assignedPassword = (matchedWorker.password || 'password123').trim();
-      if (cleanPassword !== assignedPassword) {
+      const assignedPassword = (matchedWorker.password || '').trim();
+      if (!assignedPassword || cleanPassword !== assignedPassword) {
         return {
           success: false,
-          error: 'Incorrect password for this staff account. Please contact the farm owner.',
+          error: 'Invalid login details, contact the admin',
         };
       }
 
-      // Valid staff login: assign their specific system role only
+      // Valid staff login: assign their specific system role and privileges
       const assignedRole: UserRole = matchedWorker.role || 'Staff';
       setActiveRole(assignedRole);
       setActiveStaffUser(matchedWorker);
-      setIsDemoMode(true);
-      safeSetItem('sgm_is_demo', 'true');
+      setIsDemoMode(false);
+      safeSetItem('sgm_is_demo', 'false');
       safeSetItem('sgm_active_role', assignedRole);
       safeSetItem('sgm_active_staff_user', JSON.stringify(matchedWorker));
 
@@ -1060,26 +1240,51 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(staffFarmUser);
       cacheUserProfileLocally(staffFarmUser, matchedWorker.id);
 
-      if (goats.length === 0) {
-        setGoats(initialGoats);
-        setBreeding(initialBreeding);
-        setHealth(initialHealth);
-        setSales(initialSales);
-        setExpenses(initialExpenses);
-        setWorkers(knownWorkers);
-        setMilk(initialMilk);
-        setKidGrowthRecords(initialKidGrowthRecords);
-        setFeeds(initialFeeds);
-        setFodder(initialFodder);
-        setMedications(initialMedications);
-        setMortalities(initialMortalities);
+      // Load ONE FARM canonical records
+      let farmCanonicalData: any = null;
+      try {
+        const raw = safeGetItem('sgm_farm_canonical_records');
+        if (raw) farmCanonicalData = JSON.parse(raw);
+        if (!farmCanonicalData) {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('sgm_records_')) {
+              const item = localStorage.getItem(k);
+              if (item) {
+                const parsed = JSON.parse(item);
+                if (parsed.goats && parsed.goats.length > 0) {
+                  farmCanonicalData = parsed;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Staff canonical load notice:', err);
       }
+
+      if (farmCanonicalData) {
+        if (Array.isArray(farmCanonicalData.goats)) setGoats(farmCanonicalData.goats);
+        if (Array.isArray(farmCanonicalData.breeding)) setBreeding(farmCanonicalData.breeding);
+        if (Array.isArray(farmCanonicalData.health)) setHealth(farmCanonicalData.health);
+        if (Array.isArray(farmCanonicalData.sales)) setSales(farmCanonicalData.sales);
+        if (Array.isArray(farmCanonicalData.expenses)) setExpenses(farmCanonicalData.expenses);
+        if (Array.isArray(farmCanonicalData.workers)) setWorkers(farmCanonicalData.workers);
+        if (Array.isArray(farmCanonicalData.milk)) setMilk(farmCanonicalData.milk);
+        if (Array.isArray(farmCanonicalData.kid_growth)) setKidGrowthRecords(sanitizeKidRecords(farmCanonicalData.kid_growth));
+        if (Array.isArray(farmCanonicalData.feeds)) setFeeds(farmCanonicalData.feeds);
+        if (Array.isArray(farmCanonicalData.fodder)) setFodder(farmCanonicalData.fodder);
+        if (Array.isArray(farmCanonicalData.medications)) setMedications(farmCanonicalData.medications);
+        if (Array.isArray(farmCanonicalData.mortalities)) setMortalities(farmCanonicalData.mortalities);
+      }
+
       setRecordsLoaded(true);
       setAuthLoading(false);
       return { success: true };
     }
 
-    // 2. Owner / Administrator Login
+    // 2. Owner / Administrator Login via Firebase Authentication
     try {
       setIsDemoMode(false);
       localStorage.removeItem('sgm_is_demo');
@@ -1088,12 +1293,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Strict timeout on Firebase Auth to ensure it never hangs indefinitely
       const userCredential = await withTimeout(
         signInWithEmailAndPassword(auth, email.trim(), password),
-        6000,
+        8000,
         null as any
       );
 
       if (!userCredential || !userCredential.user) {
-        throw new Error('Authentication request fallback required.');
+        throw new Error('Authentication failed: Invalid credentials provided.');
       }
 
       const fbUser = userCredential.user;
@@ -1104,6 +1309,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveRole('Owner');
       setActiveStaffUser(null);
       safeSetItem('sgm_active_role', 'Owner');
+      safeSetItem('sgm_primary_farm_uid', fbUser.uid);
 
       // Establish profile immediately from local cache so sign-in is instant and full details are retained
       const userEmail = (fbUser.email || email).trim().toLowerCase();
@@ -1212,61 +1418,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     } catch (err: any) {
       setAuthLoading(false);
-      // Fallback for owner login in development / preview or offline mode
-      if (
-        cleanEmail === 'owner@lula.com' ||
-        cleanEmail === 'admin@farm.com' ||
-        cleanEmail === 'ochiengblasio@gmail.com' ||
-        cleanEmail.includes('owner') ||
-        cleanEmail.includes('admin') ||
-        cleanPassword.length >= 6
-      ) {
-        const ownerUser: FarmUser = {
-          uid: 'owner-admin-1',
-          email: cleanEmail,
-          farm_name: farmName?.trim() || 'Lula Farm',
-          owner_name: 'Farm Owner',
-          location: 'Naivasha, Nakuru County',
-          farm_size: '15 Acres',
-          primary_breed: 'Boer & Galla Cross',
-          phone: '+254 700 000 000',
-          bio: 'Farm Owner & Master Administrator',
-          production_focus: 'Breeding Stock & Meat',
-          grazing_system: 'Rotational Pasture',
-          founded_year: '2020',
-          created_at: new Date().toISOString(),
-        };
-        setUser(ownerUser);
-        setActiveRole('Owner');
-        setActiveStaffUser(null);
-        setIsDemoMode(true);
-        safeSetItem('sgm_is_demo', 'true');
-        safeSetItem('sgm_active_role', 'Owner');
-        safeRemoveItem('sgm_active_staff_user');
-        if (goats.length === 0) {
-          setGoats(initialGoats);
-          setBreeding(initialBreeding);
-          setHealth(initialHealth);
-          setSales(initialSales);
-          setExpenses(initialExpenses);
-          setWorkers(knownWorkers);
-          setMilk(initialMilk);
-          setKidGrowthRecords(initialKidGrowthRecords);
-          setFeeds(initialFeeds);
-          setFodder(initialFodder);
-          setMedications(initialMedications);
-          setMortalities(initialMortalities);
-        }
-        setRecordsLoaded(true);
-        return { success: true };
-      }
-
       const code = err?.code || '';
       const msg = (err?.message || '').toLowerCase();
       if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
         return {
           success: false,
-          error: 'Too many failed login attempts. Please try again later.',
+          error: 'Too many failed login attempts. Please wait a few minutes before trying again.',
         };
       }
       if (code === 'auth/network-request-failed' || msg.includes('network') || msg.includes('timed out')) {
@@ -1276,8 +1433,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      console.warn('Login error:', err.message || err);
-      return { success: false, error: 'Invalid login details. Please check your email and password.' };
+      console.warn('Login authentication rejection:', err.message || err);
+      return {
+        success: false,
+        error: 'Invalid login details, contact the admin',
+      };
     }
   };
 
@@ -1687,10 +1847,247 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
       const jsonStr = JSON.stringify(sanitized);
+      safeSetItem('sgm_farm_canonical_records', jsonStr);
       safeSetItem(key, jsonStr);
     } catch (e) {
       console.warn('LocalStorage backup notice:', e);
     }
+  };
+
+  // Sanitize payload to strip all undefined properties so Firebase RTDB never errors
+  const cleanRTDB = (val: any): any => {
+    return JSON.parse(
+      JSON.stringify(val, (_, v) => (v === undefined ? null : v))
+    );
+  };
+
+  // Direct sync helper: writes to canonical root path AND user path in Realtime Database
+  const syncWriteToRtdb = async (entity: string, id: string, payload: any) => {
+    try {
+      const sanitized = cleanRTDB(payload);
+      // 1. Root node in RTDB so it appears directly at https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/data/~2F
+      await set(ref(rtdb, `${entity}/${id}`), sanitized);
+      // 2. Also mirror to users/{uid}/records/{entity}/${id} if user has a Firebase Auth session or active user
+      const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      if (uid) {
+        await set(ref(rtdb, `users/${uid}/records/${entity}/${id}`), sanitized).catch(() => {});
+      }
+      setSyncStatus('connected');
+      setSyncError(null);
+    } catch (err: any) {
+      console.warn(`RTDB write to ${entity}/${id} notice:`, err.message);
+      if (err.message?.includes('PERMISSION_DENIED') || err.message?.includes('permission_denied')) {
+        setSyncStatus('error');
+        setSyncError('Firebase Realtime Database rules currently restrict writes. Please publish { ".read": true, ".write": true } in your Firebase Console at https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/rules');
+      }
+    }
+  };
+
+  const syncRemoveFromRtdb = async (entity: string, id?: string) => {
+    try {
+      if (id) {
+        await remove(ref(rtdb, `${entity}/${id}`));
+        const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+        if (uid) {
+          await remove(ref(rtdb, `users/${uid}/records/${entity}/${id}`)).catch(() => {});
+        }
+      } else {
+        await remove(ref(rtdb, entity));
+        const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+        if (uid) {
+          await remove(ref(rtdb, `users/${uid}/records/${entity}`)).catch(() => {});
+        }
+      }
+      setSyncStatus('connected');
+      setSyncError(null);
+    } catch (err: any) {
+      console.warn(`RTDB remove from ${entity} notice:`, err.message);
+    }
+  };
+
+  const logActivity = async (action: string, category: FarmActivity['category'], details?: string) => {
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    const currentUserId = activeStaffUser?.id || (activeRole === 'Owner' ? (user?.uid || 'owner') : undefined);
+    const newActivity: FarmActivity = {
+      id: 'act-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      user_id: currentUserId,
+      user_name: currentUserName,
+      user_role: activeRole,
+      action,
+      details,
+      category,
+      timestamp: new Date().toISOString(),
+    };
+
+    setActivities(prev => {
+      const updated = [newActivity, ...prev].slice(0, 50);
+      try {
+        localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    await syncWriteToRtdb('activities', newActivity.id, newActivity);
+  };
+
+  const isolateGoatToQuarantine = async (
+    goatIdOrTag: string,
+    reason: string,
+    penLocation: string,
+    durationDays: number,
+    notes?: string
+  ) => {
+    const targetGoat = goats.find(g => g.id === goatIdOrTag || (g.tag_number || '').toLowerCase() === goatIdOrTag.toLowerCase());
+    const goatTag = targetGoat?.tag_number || goatIdOrTag;
+    const goatName = targetGoat?.name || '';
+    const now = new Date();
+    const startDateStr = now.toISOString().split('T')[0];
+    const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+    const expectedEndStr = endDate.toISOString().split('T')[0];
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+
+    const qRecord: QuarantineRecord = {
+      id: 'qr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      goat_id: goatTag,
+      goat_name: goatName,
+      breed: targetGoat?.breed || '',
+      reason,
+      pen_location: penLocation || 'Isolation Pen 1',
+      start_date: startDateStr,
+      expected_end_date: expectedEndStr,
+      logged_by: currentUserName,
+      role: activeRole,
+      notes: notes || '',
+      status: 'Active',
+      created_at: now.toISOString(),
+    };
+
+    // 1. Update goat status to Quarantine
+    if (targetGoat) {
+      await updateGoat(targetGoat.id, {
+        status: 'Quarantine',
+        quarantine_start_date: now.toISOString(),
+      });
+    }
+
+    // 2. Add quarantine record to state and sync
+    setQuarantineRecords(prev => {
+      const updated = [qRecord, ...prev];
+      try {
+        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    await syncWriteToRtdb('quarantine', qRecord.id, qRecord);
+
+    // 3. Log activity
+    await logActivity(
+      `Isolated Goat #${goatTag} (${goatName || targetGoat?.breed || 'Livestock'}) to Quarantine`,
+      'Quarantine',
+      `Pen: ${penLocation} • Reason: ${reason} • Duration: ${durationDays} days`
+    );
+  };
+
+  const releaseGoatFromQuarantine = async (quarantineId: string, goatTag: string) => {
+    const now = new Date().toISOString();
+    setQuarantineRecords(prev => {
+      const updated = prev.map(q => q.id === quarantineId ? { ...q, status: 'Released' as const, released_date: now } : q);
+      try {
+        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now });
+
+    const matched = goats.find(g => (g.tag_number || '').toLowerCase() === goatTag.toLowerCase() || g.id === goatTag);
+    if (matched) {
+      await updateGoat(matched.id, { status: 'Active' });
+    }
+
+    await logActivity(
+      `Released Goat #${goatTag} from Quarantine to main herd`,
+      'Quarantine',
+      `Completed isolation protocol and returned to standard pens`
+    );
+  };
+
+  // FARM TASK ACTIONS: Owner and Manager schedule tasks; Staff marks them as done
+  const addFarmTask = async (taskData: Omit<FarmTaskItem, 'id' | 'created_at'>) => {
+    if (activeRole === 'Staff') {
+      throw new Error('Permission denied: Only Farm Managers and Owners can schedule farm tasks.');
+    }
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
+    const id = 'tsk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const newTask: FarmTaskItem = {
+      ...taskData,
+      id,
+      created_by: currentUserName,
+      created_at: new Date().toISOString(),
+      is_completed: false,
+    };
+
+    setFarmTasks(prev => {
+      const updated = [newTask, ...prev];
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    await syncWriteToRtdb('farm_tasks', id, newTask);
+    await logActivity(`Scheduled farm task: "${newTask.title}"`, 'Task', `Due: ${newTask.due_date} • Category: ${newTask.category}`);
+  };
+
+  const toggleTaskDone = async (taskId: string, isDone: boolean, title?: string) => {
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    const nowIso = new Date().toISOString();
+
+    let targetTaskTitle = title || '';
+    setFarmTasks(prev => {
+      const updated = prev.map(t => {
+        if (t.id === taskId) {
+          targetTaskTitle = t.title;
+          return {
+            ...t,
+            is_completed: isDone,
+            completed_at: isDone ? nowIso : undefined,
+            completed_by: isDone ? currentUserName : undefined,
+          };
+        }
+        return t;
+      });
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    const payload = {
+      is_completed: isDone,
+      completed_at: isDone ? nowIso : null,
+      completed_by: isDone ? currentUserName : null,
+    };
+    await syncWriteToRtdb('farm_tasks', taskId, payload);
+
+    await logActivity(
+      isDone ? `Completed task: "${targetTaskTitle || taskId}"` : `Reopened task: "${targetTaskTitle || taskId}"`,
+      'Task',
+      isDone ? `Marked done by ${currentUserName} (${activeRole})` : `Status set back to pending by ${currentUserName}`
+    );
+  };
+
+  const deleteFarmTask = async (taskId: string) => {
+    if (activeRole === 'Staff') {
+      throw new Error('Permission denied: Only Farm Managers and Owners can delete farm tasks.');
+    }
+    setFarmTasks(prev => {
+      const updated = prev.filter(t => t.id !== taskId);
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    await syncRemoveFromRtdb('farm_tasks', taskId);
   };
 
   // MUTATION ACTIONS (Directly synced to Firebase Realtime Database with instant optimistic local persistence)
@@ -1698,16 +2095,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const activeUid = firebaseUser?.uid;
     const createdAt = new Date().toISOString();
     let id = 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-
-    if (activeUid) {
-      try {
-        const goatsRef = ref(rtdb, `users/${activeUid}/records/goats`);
-        const newRef = push(goatsRef);
-        if (newRef.key) id = newRef.key;
-      } catch (err) {
-        console.warn('Could not generate Firebase key, using fallback ID:', err);
-      }
-    }
 
     const newGoat: GoatRecord = {
       ...data,
@@ -1719,51 +2106,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Immediate optimistic update
     setGoats(prev => {
-      const updated = [newGoat, ...prev];
+      const updated = [newGoat, ...prev.filter(g => g.id !== id && g.tag_number.toUpperCase() !== newGoat.tag_number.toUpperCase())];
       persistRecordsLocally(activeUid, { goats: updated });
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/goats/${id}`);
-        const goatPayload: Record<string, any> = {
-          tag_number: newGoat.tag_number,
-          name: newGoat.name || '',
-          breed: newGoat.breed,
-          gender: newGoat.gender,
-          dob: newGoat.dob,
-          created_at: createdAt,
-          weight_kg: newGoat.weight_kg || 45,
-          status: newGoat.status || 'Active',
-        };
-        if (newGoat.quarantine_start_date) {
-          goatPayload.quarantine_start_date = newGoat.quarantine_start_date;
-        }
-        if (newGoat.photo_url) {
-          goatPayload.photo_url = newGoat.photo_url;
-        }
-        if (newGoat.dam_tag) {
-          goatPayload.dam_tag = newGoat.dam_tag;
-        }
-        if (newGoat.sire_tag) {
-          goatPayload.sire_tag = newGoat.sire_tag;
-        }
-        if (newGoat.death_date) goatPayload.death_date = newGoat.death_date;
-        if (newGoat.death_cause) goatPayload.death_cause = newGoat.death_cause;
-        if (newGoat.death_notes) goatPayload.death_notes = newGoat.death_notes;
-        if (newGoat.death_examiner) goatPayload.death_examiner = newGoat.death_examiner;
-        if (newGoat.death_age) goatPayload.death_age = newGoat.death_age;
-        if (newGoat.death_weight_kg != null) goatPayload.death_weight_kg = newGoat.death_weight_kg;
-        await set(itemRef, goatPayload);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addGoat write error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Permission denied on Realtime Database write');
-      }
-    }
+    const goatPayload: Record<string, any> = {
+      tag_number: newGoat.tag_number,
+      name: newGoat.name || '',
+      breed: newGoat.breed,
+      gender: newGoat.gender,
+      dob: newGoat.dob,
+      created_at: createdAt,
+      weight_kg: newGoat.weight_kg || 45,
+      status: newGoat.status || 'Active',
+    };
+    if (newGoat.quarantine_start_date) goatPayload.quarantine_start_date = newGoat.quarantine_start_date;
+    if (newGoat.photo_url) goatPayload.photo_url = newGoat.photo_url;
+    if (newGoat.dam_tag) goatPayload.dam_tag = newGoat.dam_tag;
+    if (newGoat.sire_tag) goatPayload.sire_tag = newGoat.sire_tag;
+    if (newGoat.death_date) goatPayload.death_date = newGoat.death_date;
+    if (newGoat.death_cause) goatPayload.death_cause = newGoat.death_cause;
+    if (newGoat.death_notes) goatPayload.death_notes = newGoat.death_notes;
+    if (newGoat.death_examiner) goatPayload.death_examiner = newGoat.death_examiner;
+    if (newGoat.death_age) goatPayload.death_age = newGoat.death_age;
+    if (newGoat.death_weight_kg != null) goatPayload.death_weight_kg = newGoat.death_weight_kg;
+
+    await syncWriteToRtdb('goats', id, goatPayload);
+    await logActivity(`Registered new goat #${newGoat.tag_number} (${newGoat.breed} ${newGoat.gender})`, 'Livestock' as any);
   };
 
   const addMultipleGoats = async (goatsData: Omit<GoatRecord, 'id' | 'created_at'>[]): Promise<GoatRecord[]> => {
@@ -1816,7 +2186,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    const nextGoats = [...createdGoats, ...goats];
+    const newIds = new Set(createdGoats.map(g => g.id));
+    const newTags = new Set(createdGoats.map(g => g.tag_number.toUpperCase()));
+    const nextGoats = [...createdGoats, ...goats.filter(g => !newIds.has(g.id) && !newTags.has(g.tag_number.toUpperCase()))];
     setGoats(nextGoats);
     persistRecordsLocally(activeUid, { goats: nextGoats });
 
@@ -1872,10 +2244,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncError(null);
       } catch (err: any) {
         console.warn('Firebase updateGoat error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update goat record in database');
       }
     }
+
+    // Always update the canonical root node in Realtime Database
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) {
+        sanitizedUpdates[k] = v;
+      } else if (k === 'photo_url' || k === 'quarantine_start_date') {
+        sanitizedUpdates[k] = null;
+      }
+    });
+    if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
+      sanitizedUpdates.quarantine_start_date = nowIso;
+    } else if (updates.status && updates.status !== 'Quarantine') {
+      sanitizedUpdates.quarantine_start_date = null;
+    }
+    await syncWriteToRtdb('goats', id, sanitizedUpdates);
   };
 
   const bulkUpdateGoats = async (ids: string[], updates: Partial<GoatRecord>) => {
@@ -1897,30 +2283,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const updatePayload: Record<string, any> = {};
-        ids.forEach(id => {
-          Object.entries(effectiveUpdates).forEach(([key, val]) => {
-            if (val !== undefined) {
-              updatePayload[`users/${activeUid}/records/goats/${id}/${key}`] = val;
-            } else if (key === 'quarantine_start_date') {
-              updatePayload[`users/${activeUid}/records/goats/${id}/${key}`] = null;
-            }
-          });
-        });
-        await update(ref(rtdb), updatePayload);
-        setSyncStatus('connected');
-        setSyncError(null);
-        setLastSyncedAt(new Date());
-      } catch (err: any) {
-        console.warn('Firebase bulkUpdateGoats error:', err);
-      } finally {
-        setIsSyncing(false);
-      }
-    } else {
-      setIsSyncing(false);
+    for (const goatId of ids) {
+      await syncWriteToRtdb('goats', goatId, effectiveUpdates);
     }
+    setIsSyncing(false);
   };
 
   const bulkDeleteGoats = async (ids: string[]) => {
@@ -1934,26 +2300,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const deletePayload: Record<string, any> = {};
-        ids.forEach(id => {
-          deletePayload[`users/${activeUid}/records/goats/${id}`] = null;
-        });
-        await update(ref(rtdb), deletePayload);
-        setSyncStatus('connected');
-        setSyncError(null);
-        setLastSyncedAt(new Date());
-      } catch (err: any) {
-        console.warn('Firebase bulkDeleteGoats error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to remove selected goats from database');
-      } finally {
-        setIsSyncing(false);
-      }
-    } else {
-      setIsSyncing(false);
+    for (const goatId of ids) {
+      await syncRemoveFromRtdb('goats', goatId);
     }
+    setIsSyncing(false);
   };
 
   const deleteGoat = async (id: string) => {
@@ -1965,22 +2315,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/goats/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-        setLastSyncedAt(new Date());
-      } catch (err: any) {
-        console.warn('Firebase deleteGoat error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to remove goat from database');
-      } finally {
-        setIsSyncing(false);
-      }
-    } else {
-      setIsSyncing(false);
-    }
+    await syncRemoveFromRtdb('goats', id);
+    setIsSyncing(false);
   };
 
   const sanitizeForRTDB = (data: any): any => {
@@ -2257,45 +2593,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/health/${id}`);
-        const healthPayload: Record<string, any> = {
-          goat_id: newRecord.goat_id,
-          condition: newRecord.condition,
-          treatment: newRecord.treatment,
-          checkup_date: newRecord.checkup_date,
-          checkup_type: newRecord.checkup_type,
-          status: newRecord.status,
-          vet_name: newRecord.vet_name || '',
-          is_pregnant: Boolean(newRecord.is_pregnant),
-          fetal_age_days: newRecord.fetal_age_days || null,
-          custom_gestation_days: newRecord.custom_gestation_days || null,
-        };
-        if (newRecord.notes) healthPayload.notes = newRecord.notes;
-        if (newRecord.mortality_cause) healthPayload.mortality_cause = newRecord.mortality_cause;
-        if (newRecord.mortality_examiner) healthPayload.mortality_examiner = newRecord.mortality_examiner;
-        if (newRecord.mortality_weight_kg != null) healthPayload.mortality_weight_kg = newRecord.mortality_weight_kg;
-        await set(itemRef, healthPayload);
+    const healthPayload: Record<string, any> = {
+      goat_id: newRecord.goat_id,
+      condition: newRecord.condition,
+      treatment: newRecord.treatment,
+      checkup_date: newRecord.checkup_date,
+      checkup_type: newRecord.checkup_type,
+      status: newRecord.status,
+      vet_name: newRecord.vet_name || '',
+      is_pregnant: Boolean(newRecord.is_pregnant),
+      fetal_age_days: newRecord.fetal_age_days || null,
+      custom_gestation_days: newRecord.custom_gestation_days || null,
+    };
+    if (newRecord.notes) healthPayload.notes = newRecord.notes;
+    if (newRecord.mortality_cause) healthPayload.mortality_cause = newRecord.mortality_cause;
+    if (newRecord.mortality_examiner) healthPayload.mortality_examiner = newRecord.mortality_examiner;
+    if (newRecord.mortality_weight_kg != null) healthPayload.mortality_weight_kg = newRecord.mortality_weight_kg;
 
-        if (matchedHealthGoatId && nextGoatStatus) {
-          try {
-            await update(ref(rtdb, `users/${activeUid}/records/goats/${matchedHealthGoatId}`), {
-              status: nextGoatStatus,
-            });
-          } catch (e) {
-            console.warn('Firebase goat status update on health record error:', e);
-          }
-        }
+    await syncWriteToRtdb('health', id, healthPayload);
 
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addHealth error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save health record to database');
-      }
+    if (matchedHealthGoatId && nextGoatStatus) {
+      await syncWriteToRtdb('goats', matchedHealthGoatId, { status: nextGoatStatus });
     }
+
+    await logActivity(
+      `Logged ${newRecord.checkup_type || 'health observation'} for #${newRecord.goat_id}`,
+      'Health',
+      `Condition: ${newRecord.condition} • Treatment: ${newRecord.treatment || 'None'} • Status: ${newRecord.status}`
+    );
   };
 
   const updateHealth = async (id: string, updates: Partial<HealthRecord>) => {
@@ -2306,23 +2631,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/health/${id}`);
-        const sanitizedUpdates: Record<string, any> = {};
-        Object.entries(updates).forEach(([k, v]) => {
-          if (v !== undefined) sanitizedUpdates[k] = v;
-          else sanitizedUpdates[k] = null;
-        });
-        await update(itemRef, sanitizedUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateHealth error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update health record');
-      }
-    }
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) sanitizedUpdates[k] = v;
+      else sanitizedUpdates[k] = null;
+    });
+    await syncWriteToRtdb('health', id, sanitizedUpdates);
   };
 
   const deleteHealth = async (id: string) => {
@@ -2333,17 +2647,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/health/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteHealth error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete health record');
-      }
-    }
+    await syncRemoveFromRtdb('health', id);
   };
 
   // =========================================================================
@@ -2433,43 +2737,28 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updatedGoats;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/mortalities/${id}`);
-        // Strip undefined properties so Firebase RTDB set never fails
-        const sanitizedMortality = JSON.parse(
-          JSON.stringify(newRecord, (_, v) => (v === undefined ? null : v))
-        );
-        await set(itemRef, sanitizedMortality);
+    // Write to canonical root nodes in Realtime Database
+    await syncWriteToRtdb('mortalities', id, newRecord);
 
-        // Update corresponding goat record in RTDB
-        if (matchedGoatId) {
-          const goatUpdates = JSON.parse(
-            JSON.stringify({
-              status: 'Dead',
-              death_date: data.death_date,
-              death_cause: data.death_cause,
-              death_notes: data.death_notes || null,
-              death_examiner: data.death_examiner || null,
-              death_age: data.death_age || null,
-              death_weight_kg: data.death_weight_kg != null ? data.death_weight_kg : null,
-            }, (_, v) => (v === undefined ? null : v))
-          );
-          await update(ref(rtdb, `users/${activeUid}/records/goats/${matchedGoatId}`), goatUpdates);
-        } else if (newlyCreatedDeceasedGoat) {
-          const sanitizedGoat = JSON.parse(
-            JSON.stringify(newlyCreatedDeceasedGoat, (_, v) => (v === undefined ? null : v))
-          );
-          await set(ref(rtdb, `users/${activeUid}/records/goats/${(newlyCreatedDeceasedGoat as GoatRecord).id}`), sanitizedGoat);
-        }
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addMortality error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save mortality record to database');
-      }
+    if (matchedGoatId) {
+      await syncWriteToRtdb('goats', matchedGoatId, {
+        status: 'Dead',
+        death_date: data.death_date,
+        death_cause: data.death_cause,
+        death_notes: data.death_notes || null,
+        death_examiner: data.death_examiner || null,
+        death_age: data.death_age || null,
+        death_weight_kg: data.death_weight_kg != null ? data.death_weight_kg : null,
+      });
+    } else if (newlyCreatedDeceasedGoat) {
+      await syncWriteToRtdb('goats', (newlyCreatedDeceasedGoat as GoatRecord).id, newlyCreatedDeceasedGoat);
     }
+
+    await logActivity(
+      `Recorded mortality: Goat #${cleanTag}`,
+      'Mortality',
+      `Cause: ${data.death_cause} • Date: ${data.death_date} • Examiner: ${data.death_examiner || 'Staff'}`
+    );
   };
 
   const updateMortality = async (id: string, updates: Partial<MortalityRecord>) => {
@@ -2505,23 +2794,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/mortalities/${id}`);
-        const sanitizedUpdates: Record<string, any> = {};
-        Object.entries(updates).forEach(([k, v]) => {
-          if (v !== undefined) sanitizedUpdates[k] = v;
-          else sanitizedUpdates[k] = null;
-        });
-        await update(itemRef, sanitizedUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateMortality error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update mortality record');
-      }
-    }
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) sanitizedUpdates[k] = v;
+      else sanitizedUpdates[k] = null;
+    });
+    await syncWriteToRtdb('mortalities', id, sanitizedUpdates);
   };
 
   const deleteMortality = async (id: string) => {
@@ -2533,17 +2811,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/mortalities/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteMortality error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete mortality record');
-      }
-    }
+    await syncRemoveFromRtdb('mortalities', id);
   };
 
   const restoreMortalityGoat = async (id: string) => {
@@ -2576,23 +2844,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return updated;
       });
 
-      if (activeUid) {
-        const targetGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
-        if (targetGoat) {
-          try {
-            await update(ref(rtdb, `users/${activeUid}/records/goats/${targetGoat.id}`), {
-              status: 'Active',
-              death_date: null,
-              death_cause: null,
-              death_notes: null,
-              death_examiner: null,
-              death_age: null,
-              death_weight_kg: null,
-            });
-          } catch (e) {
-            console.warn('Firebase restore goat error:', e);
-          }
-        }
+      const targetGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+      if (targetGoat) {
+        await syncWriteToRtdb('goats', targetGoat.id, {
+          status: 'Active',
+          death_date: null,
+          death_cause: null,
+          death_notes: null,
+          death_examiner: null,
+          death_age: null,
+          death_weight_kg: null,
+        });
       }
     }
   };
@@ -2603,15 +2865,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_mortalities', JSON.stringify([]));
     persistRecordsLocally(activeUid, { mortalities: [] });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/mortalities`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Clear all mortalities error:', err);
-      }
-    }
+    await syncRemoveFromRtdb('mortalities');
   };
 
   const addSale = async (data: Omit<SaleRecord, 'id'>) => {
@@ -2658,34 +2912,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/sales/${id}`);
-        await set(itemRef, {
-          goat_id: newRecord.goat_id,
-          buyer_name: newRecord.buyer_name,
-          price: newRecord.price,
-          sale_date: newRecord.sale_date,
-        });
+    // Write to canonical root nodes in Realtime Database
+    await syncWriteToRtdb('sales', id, {
+      goat_id: newRecord.goat_id,
+      buyer_name: newRecord.buyer_name,
+      price: newRecord.price,
+      sale_date: newRecord.sale_date,
+    });
 
-        if (matchedSaleGoatId) {
-          try {
-            await update(ref(rtdb, `users/${activeUid}/records/goats/${matchedSaleGoatId}`), {
-              status: 'Sold',
-            });
-          } catch (e) {
-            console.warn('Firebase goat status update on sale record error:', e);
-          }
-        }
-
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addSale error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save sale record to database');
-      }
+    if (matchedSaleGoatId) {
+      await syncWriteToRtdb('goats', matchedSaleGoatId, { status: 'Sold' });
     }
+
+    await logActivity(
+      `Recorded sale: Goat #${newRecord.goat_id}`,
+      'General',
+      `Buyer: ${newRecord.buyer_name} • Revenue: $${newRecord.price} • Date: ${newRecord.sale_date}`
+    );
   };
 
   const deleteSale = async (id: string) => {
@@ -2696,32 +2939,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/sales/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteSale error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete sale record');
-      }
-    }
+    await syncRemoveFromRtdb('sales', id);
   };
 
   const addExpense = async (data: Omit<ExpenseRecord, 'id'>) => {
     const activeUid = firebaseUser?.uid;
     let id = 'exp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-
-    if (activeUid) {
-      try {
-        const expensesRef = ref(rtdb, `users/${activeUid}/records/expenses`);
-        const newRef = push(expensesRef);
-        if (newRef.key) id = newRef.key;
-      } catch (err) {
-        console.warn('Could not generate expense key:', err);
-      }
-    }
 
     const newRecord: ExpenseRecord = {
       ...data,
@@ -2735,25 +2958,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/expenses/${id}`);
-        await set(itemRef, {
-          category: newRecord.category,
-          title: newRecord.title,
-          amount: newRecord.amount,
-          date: newRecord.date,
-          notes: newRecord.notes || '',
-          receipt_number: newRecord.receipt_number || '',
-        });
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addExpense error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save expense record to database');
-      }
-    }
+    await syncWriteToRtdb('expenses', id, {
+      category: newRecord.category,
+      title: newRecord.title,
+      amount: newRecord.amount,
+      date: newRecord.date,
+      notes: newRecord.notes || '',
+      receipt_number: newRecord.receipt_number || '',
+    });
+
+    await logActivity(
+      `Logged expense: ${newRecord.title} ($${newRecord.amount})`,
+      'General',
+      `Category: ${newRecord.category} • Date: ${newRecord.date}`
+    );
   };
 
   const deleteExpense = async (id: string) => {
@@ -2765,17 +2983,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/expenses/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteExpense error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete expense record');
-      }
-    }
+    await syncRemoveFromRtdb('expenses', id);
   };
 
   const addWorker = async (data: Omit<WorkerRecord, 'id'>) => {
@@ -2797,6 +3005,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id,
       role: data.role || 'Staff',
       password: data.password || 'password123',
+      permissions: data.permissions || ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
+      created_at: new Date().toISOString(),
     };
 
     setWorkers(prev => {
@@ -2810,26 +3020,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/workers/${id}`);
-        await set(itemRef, {
-          full_name: newRecord.full_name,
-          phone: newRecord.phone,
-          location: newRecord.location,
-          role: newRecord.role || 'Staff',
-          email: newRecord.email || '',
-          password: newRecord.password || '',
-          notes: newRecord.notes || '',
-        });
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addWorker error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save worker record to database');
-      }
-    }
+    const workerPayload = {
+      id: newRecord.id,
+      full_name: newRecord.full_name,
+      phone: newRecord.phone,
+      location: newRecord.location,
+      role: newRecord.role || 'Staff',
+      email: newRecord.email || '',
+      password: newRecord.password || '',
+      permissions: newRecord.permissions || [],
+      notes: newRecord.notes || '',
+      created_at: newRecord.created_at,
+    };
+
+    await syncWriteToRtdb('workers', id, workerPayload);
+    await syncWriteToRtdb('farm_workers', id, workerPayload);
+    await logActivity(`Added staff member: ${newRecord.full_name} (${newRecord.role || 'Staff'})`, 'General');
   };
 
   const updateWorker = async (id: string, updates: Partial<WorkerRecord>) => {
@@ -2845,26 +3051,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/workers/${id}`);
-        const payload: Record<string, any> = {};
-        if (updates.full_name !== undefined) payload.full_name = updates.full_name;
-        if (updates.phone !== undefined) payload.phone = updates.phone;
-        if (updates.location !== undefined) payload.location = updates.location;
-        if (updates.role !== undefined) payload.role = updates.role;
-        if (updates.email !== undefined) payload.email = updates.email;
-        if (updates.password !== undefined) payload.password = updates.password;
-        if (updates.notes !== undefined) payload.notes = updates.notes;
-        await update(itemRef, payload);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateWorker error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update worker record');
-      }
-    }
+    const cleanUpdates: Record<string, any> = {};
+    if (updates.full_name !== undefined) cleanUpdates.full_name = updates.full_name;
+    if (updates.phone !== undefined) cleanUpdates.phone = updates.phone;
+    if (updates.location !== undefined) cleanUpdates.location = updates.location;
+    if (updates.role !== undefined) cleanUpdates.role = updates.role;
+    if (updates.email !== undefined) cleanUpdates.email = updates.email;
+    if (updates.password !== undefined) cleanUpdates.password = updates.password;
+    if (updates.permissions !== undefined) cleanUpdates.permissions = updates.permissions;
+    if (updates.notes !== undefined) cleanUpdates.notes = updates.notes;
+
+    await syncWriteToRtdb('workers', id, cleanUpdates);
+    await syncWriteToRtdb('farm_workers', id, cleanUpdates);
   };
 
   const deleteWorker = async (id: string) => {
@@ -2880,17 +3078,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/workers/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteWorker error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete worker record');
-      }
-    }
+    await syncRemoveFromRtdb('workers', id);
+    await syncRemoveFromRtdb('farm_workers', id);
   };
 
   const addMilk = async (data: Omit<MilkRecord, 'id'>) => {
@@ -2918,24 +3107,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/milk/${id}`);
-        await set(itemRef, {
-          goat_id: newRecord.goat_id,
-          date: newRecord.date,
-          morning_liters: newRecord.morning_liters,
-          evening_liters: newRecord.evening_liters,
-          total_liters: newRecord.total_liters,
-        });
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addMilk error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save milk record to database');
-      }
-    }
+    await syncWriteToRtdb('milk', id, {
+      goat_id: newRecord.goat_id,
+      date: newRecord.date,
+      morning_liters: newRecord.morning_liters,
+      evening_liters: newRecord.evening_liters,
+      total_liters: newRecord.total_liters,
+    });
   };
 
   const deleteMilk = async (id: string) => {
@@ -2946,33 +3124,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/milk/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Delete milk error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete milk record');
-      }
-    }
+    await syncRemoveFromRtdb('milk', id);
   };
 
   // FEED INVENTORY ACTIONS
   const addFeed = async (data: Omit<FeedRecord, 'id'>) => {
     const activeUid = firebaseUser?.uid;
     let id = 'feed-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-
-    if (activeUid) {
-      try {
-        const feedsRef = ref(rtdb, `users/${activeUid}/records/feeds`);
-        const newRef = push(feedsRef);
-        if (newRef.key) id = newRef.key;
-      } catch (err) {
-        console.warn('Could not generate feed key:', err);
-      }
-    }
 
     const newRecord: FeedRecord = {
       ...data,
@@ -2985,34 +3143,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/feeds/${id}`);
-        // Ensure no undefined values are sent to Firebase Realtime Database
-        const payloadToSave: Record<string, any> = {
-          name: newRecord.name || '',
-          category: newRecord.category || 'Fodder & Hay',
-          quantity: Number(newRecord.quantity) || 0,
-          unit: newRecord.unit || 'bales',
-          min_threshold: Number(newRecord.min_threshold) || 0,
-          last_restocked: newRecord.last_restocked || new Date().toISOString().split('T')[0],
-          notes: newRecord.notes || '',
-          supplier: newRecord.supplier || '',
-          storage_location: newRecord.storage_location || '',
-          expiry_date: newRecord.expiry_date || '',
-        };
-        if (newRecord.cost_per_unit !== undefined && newRecord.cost_per_unit !== null && !isNaN(Number(newRecord.cost_per_unit))) {
-          payloadToSave.cost_per_unit = Number(newRecord.cost_per_unit);
-        }
-        await set(itemRef, payloadToSave);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addFeed error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save feed record to database');
-      }
+    const payloadToSave: Record<string, any> = {
+      name: newRecord.name || '',
+      category: newRecord.category || 'Fodder & Hay',
+      quantity: Number(newRecord.quantity) || 0,
+      unit: newRecord.unit || 'bales',
+      min_threshold: Number(newRecord.min_threshold) || 0,
+      last_restocked: newRecord.last_restocked || new Date().toISOString().split('T')[0],
+      notes: newRecord.notes || '',
+      supplier: newRecord.supplier || '',
+      storage_location: newRecord.storage_location || '',
+      expiry_date: newRecord.expiry_date || '',
+    };
+    if (newRecord.cost_per_unit !== undefined && newRecord.cost_per_unit !== null && !isNaN(Number(newRecord.cost_per_unit))) {
+      payloadToSave.cost_per_unit = Number(newRecord.cost_per_unit);
     }
+    await syncWriteToRtdb('feeds', id, payloadToSave);
+    await logActivity(`Added feed item: ${newRecord.name} (${newRecord.quantity} ${newRecord.unit})`, 'Feed');
   };
 
   const updateFeed = async (id: string, updates: Partial<FeedRecord>) => {
@@ -3024,25 +3171,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/feeds/${id}`);
-        // Filter out undefined values to avoid RTDB crashes
-        const cleanUpdates: Record<string, any> = {};
-        for (const [k, v] of Object.entries(updates)) {
-          if (v !== undefined) {
-            cleanUpdates[k] = v;
-          }
-        }
-        await update(itemRef, cleanUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateFeed error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update feed record');
+    const cleanUpdates: Record<string, any> = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (v !== undefined) {
+        cleanUpdates[k] = v;
       }
     }
+    await syncWriteToRtdb('feeds', id, cleanUpdates);
   };
 
   const deleteFeed = async (id: string) => {
@@ -3054,17 +3189,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/feeds/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Delete feed error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete feed record');
-      }
-    }
+    await syncRemoveFromRtdb('feeds', id);
   };
 
   const clearAllFeeds = async () => {
@@ -3073,15 +3198,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_feeds', JSON.stringify([]));
     persistRecordsLocally(activeUid, { feeds: [] });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/feeds`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Clear all feeds error:', err);
-      }
-    }
+    await syncRemoveFromRtdb('feeds');
   };
 
   const consumeFeed = async (id: string, amount: number, notes?: string) => {
@@ -3158,21 +3275,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/fodder/${id}`);
-        const sanitized = JSON.parse(
-          JSON.stringify(newRecord, (_, v) => (v === undefined ? null : v))
-        );
-        await set(itemRef, sanitized);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addFodder error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save fodder record to database');
-      }
-    }
+    await syncWriteToRtdb('fodder', id, newRecord);
+    await logActivity(`Added fodder inventory: ${newRecord.name} (${newRecord.quantity} ${newRecord.unit})`, 'Feed');
   };
 
   const updateFodder = async (id: string, updates: Partial<FodderRecord>) => {
@@ -3184,23 +3288,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/fodder/${id}`);
-        const sanitizedUpdates: Record<string, any> = {};
-        Object.entries(updates).forEach(([k, v]) => {
-          if (v !== undefined) sanitizedUpdates[k] = v;
-          else sanitizedUpdates[k] = null;
-        });
-        await update(itemRef, sanitizedUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateFodder error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update fodder record');
-      }
-    }
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) sanitizedUpdates[k] = v;
+      else sanitizedUpdates[k] = null;
+    });
+    await syncWriteToRtdb('fodder', id, sanitizedUpdates);
   };
 
   const deleteFodder = async (id: string) => {
@@ -3212,17 +3305,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/fodder/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase deleteFodder error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete fodder record');
-      }
-    }
+    await syncRemoveFromRtdb('fodder', id);
   };
 
   const consumeFodder = async (id: string, amount: number, notes?: string, targetGroup?: string) => {
@@ -3260,15 +3343,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_fodder', JSON.stringify([]));
     persistRecordsLocally(activeUid, { fodder: [] });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/fodder`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Clear all fodder error:', err);
-      }
-    }
+    await syncRemoveFromRtdb('fodder');
   };
 
   // MEDICATION INVENTORY ACTIONS
@@ -3297,33 +3372,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/medications/${id}`);
-        const payloadToSave: Record<string, any> = {
-          name: newRecord.name || '',
-          category: newRecord.category || 'Antibiotics',
-          quantity: Number(newRecord.quantity) || 0,
-          unit: newRecord.unit || 'ml',
-          min_threshold: Number(newRecord.min_threshold) || 0,
-          expiry_date: newRecord.expiry_date || '',
-          batch_number: newRecord.batch_number || '',
-          target_diseases: newRecord.target_diseases || '',
-          storage_requirements: newRecord.storage_requirements || '',
-          supplier: newRecord.supplier || '',
-          cost_per_unit: newRecord.cost_per_unit !== undefined ? Number(newRecord.cost_per_unit) : null,
-          notes: newRecord.notes || '',
-          last_restocked: newRecord.last_restocked || new Date().toISOString().split('T')[0],
-        };
-        await set(itemRef, payloadToSave);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addMedication error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save medication record to database');
-      }
-    }
+    const payloadToSave: Record<string, any> = {
+      name: newRecord.name || '',
+      category: newRecord.category || 'Antibiotics',
+      quantity: Number(newRecord.quantity) || 0,
+      unit: newRecord.unit || 'ml',
+      min_threshold: Number(newRecord.min_threshold) || 0,
+      expiry_date: newRecord.expiry_date || '',
+      batch_number: newRecord.batch_number || '',
+      target_diseases: newRecord.target_diseases || '',
+      storage_requirements: newRecord.storage_requirements || '',
+      supplier: newRecord.supplier || '',
+      cost_per_unit: newRecord.cost_per_unit !== undefined ? Number(newRecord.cost_per_unit) : null,
+      notes: newRecord.notes || '',
+      last_restocked: newRecord.last_restocked || new Date().toISOString().split('T')[0],
+    };
+    await syncWriteToRtdb('medications', id, payloadToSave);
+    await logActivity(`Added medication stock: ${newRecord.name} (${newRecord.quantity} ${newRecord.unit})`, 'Health');
   };
 
   const updateMedication = async (id: string, updates: Partial<MedicationRecord>) => {
@@ -3335,24 +3400,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/medications/${id}`);
-        const cleanUpdates: Record<string, any> = {};
-        for (const [k, v] of Object.entries(updates)) {
-          if (v !== undefined) {
-            cleanUpdates[k] = v;
-          }
-        }
-        await update(itemRef, cleanUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateMedication error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update medication record');
+    const cleanUpdates: Record<string, any> = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (v !== undefined) {
+        cleanUpdates[k] = v;
       }
     }
+    await syncWriteToRtdb('medications', id, cleanUpdates);
   };
 
   const deleteMedication = async (id: string) => {
@@ -3364,17 +3418,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/medications/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Delete medication error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete medication record');
-      }
-    }
+    await syncRemoveFromRtdb('medications', id);
   };
 
   const clearAllMedications = async () => {
@@ -3383,15 +3427,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_medications', JSON.stringify([]));
     persistRecordsLocally(activeUid, { medications: [] });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/medications`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Clear all medications error:', err);
-      }
-    }
+    await syncRemoveFromRtdb('medications');
   };
 
   const consumeMedication = async (id: string, amount: number, goatId?: string, notes?: string) => {
@@ -3477,40 +3513,30 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/kid_growth/${id}`);
-        const payload: Record<string, any> = {
-          id: newRecord.id,
-          kid_tag: newRecord.kid_tag,
-          gender: newRecord.gender,
-          breed: newRecord.breed,
-          dob: newRecord.dob,
-          birth_weight_kg: newRecord.birth_weight_kg,
-          target_weaning_weight_kg: newRecord.target_weaning_weight_kg || 15.0,
-          status: newRecord.status || 'Nursing',
-          created_at: newRecord.created_at,
-        };
-        if (newRecord.kid_name) payload.kid_name = newRecord.kid_name;
-        if (newRecord.dam_tag) payload.dam_tag = newRecord.dam_tag;
-        if (newRecord.dam_name) payload.dam_name = newRecord.dam_name;
-        if (newRecord.sire_tag) payload.sire_tag = newRecord.sire_tag;
-        if (newRecord.sire_name) payload.sire_name = newRecord.sire_name;
-        if (newRecord.thirty_day_weight_kg != null) payload.thirty_day_weight_kg = newRecord.thirty_day_weight_kg;
-        if (newRecord.weaning_date) payload.weaning_date = newRecord.weaning_date;
-        if (newRecord.weaning_weight_kg != null) payload.weaning_weight_kg = newRecord.weaning_weight_kg;
-        if (newRecord.adg_grams_per_day != null) payload.adg_grams_per_day = newRecord.adg_grams_per_day;
-        if (newRecord.notes) payload.notes = newRecord.notes;
+    const payload: Record<string, any> = {
+      id: newRecord.id,
+      kid_tag: newRecord.kid_tag,
+      gender: newRecord.gender,
+      breed: newRecord.breed,
+      dob: newRecord.dob,
+      birth_weight_kg: newRecord.birth_weight_kg,
+      target_weaning_weight_kg: newRecord.target_weaning_weight_kg || 15.0,
+      status: newRecord.status || 'Nursing',
+      created_at: newRecord.created_at,
+    };
+    if (newRecord.kid_name) payload.kid_name = newRecord.kid_name;
+    if (newRecord.dam_tag) payload.dam_tag = newRecord.dam_tag;
+    if (newRecord.dam_name) payload.dam_name = newRecord.dam_name;
+    if (newRecord.sire_tag) payload.sire_tag = newRecord.sire_tag;
+    if (newRecord.sire_name) payload.sire_name = newRecord.sire_name;
+    if (newRecord.thirty_day_weight_kg != null) payload.thirty_day_weight_kg = newRecord.thirty_day_weight_kg;
+    if (newRecord.weaning_date) payload.weaning_date = newRecord.weaning_date;
+    if (newRecord.weaning_weight_kg != null) payload.weaning_weight_kg = newRecord.weaning_weight_kg;
+    if (newRecord.adg_grams_per_day != null) payload.adg_grams_per_day = newRecord.adg_grams_per_day;
+    if (newRecord.notes) payload.notes = newRecord.notes;
 
-        await set(itemRef, payload);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addKidGrowthRecord error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save kid growth record to database');
-      }
-    }
+    await syncWriteToRtdb('kid_growth', id, payload);
+    await logActivity(`Registered kid growth record: #${newRecord.kid_tag}`, 'Breeding', `Weight: ${newRecord.birth_weight_kg}kg • Breed: ${newRecord.breed}`);
   };
 
   const addMultipleKidGrowthRecords = async (records: Omit<KidGrowthRecord, 'id' | 'created_at'>[]): Promise<KidGrowthRecord[]> => {
@@ -3519,20 +3545,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const createdAt = new Date().toISOString();
 
     const createdRecords: KidGrowthRecord[] = [];
-    const firebasePayload: Record<string, any> = {};
 
     for (let i = 0; i < records.length; i++) {
       const data = records[i];
       let id = 'kid-' + Date.now().toString(36) + '-' + i + '-' + Math.random().toString(36).slice(2, 6);
-      if (activeUid) {
-        try {
-          const kidsRef = ref(rtdb, `users/${activeUid}/records/kid_growth`);
-          const newRef = push(kidsRef);
-          if (newRef.key) id = newRef.key;
-        } catch (err) {
-          console.warn('Could not generate kid_growth key:', err);
-        }
-      }
 
       let calculatedAdg = data.adg_grams_per_day;
       if (!calculatedAdg) {
@@ -3552,48 +3568,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       createdRecords.push(newRec);
 
-      if (activeUid) {
-        const payload: Record<string, any> = {
-          id: newRec.id,
-          kid_tag: newRec.kid_tag,
-          gender: newRec.gender,
-          breed: newRec.breed,
-          dob: newRec.dob,
-          birth_weight_kg: newRec.birth_weight_kg,
-          target_weaning_weight_kg: newRec.target_weaning_weight_kg || 15.0,
-          status: newRec.status || 'Nursing',
-          created_at: newRec.created_at,
-        };
-        if (newRec.kid_name) payload.kid_name = newRec.kid_name;
-        if (newRec.dam_tag) payload.dam_tag = newRec.dam_tag;
-        if (newRec.dam_name) payload.dam_name = newRec.dam_name;
-        if (newRec.sire_tag) payload.sire_tag = newRec.sire_tag;
-        if (newRec.sire_name) payload.sire_name = newRec.sire_name;
-        if (newRec.thirty_day_weight_kg != null) payload.thirty_day_weight_kg = newRec.thirty_day_weight_kg;
-        if (newRec.weaning_date) payload.weaning_date = newRec.weaning_date;
-        if (newRec.weaning_weight_kg != null) payload.weaning_weight_kg = newRec.weaning_weight_kg;
-        if (newRec.adg_grams_per_day != null) payload.adg_grams_per_day = newRec.adg_grams_per_day;
-        if (newRec.notes) payload.notes = newRec.notes;
+      const payload: Record<string, any> = {
+        id: newRec.id,
+        kid_tag: newRec.kid_tag,
+        gender: newRec.gender,
+        breed: newRec.breed,
+        dob: newRec.dob,
+        birth_weight_kg: newRec.birth_weight_kg,
+        target_weaning_weight_kg: newRec.target_weaning_weight_kg || 15.0,
+        status: newRec.status || 'Nursing',
+        created_at: newRec.created_at,
+      };
+      if (newRec.kid_name) payload.kid_name = newRec.kid_name;
+      if (newRec.dam_tag) payload.dam_tag = newRec.dam_tag;
+      if (newRec.dam_name) payload.dam_name = newRec.dam_name;
+      if (newRec.sire_tag) payload.sire_tag = newRec.sire_tag;
+      if (newRec.sire_name) payload.sire_name = newRec.sire_name;
+      if (newRec.thirty_day_weight_kg != null) payload.thirty_day_weight_kg = newRec.thirty_day_weight_kg;
+      if (newRec.weaning_date) payload.weaning_date = newRec.weaning_date;
+      if (newRec.weaning_weight_kg != null) payload.weaning_weight_kg = newRec.weaning_weight_kg;
+      if (newRec.adg_grams_per_day != null) payload.adg_grams_per_day = newRec.adg_grams_per_day;
+      if (newRec.notes) payload.notes = newRec.notes;
 
-        firebasePayload[`users/${activeUid}/records/kid_growth/${id}`] = payload;
-      }
+      await syncWriteToRtdb('kid_growth', id, payload);
     }
 
     const nextKids = [...createdRecords, ...kidGrowthRecords];
     setKidGrowthRecords(nextKids);
     persistRecordsLocally(activeUid, { kid_growth: nextKids });
-
-    if (activeUid && Object.keys(firebasePayload).length > 0) {
-      try {
-        await update(ref(rtdb), firebasePayload);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase addMultipleKidGrowthRecords error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to save kid growth records');
-      }
-    }
 
     return createdRecords;
   };
@@ -3615,24 +3617,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        const targetRef = ref(rtdb, `users/${activeUid}/records/kid_growth/${id}`);
-        const sanitizedUpdates: Record<string, any> = {};
-        Object.entries(updates).forEach(([k, v]) => {
-          if (v !== undefined) {
-            sanitizedUpdates[k] = v;
-          }
-        });
-        await update(targetRef, sanitizedUpdates);
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Firebase updateKidGrowthRecord error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to update kid growth record');
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) {
+        sanitizedUpdates[k] = v;
       }
-    }
+    });
+    await syncWriteToRtdb('kid_growth', id, sanitizedUpdates);
   };
 
   const deleteKidGrowthRecord = async (id: string) => {
@@ -3644,17 +3635,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/kid_growth/${id}`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Delete kid growth error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to delete kid growth record');
-      }
-    }
+    await syncRemoveFromRtdb('kid_growth', id);
   };
 
   const clearAllKidGrowthRecords = async () => {
@@ -3663,15 +3644,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_kid_growth', JSON.stringify([]));
     persistRecordsLocally(activeUid, { kid_growth: [] });
 
-    if (activeUid) {
-      try {
-        await remove(ref(rtdb, `users/${activeUid}/records/kid_growth`));
-        setSyncStatus('connected');
-        setSyncError(null);
-      } catch (err: any) {
-        console.warn('Clear all kid growth error:', err);
-      }
-    }
+    await syncRemoveFromRtdb('kid_growth');
   };
 
   const importBatchRecords = async (records: {
@@ -3720,7 +3693,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       setGoats(prev => {
-        const updated = [...newGoatsList, ...prev];
+        const newIds = new Set(newGoatsList.map(g => g.id));
+        const newTags = new Set(newGoatsList.map(g => g.tag_number.toUpperCase()));
+        const updated = [...newGoatsList, ...prev.filter(g => !newIds.has(g.id) && !newTags.has(g.tag_number.toUpperCase()))];
         persistRecordsLocally(activeUid, { goats: updated });
         return updated;
       });
@@ -3921,14 +3896,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Synchronize all currently displayed/loaded records to Firebase Realtime Database
   const syncAllCurrentRecordsToFirebase = async (): Promise<{ success: boolean; message: string }> => {
-    const activeUid = firebaseUser?.uid;
-    if (!activeUid) {
-      return { success: false, message: 'Please log in with your farm account first to sync data.' };
-    }
+    const activeUid = firebaseUser?.uid || user?.uid;
 
     try {
       setSyncStatus('connecting');
-      const recordsRef = ref(rtdb, `users/${activeUid}/records`);
       const goatsObj: Record<string, any> = {};
       goats.forEach(g => {
         goatsObj[g.id] = {
@@ -3940,6 +3911,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           created_at: g.created_at,
           weight_kg: g.weight_kg || 45,
           status: g.status || 'Active',
+          quarantine_start_date: g.quarantine_start_date || null,
+          photo_url: g.photo_url || null,
+          dam_tag: g.dam_tag || null,
+          sire_tag: g.sire_tag || null,
           death_date: g.death_date || null,
           death_cause: g.death_cause || null,
           death_notes: g.death_notes || null,
@@ -4018,6 +3993,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           full_name: w.full_name,
           phone: w.phone,
           location: w.location,
+          role: w.role || 'Staff',
+          email: w.email || '',
+          password: w.password || '',
+          permissions: w.permissions || [],
+          notes: w.notes || '',
+          created_at: w.created_at || '',
         };
       });
 
@@ -4057,6 +4038,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         mortalitiesObj[m.id] = m;
       });
 
+      const activitiesObj: Record<string, any> = {};
+      activities.forEach(a => {
+        activitiesObj[a.id] = a;
+      });
+
+      const quarantineObj: Record<string, any> = {};
+      quarantineRecords.forEach(q => {
+        quarantineObj[q.id] = q;
+      });
+
+      const tasksObj: Record<string, any> = {};
+      farmTasks.forEach(t => {
+        tasksObj[t.id] = t;
+      });
+
       // Sanitize payload to strip all undefined properties so Firebase RTDB never errors
       const cleanRTDBPayload = (val: any): any => {
         return JSON.parse(
@@ -4064,49 +4060,76 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
       };
 
-      await set(
-        recordsRef,
-        cleanRTDBPayload({
-          goats: goatsObj,
-          breeding: breedingObj,
-          health: healthObj,
-          sales: salesObj,
-          expenses: expensesObj,
-          workers: workersObj,
-          milk: milkObj,
-          feeds: feedsObj,
-          medications: medicationsObj,
-          kid_growth: kidGrowthObj,
-          fodder: fodderObj,
-          mortalities: mortalitiesObj,
-        })
-      );
-
-      // Also ensure full profile is pushed to both user_profile and profile paths
-      const profileData = cleanRTDBPayload({
-        uid: user?.uid || activeUid,
-        farm_name: user?.farm_name || 'My Goat Farm',
-        email: user?.email || firebaseUser.email || '',
-        owner_name: user?.owner_name || '',
-        location: user?.location || '',
-        farm_size: user?.farm_size || '',
-        primary_breed: user?.primary_breed || '',
-        phone: user?.phone || '',
-        bio: user?.bio || '',
-        production_focus: user?.production_focus || '',
-        grazing_system: user?.grazing_system || '',
-        founded_year: user?.founded_year || '',
-        logo_url: user?.logo_url || '',
-        created_at: user?.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        is_activated: true,
-        email_verified: true,
-      });
-
+      // 1. Direct write to ROOT NODES (Visible directly at https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/data/~2F)
       await Promise.all([
-        set(ref(rtdb, `users/${activeUid}/user_profile`), profileData),
-        set(ref(rtdb, `users/${activeUid}/profile`), profileData)
+        set(ref(rtdb, 'goats'), cleanRTDBPayload(goatsObj)),
+        set(ref(rtdb, 'breeding'), cleanRTDBPayload(breedingObj)),
+        set(ref(rtdb, 'health'), cleanRTDBPayload(healthObj)),
+        set(ref(rtdb, 'sales'), cleanRTDBPayload(salesObj)),
+        set(ref(rtdb, 'expenses'), cleanRTDBPayload(expensesObj)),
+        set(ref(rtdb, 'workers'), cleanRTDBPayload(workersObj)),
+        set(ref(rtdb, 'farm_workers'), cleanRTDBPayload(workersObj)),
+        set(ref(rtdb, 'milk'), cleanRTDBPayload(milkObj)),
+        set(ref(rtdb, 'feeds'), cleanRTDBPayload(feedsObj)),
+        set(ref(rtdb, 'medications'), cleanRTDBPayload(medicationsObj)),
+        set(ref(rtdb, 'kid_growth'), cleanRTDBPayload(kidGrowthObj)),
+        set(ref(rtdb, 'fodder'), cleanRTDBPayload(fodderObj)),
+        set(ref(rtdb, 'mortalities'), cleanRTDBPayload(mortalitiesObj)),
+        set(ref(rtdb, 'activities'), cleanRTDBPayload(activitiesObj)),
+        set(ref(rtdb, 'quarantine'), cleanRTDBPayload(quarantineObj)),
+        set(ref(rtdb, 'farm_tasks'), cleanRTDBPayload(tasksObj)),
       ]);
+
+      // 2. Also mirror to users/{activeUid}/records if activeUid exists
+      if (activeUid) {
+        await set(
+          ref(rtdb, `users/${activeUid}/records`),
+          cleanRTDBPayload({
+            goats: goatsObj,
+            breeding: breedingObj,
+            health: healthObj,
+            sales: salesObj,
+            expenses: expensesObj,
+            workers: workersObj,
+            milk: milkObj,
+            feeds: feedsObj,
+            medications: medicationsObj,
+            kid_growth: kidGrowthObj,
+            fodder: fodderObj,
+            mortalities: mortalitiesObj,
+            activities: activitiesObj,
+            quarantine: quarantineObj,
+            farm_tasks: tasksObj,
+          })
+        );
+
+        if (user) {
+          const profileData = cleanRTDBPayload({
+            uid: user?.uid || activeUid,
+            farm_name: user?.farm_name || 'Lula Farm',
+            email: user?.email || firebaseUser?.email || '',
+            owner_name: user?.owner_name || '',
+            location: user?.location || '',
+            farm_size: user?.farm_size || '',
+            primary_breed: user?.primary_breed || '',
+            phone: user?.phone || '',
+            bio: user?.bio || '',
+            production_focus: user?.production_focus || '',
+            grazing_system: user?.grazing_system || '',
+            founded_year: user?.founded_year || '',
+            logo_url: user?.logo_url || '',
+            created_at: user?.created_at || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            is_activated: true,
+            email_verified: true,
+          });
+
+          await Promise.all([
+            set(ref(rtdb, `users/${activeUid}/user_profile`), profileData),
+            set(ref(rtdb, `users/${activeUid}/profile`), profileData)
+          ]);
+        }
+      }
 
       if (user) {
         cacheUserProfileLocally(user, activeUid);
@@ -4403,6 +4426,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         confirmActivation,
         checkActivationStatus,
         resendVerificationEmail,
+        activities,
+        quarantineRecords,
+        logActivity,
+        isolateGoatToQuarantine,
+        releaseGoatFromQuarantine,
+        farmTasks,
+        addFarmTask,
+        toggleTaskDone,
+        deleteFarmTask,
       }}
     >
       {children}

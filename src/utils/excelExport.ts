@@ -164,10 +164,8 @@ export const formatSalesForExcel = (sales: SaleRecord[], allGoats?: GoatRecord[]
 export const formatWorkersForExcel = (workers: WorkerRecord[]): Record<string, any>[] => {
   return workers.map(w => ({
     'Full Name': w.full_name || '—',
-    'System Role': w.role || 'Staff',
     'Phone Contact': w.phone || '—',
     'Farm Station / Location': w.location || '—',
-    'Email Address': w.email || '—',
   }));
 };
 

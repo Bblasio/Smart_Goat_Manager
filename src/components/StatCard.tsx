@@ -1,6 +1,6 @@
 import React from 'react';
 
-  export interface StatCardProps {
+export interface StatCardProps {
   id?: string;
   label: string;
   value: string | number;
@@ -11,7 +11,7 @@ import React from 'react';
   badge?: React.ReactNode;
   onClick?: () => void;
   className?: string;
-  variant?: 'default' | 'brand' | 'emerald' | 'purple' | 'amber' | 'blue' | 'rose' | 'teal' | 'indigo';
+  variant?: 'default' | 'brand' | 'emerald' | 'purple' | 'amber' | 'blue' | 'rose';
   footer?: React.ReactNode;
 }
 
@@ -29,37 +29,28 @@ export const StatCard: React.FC<StatCardProps> = ({
   variant = 'default',
   footer,
 }) => {
-  // Colored badge cards with distinct surface tints, borders, and high-contrast text in both Light and Dark mode
-  let variantStyles = 'bg-emerald-50/60 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/80 text-stone-900 dark:text-stone-100';
-  let defaultIconBg = 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300';
-  let labelColor = 'text-emerald-800 dark:text-emerald-300';
-  let valueColor = 'text-stone-900 dark:text-white';
+  // Theme Spec styles: clean card surface with hairline border (#E3E1D8 / #33322E)
+  let variantStyles = 'bg-white dark:bg-[#1F1F1D] border-[#E3E1D8] dark:border-[#33322E] text-[#1F1F1D] dark:text-[#F1F0EA]';
+  let defaultIconBg = 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]';
+  let labelColor = 'text-[#5F5E5A] dark:text-[#B4B2A9]';
 
-  if (variant === 'emerald' || variant === 'brand') {
-    variantStyles = 'bg-emerald-50/80 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800 text-stone-900 dark:text-stone-100';
-    defaultIconBg = 'bg-emerald-100 dark:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300';
-    labelColor = 'text-emerald-800 dark:text-emerald-300';
-    valueColor = 'text-emerald-950 dark:text-emerald-100';
-  } else if (variant === 'purple' || variant === 'indigo') {
-    variantStyles = 'bg-indigo-50/80 dark:bg-indigo-950/45 border-indigo-200 dark:border-indigo-800 text-stone-900 dark:text-stone-100';
-    defaultIconBg = 'bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300';
-    labelColor = 'text-indigo-800 dark:text-indigo-300';
-    valueColor = 'text-indigo-950 dark:text-indigo-100';
+  // Strict anti-AI & brand green specification: replace purple with brand green
+  if (variant === 'purple' || variant === 'emerald' || variant === 'brand') {
+    variantStyles = 'bg-white dark:bg-[#1F1F1D] border-[#E3E1D8] dark:border-[#33322E] text-[#1F1F1D] dark:text-[#F1F0EA]';
+    defaultIconBg = 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]';
+    labelColor = 'text-[#0F6E56] dark:text-[#5DCAA5]';
   } else if (variant === 'amber') {
-    variantStyles = 'bg-amber-50/80 dark:bg-amber-950/45 border-amber-200 dark:border-amber-800 text-stone-900 dark:text-stone-100';
-    defaultIconBg = 'bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300';
-    labelColor = 'text-amber-800 dark:text-amber-300';
-    valueColor = 'text-amber-950 dark:text-amber-100';
+    variantStyles = 'bg-white dark:bg-[#1F1F1D] border-[#E3E1D8] dark:border-[#33322E] text-[#1F1F1D] dark:text-[#F1F0EA]';
+    defaultIconBg = 'bg-[#FAEEDA] dark:bg-[#412402] text-[#854F0B] dark:text-[#EF9F27]';
+    labelColor = 'text-[#854F0B] dark:text-[#EF9F27]';
   } else if (variant === 'rose') {
-    variantStyles = 'bg-rose-50/80 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800 text-stone-900 dark:text-stone-100';
-    defaultIconBg = 'bg-rose-100 dark:bg-rose-900/80 text-rose-700 dark:text-rose-300';
-    labelColor = 'text-rose-800 dark:text-rose-300';
-    valueColor = 'text-rose-950 dark:text-rose-100';
-  } else if (variant === 'blue' || variant === 'teal') {
-    variantStyles = 'bg-sky-50/80 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800 text-stone-900 dark:text-stone-100';
-    defaultIconBg = 'bg-sky-100 dark:bg-sky-900/80 text-sky-700 dark:text-sky-300';
-    labelColor = 'text-sky-800 dark:text-sky-300';
-    valueColor = 'text-sky-950 dark:text-sky-100';
+    variantStyles = 'bg-white dark:bg-[#1F1F1D] border-[#E3E1D8] dark:border-[#33322E] text-[#1F1F1D] dark:text-[#F1F0EA]';
+    defaultIconBg = 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]';
+    labelColor = 'text-[#A32D2D] dark:text-[#F09595]';
+  } else if (variant === 'blue') {
+    variantStyles = 'bg-white dark:bg-[#1F1F1D] border-[#E3E1D8] dark:border-[#33322E] text-[#1F1F1D] dark:text-[#F1F0EA]';
+    defaultIconBg = 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]';
+    labelColor = 'text-[#5F5E5A] dark:text-[#B4B2A9]';
   }
 
   const isClickable = Boolean(onClick);
@@ -71,17 +62,17 @@ export const StatCard: React.FC<StatCardProps> = ({
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
-      className={`group relative rounded-xl border p-3 sm:p-3.5 shadow-2xs transition-all flex flex-col justify-between ${variantStyles} ${
+      className={`group relative rounded-xl border p-3 sm:p-3.5 shadow-none transition-colors flex flex-col justify-between ${variantStyles} ${
         isClickable
-          ? 'cursor-pointer hover:shadow-md hover:border-[#0F6E56] dark:hover:border-[#5DCAA5]'
+          ? 'cursor-pointer hover:border-[#0F6E56] dark:hover:border-[#5DCAA5]'
           : ''
       } ${className}`}
     >
       <div>
-        {/* Top Header: Small Label (12–13px, 600) + Icon */}
+        {/* Top Header: Small Label (12–13px, 500) + Icon */}
         <div className="flex items-center justify-between mb-1.5">
           <span
-            className={`text-[12px] sm:text-[13px] font-semibold leading-[1.4] ${labelColor}`}
+            className={`text-[12px] sm:text-[13px] font-medium leading-[1.4] ${labelColor}`}
           >
             {label}
           </span>
@@ -99,7 +90,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
         {/* Big Stat Number: 28–32px, 600–700, tabular figures */}
         <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className={`text-[28px] sm:text-[30px] font-bold leading-[1.15] font-mono tabular-nums ${valueColor}`}>
+          <span className="text-[28px] sm:text-[30px] font-bold leading-[1.15] font-mono tabular-nums text-[#1F1F1D] dark:text-[#F1F0EA]">
             {value}
           </span>
           {unit && (

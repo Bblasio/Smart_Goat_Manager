@@ -1690,7 +1690,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {underTreatmentRecords.map(h => {
+                      {underTreatmentRecords.map((h: HealthRecord) => {
                         const goat = goatMap.get((h.goat_id || '').toUpperCase());
                         return (
                           <tr key={h.id}>

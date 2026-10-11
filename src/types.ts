@@ -9,8 +9,6 @@ export interface GoatRecord {
   weight_kg?: number;
   status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead';
   quarantine_start_date?: string;
-  quarantine_reason?: string;
-  health_notes?: string;
   dam_tag?: string;
   sire_tag?: string;
   photo_url?: string;
@@ -121,13 +119,63 @@ export type UserRole = 'Owner' | 'Manager' | 'Staff';
 export interface WorkerRecord {
   id: string;
   full_name: string;
+  username?: string;
   phone: string;
   location: string;
   role?: UserRole;
   email?: string;
   password?: string;
+  permissions?: string[];
   notes?: string;
   created_at?: string;
+}
+
+export interface FarmActivity {
+  id: string;
+  user_id?: string;
+  user_name: string;
+  user_role: UserRole;
+  action: string;
+  details?: string;
+  category: 'Quarantine' | 'Task' | 'Health' | 'Feed' | 'Mortality' | 'Breeding' | 'General';
+  timestamp: string;
+}
+
+export interface QuarantineRecord {
+  id: string;
+  goat_id: string;
+  goat_name?: string;
+  breed?: string;
+  reason: string;
+  pen_location: string;
+  start_date: string;
+  expected_end_date?: string;
+  logged_by: string;
+  role: UserRole;
+  notes?: string;
+  status: 'Active' | 'Released';
+  released_date?: string;
+  created_at: string;
+}
+
+export interface FarmTaskItem {
+  id: string;
+  title: string;
+  category: 'health' | 'feeding' | 'vaccination' | 'routine' | 'breeding' | 'medical' | 'hoof' | 'farm_record' | 'deworming';
+  subtitle?: string;
+  due_date: string;
+  days_remaining?: number;
+  urgency?: 'overdue' | 'due_today' | 'upcoming' | 'routine' | 'urgent' | 'high' | 'normal';
+  description?: string;
+  goat_id?: string;
+  goat_name?: string;
+  tag?: string;
+  is_important?: boolean;
+  is_completed: boolean;
+  completed_at?: string;
+  completed_by?: string;
+  created_by?: string;
+  created_at: string;
 }
 
 export interface MilkRecord {
@@ -145,7 +193,6 @@ export interface FarmUser {
   farm_name: string;
   owner_name?: string;
   manager_name?: string;
-  role?: UserRole;
   location?: string;
   country?: string;
   county?: string;

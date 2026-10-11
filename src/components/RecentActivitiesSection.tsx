@@ -13,7 +13,9 @@ import {
   Clock,
   Plus,
   Send,
-  X
+  X,
+  Trash2,
+  RefreshCw,
 } from 'lucide-react';
 
 interface RecentActivitiesSectionProps {
@@ -27,7 +29,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   title = 'Recent Team Activities',
   allowManualLog = true,
 }) => {
-  const { activities, logActivity, activeRole, activeStaffUser, user } = useFarm();
+  const { activities, logActivity, deleteActivity, refreshFromFirebase, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
 
   const [filter, setFilter] = useState<'All' | 'Mine' | 'Task' | 'Health' | 'Feed' | 'Quarantine'>('All');
@@ -36,6 +38,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   const [category, setCategory] = useState<FarmActivity['category']>('General');
   const [detailsText, setDetailsText] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   // Format relative timestamp
   const formatTime = (isoString?: string): string => {
@@ -119,13 +122,37 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     return false;
   };
 
-  const filteredActivities = activities
+  const filteredActivities = [...activities]
+    .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
     .filter(a => {
       if (filter === 'All') return true;
       if (filter === 'Mine') return isCurrentUserActivity(a);
       return a.category === filter;
     })
     .slice(0, maxItems);
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    try {
+      setIsRefreshing(true);
+      const res = await refreshFromFirebase();
+      showToast(res.message || 'Activities refreshed', res.success ? 'success' : 'info');
+    } catch {
+      showToast('Activities refreshed from local state', 'info');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleDeleteActivity = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await deleteActivity(id);
+      showToast('Activity record removed', 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to remove activity', 'error');
+    }
+  };
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +184,15 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
             </h3>
           </div>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              title="Refresh activities"
+              disabled={isRefreshing}
+              className="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
+            </button>
             {allowManualLog && (
               <button
                 type="button"
@@ -201,23 +237,43 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
             {filteredActivities.map(act => {
               const isMe = isCurrentUserActivity(act);
               const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
+              const canDelete = isMe || activeRole === 'Owner' || activeRole === 'Manager';
 
               return (
                 <div
                   key={act.id}
-                  className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-800 flex items-start gap-3 text-xs"
+                  className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-800 flex items-start gap-3 text-xs group transition-colors"
                 >
                   <div className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-700 flex items-center justify-center shrink-0 mt-0.5">
                     {getCategoryIcon(act.category)}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className={`font-bold text-xs ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
-                        {displayName}
-                      </span>
-                      <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">
-                        {formatTime(act.timestamp)}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`font-bold text-xs truncate ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
+                          {displayName}
+                        </span>
+                        {act.user_role && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-stone-200/70 dark:bg-stone-700 text-stone-600 dark:text-stone-300 font-semibold shrink-0">
+                            {act.user_role}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">
+                          {formatTime(act.timestamp)}
+                        </span>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteActivity(act.id, e)}
+                            title="Delete activity"
+                            className="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-rose-600 transition-opacity p-0.5 rounded cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <p className="text-stone-700 dark:text-stone-300 font-medium mt-0.5 break-words">
                       {act.action}

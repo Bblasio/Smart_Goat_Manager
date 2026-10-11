@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useFarm } from '../context/FarmContext';
+import { useToast } from '../context/ToastContext';
 import {
   PawPrint,
   Users,
@@ -112,9 +113,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     feeds,
     fodder,
     medications,
+    logActivity,
   } = useFarm();
 
+  const { showToast } = useToast();
   const [isQuarantineModalOpen, setIsQuarantineModalOpen] = useState<boolean>(false);
+
+  // Daily staff shift checklist state
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  const [completedShiftTasks, setCompletedShiftTasks] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(`sgm_shift_checklist_${todayDateStr}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleToggleShiftTask = async (taskText: string) => {
+    const isCompleted = completedShiftTasks.includes(taskText);
+    const updated = isCompleted
+      ? completedShiftTasks.filter(t => t !== taskText)
+      : [...completedShiftTasks, taskText];
+    setCompletedShiftTasks(updated);
+    try {
+      localStorage.setItem(`sgm_shift_checklist_${todayDateStr}`, JSON.stringify(updated));
+    } catch {}
+
+    if (!isCompleted) {
+      try {
+        await logActivity(`Completed shift chore: ${taskText}`, 'Task', `Shift protocol verified for ${todayDateStr}`);
+        showToast('Shift task checked off & logged to recent activities feed!', 'success');
+      } catch {
+        showToast('Shift task checked off!', 'success');
+      }
+    } else {
+      showToast('Shift task reopened', 'info');
+    }
+  };
 
   // Farm Profile Completion Checklist
   const profileFields = [
@@ -719,19 +755,47 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   'Nursery supplemental milk and creep feed for young kids',
                   'Paddock rotation inspection and boundary fence check',
                   'Evening head count and secure barn lock-in',
-                ].map((task, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-3 p-3 rounded-xl bg-stone-50/80 hover:bg-stone-100/70 dark:bg-stone-800/40 dark:hover:bg-stone-800/70 border border-stone-200/60 dark:border-stone-800 transition-colors"
-                  >
-                    <span className="w-5 h-5 rounded-md bg-white dark:bg-stone-800 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                      {idx + 1}
-                    </span>
-                    <p className="text-xs text-stone-700 dark:text-stone-300 font-medium leading-relaxed">
-                      {task}
-                    </p>
-                  </div>
-                ))}
+                ].map((task, idx) => {
+                  const isDone = completedShiftTasks.includes(task);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleToggleShiftTask(task)}
+                      className={`w-full flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        isDone
+                          ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                          : 'bg-stone-50/80 hover:bg-stone-100/70 dark:bg-stone-800/40 dark:hover:bg-stone-800/70 border-stone-200/60 dark:border-stone-800'
+                      }`}
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-md text-[11px] font-bold border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          isDone
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white dark:bg-stone-800 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                        }`}
+                      >
+                        {isDone ? '✓' : idx + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p
+                          className={`text-xs font-medium leading-relaxed ${
+                            isDone
+                              ? 'line-through text-stone-400 dark:text-stone-500'
+                              : 'text-stone-700 dark:text-stone-300'
+                          }`}
+                        >
+                          {task}
+                        </p>
+                        {isDone && (
+                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                            Completed this shift
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

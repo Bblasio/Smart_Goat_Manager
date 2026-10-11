@@ -184,6 +184,7 @@ interface FarmContextType {
   activities: FarmActivity[];
   quarantineRecords: QuarantineRecord[];
   logActivity: (action: string, category: FarmActivity['category'], details?: string) => Promise<void>;
+  deleteActivity: (id: string) => Promise<void>;
   isolateGoatToQuarantine: (
     goatIdOrTag: string,
     reason: string,
@@ -694,14 +695,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSyncStatus('connected');
           setRecordsLoaded(true);
 
-          if (!auth.currentUser) {
-            signInAnonymously(auth).catch(() => {});
-          }
-          get(ref(rtdb)).then(snap => {
-            if (snap.exists() && snap.val()) {
-              applyDatabaseSnapshot(snap.val(), effectiveUid);
+          const initFetch = async () => {
+            try {
+              if (!auth.currentUser) {
+                await signInAnonymously(auth).catch(() => {});
+              }
+              const snap = await withTimeout(get(ref(rtdb)), 8000, null as any);
+              if (snap && snap.exists() && snap.val()) {
+                applyDatabaseSnapshot(snap.val(), effectiveUid);
+              }
+            } catch (err) {
+              console.warn('Initial RTDB restore notice:', err);
             }
-          }).catch(() => {});
+          };
+          initFetch();
         } else {
           setFirebaseUser(null);
           setUser(null);
@@ -1179,16 +1186,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Activities
     const rawAct = mergeRawEntity('activities', ['recent_activities', 'audit_log']);
     if (rawAct) {
-      const parsedActivities: FarmActivity[] = (Array.isArray(rawAct) ? rawAct : Object.values(rawAct)).map((val: any) => ({
-        id: val.id || 'act-' + Math.random().toString(36).slice(2, 8),
-        user_id: val.user_id || val.userId || undefined,
-        user_name: val.user_name || val.userName || 'Farm User',
-        user_role: val.user_role || val.userRole || 'Staff',
-        action: val.action || '',
-        category: val.category || 'Herd',
-        timestamp: val.timestamp || new Date().toISOString(),
-        details: val.details || undefined,
-      }));
+      const parsedActivities: FarmActivity[] = (Array.isArray(rawAct) ? rawAct : Object.values(rawAct))
+        .map((val: any) => ({
+          id: val.id || 'act-' + Math.random().toString(36).slice(2, 8),
+          user_id: val.user_id || val.userId || undefined,
+          user_name: val.user_name || val.userName || 'Farm User',
+          user_role: val.user_role || val.userRole || 'Staff',
+          action: val.action || '',
+          category: val.category || 'Herd',
+          timestamp: val.timestamp || new Date().toISOString(),
+          details: val.details || undefined,
+        }))
+        .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
       setActivities(parsedActivities);
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(parsedActivities));
@@ -1447,32 +1456,59 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         farm_name: 'Lula Farm',
         owner_name: matchedWorker.full_name,
         location: matchedWorker.location || 'Main Farm Headquarters',
-        farm_size: '15 Acres',
-        primary_breed: 'Boer & Galla Cross',
-        phone: matchedWorker.phone || '',
+        farm_size: assignedRole === 'Owner' ? '80 Acres' : '15 Acres',
+        primary_breed: assignedRole === 'Owner' ? 'Boer & Dairy Galla' : 'Boer & Galla Cross',
+        phone: matchedWorker.phone || '+254 712 345 678',
         bio: `Farm ${assignedRole} - ${matchedWorker.full_name}`,
-        production_focus: 'Meat & Stud Breeding Stock',
-        grazing_system: 'Semi-Intensive Paddocks',
+        production_focus: assignedRole === 'Owner' ? 'Dairy & Breeding Stock' : 'Meat & Stud Breeding Stock',
+        grazing_system: assignedRole === 'Owner' ? 'Zero-Grazing / Intensive' : 'Semi-Intensive Paddocks',
         founded_year: '2021',
         created_at: matchedWorker.created_at || new Date().toISOString(),
       };
       setUser(authenticatedFarmUser);
       cacheUserProfileLocally(authenticatedFarmUser, matchedWorker.id);
 
-      // Load Lula Farm canonical records so the entire herd and financials are immediately visible
-      const canonicalData = getInitialFarmDataset();
-      setGoats(canonicalData.goats);
-      setBreeding(canonicalData.breeding);
-      setHealth(canonicalData.health);
-      setSales(canonicalData.sales);
-      setExpenses(canonicalData.expenses);
-      setWorkers(canonicalData.workers);
-      setMilk(canonicalData.milk);
-      setKidGrowthRecords(sanitizeKidRecords(canonicalData.kid_growth));
-      setFeeds(canonicalData.feeds);
-      setFodder(canonicalData.fodder);
-      setMedications(canonicalData.medications);
-      setMortalities(canonicalData.mortalities);
+      const effectiveWorkerUid = (assignedRole === 'Owner' || cleanEmail === 'ochiengblasio@gmail.com' || cleanEmail === 'farmlula7@gmail.com')
+        ? 'tqKas7ZbvKTnE0FEiGAV0IXXxv63'
+        : matchedWorker.id;
+      safeSetItem('sgm_primary_farm_uid', effectiveWorkerUid);
+
+      // Fetch actual Realtime Database snapshot immediately so all recorded live data is displayed
+      try {
+        const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
+        if (rootSnap && rootSnap.exists() && rootSnap.val()) {
+          applyDatabaseSnapshot(rootSnap.val(), effectiveWorkerUid);
+        } else {
+          const canonicalData = getInitialFarmDataset();
+          setGoats(canonicalData.goats);
+          setBreeding(canonicalData.breeding);
+          setHealth(canonicalData.health);
+          setSales(canonicalData.sales);
+          setExpenses(canonicalData.expenses);
+          setWorkers(canonicalData.workers);
+          setMilk(canonicalData.milk);
+          setKidGrowthRecords(sanitizeKidRecords(canonicalData.kid_growth));
+          setFeeds(canonicalData.feeds);
+          setFodder(canonicalData.fodder);
+          setMedications(canonicalData.medications);
+          setMortalities(canonicalData.mortalities);
+        }
+      } catch (fetchErr) {
+        console.warn('Worker RTDB fetch notice:', fetchErr);
+        const canonicalData = getInitialFarmDataset();
+        setGoats(canonicalData.goats);
+        setBreeding(canonicalData.breeding);
+        setHealth(canonicalData.health);
+        setSales(canonicalData.sales);
+        setExpenses(canonicalData.expenses);
+        setWorkers(canonicalData.workers);
+        setMilk(canonicalData.milk);
+        setKidGrowthRecords(sanitizeKidRecords(canonicalData.kid_growth));
+        setFeeds(canonicalData.feeds);
+        setFodder(canonicalData.fodder);
+        setMedications(canonicalData.medications);
+        setMortalities(canonicalData.mortalities);
+      }
 
       setRecordsLoaded(true);
       setAuthLoading(false);
@@ -1636,6 +1672,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setKidGrowthRecords(savedKidGrowth && savedKidGrowth.length > 0 ? sanitizeKidRecords(savedKidGrowth) : sanitizeKidRecords(farmData.kid_growth));
       setFodder(savedFodder && savedFodder.length > 0 ? savedFodder : farmData.fodder);
       setMortalities(savedMortalities && savedMortalities.length > 0 ? savedMortalities : farmData.mortalities);
+
+      try {
+        const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
+        if (rootSnap && rootSnap.exists() && rootSnap.val()) {
+          applyDatabaseSnapshot(rootSnap.val(), fbUser.uid);
+        }
+      } catch (fetchErr) {
+        console.warn('Firebase user RTDB fetch notice:', fetchErr);
+      }
 
       return { success: true };
     } catch (err: any) {
@@ -2243,6 +2288,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     await syncWriteToRtdb('activities', newActivity.id, newActivity);
+  };
+
+  const deleteActivity = async (id: string) => {
+    setActivities(prev => {
+      const updated = prev.filter(a => a.id !== id);
+      try {
+        localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    await syncRemoveFromRtdb('activities', id);
   };
 
   const isolateGoatToQuarantine = async (
@@ -4830,6 +4886,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         activities,
         quarantineRecords,
         logActivity,
+        deleteActivity,
         isolateGoatToQuarantine,
         releaseGoatFromQuarantine,
         farmTasks,

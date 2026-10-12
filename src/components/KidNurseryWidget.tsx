@@ -127,7 +127,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
               <h4 className="text-base font-bold text-stone-900 dark:text-white">
                 Kid Nursery &amp; Gender Demographics
               </h4>
-              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
                 {totalKidsCount} Total Kids ({stats.nursingCount} Nursing)
               </span>
             </div>

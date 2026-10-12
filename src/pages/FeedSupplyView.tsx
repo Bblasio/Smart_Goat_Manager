@@ -14,6 +14,9 @@ import {
   FodderGrowthStage,
   FodderUnit,
   FodderProductionSource,
+  MachineryRecord,
+  FarmInputRecord,
+  StockMovementRecord,
 } from '../types';
 import {
   Package,
@@ -38,44 +41,94 @@ import {
   Scissors,
   Sprout,
   Droplets,
+  Wrench,
+  CheckSquare,
+  Square,
+  Filter,
 } from 'lucide-react';
 import { StatCard } from '../components/StatCard';
+import { StockOverviewTab } from '../components/inventory/StockOverviewTab';
+import { MachineryTab } from '../components/inventory/MachineryTab';
+import { FarmInputsTab } from '../components/inventory/FarmInputsTab';
+import { StockMovementsTab } from '../components/inventory/StockMovementsTab';
+import {
+  AddEditMachineryModal,
+  AddEditFarmInputModal,
+  UseRestockFarmInputModal,
+  AddStockMovementModal,
+  BatchDeleteConfirmModal,
+} from '../components/inventory/InventoryModals';
+
+export type InventoryTabType =
+  | 'overview'
+  | 'feeds'
+  | 'machinery'
+  | 'farm_inputs'
+  | 'movements'
+  | 'fodder'
+  | 'meds'
+  | 'alerts';
 
 interface FeedSupplyViewProps {
-  initialTab?: 'feeds' | 'fodder' | 'meds' | 'alerts';
+  initialTab?: InventoryTabType;
+  onNavigateTab?: (tab: InventoryTabType) => void;
 }
 
-export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'feeds' }) => {
+export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
+  initialTab = 'overview',
+  onNavigateTab,
+}) => {
   const {
     feeds,
     fodder,
     medications,
+    machinery,
+    farmInputs,
+    stockMovements,
     addFeed,
     updateFeed,
     deleteFeed,
     clearAllFeeds,
+    bulkDeleteFeeds,
     consumeFeed,
     restockFeed,
     addFodder,
     updateFodder,
     deleteFodder,
+    clearAllFodder,
+    bulkDeleteFodder,
     consumeFodder,
     harvestFodder,
-    clearAllFodder,
     addMedication,
     updateMedication,
     deleteMedication,
     clearAllMedications,
+    bulkDeleteMedications,
     consumeMedication,
     restockMedication,
+    addMachinery,
+    updateMachinery,
+    deleteMachinery,
+    bulkDeleteMachinery,
+    clearAllMachinery,
+    addFarmInput,
+    updateFarmInput,
+    deleteFarmInput,
+    bulkDeleteFarmInput,
+    clearAllFarmInputs,
+    addStockMovement,
+    deleteStockMovement,
+    bulkDeleteStockMovements,
+    clearAllStockMovements,
     goats,
     activeRole,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
+  const isOwnerOrManager = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
   const { currency, formatCurrency } = useUnits();
 
-  const [activeTab, setActiveTab] = useState<'feeds' | 'fodder' | 'meds' | 'alerts'>(initialTab);
+  const [activeTab, setActiveTab] = useState<InventoryTabType>(initialTab);
 
   // Keep activeTab in sync if parent navigates to a subTab
   useEffect(() => {
@@ -84,9 +137,42 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
     }
   }, [initialTab]);
 
+  const handleTabChange = (tab: InventoryTabType) => {
+    setActiveTab(tab);
+    onNavigateTab?.(tab);
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFeedCategory, setSelectedFeedCategory] = useState<string>('All');
   const [selectedMedCategory, setSelectedMedCategory] = useState<string>('All');
+
+  // Batch Selection State for Feeds
+  const [isFeedBatchMode, setIsFeedBatchMode] = useState(false);
+  const [selectedFeedIds, setSelectedFeedIds] = useState<string[]>([]);
+
+  // Batch Selection State for Fodder
+  const [isFodderBatchMode, setIsFodderBatchMode] = useState(false);
+  const [selectedFodderIds, setSelectedFodderIds] = useState<string[]>([]);
+
+  // Batch Delete Confirmation Modal state
+  const [batchDeleteModal, setBatchDeleteModal] = useState<{
+    count: number;
+    label: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+
+  // Modals state for Machinery, Farm Inputs, Stock Movements
+  const [isAddMachineryOpen, setIsAddMachineryOpen] = useState(false);
+  const [editingMachinery, setEditingMachinery] = useState<MachineryRecord | null>(null);
+
+  const [isAddFarmInputOpen, setIsAddFarmInputOpen] = useState(false);
+  const [editingFarmInput, setEditingFarmInput] = useState<FarmInputRecord | null>(null);
+  const [farmInputUsageModal, setFarmInputUsageModal] = useState<{
+    item: FarmInputRecord;
+    mode: 'use' | 'restock';
+  } | null>(null);
+
+  const [isAddStockMovementOpen, setIsAddStockMovementOpen] = useState(false);
 
   // Delete Confirmation State
   const [deleteConfirmItem, setDeleteConfirmItem] = useState<{
@@ -448,126 +534,372 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            {activeTab === 'feeds' && 'Feed Stockpile'}
-            {activeTab === 'fodder' && 'Fodder & Forage Management'}
-            {activeTab === 'meds' && 'Medication Inventory'}
-            {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
-          </h2>
-          <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
-            {activeTab === 'feeds' && 'Track purchased concentrates, minerals, commercial supplements, and inventory safety thresholds.'}
-            {activeTab === 'fodder' && 'Farm-produced forage & vegetative nutrition: Napier, Fresh grass, Hay, Lucerne, Rhodes grass, Maize fodder, Silage, Crop residues, and Tree fodder.'}
-            {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
-            {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {activeTab === 'fodder' ? (
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                id="btn-add-fodder-resource"
-                type="button"
-                onClick={() => {
-                  setEditingFodder(null);
-                  setIsAddFodderOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Add Forage Resource</span>
-              </button>
-
-              <button
-                id="btn-harvest-fodder"
-                type="button"
-                onClick={() => {
-                  if (fodder.length === 0) {
-                    showToast('Please add a fodder resource first before logging a harvest.', 'info');
-                    return;
-                  }
-                  setHarvestFodderItem(fodder[0]);
-                  setFodderHarvestAmount(50);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                <Scissors className="w-3.5 h-3.5" />
-                <span>Log Harvest</span>
-              </button>
-
-              <button
-                id="btn-feed-animals"
-                type="button"
-                onClick={() => {
-                  if (fodder.length === 0) {
-                    showToast('No fodder resources in inventory yet.', 'info');
-                    return;
-                  }
-                  setFeedFodderItem(fodder[0]);
-                  setFodderFeedAmount(20);
-                  setFodderFeedGroup('Milking Does');
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-black dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                <Sprout className="w-3.5 h-3.5" />
-                <span>Feed Animals</span>
-              </button>
-            </div>
-          ) : activeTab === 'feeds' ? (
+      {/* Subpage Navigation Bar: Inventory Management parent with child tabs */}
+      <div className="bg-white dark:bg-stone-900 p-1.5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs overflow-x-auto flex items-center gap-1.5 scrollbar-thin">
+        {[
+          { id: 'overview', label: 'Stock Overview', icon: Package },
+          { id: 'feeds', label: 'Feeds & Supplements', icon: Layers },
+          { id: 'machinery', label: 'Machinery & Equipment', icon: Wrench },
+          { id: 'farm_inputs', label: 'Farm Inputs', icon: Sprout },
+          { id: 'movements', label: 'Stock Movements', icon: Truck },
+          { id: 'fodder', label: 'Fodder Management', icon: Wheat },
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
             <button
-              id="btn-add-feed-stock"
-              onClick={() => {
-                setEditingFeed(null);
-                setIsAddFeedOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+              key={tab.id}
+              id={`tab-inventory-${tab.id}`}
+              type="button"
+              onClick={() => handleTabChange(tab.id as any)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shrink-0 cursor-pointer ${
+                isActive
+                  ? 'bg-[#0F6E56] text-white shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60'
+              }`}
             >
-              <Plus className="w-4 h-4" />
-              <span>Add Feed Stock</span>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
             </button>
-          ) : activeTab === 'meds' ? (
-            <button
-              id="btn-add-medication"
-              onClick={() => {
-                setEditingMed(null);
-                setIsAddMedOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Medication</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setEditingFeed(null);
-                  setIsAddFeedOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Feed</span>
-              </button>
-              <button
-                onClick={() => {
-                  setEditingMed(null);
-                  setIsAddMedOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Med</span>
-              </button>
-            </div>
-          )}
-        </div>
+          );
+        })}
       </div>
+
+      {/* 1. STOCK OVERVIEW TAB */}
+      {activeTab === 'overview' && (
+        <StockOverviewTab
+          feeds={feeds}
+          machinery={machinery}
+          farmInputs={farmInputs}
+          stockMovements={stockMovements}
+          fodder={fodder}
+          medications={medications}
+          onNavigateTab={(tab) => handleTabChange(tab as any)}
+          onOpenAddModal={(category) => {
+            if (category === 'Machinery') setIsAddMachineryOpen(true);
+            else if (category === 'Farm Inputs') setIsAddFarmInputOpen(true);
+            else if (category === 'Stock Movements') setIsAddStockMovementOpen(true);
+            else if (category === 'Fodder') setIsAddFodderOpen(true);
+            else setIsAddFeedOpen(true);
+          }}
+          isOwnerOrManager={isOwnerOrManager}
+        />
+      )}
+
+      {/* 2. MACHINERY & EQUIPMENT TAB */}
+      {activeTab === 'machinery' && (
+        <MachineryTab
+          machinery={machinery}
+          onOpenAddModal={() => {
+            setEditingMachinery(null);
+            setIsAddMachineryOpen(true);
+          }}
+          onOpenEditModal={(item) => {
+            setEditingMachinery(item);
+            setIsAddMachineryOpen(true);
+          }}
+          onDeleteItem={async (id, name) => {
+            await deleteMachinery(id);
+            showToast(`Deleted equipment: ${name}`, 'info');
+          }}
+          onBulkDelete={async (ids) => {
+            setBatchDeleteModal({
+              count: ids.length,
+              label: 'Machinery / Equipment Items',
+              onConfirm: async () => {
+                await bulkDeleteMachinery(ids);
+                showToast(`Deleted ${ids.length} machinery items from database`, 'success');
+              },
+            });
+          }}
+          isOwnerOrManager={isOwnerOrManager}
+        />
+      )}
+
+      {/* 3. FARM INPUTS TAB */}
+      {activeTab === 'farm_inputs' && (
+        <FarmInputsTab
+          farmInputs={farmInputs}
+          onOpenAddModal={() => {
+            setEditingFarmInput(null);
+            setIsAddFarmInputOpen(true);
+          }}
+          onOpenEditModal={(item) => {
+            setEditingFarmInput(item);
+            setIsAddFarmInputOpen(true);
+          }}
+          onDeleteItem={async (id, name) => {
+            await deleteFarmInput(id);
+            showToast(`Deleted input: ${name}`, 'info');
+          }}
+          onBulkDelete={async (ids) => {
+            setBatchDeleteModal({
+              count: ids.length,
+              label: 'Farm Input Items',
+              onConfirm: async () => {
+                await bulkDeleteFarmInput(ids);
+                showToast(`Deleted ${ids.length} farm input items from database`, 'success');
+              },
+            });
+          }}
+          onUseInput={(item) => {
+            setFarmInputUsageModal({ item, mode: 'use' });
+          }}
+          onRestockInput={(item) => {
+            setFarmInputUsageModal({ item, mode: 'restock' });
+          }}
+          isOwnerOrManager={isOwnerOrManager}
+        />
+      )}
+
+      {/* 4. STOCK MOVEMENTS TAB */}
+      {activeTab === 'movements' && (
+        <StockMovementsTab
+          stockMovements={stockMovements}
+          onOpenAddMovementModal={() => setIsAddStockMovementOpen(true)}
+          onDeleteMovement={async (id, name) => {
+            await deleteStockMovement(id);
+            showToast(`Deleted movement record: ${name}`, 'info');
+          }}
+          onBulkDelete={async (ids) => {
+            setBatchDeleteModal({
+              count: ids.length,
+              label: 'Stock Movement Logs',
+              onConfirm: async () => {
+                await bulkDeleteStockMovements(ids);
+                showToast(`Deleted ${ids.length} stock movement logs from database`, 'success');
+              },
+            });
+          }}
+          isOwnerOrManager={isOwnerOrManager}
+        />
+      )}
+
+      {/* FEEDS, FODDER, MEDS, ALERTS VIEWS */}
+      {(activeTab === 'feeds' || activeTab === 'fodder' || activeTab === 'meds' || activeTab === 'alerts') && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                {activeTab === 'feeds' && 'Feeds & Supplements Stockpile'}
+                {activeTab === 'fodder' && 'Fodder & Forage Production Module'}
+                {activeTab === 'meds' && 'Medication Inventory'}
+                {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
+              </h2>
+              <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
+                {activeTab === 'feeds' && 'Purchased concentrates, minerals, supplements & safety reserves.'}
+                {activeTab === 'fodder' && 'Separate production module for planting, growth tracking, harvesting, yields & forage availability.'}
+                {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
+                {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {activeTab === 'fodder' ? (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isOwnerOrManager && fodder.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsFodderBatchMode(!isFodderBatchMode);
+                          if (isFodderBatchMode) setSelectedFodderIds([]);
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                          isFodderBatchMode
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                            : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50'
+                        }`}
+                      >
+                        <CheckSquare className="w-3.5 h-3.5" />
+                        <span>{isFodderBatchMode ? 'Exit Batch' : 'Batch Select'}</span>
+                      </button>
+
+                      {selectedFodderIds.length > 0 && (
+                        <button
+                          type="button"
+                          id="btn-confirm-batch-delete-fodder"
+                          onClick={() => {
+                            setBatchDeleteModal({
+                              count: selectedFodderIds.length,
+                              label: 'Forage Resources',
+                              onConfirm: async () => {
+                                await bulkDeleteFodder(selectedFodderIds);
+                                showToast(`Deleted ${selectedFodderIds.length} forage resources from database`, 'success');
+                                setSelectedFodderIds([]);
+                                setIsFodderBatchMode(false);
+                              },
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete Selected ({selectedFodderIds.length})</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+
+                  <button
+                    id="btn-add-fodder-resource"
+                    type="button"
+                    onClick={() => {
+                      setEditingFodder(null);
+                      setIsAddFodderOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>+ Add Forage Resource</span>
+                  </button>
+
+                  <button
+                    id="btn-harvest-fodder"
+                    type="button"
+                    onClick={() => {
+                      if (fodder.length === 0) {
+                        showToast('Please add a fodder resource first before logging a harvest.', 'info');
+                        return;
+                      }
+                      setHarvestFodderItem(fodder[0]);
+                      setFodderHarvestAmount(50);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Scissors className="w-3.5 h-3.5" />
+                    <span>Log Harvest</span>
+                  </button>
+
+                  <button
+                    id="btn-feed-animals"
+                    type="button"
+                    onClick={() => {
+                      if (fodder.length === 0) {
+                        showToast('No fodder resources in inventory yet.', 'info');
+                        return;
+                      }
+                      setFeedFodderItem(fodder[0]);
+                      setFodderFeedAmount(20);
+                      setFodderFeedGroup('Milking Does');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-black dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Sprout className="w-3.5 h-3.5" />
+                    <span>Feed Animals</span>
+                  </button>
+                </div>
+              ) : activeTab === 'feeds' ? (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isOwnerOrManager && feeds.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsFeedBatchMode(!isFeedBatchMode);
+                          if (isFeedBatchMode) setSelectedFeedIds([]);
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                          isFeedBatchMode
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                            : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50'
+                        }`}
+                      >
+                        <CheckSquare className="w-3.5 h-3.5" />
+                        <span>{isFeedBatchMode ? 'Exit Batch' : 'Batch Select'}</span>
+                      </button>
+
+                      {isFeedBatchMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedFeedIds.length === filteredFeeds.length) {
+                              setSelectedFeedIds([]);
+                            } else {
+                              setSelectedFeedIds(filteredFeeds.map(f => f.id));
+                            }
+                          }}
+                          className="px-2.5 py-2 text-xs font-medium rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-50 cursor-pointer"
+                        >
+                          {selectedFeedIds.length === filteredFeeds.length ? 'Deselect All' : 'Select All'}
+                        </button>
+                      )}
+
+                      {selectedFeedIds.length > 0 && (
+                        <button
+                          type="button"
+                          id="btn-confirm-batch-delete-feeds"
+                          onClick={() => {
+                            setBatchDeleteModal({
+                              count: selectedFeedIds.length,
+                              label: 'Feed Items',
+                              onConfirm: async () => {
+                                await bulkDeleteFeeds(selectedFeedIds);
+                                showToast(`Deleted ${selectedFeedIds.length} feed item(s) from database`, 'success');
+                                setSelectedFeedIds([]);
+                                setIsFeedBatchMode(false);
+                              },
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete Selected ({selectedFeedIds.length})</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+
+                  <button
+                    id="btn-add-feed-stock"
+                    onClick={() => {
+                      setEditingFeed(null);
+                      setIsAddFeedOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Feed Stock</span>
+                  </button>
+                </div>
+              ) : activeTab === 'meds' ? (
+                <button
+                  id="btn-add-medication"
+                  onClick={() => {
+                    setEditingMed(null);
+                    setIsAddMedOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Medication</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      setEditingFeed(null);
+                      setIsAddFeedOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Feed</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditingMed(null);
+                      setIsAddMedOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-medium rounded-xl shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Med</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
       {/* Metrics Row tailored specifically per sub-page */}
       {activeTab === 'fodder' && (
@@ -979,6 +1311,25 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
                     {/* Top Tag Header */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {isFodderBatchMode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (selectedFodderIds.includes(item.id)) {
+                                setSelectedFodderIds(selectedFodderIds.filter(id => id !== item.id));
+                              } else {
+                                setSelectedFodderIds([...selectedFodderIds, item.id]);
+                              }
+                            }}
+                            className="p-0.5 rounded text-stone-500 hover:text-emerald-600 transition-colors cursor-pointer"
+                          >
+                            {selectedFodderIds.includes(item.id) ? (
+                              <CheckSquare className="w-5 h-5 text-emerald-600 fill-emerald-50 dark:fill-emerald-950/40" />
+                            ) : (
+                              <Square className="w-5 h-5 text-stone-400" />
+                            )}
+                          </button>
+                        )}
                         <span className={`px-2.5 py-0.5 text-xs font-bold rounded-md border ${getFodderTypeBadgeColor(item.fodder_type)}`}>
                           {item.fodder_type}
                         </span>
@@ -1252,9 +1603,35 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                      {feed.category}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {isFeedBatchMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedFeedIds.includes(feed.id)) {
+                              setSelectedFeedIds(selectedFeedIds.filter(id => id !== feed.id));
+                            } else {
+                              setSelectedFeedIds([...selectedFeedIds, feed.id]);
+                            }
+                          }}
+                          className="p-0.5 rounded text-stone-500 hover:text-emerald-600 transition-colors cursor-pointer"
+                        >
+                          {selectedFeedIds.includes(feed.id) ? (
+                            <CheckSquare className="w-5 h-5 text-emerald-600 fill-emerald-50 dark:fill-emerald-950/40" />
+                          ) : (
+                            <Square className="w-5 h-5 text-stone-400" />
+                          )}
+                        </button>
+                      )}
+                      <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                        {feed.category}
+                      </span>
+                      {feed.batch_number && (
+                        <span className="px-2 py-0.5 text-[11px] font-mono font-medium rounded-md bg-stone-100 dark:bg-stone-800 text-stone-500">
+                          #{feed.batch_number}
+                        </span>
+                      )}
+                    </div>
                     {isLow ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                         <AlertTriangle className="w-3 h-3" />
@@ -2995,6 +3372,92 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({ initialTab = 'fe
           </div>
         </div>
       )}
+      </>
+      )}
+
+      {/* Machinery Modal */}
+      <AddEditMachineryModal
+        isOpen={isAddMachineryOpen}
+        item={editingMachinery}
+        onClose={() => {
+          setIsAddMachineryOpen(false);
+          setEditingMachinery(null);
+        }}
+        onSave={async (data) => {
+          if (editingMachinery) {
+            await updateMachinery(editingMachinery.id, data);
+            showToast(`Updated equipment: ${data.name}`, 'success');
+          } else {
+            await addMachinery(data);
+            showToast(`Added equipment: ${data.name}`, 'success');
+          }
+        }}
+      />
+
+      {/* Farm Input Modal */}
+      <AddEditFarmInputModal
+        isOpen={isAddFarmInputOpen}
+        item={editingFarmInput}
+        onClose={() => {
+          setIsAddFarmInputOpen(false);
+          setEditingFarmInput(null);
+        }}
+        onSave={async (data) => {
+          if (editingFarmInput) {
+            await updateFarmInput(editingFarmInput.id, data);
+            showToast(`Updated input: ${data.name}`, 'success');
+          } else {
+            await addFarmInput(data);
+            showToast(`Added input: ${data.name}`, 'success');
+          }
+        }}
+      />
+
+      {/* Use / Restock Farm Input Modal */}
+      <UseRestockFarmInputModal
+        isOpen={Boolean(farmInputUsageModal)}
+        item={farmInputUsageModal?.item || null}
+        mode={farmInputUsageModal?.mode || 'use'}
+        onClose={() => setFarmInputUsageModal(null)}
+        onConfirm={async (amount, notes) => {
+          if (!farmInputUsageModal) return;
+          const { item, mode } = farmInputUsageModal;
+          const newQty = mode === 'use' ? Math.max(0, item.quantity - amount) : item.quantity + amount;
+          await updateFarmInput(item.id, {
+            quantity: newQty,
+            notes: notes ? `${notes}` : item.notes,
+          });
+          showToast(
+            mode === 'use'
+              ? `Deducted ${amount} ${item.unit} from ${item.name}`
+              : `Added ${amount} ${item.unit} to ${item.name}`,
+            'success'
+          );
+        }}
+      />
+
+      {/* Stock Movement Modal */}
+      <AddStockMovementModal
+        isOpen={isAddStockMovementOpen}
+        onClose={() => setIsAddStockMovementOpen(false)}
+        onSave={async (data) => {
+          await addStockMovement(data);
+          showToast(`Logged stock movement: ${data.item_name}`, 'success');
+        }}
+      />
+
+      {/* Batch Delete Confirmation Modal */}
+      <BatchDeleteConfirmModal
+        isOpen={Boolean(batchDeleteModal)}
+        count={batchDeleteModal?.count || 0}
+        itemTypeLabel={batchDeleteModal?.label || 'Items'}
+        onClose={() => setBatchDeleteModal(null)}
+        onConfirm={async () => {
+          if (batchDeleteModal) {
+            await batchDeleteModal.onConfirm();
+          }
+        }}
+      />
     </div>
   );
 };

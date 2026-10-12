@@ -253,11 +253,6 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                         <span className={`font-bold text-xs truncate ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
                           {displayName}
                         </span>
-                        {act.user_role && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-stone-200/70 dark:bg-stone-700 text-stone-600 dark:text-stone-300 font-semibold shrink-0">
-                            {act.user_role}
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">

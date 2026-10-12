@@ -172,21 +172,21 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   const getBadgeClass = (type: ActivityItem['type']) => {
     switch (type) {
       case 'goat':
-        return 'bg-[#E7F4EE] text-[#0F6E56] border-[#C3E6D6] dark:bg-[#04342C] dark:text-[#5DCAA5] dark:border-[#085041]';
+        return 'bg-emerald-600 text-white shadow-2xs';
       case 'health':
-        return 'bg-[#FCEBEB] text-[#A32D2D] border-[#A32D2D]/30 dark:bg-[#501313] dark:text-[#F09595] dark:border-[#F09595]/30';
+        return 'bg-rose-600 text-white shadow-2xs';
       case 'birth':
-        return 'bg-[#E7F4EE] text-[#0F6E56] border-[#C3E6D6] dark:bg-[#04342C] dark:text-[#5DCAA5] dark:border-[#085041]';
+        return 'bg-teal-600 text-white shadow-2xs';
       case 'breeding':
-        return 'bg-[#E7F4EE] text-[#0F6E56] border-[#C3E6D6] dark:bg-[#04342C] dark:text-[#5DCAA5] dark:border-[#085041]';
+        return 'bg-indigo-600 text-white shadow-2xs';
       case 'milk':
-        return 'bg-[#E7F4EE] text-[#0F6E56] border-[#C3E6D6] dark:bg-[#04342C] dark:text-[#5DCAA5] dark:border-[#085041]';
+        return 'bg-sky-600 text-white shadow-2xs';
       case 'sale':
-        return 'bg-[#FAEEDA] text-[#854F0B] border-[#FAEEDA] dark:bg-[#412402] dark:text-[#EF9F27] dark:border-[#412402]';
+        return 'bg-amber-500 text-white shadow-2xs';
       case 'expense':
-        return 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
+        return 'bg-stone-600 text-white shadow-2xs';
       default:
-        return 'bg-stone-50 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
+        return 'bg-stone-600 text-white shadow-2xs';
     }
   };
 

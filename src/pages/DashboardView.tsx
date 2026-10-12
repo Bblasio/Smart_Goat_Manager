@@ -61,6 +61,7 @@ import {
   ALL_DASHBOARD_WIDGETS
 } from '../components/DashboardCustomizerModal';
 import { formatActiveDuration } from '../utils/dateHelper';
+import { calculateLivestockMetrics } from '../utils/livestockMetrics';
 
 interface DashboardViewProps {
   onNavigateToRecords: () => void;
@@ -113,6 +114,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     feeds,
     fodder,
     medications,
+    quarantineRecords,
     logActivity,
   } = useFarm();
 
@@ -166,18 +168,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const completionPercentage = Math.round((filledCount / profileFields.length) * 100);
   const missingFields = profileFields.filter(f => !f.filled);
 
+  // Accurate unified metrics calculation matching Animal Record Registry
+  const livestock = useMemo(() => {
+    return calculateLivestockMetrics({
+      goats,
+      sales,
+      mortalities,
+      breeding,
+      quarantine: quarantineRecords,
+      kidGrowthRecords,
+    });
+  }, [goats, sales, mortalities, breeding, quarantineRecords, kidGrowthRecords]);
+
   // Exclude sold and deceased goats from active on-farm herd metrics
   const soldOrDeadIdentifiers = useMemo(() => {
-    return new Set(
-      goats
-        .filter(g => g.status === 'Sold' || g.status === 'Dead')
-        .flatMap(g => [g.id, g.tag_number.toUpperCase(), (g.name || '').toUpperCase()].filter(Boolean))
-    );
-  }, [goats]);
+    const set = new Set<string>();
+    goats.forEach(g => {
+      const meta = livestock.metaMap.get(g.id);
+      if (meta?.effectiveStatus === 'Sold' || meta?.effectiveStatus === 'Dead') {
+        if (g.id) set.add(g.id.toUpperCase());
+        if (g.tag_number) set.add(g.tag_number.trim().toUpperCase());
+        if (g.name) set.add(g.name.trim().toUpperCase());
+      }
+    });
+    return set;
+  }, [goats, livestock]);
 
   const presentGoats = useMemo(() => {
-    return goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead');
-  }, [goats]);
+    return goats.filter(g => {
+      const meta = livestock.metaMap.get(g.id);
+      return meta?.effectiveStatus !== 'Sold' && meta?.effectiveStatus !== 'Dead';
+    });
+  }, [goats, livestock]);
 
   // Confirmed active pregnancies from Pregnancy & Kidding records + herd pregnant status (strictly excluding sold/dead does)
   const confirmedPregnantDoes = useMemo(() => {
@@ -217,13 +239,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [breeding, soldOrDeadIdentifiers]);
 
   const isGoatPregnant = (g: any) => {
-    if (g.status === 'Pregnant') return true;
-    if (g.gender?.toLowerCase().startsWith('f')) {
-      const cleanTag = (g.tag_number || '').trim().toUpperCase();
-      const cleanId = (g.id || '').trim().toUpperCase();
-      return confirmedPregnantDoes.has(cleanTag) || confirmedPregnantDoes.has(cleanId);
-    }
-    return false;
+    const meta = livestock.metaMap.get(g.id);
+    return meta?.effectiveStatus === 'Pregnant';
   };
 
   // Present kids from Nursery / Kid Growth Tracker (strictly excluding sold kids)
@@ -236,28 +253,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     );
   }, [kidGrowthRecords, soldOrDeadIdentifiers]);
 
-  const presentGoatTags = useMemo(() => {
-    return new Set(presentGoats.map(g => (g.tag_number || '').trim().toUpperCase()).filter(Boolean));
-  }, [presentGoats]);
-
-  const additionalPresentKids = useMemo(() => {
-    return presentKids.filter(k => !presentGoatTags.has((k.kid_tag || '').trim().toUpperCase()));
-  }, [presentKids, presentGoatTags]);
-
-  const totalHerdRemaining = presentGoats.length + additionalPresentKids.length;
-  const totalGoats = totalHerdRemaining;
-  const pregnantCount = confirmedPregnantDoes.size;
-
-  const activeAdults = useMemo(() => {
-    return presentGoats.filter(g => !isGoatPregnant(g) && g.status !== 'Quarantine').length;
-  }, [presentGoats, confirmedPregnantDoes]);
-  const activeKids = additionalPresentKids.length;
-  const activeGoats = activeAdults + activeKids;
-
-  const adultMales = presentGoats.filter(g => g.gender.toLowerCase().startsWith('m')).length;
-  const kidMales = additionalPresentKids.filter(k => (k.gender || '').toLowerCase().startsWith('m')).length;
-  const males = adultMales + kidMales;
-  const females = totalHerdRemaining - males;
+  // Per user specification: Remaining number is status not sold, dead, or quarantine
+  const totalHerdRemaining = livestock.remainingCount;
+  const totalGoats = livestock.remainingCount;
+  const pregnantCount = livestock.pregnantCount;
+  const activeGoats = livestock.activeCount;
+  const males = livestock.malesCount;
+  const females = livestock.femalesCount;
   const totalWorkers = workers.length;
 
   const today = new Date();
@@ -524,29 +526,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
         {/* Staff Shift Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0 border border-emerald-200/70 dark:border-emerald-800/70 shadow-2xs">
-              <CheckSquare className="w-6 h-6" />
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+            {/* Image on welcome - placed left before the word welcome */}
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-emerald-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
+              <img
+                src="/images/nav/dashboard.jpg"
+                alt="Farm Operations Goat"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 flex-wrap">
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400 text-[11px] uppercase tracking-wider">
-                  Staff Shift Portal
+              {/* User badge placed on the left before the word welcome */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 shadow-2xs shrink-0">
+                  Staff
                 </span>
-                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
-                <span>
+                <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
+                  Welcome back, {activeStaffUser?.full_name || 'Staff Member'}...
+                </h1>
+              </div>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
                   {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white mt-1 tracking-tight truncate">
-                Welcome back, {activeStaffUser?.full_name || 'Staff Member'}
-              </h1>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span className="font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
+                {/* Goat icon on the right of the date as in admin */}
+                <div className="w-5 h-5 rounded-full overflow-hidden border border-emerald-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
+                  <img
+                    src="/images/nav/dashboard.jpg"
+                    alt="Goat Icon"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
                 <span className="text-stone-300 dark:text-stone-700">·</span>
-                <span>Daily Operations &amp; Livestock Care</span>
-              </p>
+                <span className="text-xs text-stone-500 dark:text-stone-400">Daily Operations &amp; Livestock Care</span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
@@ -554,9 +569,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToTasks}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
               >
-                <CheckSquare className="w-4 h-4 text-emerald-200" />
+                <CheckSquare className="w-4 h-4 text-emerald-100" />
                 <span>Today's Tasks</span>
               </button>
             )}
@@ -567,23 +582,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Active Herd</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Remaining Livestock</span>
+              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
                 <PawPrint className="w-3.5 h-3.5" />
               </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {presentGoats.length}
+              {livestock.remainingCount}
             </p>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              In barns &amp; paddocks
+              {livestock.activeCount} Active • {livestock.pregnantCount} Pregnant
             </p>
           </div>
 
           <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
-              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-2xs">
                 <Baby className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -601,7 +616,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Shift Tasks</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
                 <Clock className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -619,16 +634,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-rose-400 dark:hover:border-rose-700 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Pen</span>
-              <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
+              <div className="w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
                 <ShieldAlert className="w-3.5 h-3.5" />
               </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {quarantinedGoatsCount}
+              {livestock.quarantineCount}
             </p>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              Isolated for observation
+              {livestock.quarantineCount > 0 ? 'Active isolation cases' : 'No active isolation'}
             </p>
           </div>
         </div>
@@ -830,29 +845,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
         {/* Manager Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold shrink-0 border border-blue-200/70 dark:border-blue-800/70 shadow-2xs">
-              <ClipboardList className="w-6 h-6" />
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+            {/* Image on welcome - placed left before the word welcome */}
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-blue-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
+              <img
+                src="/images/nav/dashboard.jpg"
+                alt="Farm Operations Goat"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 flex-wrap">
-                <span className="font-semibold text-blue-700 dark:text-blue-400 text-[11px] uppercase tracking-wider">
-                  Manager Oversight Portal
+              {/* User badge placed on the left before the word welcome */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-600 shadow-2xs shrink-0">
+                  Manager
                 </span>
-                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
-                <span>
+                <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
+                  Welcome back, {activeStaffUser?.full_name || user?.owner_name || 'Farm Manager'}...
+                </h1>
+              </div>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
                   {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white mt-1 tracking-tight truncate">
-                Overview — {activeStaffUser?.full_name || user?.owner_name || 'Farm Manager'}
-              </h1>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                <span className="font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
+                {/* Goat icon on the right of the date as in admin */}
+                <div className="w-5 h-5 rounded-full overflow-hidden border border-blue-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
+                  <img
+                    src="/images/nav/dashboard.jpg"
+                    alt="Goat Icon"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
                 <span className="text-stone-300 dark:text-stone-700">·</span>
-                <span>Flock Supervision, Inventory Control &amp; Biosecurity</span>
-              </p>
+                <span className="text-xs text-stone-500 dark:text-stone-400">Flock Supervision, Inventory Control &amp; Biosecurity</span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
@@ -860,9 +888,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToTasks}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
               >
-                <CheckSquare className="w-4 h-4 text-emerald-200" />
+                <CheckSquare className="w-4 h-4 text-blue-100" />
                 <span>Today's Tasks</span>
               </button>
             )}
@@ -871,18 +899,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* 4 Manager Operational KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Livestock</span>
-              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Remaining Livestock</span>
+              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
                 <PawPrint className="w-3.5 h-3.5" />
               </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {totalAnimals}
+              {livestock.remainingCount}
             </p>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {presentGoats.length} Goats • {kidGrowthRecords.length} Kids
+              {livestock.activeCount} Active • {livestock.pregnantCount} Pregnant • {livestock.quarantineCount} Quarantine
             </p>
           </div>
 
@@ -892,15 +920,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
                 <ShieldAlert className="w-3.5 h-3.5" />
               </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {quarantinedGoatsCount}
+              {livestock.quarantineCount}
             </p>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1">
-              <span>Active isolation cases</span>
+              <span>{livestock.quarantineCount > 0 ? 'Active isolation cases' : 'No active quarantine'}</span>
               <ArrowUpRight className="w-3 h-3 text-amber-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </p>
           </div>
@@ -911,7 +939,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Feed Stockpile</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
                 <Package className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -929,7 +957,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Staff Operations</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
                 <Users className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -1115,25 +1143,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Header and Summary Card */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden border border-emerald-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-purple-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
             <img
               src="/images/nav/dashboard.jpg"
               alt="Farm Operations Dashboard"
               className="w-full h-full object-cover"
             />
           </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tracking-tight">
-              Good {(() => {
-                const h = new Date().getHours();
-                return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-              })()}, <span className="text-emerald-600 dark:text-emerald-400">{farmName || 'Farm'}</span>
-            </h2>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-              <p className="text-stone-500 dark:text-stone-400 text-xs sm:text-[13px]">
-                Overview of your herd's performance, breeding pipeline, and daily operations.
-              </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-600 shadow-2xs shrink-0">
+                Admin
+              </span>
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
+                Welcome back, {user?.owner_name || 'Farm Owner'}...
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+                {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+              </span>
+              <div className="w-5 h-5 rounded-full overflow-hidden border border-purple-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
+                <img
+                  src="/images/nav/dashboard.jpg"
+                  alt="Goat Icon"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
+              <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
+              <span className="text-stone-300 dark:text-stone-700">·</span>
+              <span className="text-xs text-stone-500 dark:text-stone-400">Executive Herd Operations &amp; Strategy</span>
             </div>
           </div>
         </div>
@@ -1212,8 +1253,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-6 p-6 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 mb-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs mb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
                   Farm Records Ready
                 </div>
                 <h3 className="text-lg font-bold text-stone-900 dark:text-white">
@@ -1251,7 +1292,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h3 className="text-sm font-bold text-stone-900 dark:text-white">
                   Pinned Highlights
                 </h3>
-                <span className="text-[11px] font-semibold px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white shadow-2xs">
                   {pinnedWidgetIds.length} Pinned First
                 </span>
               </div>
@@ -1283,7 +1324,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div key={`pinned-${widgetId}`} className="space-y-2">
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shadow-2xs">
                         <Pin className="w-2.5 h-2.5 fill-current" />
                         <span>Pinned #{idx + 1}</span>
                       </span>
@@ -1354,7 +1395,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Featured Banner: Breeding & Kidding Predictor Widget */}
       <div className="bg-[#0F6E56] dark:bg-[#04342C] rounded-2xl p-6 text-white border border-[#E3E1D8] dark:border-[#33322E] shadow-none relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#085041] dark:bg-[#085041] text-[#C3E6D6] border border-[#1D9E75]/30">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-2xs">
             <Activity className="w-3.5 h-3.5 text-[#5DCAA5]" />
             <span>Caprine Gestation Tracker</span>
           </div>
@@ -1477,14 +1518,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
           >
             <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
-              <span>Total Goats</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+              <span>Remaining Livestock</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-2xs">
                 {activeGoats} Active
               </span>
             </div>
             <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalGoats}</div>
             <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● {activeGoats} active in herd</span>
+              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● {activeGoats} active • {pregnantCount} pregnant</span>
             </div>
           </div>
 

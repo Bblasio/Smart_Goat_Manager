@@ -45,15 +45,15 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
                 Feed & Veterinary Supply Status
               </h4>
               {feeds.length === 0 && medications.length === 0 ? (
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-stone-600 text-white shadow-2xs">
                   Ready for Setup
                 </span>
               ) : totalLowStock > 0 ? (
-                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 animate-pulse">
+                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-600 text-white shadow-2xs animate-pulse">
                   {totalLowStock} Low Stock Alert{totalLowStock > 1 ? 's' : ''}
                 </span>
               ) : (
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-600 text-white shadow-2xs">
                   Reserves Optimal
                 </span>
               )}

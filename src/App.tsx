@@ -198,7 +198,7 @@ const MainLayout: React.FC = () => {
       case 'tasks':
         return 'daily schedules & pending task operations...';
       case 'feed_supply':
-        return 'feed stockpiles & veterinary inventory...';
+        return 'farm inventory, machinery, feeds & stock movements...';
       case 'breeding_estimator':
         return 'breeding cycles & gestation predictor...';
       case 'records':
@@ -218,7 +218,7 @@ const MainLayout: React.FC = () => {
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
-  const [feedInitialTab, setFeedInitialTab] = useState<'feeds' | 'fodder' | 'meds'>('feeds');
+  const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'movements' | 'fodder' | 'meds'>('overview');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
@@ -253,9 +253,12 @@ const MainLayout: React.FC = () => {
     if (newTab === 'health_vet' && subTab) {
       setHealthInitialTab(subTab as any);
     }
-    if (newTab === 'feed_supply' && subTab) {
-      const normalizedFeedTab = subTab === 'medications' ? 'meds' : subTab === 'alerts' ? 'feeds' : subTab;
-      setFeedInitialTab(normalizedFeedTab as any);
+    if (newTab === 'feed_supply') {
+      if (subTab) {
+        setFeedInitialTab(subTab as any);
+      } else {
+        setFeedInitialTab('overview');
+      }
     }
     if (newTab === 'reports' && subTab) {
       const normalized = subTab === 'analytical' ? 'analytics' : subTab;
@@ -385,6 +388,7 @@ const MainLayout: React.FC = () => {
             {activeTab === 'feed_supply' && (
               <FeedSupplyView
                 initialTab={feedInitialTab}
+                onNavigateTab={(tab) => setFeedInitialTab(tab as any)}
               />
             )}
 

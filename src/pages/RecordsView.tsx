@@ -480,29 +480,29 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     switch (s) {
       case 'Active':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
             <span>Active</span>
           </span>
         );
       case 'Pregnant':
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041] shadow-none">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
             <span>Pregnant</span>
           </span>
         );
       case 'Quarantine':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-2xs">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
+            <AlertTriangle className="w-3.5 h-3.5 text-white shrink-0" />
             <span>Quarantine</span>
           </span>
         );
       case 'Sold':
         return (
           <div className="inline-flex flex-col">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-stone-600 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-stone-500 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-500 text-white shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-stone-200 shrink-0" />
               <span>Sold</span>
             </span>
             {saleInfo && (
@@ -515,15 +515,15 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       case 'Dead':
       case 'Deceased':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
             <span>Dead / Deceased</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
             <span>{s}</span>
           </span>
         );
@@ -595,48 +595,48 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     switch (healthInfo.status) {
       case 'Healthy':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
             <span>Healthy</span>
           </span>
         );
       case 'Under Treatment':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-2xs">
-            <HeartPulse className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs">
+            <HeartPulse className="w-3.5 h-3.5 text-white shrink-0 animate-pulse" />
             <span>Under Treatment</span>
           </span>
         );
       case 'Critical':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 shadow-2xs">
-            <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-700 text-white shadow-2xs">
+            <AlertCircle className="w-3.5 h-3.5 text-white shrink-0" />
             <span>Critical</span>
           </span>
         );
       case 'Observation':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-50 dark:bg-yellow-950/60 text-yellow-800 dark:text-yellow-300 border border-yellow-300 dark:border-yellow-700 shadow-2xs">
-            <Activity className="w-3.5 h-3.5 text-yellow-600 dark:text-yellow-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
+            <Activity className="w-3.5 h-3.5 text-white shrink-0" />
             <span>Observation</span>
           </span>
         );
       case 'Pregnant':
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041] shadow-none">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
             <span>Pregnant</span>
           </span>
         );
       case 'Deceased':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-300 dark:border-stone-700 shadow-none">
-            <span className="w-2 h-2 rounded-full bg-stone-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-600 text-white shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-stone-300 shrink-0" />
             <span>Deceased</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-600 text-white shadow-2xs">
             <span>{healthInfo.status}</span>
           </span>
         );
@@ -739,7 +739,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       }
     }
 
-    const remaining = Math.max(0, goats.length - (sold + dead));
+    // Remaining livestock: strictly animals which are not sold, dead, or in quarantine
+    const remaining = Math.max(0, active + pregnant);
     const breeds = Array.from(breedCounts.keys()).sort();
 
     return {
@@ -806,7 +807,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       const matchesHerdStatus =
         goatStatusFilter === 'all' ||
         (goatStatusFilter === 'remaining'
-          ? effectiveStatus !== 'Sold' && effectiveStatus !== 'Dead'
+          ? effectiveStatus !== 'Sold' && effectiveStatus !== 'Dead' && effectiveStatus !== 'Quarantine'
           : effectiveStatus.toLowerCase() === goatStatusFilter.toLowerCase());
 
       // Health Status Filter
@@ -1361,16 +1362,16 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               </select>
                             </div>
                           ) : (
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-2xs ${
                               role === 'Owner'
-                                ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                                ? 'bg-purple-600'
                                 : role === 'Manager'
-                                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                ? 'bg-blue-600'
+                                : 'bg-emerald-600'
                             }`}>
-                              {role === 'Owner' && <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />}
-                              {role === 'Manager' && <Briefcase className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
-                              {role === 'Staff' && <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
+                              {role === 'Owner' && <ShieldCheck className="w-3.5 h-3.5 text-white" />}
+                              {role === 'Manager' && <Briefcase className="w-3.5 h-3.5 text-white" />}
+                              {role === 'Staff' && <UserCheck className="w-3.5 h-3.5 text-white" />}
                               <span>{role}</span>
                             </span>
                           )}

@@ -1209,8 +1209,8 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
                               <span>Delivered</span>
                             </span>
                             {isOwner && (
@@ -1498,12 +1498,12 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             </div>
 
                             <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-bold font-mono shrink-0 ${
+                              className={`px-2.5 py-1 rounded-full text-xs font-bold font-mono shrink-0 shadow-2xs ${
                                 isOverdue
-                                  ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                  ? 'bg-rose-600 text-white'
                                   : isDueSoon
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
-                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  ? 'bg-amber-500 text-white animate-pulse'
+                                  : 'bg-emerald-600 text-white'
                               }`}
                             >
                               {isOverdue

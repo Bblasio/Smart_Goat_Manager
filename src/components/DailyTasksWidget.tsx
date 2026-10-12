@@ -377,7 +377,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
             <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
               Daily Farm Tasks & Protocols
             </h3>
-            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
               {formattedToday}
             </span>
           </div>
@@ -574,31 +574,31 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
             let priorityBadge = null;
             if (task.priority === 'urgent') {
               priorityBadge = (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-600 text-white shadow-2xs">
                   Urgent
                 </span>
               );
             } else if (task.priority === 'high') {
               priorityBadge = (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-600 text-white shadow-2xs">
                   High Priority
                 </span>
               );
             }
 
             // Category Icons & Badges
-            let categoryIcon = <Stethoscope className="w-4 h-4 text-rose-600" />;
+            let categoryIcon = <Stethoscope className="w-3.5 h-3.5 text-white" />;
             let categoryLabel = 'Health Check';
-            let categoryBg = 'bg-rose-50 border-rose-100 text-rose-800';
+            let categoryBg = 'bg-rose-600 text-white shadow-2xs';
 
             if (task.category === 'feeding') {
-              categoryIcon = <Wheat className="w-4 h-4 text-amber-600" />;
+              categoryIcon = <Wheat className="w-3.5 h-3.5 text-white" />;
               categoryLabel = 'Feeding Schedule';
-              categoryBg = 'bg-amber-50 border-amber-100 text-amber-800';
+              categoryBg = 'bg-amber-600 text-white shadow-2xs';
             } else if (task.category === 'vaccination') {
-              categoryIcon = <Syringe className="w-4 h-4 text-sky-600" />;
+              categoryIcon = <Syringe className="w-3.5 h-3.5 text-white" />;
               categoryLabel = 'Vaccination Reminder';
-              categoryBg = 'bg-sky-50 border-sky-100 text-sky-800';
+              categoryBg = 'bg-sky-600 text-white shadow-2xs';
             }
 
             return (

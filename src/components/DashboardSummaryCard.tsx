@@ -12,6 +12,8 @@ import { StatCard } from './StatCard';
 import { useUnits } from '../context/UnitsContext';
 import { useFarm } from '../context/FarmContext';
 
+import { calculateLivestockMetrics } from '../utils/livestockMetrics';
+
 interface DashboardSummaryCardProps {
   goats: GoatRecord[];
   breeding: BreedingRecord[];
@@ -47,110 +49,37 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   const expensesToUse = expenses || farm.expenses || [];
   const kidsToUse = kidGrowthRecords || farm.kidGrowthRecords || [];
 
+  // Accurate unified metrics calculation exactly matching the Animal Record Registry
+  const livestock = React.useMemo(() => {
+    return calculateLivestockMetrics({
+      goats,
+      sales: salesToUse,
+      mortalities: farm.mortalities,
+      breeding,
+      quarantine: farm.quarantineRecords,
+      kidGrowthRecords: kidsToUse,
+    });
+  }, [goats, salesToUse, farm.mortalities, breeding, farm.quarantineRecords, kidsToUse]);
+
+  const pregnantGoatsCount = livestock.pregnantCount;
+  const quarantineGoats = livestock.quarantineCount;
+  const activeGoats = livestock.activeCount;
+  const deceasedGoatsCount = livestock.deceasedCount;
+  const soldGoatsCount = livestock.soldCount;
+  const males = livestock.malesCount;
+  const females = livestock.femalesCount;
+  const kidsOnFarmCount = kidsToUse.filter(k => k.status !== 'Sold').length;
+
   // Filter out sold and deceased goats/kids from active on-farm herd metrics
   const soldOrDeadIdentifiers = new Set<string>();
-
-  goats
-    .filter(g => g.status === 'Sold' || g.status === 'Dead')
-    .forEach(g => {
+  goats.forEach(g => {
+    const meta = livestock.metaMap.get(g.id);
+    if (meta?.effectiveStatus === 'Sold' || meta?.effectiveStatus === 'Dead') {
       if (g.id) soldOrDeadIdentifiers.add(g.id.toUpperCase());
       if (g.tag_number) soldOrDeadIdentifiers.add(g.tag_number.trim().toUpperCase());
       if (g.name) soldOrDeadIdentifiers.add(g.name.trim().toUpperCase());
-    });
-
-  salesToUse.forEach(s => {
-    if (s.goat_id) soldOrDeadIdentifiers.add(s.goat_id.toUpperCase());
-  });
-
-  kidsToUse
-    .filter(k => k.status === 'Sold')
-    .forEach(k => {
-      if (k.id) soldOrDeadIdentifiers.add(k.id.toUpperCase());
-      if (k.kid_tag) soldOrDeadIdentifiers.add(k.kid_tag.trim().toUpperCase());
-      if (k.kid_name) soldOrDeadIdentifiers.add(k.kid_name.trim().toUpperCase());
-    });
-
-  // Present on-farm adult goats (strictly excluding sold and deceased goats)
-  const presentGoats = goats.filter(
-    g =>
-      g.status !== 'Sold' &&
-      g.status !== 'Dead' &&
-      !soldOrDeadIdentifiers.has((g.tag_number || '').trim().toUpperCase()) &&
-      !soldOrDeadIdentifiers.has((g.id || '').trim().toUpperCase())
-  );
-
-  // Present on-farm kids from nursery / kid growth records (strictly excluding sold kids)
-  const presentKids = kidsToUse.filter(
-    k =>
-      k.status !== 'Sold' &&
-      !soldOrDeadIdentifiers.has((k.kid_tag || '').trim().toUpperCase()) &&
-      !soldOrDeadIdentifiers.has((k.id || '').trim().toUpperCase())
-  );
-
-  // Deduplicate kids already present in goats array to avoid double-counting
-  const presentGoatTags = new Set(
-    presentGoats.map(g => (g.tag_number || '').trim().toUpperCase()).filter(Boolean)
-  );
-  const presentGoatIds = new Set(
-    presentGoats.map(g => (g.id || '').trim().toUpperCase()).filter(Boolean)
-  );
-
-  const additionalPresentKids = presentKids.filter(k => {
-    const cleanTag = (k.kid_tag || '').trim().toUpperCase();
-    const cleanId = (k.id || '').trim().toUpperCase();
-    return !presentGoatTags.has(cleanTag) && !presentGoatIds.has(cleanId);
-  });
-
-  // Total remaining on the farm including kids as long as the status is not dead or sold
-  const totalHerdCount = presentGoats.length + additionalPresentKids.length;
-
-  // Active confirmed breeding does (strictly from confirmed list on pregnancy & kidding records + pregnant herd status, excluding sold/dead does)
-  const confirmedPregnantDoes = new Set<string>();
-  breeding.forEach(b => {
-    const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
-    const isActive = b.status === 'Active' || !b.status;
-    const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
-    const cleanDam = (b.female_id || '').trim().toUpperCase();
-    if (isConfirmed && isActive && notDelivered && cleanDam && !soldOrDeadIdentifiers.has(cleanDam)) {
-      confirmedPregnantDoes.add(cleanDam);
     }
   });
-
-  goats.forEach(g => {
-    if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
-      const cleanTag = (g.tag_number || '').trim().toUpperCase();
-      const cleanId = (g.id || '').trim().toUpperCase();
-      if (!soldOrDeadIdentifiers.has(cleanTag) && !soldOrDeadIdentifiers.has(cleanId)) {
-        if (cleanTag) confirmedPregnantDoes.add(cleanTag);
-        else if (cleanId) confirmedPregnantDoes.add(cleanId);
-      }
-    }
-  });
-
-  const pregnantGoatsCount = confirmedPregnantDoes.size;
-  const quarantineGoats = presentGoats.filter(g => g.status === 'Quarantine').length;
-
-  // Inner categories:
-  // 1. Active: healthy on-farm animals not pregnant and not in quarantine
-  const activeAdults = presentGoats.filter(
-    g =>
-      !confirmedPregnantDoes.has((g.tag_number || '').trim().toUpperCase()) &&
-      !confirmedPregnantDoes.has((g.id || '').trim().toUpperCase()) &&
-      g.status !== 'Quarantine'
-  ).length;
-  const activeKids = additionalPresentKids.length;
-  const activeGoats = activeAdults + activeKids;
-
-  // 2. Kids: All living kids on the farm
-  const kidsOnFarmCount = presentKids.length;
-
-  // 3. Bucks: All male animals remaining on farm (adult bucks + male kids)
-  const adultMales = presentGoats.filter(g => (g.gender || '').toLowerCase().startsWith('m')).length;
-  const kidMales = additionalPresentKids.filter(k => (k.gender || '').toLowerCase().startsWith('m')).length;
-  const males = adultMales + kidMales;
-
-  // 4. Does: All female animals remaining on farm (adult does + female kids)
-  const females = totalHerdCount - males;
 
   // Under treatment calculation (excluding sold/deceased goats)
   const underTreatmentCount = health.filter(h => {
@@ -164,7 +93,6 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     );
   }).length;
 
-  const deceasedGoatsCount = goats.filter(g => g.status === 'Dead').length;
   const totalHealthFlags = quarantineGoats + underTreatmentCount;
 
   // Financial totals: Sales & Expenditure
@@ -206,25 +134,28 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
       {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Herd Records (Inside: Total headcounts, Active, Kids, Bucks, Does) */}
+        {/* Metric 1: Remaining Livestock (Status: not sold, dead or quarantine) */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
-          label="Herd Records"
-          value={totalHerdCount}
+          label="Remaining Livestock"
+          value={livestock.remainingCount}
           unit={`${activeGoats} active`}
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
-                <span>Active: <strong className="text-stone-900 dark:text-white font-mono font-bold">{activeGoats}</strong></span>
-                <span>Kids: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{kidsOnFarmCount}</strong></span>
-                <span>Bucks: <strong className="text-stone-900 dark:text-white font-mono font-bold">{males}</strong></span>
-                <span>Does: <strong className="text-stone-900 dark:text-white font-mono font-bold">{females}</strong></span>
+                <span>Active: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{livestock.activeCount}</strong></span>
+                <span>Pregnant: <strong className="text-teal-700 dark:text-teal-400 font-mono font-bold">{livestock.pregnantCount}</strong></span>
+                <span>Quarantine: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{livestock.quarantineCount}</strong></span>
+                <span>Sold: <strong className="text-stone-600 dark:text-stone-400 font-mono font-bold">{livestock.soldCount}</strong></span>
               </div>
-              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
-                <span>Herd Records</span> <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              <div className="flex items-center justify-between text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9]">
+                <span>Total Registered: <strong className="font-mono font-bold text-stone-900 dark:text-white">{livestock.totalRegistered}</strong></span>
+                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                  Herd Records <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                </span>
               </div>
             </div>
           }

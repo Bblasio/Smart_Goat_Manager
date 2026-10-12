@@ -47,7 +47,7 @@ export const HerdRecordsHeaderTemplate: React.FC<HerdRecordsHeaderTemplateProps>
             <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
               {getTitle()}
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
               {farmName || 'Lula Farm'}
             </span>
           </div>
@@ -61,8 +61,8 @@ export const HerdRecordsHeaderTemplate: React.FC<HerdRecordsHeaderTemplateProps>
             <span>Farm Ledger Active</span>
           </div>
           {isOwner && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 text-white shadow-2xs">
+              <ShieldCheck className="w-3.5 h-3.5 text-white" />
               <span>Owner Access</span>
             </span>
           )}

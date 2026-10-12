@@ -211,7 +211,7 @@ export interface FarmUser {
   created_at: string;
 }
 
-export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth';
+export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth' | 'machinery' | 'farm_input' | 'stock_movement';
 export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'profile' | 'settings';
 
 export type FodderType =
@@ -305,6 +305,7 @@ export interface FeedRecord {
   quantity: number;
   unit: FeedUnit;
   min_threshold: number;
+  batch_number?: string;
   cost_per_unit?: number;
   supplier?: string;
   storage_location?: string;
@@ -364,3 +365,90 @@ export interface BuckConditioningRecord {
   notes?: string;
   created_at?: string;
 }
+
+// -------------------------------------------------------------
+// INVENTORY MANAGEMENT MODULE TYPES
+// -------------------------------------------------------------
+
+export type MachineryCategory =
+  | 'Tractor & Vehicle'
+  | 'Chaff Cutter & Grinder'
+  | 'Milking Equipment'
+  | 'Hand Tools'
+  | 'Spare Parts'
+  | 'Irrigation & Pumping'
+  | 'Other Machinery';
+
+export type MachineryStatus = 'Operational' | 'Needs Maintenance' | 'In Repair' | 'Decommissioned';
+
+export interface MachineryRecord {
+  id: string;
+  name: string; // e.g. Chaff Cutter 5HP, Milking Machine 2-Bucket, Tool Set
+  category: MachineryCategory;
+  model_or_serial?: string;
+  quantity: number;
+  status: MachineryStatus;
+  storage_location?: string;
+  purchase_date?: string;
+  purchase_cost?: number;
+  last_service_date?: string;
+  next_service_due?: string;
+  assigned_to?: string;
+  batch_number?: string;
+  notes?: string;
+  created_at?: string;
+}
+
+export type FarmInputCategory =
+  | 'Fertilizer'
+  | 'Seeds'
+  | 'Pesticides & Herbicides'
+  | 'Soil Conditioner'
+  | 'Planting Supplies';
+
+export type FarmInputUnit = 'kg' | 'bags' | 'liters' | 'packets' | 'bottles' | 'tonnes';
+
+export interface FarmInputRecord {
+  id: string;
+  name: string; // e.g. CAN 26% Nitrogen Fertilizer, Rhodes Grass Certified Seed, Roundup Herbicide
+  category: FarmInputCategory;
+  quantity: number;
+  unit: FarmInputUnit;
+  min_threshold: number;
+  batch_number?: string;
+  expiry_date?: string;
+  active_ingredient?: string;
+  target_crop_or_plot?: string;
+  supplier?: string;
+  cost_per_unit?: number;
+  storage_location?: string;
+  notes?: string;
+  created_at?: string;
+}
+
+export type StockMovementType =
+  | 'Purchase'
+  | 'Stock Received'
+  | 'Issue'
+  | 'Consumption'
+  | 'Adjustment'
+  | 'Transfer';
+
+export interface StockMovementRecord {
+  id: string;
+  item_id: string;
+  item_name: string;
+  inventory_category: 'Feeds & Supplements' | 'Machinery & Equipment' | 'Farm Inputs' | 'Fodder' | 'Medications';
+  movement_type: StockMovementType;
+  quantity: number;
+  unit: string;
+  date: string;
+  batch_number?: string;
+  reference_no?: string;
+  from_location?: string;
+  to_location?: string;
+  handled_by?: string;
+  notes?: string;
+  created_at?: string;
+}
+

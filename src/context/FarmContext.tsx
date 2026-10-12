@@ -16,7 +16,10 @@ import {
   UserRole,
   FarmActivity,
   QuarantineRecord,
-  FarmTaskItem
+  FarmTaskItem,
+  MachineryRecord,
+  FarmInputRecord,
+  StockMovementRecord
 } from '../types';
 import {
   initialFarmUser,
@@ -31,7 +34,10 @@ import {
   initialMedications,
   initialKidGrowthRecords,
   initialFodder,
-  initialMortalities
+  initialMortalities,
+  initialMachinery,
+  initialFarmInputs,
+  initialStockMovements
 } from '../data/mockData';
 import {
   auth,
@@ -93,6 +99,9 @@ interface FarmContextType {
   feeds: FeedRecord[];
   fodder: FodderRecord[];
   medications: MedicationRecord[];
+  machinery: MachineryRecord[];
+  farmInputs: FarmInputRecord[];
+  stockMovements: StockMovementRecord[];
   kidGrowthRecords: KidGrowthRecord[];
   mortalities: MortalityRecord[];
   login: (email: string, password?: string, farmName?: string) => Promise<{ success: boolean; error?: string }>;
@@ -155,6 +164,23 @@ interface FarmContextType {
   clearAllMedications: () => Promise<void>;
   consumeMedication: (id: string, amount: number, goatId?: string, notes?: string) => Promise<void>;
   restockMedication: (id: string, amount: number, cost?: number) => Promise<void>;
+  bulkDeleteFeeds: (ids: string[]) => Promise<void>;
+  bulkDeleteFodder: (ids: string[]) => Promise<void>;
+  bulkDeleteMedications: (ids: string[]) => Promise<void>;
+  addMachinery: (item: Omit<MachineryRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateMachinery: (id: string, updates: Partial<MachineryRecord>) => Promise<void>;
+  deleteMachinery: (id: string) => Promise<void>;
+  bulkDeleteMachinery: (ids: string[]) => Promise<void>;
+  clearAllMachinery: () => Promise<void>;
+  addFarmInput: (item: Omit<FarmInputRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateFarmInput: (id: string, updates: Partial<FarmInputRecord>) => Promise<void>;
+  deleteFarmInput: (id: string) => Promise<void>;
+  bulkDeleteFarmInput: (ids: string[]) => Promise<void>;
+  clearAllFarmInputs: () => Promise<void>;
+  addStockMovement: (item: Omit<StockMovementRecord, 'id' | 'created_at'>) => Promise<void>;
+  deleteStockMovement: (id: string) => Promise<void>;
+  bulkDeleteStockMovements: (ids: string[]) => Promise<void>;
+  clearAllStockMovements: () => Promise<void>;
   addKidGrowthRecord: (record: Omit<KidGrowthRecord, 'id' | 'created_at'>) => Promise<void>;
   addMultipleKidGrowthRecords: (records: Omit<KidGrowthRecord, 'id' | 'created_at'>[]) => Promise<KidGrowthRecord[]>;
   updateKidGrowthRecord: (id: string, updates: Partial<KidGrowthRecord>) => Promise<void>;
@@ -233,6 +259,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             feeds: Array.isArray(parsed.feeds) ? parsed.feeds : [],
             fodder: Array.isArray(parsed.fodder) ? parsed.fodder : [],
             medications: Array.isArray(parsed.medications) ? parsed.medications : [],
+            machinery: Array.isArray(parsed.machinery) && parsed.machinery.length > 0 ? parsed.machinery : initialMachinery,
+            farm_inputs: Array.isArray(parsed.farm_inputs) && parsed.farm_inputs.length > 0 ? parsed.farm_inputs : initialFarmInputs,
+            stock_movements: Array.isArray(parsed.stock_movements) && parsed.stock_movements.length > 0 ? parsed.stock_movements : initialStockMovements,
             kid_growth: Array.isArray(parsed.kid_growth) ? parsed.kid_growth : [],
             mortalities: Array.isArray(parsed.mortalities) ? parsed.mortalities : [],
           };
@@ -252,6 +281,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       feeds: initialFeeds,
       fodder: initialFodder,
       medications: initialMedications,
+      machinery: initialMachinery,
+      farm_inputs: initialFarmInputs,
+      stock_movements: initialStockMovements,
       kid_growth: initialKidGrowthRecords,
       mortalities: initialMortalities,
     };
@@ -362,6 +394,27 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [medications, setMedications] = useState<MedicationRecord[]>(() => initialFarmData.medications);
   const [fodder, setFodder] = useState<FodderRecord[]>(() => initialFarmData.fodder);
   const [mortalities, setMortalities] = useState<MortalityRecord[]>(() => initialFarmData.mortalities);
+  const [machinery, setMachinery] = useState<MachineryRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_machinery');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return initialFarmData.machinery;
+  });
+  const [farmInputs, setFarmInputs] = useState<FarmInputRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_farm_inputs');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return initialFarmData.farm_inputs;
+  });
+  const [stockMovements, setStockMovements] = useState<StockMovementRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_stock_movements');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return initialFarmData.stock_movements;
+  });
 
   const [activities, setActivities] = useState<FarmActivity[]>(() => {
     try {
@@ -991,23 +1044,52 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setExpenses([]);
     }
 
+    // Deleted Staff blacklist from RTDB and local storage
+    const rawDeletedStaff = mergeRawEntity('deleted_staff', ['deleted_staff_accounts']);
+    const deletedStaffSet = new Set<string>();
+    try {
+      const localDeleted: string[] = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
+      localDeleted.forEach(d => {
+        if (d) deletedStaffSet.add(d.toLowerCase());
+      });
+    } catch {
+      // ignore
+    }
+    if (rawDeletedStaff) {
+      Object.entries(rawDeletedStaff).forEach(([k, v]: [string, any]) => {
+        if (k) deletedStaffSet.add(k.toLowerCase());
+        if (v && typeof v === 'object') {
+          if (v.id) deletedStaffSet.add(String(v.id).toLowerCase());
+          if (v.email) deletedStaffSet.add(String(v.email).toLowerCase());
+          if (v.username) deletedStaffSet.add(String(v.username).toLowerCase());
+        }
+      });
+    }
+
     // Workers
     const rawWorkers = mergeRawEntity('workers', ['farm_workers', 'staff']);
     let parsedWorkers: WorkerRecord[] = [];
     if (rawWorkers) {
-      parsedWorkers = Object.entries(rawWorkers).map(([key, val]: [string, any]) => ({
-        id: key,
-        full_name: val.full_name || val.name || '',
-        username: val.username || (val.email ? val.email.split('@')[0] : ''),
-        phone: val.phone || val.phoneNumber || '',
-        location: val.location || val.address || '',
-        role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
-        email: val.email || '',
-        password: val.password || '',
-        permissions: Array.isArray(val.permissions) ? val.permissions : (val.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : val.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
-        notes: val.notes || '',
-        created_at: val.created_at || undefined,
-      }));
+      parsedWorkers = Object.entries(rawWorkers)
+        .filter(([key, val]: [string, any]) => {
+          const wId = String(key || val.id || '').toLowerCase();
+          const wEmail = String(val.email || '').toLowerCase();
+          const wUser = String(val.username || '').toLowerCase();
+          return !deletedStaffSet.has(wId) && !deletedStaffSet.has(wEmail) && !deletedStaffSet.has(wUser);
+        })
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          full_name: val.full_name || val.name || '',
+          username: val.username || (val.email ? val.email.split('@')[0] : ''),
+          phone: val.phone || val.phoneNumber || '',
+          location: val.location || val.address || '',
+          role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
+          email: val.email || '',
+          password: val.password || '',
+          permissions: Array.isArray(val.permissions) ? val.permissions : (val.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : val.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }));
       setWorkers(parsedWorkers);
       try {
         localStorage.setItem('sgm_farm_workers', JSON.stringify(parsedWorkers));
@@ -1015,10 +1097,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore
       }
     } else {
-      setWorkers(initialWorkers);
+      const filteredInitial = initialWorkers.filter(w => {
+        const wId = w.id.toLowerCase();
+        const wEmail = (w.email || '').toLowerCase();
+        const wUser = (w.username || '').toLowerCase();
+        return !deletedStaffSet.has(wId) && !deletedStaffSet.has(wEmail) && !deletedStaffSet.has(wUser);
+      });
+      setWorkers(filteredInitial);
       try {
-        localStorage.setItem('sgm_farm_workers', JSON.stringify(initialWorkers));
+        localStorage.setItem('sgm_farm_workers', JSON.stringify(filteredInitial));
       } catch {}
+    }
+
+    // If currently active staff user was deleted, immediately revoke session
+    if (activeStaffUser) {
+      const currentId = activeStaffUser.id.toLowerCase();
+      const currentEmail = (activeStaffUser.email || '').toLowerCase();
+      const currentUser = (activeStaffUser.username || '').toLowerCase();
+      if (deletedStaffSet.has(currentId) || (currentEmail && deletedStaffSet.has(currentEmail)) || (currentUser && deletedStaffSet.has(currentUser))) {
+        setActiveStaffUser(null);
+        setActiveRole('Owner');
+        safeRemoveItem('sgm_active_staff_user');
+        safeSetItem('sgm_active_role', 'Owner');
+      }
     }
 
     // Milk
@@ -1038,24 +1139,40 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setMilk([]);
     }
 
+    // Deleted Inventory blacklist from RTDB and localStorage
+    const rawDeletedInv = mergeRawEntity('deleted_inventory', ['deleted_items']);
+    const deletedInvSet = new Set<string>();
+    try {
+      const localDel = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
+      if (Array.isArray(localDel)) {
+        localDel.forEach(id => deletedInvSet.add(String(id)));
+      }
+    } catch {}
+    if (rawDeletedInv) {
+      Object.keys(rawDeletedInv).forEach(k => deletedInvSet.add(k));
+    }
+
     // Feeds
     const rawFeeds = mergeRawEntity('feeds', ['feed_inventory']);
     let parsedFeeds: FeedRecord[] = [];
     if (rawFeeds) {
-      parsedFeeds = Object.entries(rawFeeds).map(([key, val]: [string, any]) => ({
-        id: key,
-        name: val.name || '',
-        category: val.category || 'Fodder & Hay',
-        quantity: Number(val.quantity) || 0,
-        unit: val.unit || 'kg',
-        min_threshold: Number(val.min_threshold) || 0,
-        cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
-        supplier: val.supplier || '',
-        storage_location: val.storage_location || '',
-        last_restocked: val.last_restocked || '',
-        expiry_date: val.expiry_date || '',
-        notes: val.notes || '',
-      }));
+      parsedFeeds = Object.entries(rawFeeds)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || (key.startsWith('feed-') ? 'High-Yield Dairy Concentrate' : 'Feed Stock Item'),
+          category: val.category || 'Concentrate',
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'kg',
+          min_threshold: Number(val.min_threshold) || 0,
+          batch_number: val.batch_number || '',
+          cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
+          supplier: val.supplier || '',
+          storage_location: val.storage_location || '',
+          last_restocked: val.last_restocked || '',
+          expiry_date: val.expiry_date || '',
+          notes: val.notes || '',
+        }));
       setFeeds(parsedFeeds);
       safeSetItem('sgm_feeds', JSON.stringify(parsedFeeds));
     } else {
@@ -1067,23 +1184,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const rawMeds = mergeRawEntity('medications', ['drugs', 'veterinary_supplies']);
     let parsedMeds: MedicationRecord[] = [];
     if (rawMeds) {
-      parsedMeds = Object.entries(rawMeds).map(([key, val]: [string, any]) => ({
-        id: key,
-        name: val.name || '',
-        category: val.category || 'Antibiotic',
-        quantity: Number(val.quantity) || 0,
-        unit: val.unit || 'vials',
-        min_threshold: Number(val.min_threshold) || 0,
-        batch_number: val.batch_number || '',
-        expiry_date: val.expiry_date || '',
-        target_diseases: val.target_diseases || '',
-        withdrawal_period_days: val.withdrawal_period_days !== undefined ? Number(val.withdrawal_period_days) : undefined,
-        storage_requirements: val.storage_requirements || '',
-        supplier: val.supplier || '',
-        cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
-        last_restocked: val.last_restocked || '',
-        notes: val.notes || '',
-      }));
+      parsedMeds = Object.entries(rawMeds)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || 'Veterinary Supply',
+          category: val.category || 'Antibiotic',
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'vials',
+          min_threshold: Number(val.min_threshold) || 0,
+          batch_number: val.batch_number || '',
+          expiry_date: val.expiry_date || '',
+          target_diseases: val.target_diseases || '',
+          withdrawal_period_days: val.withdrawal_period_days !== undefined ? Number(val.withdrawal_period_days) : undefined,
+          storage_requirements: val.storage_requirements || '',
+          supplier: val.supplier || '',
+          cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
+          last_restocked: val.last_restocked || '',
+          notes: val.notes || '',
+        }));
       setMedications(parsedMeds);
       safeSetItem('sgm_medications', JSON.stringify(parsedMeds));
     } else {
@@ -1111,34 +1230,130 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const rawFodder = mergeRawEntity('fodder', ['forage', 'pasture']);
     let parsedFodder: FodderRecord[] = [];
     if (rawFodder) {
-      parsedFodder = Object.entries(rawFodder).map(([key, val]: [string, any]) => ({
-        id: key,
-        name: val.name || '',
-        fodder_type: val.fodder_type || 'Napier',
-        growth_stage: val.growth_stage || 'Harvested & Stored',
-        plot_source: val.plot_source || val.field_source || '',
-        plot_acres: val.plot_acres != null ? Number(val.plot_acres) : undefined,
-        total_produced: val.total_produced != null ? Number(val.total_produced) : (Number(val.quantity) || 0),
-        total_used: val.total_used != null ? Number(val.total_used) : 0,
-        quantity: Number(val.quantity) || 0,
-        unit: val.unit || 'kg',
-        min_threshold: Number(val.min_threshold) || 0,
-        storage_location: val.storage_location || 'Storage Shed',
-        source: val.source || 'Harvested on Farm',
-        harvest_date: val.harvest_date || '',
-        field_source: val.field_source || '',
-        dry_matter_percentage: val.dry_matter_percentage != null ? Number(val.dry_matter_percentage) : undefined,
-        cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
-        notes: val.notes || '',
-        last_used_date: val.last_used_date || undefined,
-        last_harvested_date: val.last_harvested_date || undefined,
-        created_at: val.created_at || undefined,
-      }));
+      parsedFodder = Object.entries(rawFodder)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || 'Napier Grass Reserve',
+          fodder_type: val.fodder_type || 'Napier',
+          growth_stage: val.growth_stage || 'Harvested & Stored',
+          plot_source: val.plot_source || val.field_source || '',
+          plot_acres: val.plot_acres != null ? Number(val.plot_acres) : undefined,
+          total_produced: val.total_produced != null ? Number(val.total_produced) : (Number(val.quantity) || 0),
+          total_used: val.total_used != null ? Number(val.total_used) : 0,
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'kg',
+          min_threshold: Number(val.min_threshold) || 0,
+          storage_location: val.storage_location || 'Storage Shed',
+          source: val.source || 'Harvested on Farm',
+          harvest_date: val.harvest_date || '',
+          field_source: val.field_source || '',
+          dry_matter_percentage: val.dry_matter_percentage != null ? Number(val.dry_matter_percentage) : undefined,
+          cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
+          notes: val.notes || '',
+          last_used_date: val.last_used_date || undefined,
+          last_harvested_date: val.last_harvested_date || undefined,
+          created_at: val.created_at || undefined,
+        }));
       setFodder(parsedFodder);
       safeSetItem('sgm_fodder', JSON.stringify(parsedFodder));
     } else {
       setFodder([]);
       safeSetItem('sgm_fodder', JSON.stringify([]));
+    }
+
+    // Machinery & Equipment
+    const rawMach = mergeRawEntity('machinery', ['equipment', 'tools', 'farm_machinery']);
+    let parsedMach: MachineryRecord[] = [];
+    if (rawMach) {
+      parsedMach = Object.entries(rawMach)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || 'Farm Equipment',
+          category: val.category || 'Other Machinery',
+          model_or_serial: val.model_or_serial || '',
+          quantity: Number(val.quantity) || 1,
+          status: val.status || 'Operational',
+          storage_location: val.storage_location || 'Machinery Bay',
+          purchase_date: val.purchase_date || '',
+          purchase_cost: val.purchase_cost != null ? Number(val.purchase_cost) : undefined,
+          last_service_date: val.last_service_date || '',
+          next_service_due: val.next_service_due || '',
+          assigned_to: val.assigned_to || '',
+          batch_number: val.batch_number || '',
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }));
+      setMachinery(parsedMach);
+      safeSetItem('sgm_machinery', JSON.stringify(parsedMach));
+    } else {
+      const filteredInitial = initialMachinery.filter(m => !deletedInvSet.has(m.id));
+      setMachinery(filteredInitial);
+      safeSetItem('sgm_machinery', JSON.stringify(filteredInitial));
+    }
+
+    // Farm Inputs
+    const rawInputs = mergeRawEntity('farm_inputs', ['inputs', 'fertilizers', 'seeds']);
+    let parsedInputs: FarmInputRecord[] = [];
+    if (rawInputs) {
+      parsedInputs = Object.entries(rawInputs)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || 'Farm Input Supply',
+          category: val.category || 'Fertilizer',
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'bags',
+          min_threshold: Number(val.min_threshold) || 0,
+          batch_number: val.batch_number || '',
+          expiry_date: val.expiry_date || '',
+          active_ingredient: val.active_ingredient || '',
+          target_crop_or_plot: val.target_crop_or_plot || '',
+          supplier: val.supplier || '',
+          cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
+          storage_location: val.storage_location || '',
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }));
+      setFarmInputs(parsedInputs);
+      safeSetItem('sgm_farm_inputs', JSON.stringify(parsedInputs));
+    } else {
+      const filteredInitial = initialFarmInputs.filter(i => !deletedInvSet.has(i.id));
+      setFarmInputs(filteredInitial);
+      safeSetItem('sgm_farm_inputs', JSON.stringify(filteredInitial));
+    }
+
+    // Stock Movements
+    const rawMovements = mergeRawEntity('stock_movements', ['movements', 'inventory_movements']);
+    let parsedMovements: StockMovementRecord[] = [];
+    if (rawMovements) {
+      parsedMovements = Object.entries(rawMovements)
+        .filter(([key]) => !deletedInvSet.has(key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          item_id: val.item_id || '',
+          item_name: val.item_name || 'Inventory Item',
+          inventory_category: val.inventory_category || 'Feeds & Supplements',
+          movement_type: val.movement_type || 'Stock Received',
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'units',
+          date: val.date || new Date().toISOString().split('T')[0],
+          batch_number: val.batch_number || '',
+          reference_no: val.reference_no || '',
+          from_location: val.from_location || '',
+          to_location: val.to_location || '',
+          handled_by: val.handled_by || '',
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }))
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      setStockMovements(parsedMovements);
+      safeSetItem('sgm_stock_movements', JSON.stringify(parsedMovements));
+    } else {
+      const filteredInitial = initialStockMovements.filter(m => !deletedInvSet.has(m.id));
+      setStockMovements(filteredInitial);
+      safeSetItem('sgm_stock_movements', JSON.stringify(filteredInitial));
     }
 
     // Mortalities
@@ -1267,6 +1482,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       medications: parsedMeds,
       kid_growth: parsedKids,
       fodder: parsedFodder,
+      machinery: parsedMach,
+      farm_inputs: parsedInputs,
+      stock_movements: parsedMovements,
       mortalities: parsedMortalities,
     };
     persistRecordsLocally(uid, cacheBackup);
@@ -1342,12 +1560,49 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = password.trim();
+    const cleanKey = cleanEmail.replace(/[^a-z0-9_-]/g, '_');
+
+    // 0. Verify account has not been deleted by the farm owner
+    let localDeletedList: string[] = [];
+    try {
+      localDeletedList = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
+    } catch {
+      // ignore
+    }
+
+    if (
+      localDeletedList.includes(cleanEmail) ||
+      localDeletedList.includes(cleanKey)
+    ) {
+      return {
+        success: false,
+        error: 'This staff account has been deleted by the farm owner. You can no longer log in.',
+      };
+    }
+
+    // Check RTDB deleted_staff_accounts
+    try {
+      const delSnap = await withTimeout(get(ref(rtdb, `deleted_staff_accounts/${cleanKey}`)), 2000, null as any);
+      if (delSnap && delSnap.exists() && delSnap.val()?.deleted) {
+        return {
+          success: false,
+          error: 'This staff account has been deleted by the farm owner. You can no longer log in.',
+        };
+      }
+    } catch (delErr) {
+      console.warn('Deleted staff check notice:', delErr);
+    }
 
     // 1. Check if the user is logging in as an assigned staff / manager account or registered personnel
     let knownWorkers: WorkerRecord[] = workers && workers.length > 0 ? [...workers] : [];
     initialWorkers.forEach(iw => {
-      if (!knownWorkers.some(w => w.id === iw.id || (w.email && w.email.toLowerCase() === iw.email?.toLowerCase()))) {
-        knownWorkers.push(iw);
+      const iwId = (iw.id || '').toLowerCase();
+      const iwEmail = (iw.email || '').toLowerCase();
+      const iwUser = (iw.username || '').toLowerCase();
+      if (!localDeletedList.includes(iwId) && !localDeletedList.includes(iwEmail) && !localDeletedList.includes(iwUser)) {
+        if (!knownWorkers.some(w => w.id === iw.id || (w.email && w.email.toLowerCase() === iw.email?.toLowerCase()))) {
+          knownWorkers.push(iw);
+        }
       }
     });
 
@@ -1357,8 +1612,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const parsed = JSON.parse(storedWorkers);
         if (Array.isArray(parsed)) {
           parsed.forEach((pw: WorkerRecord) => {
-            if (!knownWorkers.some(w => w.id === pw.id || (w.email && w.email.toLowerCase() === pw.email?.toLowerCase()))) {
-              knownWorkers.push(pw);
+            const pwId = (pw.id || '').toLowerCase();
+            const pwEmail = (pw.email || '').toLowerCase();
+            const pwUser = (pw.username || '').toLowerCase();
+            if (!localDeletedList.includes(pwId) && !localDeletedList.includes(pwEmail) && !localDeletedList.includes(pwUser)) {
+              if (!knownWorkers.some(w => w.id === pw.id || (w.email && w.email.toLowerCase() === pw.email?.toLowerCase()))) {
+                knownWorkers.push(pw);
+              }
             }
           });
         }
@@ -1384,7 +1644,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!matchedWorker) {
       try {
-        const cleanKey = cleanEmail.replace(/[^a-z0-9_-]/g, '_');
         const staffAccountSnap = await withTimeout(get(ref(rtdb, `staff_accounts/${cleanKey}`)), 2500, null as any);
         if (staffAccountSnap && staffAccountSnap.exists()) {
           matchedWorker = staffAccountSnap.val();
@@ -1420,6 +1679,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (matchedWorker) {
+      // Verify this matched worker was not deleted
+      const mId = (matchedWorker.id || '').toLowerCase();
+      const mEmail = (matchedWorker.email || '').toLowerCase();
+      const mUser = (matchedWorker.username || '').toLowerCase();
+      if (
+        localDeletedList.includes(mId) ||
+        (mEmail && localDeletedList.includes(mEmail)) ||
+        (mUser && localDeletedList.includes(mUser))
+      ) {
+        return {
+          success: false,
+          error: 'This staff account has been deleted by the farm owner. You can no longer log in.',
+        };
+      }
+
+      try {
+        const idDelSnap = await withTimeout(get(ref(rtdb, `deleted_staff/${matchedWorker.id}`)), 2000, null as any);
+        if (idDelSnap && idDelSnap.exists()) {
+          return {
+            success: false,
+            error: 'This staff account has been deleted by the farm owner. You can no longer log in.',
+          };
+        }
+      } catch {}
+
       const assignedPassword = (matchedWorker.password || '').trim();
       if (assignedPassword && cleanPassword !== assignedPassword) {
         return {
@@ -2125,6 +2409,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       kid_growth?: KidGrowthRecord[];
       fodder?: FodderRecord[];
       mortalities?: MortalityRecord[];
+      machinery?: MachineryRecord[];
+      farm_inputs?: FarmInputRecord[];
+      stock_movements?: StockMovementRecord[];
     }
   ) => {
     try {
@@ -2153,6 +2440,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         kid_growth: overrides?.kid_growth !== undefined ? overrides.kid_growth : (existing.kid_growth || kidGrowthRecords || []),
         fodder: overrides?.fodder !== undefined ? overrides.fodder : (existing.fodder || fodder || []),
         mortalities: overrides?.mortalities !== undefined ? overrides.mortalities : (existing.mortalities || mortalities || []),
+        machinery: overrides?.machinery !== undefined ? overrides.machinery : (existing.machinery || machinery || []),
+        farm_inputs: overrides?.farm_inputs !== undefined ? overrides.farm_inputs : (existing.farm_inputs || farmInputs || []),
+        stock_movements: overrides?.stock_movements !== undefined ? overrides.stock_movements : (existing.stock_movements || stockMovements || []),
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
@@ -2226,6 +2516,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         feeds: ['feed_inventory'],
         fodder: ['forage', 'pasture'],
         medications: ['drugs', 'veterinary_supplies'],
+        machinery: ['equipment', 'tools', 'farm_machinery'],
+        farm_inputs: ['inputs', 'fertilizers', 'seeds'],
+        stock_movements: ['movements', 'inventory_movements', 'stock_logs'],
         goats: ['herd', 'animals'],
         sales: ['orders'],
         milk: ['dairy', 'milk_yield'],
@@ -2257,6 +2550,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await remove(ref(rtdb, `users/${u}/${t}`)).catch(() => {});
           }
         }
+      }
+
+      // If an inventory item was deleted, permanently record it in deleted_inventory so it never resurrects
+      if (id && ['feeds', 'fodder', 'medications', 'machinery', 'farm_inputs', 'stock_movements'].includes(entity)) {
+        await set(ref(rtdb, `deleted_inventory/${id}`), {
+          id,
+          entity,
+          deleted_at: new Date().toISOString(),
+        }).catch(() => {});
+        try {
+          const localDel = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
+          if (!localDel.includes(id)) {
+            localDel.push(id);
+            localStorage.setItem('sgm_deleted_inventory', JSON.stringify(localDel));
+          }
+        } catch {}
       }
       setSyncStatus('connected');
       setSyncError(null);
@@ -3462,6 +3771,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteWorker = async (id: string) => {
     const activeUid = firebaseUser?.uid;
+    const targetWorker = workers.find(w => w.id === id);
+
+    // Save deleted credentials to local storage blacklist
+    try {
+      const existingDeleted: string[] = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
+      if (!existingDeleted.includes(id)) {
+        existingDeleted.push(id);
+      }
+      if (targetWorker?.email && !existingDeleted.includes(targetWorker.email.toLowerCase())) {
+        existingDeleted.push(targetWorker.email.toLowerCase());
+      }
+      if (targetWorker?.username && !existingDeleted.includes(targetWorker.username.toLowerCase())) {
+        existingDeleted.push(targetWorker.username.toLowerCase());
+      }
+      localStorage.setItem('sgm_deleted_staff_ids', JSON.stringify(existingDeleted));
+    } catch {
+      // ignore
+    }
+
     setWorkers(prev => {
       const updated = prev.filter(w => w.id !== id);
       persistRecordsLocally(activeUid, { workers: updated });
@@ -3473,8 +3801,58 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
+    // Remove from RTDB workers & farm_workers
     await syncRemoveFromRtdb('workers', id);
     await syncRemoveFromRtdb('farm_workers', id);
+
+    // Remove from RTDB staff_accounts & record in deleted_staff in RTDB
+    if (targetWorker) {
+      const cleanUsernameKey = (targetWorker.username || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+      const cleanEmailKey = (targetWorker.email || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+      if (cleanUsernameKey) {
+        await remove(ref(rtdb, `staff_accounts/${cleanUsernameKey}`)).catch(() => {});
+        await set(ref(rtdb, `deleted_staff_accounts/${cleanUsernameKey}`), {
+          id,
+          username: targetWorker.username,
+          deleted: true,
+          deletedAt: new Date().toISOString()
+        }).catch(() => {});
+      }
+      if (cleanEmailKey) {
+        await remove(ref(rtdb, `staff_accounts/${cleanEmailKey}`)).catch(() => {});
+        await set(ref(rtdb, `deleted_staff_accounts/${cleanEmailKey}`), {
+          id,
+          email: targetWorker.email,
+          deleted: true,
+          deletedAt: new Date().toISOString()
+        }).catch(() => {});
+      }
+
+      await set(ref(rtdb, `deleted_staff/${id}`), {
+        id,
+        full_name: targetWorker.full_name,
+        email: targetWorker.email || '',
+        username: targetWorker.username || '',
+        deleted: true,
+        deletedAt: new Date().toISOString()
+      }).catch(() => {});
+
+      await logActivity(`Deleted staff account for ${targetWorker.full_name} (${targetWorker.role || 'Staff'})`, 'General');
+    } else {
+      await set(ref(rtdb, `deleted_staff/${id}`), {
+        id,
+        deleted: true,
+        deletedAt: new Date().toISOString()
+      }).catch(() => {});
+    }
+
+    // Force sign out if deleted user is currently active staff
+    if (activeStaffUser && (activeStaffUser.id === id || (targetWorker?.email && activeStaffUser.email?.toLowerCase() === targetWorker.email.toLowerCase()))) {
+      setActiveStaffUser(null);
+      setActiveRole('Owner');
+      safeRemoveItem('sgm_active_staff_user');
+      safeSetItem('sgm_active_role', 'Owner');
+    }
   };
 
   const addMilk = async (data: Omit<MilkRecord, 'id'>) => {
@@ -3928,6 +4306,239 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         notes: `Automated inventory restock ledger. Category: ${target.category}. Supplier: ${target.supplier || 'N/A'}`
       });
     }
+  };
+
+  const bulkDeleteFeeds = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFeeds(prev => {
+      const updated = prev.filter(f => !idSet.has(f.id));
+      safeSetItem('sgm_feeds', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { feeds: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('feeds', id);
+    }
+    await logActivity(`Batch deleted ${ids.length} feed item(s)`, 'Feed');
+  };
+
+  const bulkDeleteFodder = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFodder(prev => {
+      const updated = prev.filter(f => !idSet.has(f.id));
+      safeSetItem('sgm_fodder', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { fodder: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('fodder', id);
+    }
+    await logActivity(`Batch deleted ${ids.length} fodder item(s)`, 'Feed');
+  };
+
+  const bulkDeleteMedications = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setMedications(prev => {
+      const updated = prev.filter(m => !idSet.has(m.id));
+      safeSetItem('sgm_medications', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { medications: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('medications', id);
+    }
+    await logActivity(`Batch deleted ${ids.length} medication item(s)`, 'Health');
+  };
+
+  // MACHINERY & EQUIPMENT ACTIONS
+  const addMachinery = async (data: Omit<MachineryRecord, 'id' | 'created_at'>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const id = 'mach-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const newRecord: MachineryRecord = {
+      ...data,
+      id,
+      created_at: new Date().toISOString(),
+    };
+    setMachinery(prev => {
+      const updated = [newRecord, ...prev];
+      safeSetItem('sgm_machinery', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { machinery: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('machinery', id, newRecord);
+    await logActivity(`Added machinery: ${newRecord.name}`, 'General');
+  };
+
+  const updateMachinery = async (id: string, updates: Partial<MachineryRecord>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setMachinery(prev => {
+      const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
+      safeSetItem('sgm_machinery', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { machinery: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('machinery', id, updates);
+  };
+
+  const deleteMachinery = async (id: string) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setMachinery(prev => {
+      const updated = prev.filter(m => m.id !== id);
+      safeSetItem('sgm_machinery', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { machinery: updated });
+      return updated;
+    });
+    await syncRemoveFromRtdb('machinery', id);
+    await logActivity(`Deleted machinery item: #${id}`, 'General');
+  };
+
+  const bulkDeleteMachinery = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setMachinery(prev => {
+      const updated = prev.filter(m => !idSet.has(m.id));
+      safeSetItem('sgm_machinery', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { machinery: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('machinery', id);
+    }
+    await logActivity(`Batch deleted ${ids.length} machinery item(s)`, 'General');
+  };
+
+  const clearAllMachinery = async () => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setMachinery([]);
+    safeSetItem('sgm_machinery', JSON.stringify([]));
+    persistRecordsLocally(activeUid, { machinery: [] });
+    await syncRemoveFromRtdb('machinery');
+  };
+
+  // FARM INPUTS ACTIONS
+  const addFarmInput = async (data: Omit<FarmInputRecord, 'id' | 'created_at'>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const id = 'input-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const newRecord: FarmInputRecord = {
+      ...data,
+      id,
+      created_at: new Date().toISOString(),
+    };
+    setFarmInputs(prev => {
+      const updated = [newRecord, ...prev];
+      safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { farm_inputs: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('farm_inputs', id, newRecord);
+    await logActivity(`Added farm input: ${newRecord.name} (${newRecord.quantity} ${newRecord.unit})`, 'General');
+  };
+
+  const updateFarmInput = async (id: string, updates: Partial<FarmInputRecord>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFarmInputs(prev => {
+      const updated = prev.map(i => (i.id === id ? { ...i, ...updates } : i));
+      safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { farm_inputs: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('farm_inputs', id, updates);
+  };
+
+  const deleteFarmInput = async (id: string) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFarmInputs(prev => {
+      const updated = prev.filter(i => i.id !== id);
+      safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { farm_inputs: updated });
+      return updated;
+    });
+    await syncRemoveFromRtdb('farm_inputs', id);
+    await logActivity(`Deleted farm input: #${id}`, 'General');
+  };
+
+  const bulkDeleteFarmInput = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFarmInputs(prev => {
+      const updated = prev.filter(i => !idSet.has(i.id));
+      safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { farm_inputs: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('farm_inputs', id);
+    }
+    await logActivity(`Batch deleted ${ids.length} farm input item(s)`, 'General');
+  };
+
+  const clearAllFarmInputs = async () => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setFarmInputs([]);
+    safeSetItem('sgm_farm_inputs', JSON.stringify([]));
+    persistRecordsLocally(activeUid, { farm_inputs: [] });
+    await syncRemoveFromRtdb('farm_inputs');
+  };
+
+  // STOCK MOVEMENTS ACTIONS
+  const addStockMovement = async (data: Omit<StockMovementRecord, 'id' | 'created_at'>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const id = 'mov-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const newRecord: StockMovementRecord = {
+      ...data,
+      id,
+      created_at: new Date().toISOString(),
+    };
+    setStockMovements(prev => {
+      const updated = [newRecord, ...prev];
+      safeSetItem('sgm_stock_movements', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { stock_movements: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('stock_movements', id, newRecord);
+    await logActivity(`Recorded stock movement: ${newRecord.movement_type} of ${newRecord.item_name} (${newRecord.quantity} ${newRecord.unit})`, 'General');
+  };
+
+  const deleteStockMovement = async (id: string) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setStockMovements(prev => {
+      const updated = prev.filter(m => m.id !== id);
+      safeSetItem('sgm_stock_movements', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { stock_movements: updated });
+      return updated;
+    });
+    await syncRemoveFromRtdb('stock_movements', id);
+  };
+
+  const bulkDeleteStockMovements = async (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setStockMovements(prev => {
+      const updated = prev.filter(m => !idSet.has(m.id));
+      safeSetItem('sgm_stock_movements', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { stock_movements: updated });
+      return updated;
+    });
+    for (const id of ids) {
+      await syncRemoveFromRtdb('stock_movements', id);
+    }
+  };
+
+  const clearAllStockMovements = async () => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    setStockMovements([]);
+    safeSetItem('sgm_stock_movements', JSON.stringify([]));
+    persistRecordsLocally(activeUid, { stock_movements: [] });
+    await syncRemoveFromRtdb('stock_movements');
   };
 
   // KID GROWTH & WEANING ACTIONS
@@ -4818,6 +5429,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         feeds,
         fodder,
         medications,
+        machinery,
+        farmInputs,
+        stockMovements,
         kidGrowthRecords,
         mortalities,
         login,
@@ -4851,20 +5465,37 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateFeed,
         deleteFeed,
         clearAllFeeds,
+        bulkDeleteFeeds,
         consumeFeed,
         restockFeed,
         addFodder,
         updateFodder,
         deleteFodder,
+        clearAllFodder,
+        bulkDeleteFodder,
         consumeFodder,
         harvestFodder,
-        clearAllFodder,
         addMedication,
         updateMedication,
         deleteMedication,
         clearAllMedications,
+        bulkDeleteMedications,
         consumeMedication,
         restockMedication,
+        addMachinery,
+        updateMachinery,
+        deleteMachinery,
+        bulkDeleteMachinery,
+        clearAllMachinery,
+        addFarmInput,
+        updateFarmInput,
+        deleteFarmInput,
+        bulkDeleteFarmInput,
+        clearAllFarmInputs,
+        addStockMovement,
+        deleteStockMovement,
+        bulkDeleteStockMovements,
+        clearAllStockMovements,
         addKidGrowthRecord,
         addMultipleKidGrowthRecords,
         updateKidGrowthRecord,

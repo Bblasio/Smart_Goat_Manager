@@ -59,7 +59,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
       case 'breeding_estimator': return 'Breeding';
       case 'health_vet': return 'Health & Vet';
       case 'tasks': return 'Daily Tasks';
-      case 'feed_supply': return 'Feed & Supply';
+      case 'feed_supply': return 'Inventory Management';
       case 'reports': return 'Finances & Reports';
       case 'settings': return 'Farm Settings';
       case 'profile': return 'Farmer Profile';

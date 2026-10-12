@@ -770,18 +770,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
           {/* Benchmark Status Indicator Badge */}
           <div className="shrink-0">
             {isExcellent ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+                <ShieldCheck className="w-4 h-4 text-white" />
                 <span>EXCELLENT ({annualMortalityRate}% — Well below 8.0% annual target)</span>
               </div>
             ) : isMeetingTarget ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-700 shadow-2xs">
-                <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
+                <CheckCircle2 className="w-4 h-4 text-white" />
                 <span>ON TARGET ({annualMortalityRate}% — Meeting &lt; 8.0% annual target)</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 shadow-2xs animate-pulse">
-                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs animate-pulse">
+                <AlertCircle className="w-4 h-4 text-white" />
                 <span>ALERT ({annualMortalityRate}% — Exceeding 8.0% annual target)</span>
               </div>
             )}
@@ -1033,8 +1033,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                             {item.death_date}
                           </td>
                           <td className="py-3 px-3.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
                               {item.death_cause}
                             </span>
                           </td>
@@ -1227,12 +1227,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                         {record.treatment}
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
                           record.status === 'Healthy' || record.status === 'Recovered'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            ? 'bg-emerald-600'
                             : record.status === 'Critical'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? 'bg-rose-700'
+                            : record.status === 'Under Treatment'
+                            ? 'bg-rose-600'
+                            : 'bg-amber-500'
                         }`}>
                           {record.status || 'Healthy'}
                         </span>

@@ -4,8 +4,8 @@ import {
   Activity,
   HeartPulse,
   DollarSign,
-  ChevronRight,
-  ArrowUpRight
+  ArrowUpRight,
+  CheckSquare
 } from 'lucide-react';
 import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, ExpenseRecord, KidGrowthRecord } from '../types';
 import { StatCard } from './StatCard';
@@ -61,14 +61,8 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     });
   }, [goats, salesToUse, farm.mortalities, breeding, farm.quarantineRecords, kidsToUse]);
 
-  const pregnantGoatsCount = livestock.pregnantCount;
   const quarantineGoats = livestock.quarantineCount;
-  const activeGoats = livestock.activeCount;
   const deceasedGoatsCount = livestock.deceasedCount;
-  const soldGoatsCount = livestock.soldCount;
-  const males = livestock.malesCount;
-  const females = livestock.femalesCount;
-  const kidsOnFarmCount = kidsToUse.filter(k => k.status !== 'Sold').length;
 
   // Filter out sold and deceased goats/kids from active on-farm herd metrics
   const soldOrDeadIdentifiers = new Set<string>();
@@ -95,17 +89,24 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   const totalHealthFlags = quarantineGoats + underTreatmentCount;
 
-  // Financial totals: Sales & Expenditure
+  // Financial totals: Sales & Expenditure (strictly for Owner)
   const totalSalesAmount = salesToUse.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
   const totalExpensesAmount = expensesToUse.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const netFinancialBalance = totalSalesAmount - totalExpensesAmount;
+
+  // Role check: Managers & Staff must NOT see financial badge; show Tasks instead
+  const isManagerOrStaff = farm.activeRole === 'Manager' || farm.activeRole === 'Staff';
+  const allTasks = farm.farmTasks || [];
+  const pendingTasksCount = allTasks.filter((t: any) => !t.completed).length;
+  const completedTasksCount = allTasks.filter((t: any) => t.completed).length;
+  const totalTasksCount = allTasks.length;
 
   return (
     <div
       id="dashboard-summary-card"
       className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-all duration-200"
     >
-      {/* Header bar */}
+      {/* Header bar: Task schedule button removed as requested */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100 dark:border-stone-800">
         <div>
           <div className="flex items-center gap-2">
@@ -118,29 +119,17 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             Executive Farm Summary
           </h3>
         </div>
-        <div className="flex items-center gap-2">
-          {onNavigateToTasks && (
-            <button
-              type="button"
-              onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors shadow-2xs"
-            >
-              <span>View Tasks & Schedules</span>
-              <ChevronRight className="w-3.5 h-3.5 text-stone-500" />
-            </button>
-          )}
-        </div>
       </div>
 
       {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Live Stock (Bigger: animals remaining on the herd. Inside: Active, Does, Bucks, Kids only) */}
+        {/* Metric 1: Live Stock (Animals remaining on the herd: Does, Bucks, Kids) */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
           label="Live Stock"
           value={livestock.remainingCount}
-          unit="remaining on herd"
+          unit="on herd"
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
@@ -160,19 +149,19 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 2: Active Pregnancy (Fetched directly from confirmed pregnancy list) */}
+        {/* Metric 2: Active Pregnancy (Clean number, unnecessary writing removed) */}
         <StatCard
           id="summary-active-pregnancies"
           onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
           variant="brand"
           label="Active Pregnancy"
           value={livestock.pregnantCount}
-          unit="confirmed does"
+          unit=""
           icon={<Activity className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
-              <span>{livestock.pregnantCount} confirmed pregnant doe{livestock.pregnantCount === 1 ? '' : 's'}</span>
+              <span>{livestock.pregnantCount} confirmed pregnant</span>
               <span className="group-hover:underline flex items-center shrink-0">
                 Pregnancy &amp; Kidding <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </span>
@@ -187,7 +176,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           variant={totalHealthFlags > 0 ? 'rose' : 'default'}
           label="Health"
           value={totalHealthFlags}
-          unit={totalHealthFlags > 0 ? 'active flags' : 'all healthy'}
+          unit={totalHealthFlags > 0 ? 'active flags' : ''}
           icon={<HeartPulse className="w-4 h-4" />}
           iconBgColor={totalHealthFlags > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
           footer={
@@ -204,31 +193,56 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 4: Financial (Inside: Sales, Expenditure) */}
-        <StatCard
-          id="summary-financial"
-          onClick={onNavigateToReports}
-          variant="default"
-          label="Financial"
-          value={formatCurrency(netFinancialBalance)}
-          unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
-          icon={<DollarSign className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
-          footer={
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
-                <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
-                <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+        {/* Metric 4: For Manager & Staff -> Tasks; For Owner -> Financial */}
+        {isManagerOrStaff ? (
+          <StatCard
+            id="summary-tasks"
+            onClick={onNavigateToTasks}
+            variant="default"
+            label="Tasks"
+            value={pendingTasksCount}
+            unit="pending"
+            icon={<CheckSquare className="w-4 h-4" />}
+            iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+            footer={
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                  <span>Total: <strong className="text-stone-900 dark:text-white font-mono font-bold">{totalTasksCount}</strong></span>
+                  <span>Completed: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{completedTasksCount}</strong></span>
+                  <span>Pending: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{pendingTasksCount}</strong></span>
+                </div>
+                <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+                  Daily Chores <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                </div>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
-                <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
-                  Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
-                </span>
+            }
+          />
+        ) : (
+          <StatCard
+            id="summary-financial"
+            onClick={onNavigateToReports}
+            variant="default"
+            label="Financial"
+            value={formatCurrency(netFinancialBalance)}
+            unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
+            icon={<DollarSign className="w-4 h-4" />}
+            iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+            footer={
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                  <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
+                  <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                  <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
+                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                    Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                  </span>
+                </div>
               </div>
-            </div>
-          }
-        />
+            }
+          />
+        )}
       </div>
     </div>
   );

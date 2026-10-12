@@ -299,16 +299,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           },
         ],
       },
-      {
-        title: 'User Management',
-        items: [
-          {
-            id: 'users' as AppView,
-            label: 'User Management',
-            icon: Users,
-          },
-        ],
-      },
+      ...(activeRole === 'Owner'
+        ? [
+            {
+              title: 'User Management',
+              items: [
+                {
+                  id: 'users' as AppView,
+                  label: 'User Management',
+                  icon: Users,
+                },
+              ],
+            },
+          ]
+        : []),
       {
         title: 'System & Settings',
         items: [

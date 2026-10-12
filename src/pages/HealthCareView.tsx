@@ -53,15 +53,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     addMortality,
     updateMortality,
     deleteMortality,
-    bulkDeleteMortalities,
     restoreMortalityGoat,
     activeRole,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
 
-  const [selectedMortalityIds, setSelectedMortalityIds] = useState<string[]>([]);
-  const [isBulkDeletingMortalities, setIsBulkDeletingMortalities] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
 
   // Sync activeSubTab if initialTab changes from parent
@@ -482,41 +479,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     showToast('Mortality records exported to CSV successfully.', 'success');
-  };
-
-  // Toggle select single mortality record
-  const handleToggleSelectMortality = (id: string) => {
-    setSelectedMortalityIds(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
-  };
-
-  // Select all or deselect all filtered mortality records
-  const handleSelectAllMortalities = (checked: boolean) => {
-    if (checked) {
-      setSelectedMortalityIds(filteredMortalityList.map(m => m.id));
-    } else {
-      setSelectedMortalityIds([]);
-    }
-  };
-
-  // Bulk Delete Mortality Records
-  const handleBulkDeleteMortalities = async () => {
-    if (selectedMortalityIds.length === 0) return;
-    if (!window.confirm(`Are you sure you want to permanently delete ${selectedMortalityIds.length} selected mortality record(s)? This will also restore associated animals to active herd.`)) {
-      return;
-    }
-    setIsBulkDeletingMortalities(true);
-    try {
-      const count = selectedMortalityIds.length;
-      await bulkDeleteMortalities(selectedMortalityIds);
-      setSelectedMortalityIds([]);
-      showToast(`Successfully deleted ${count} mortality record(s).`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to delete selected mortality records.', 'error');
-    } finally {
-      setIsBulkDeletingMortalities(false);
-    }
   };
 
   // Delete Mortality Record Permanently
@@ -1035,83 +997,35 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
-                {/* Batch Action Toolbar */}
-                {selectedMortalityIds.length > 0 && (
-                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 animate-in fade-in">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-rose-800 dark:text-rose-300">
-                        {selectedMortalityIds.length} of {filteredMortalityList.length} records selected
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMortalityIds([])}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 transition-colors cursor-pointer"
-                      >
-                        Deselect All
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBulkDeletingMortalities}
-                        onClick={handleBulkDeleteMortalities}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>{isBulkDeletingMortalities ? 'Deleting...' : `Delete Selected (${selectedMortalityIds.length})`}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
-                        <th className="py-3 px-3 w-10 text-center">
-                          <input
-                            type="checkbox"
-                            checked={filteredMortalityList.length > 0 && selectedMortalityIds.length === filteredMortalityList.length}
-                            onChange={e => handleSelectAllMortalities(e.target.checked)}
-                            className="rounded border-stone-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
-                            title="Select all filtered records"
-                          />
-                        </th>
-                        <th className="py-3 px-3.5">Tag / Name</th>
-                        <th className="py-3 px-3.5">Breed &amp; Gender</th>
-                        <th className="py-3 px-3.5">Date of Death</th>
-                        <th className="py-3 px-3.5">Cause of Mortality</th>
-                        <th className="py-3 px-3.5">Age at Death</th>
-                        <th className="py-3 px-3.5">Weight (kg)</th>
-                        <th className="py-3 px-3.5">Attending Examiner / Vet</th>
-                        <th className="py-3 px-3.5">Post-Mortem Notes</th>
-                        <th className="py-3 px-3.5 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                      {paginatedMortalityList.map(item => {
-                        const isSelected = selectedMortalityIds.includes(item.id);
-                        return (
-                          <tr key={item.id} className={`hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors ${isSelected ? 'bg-rose-50/50 dark:bg-rose-950/20' : ''}`}>
-                            <td className="py-3 px-3 text-center">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => handleToggleSelectMortality(item.id)}
-                                className="rounded border-stone-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
-                              />
-                            </td>
-                            <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
-                                {item.goat_id}
+              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                      <th className="py-3 px-3.5">Tag / Name</th>
+                      <th className="py-3 px-3.5">Breed &amp; Gender</th>
+                      <th className="py-3 px-3.5">Date of Death</th>
+                      <th className="py-3 px-3.5">Cause of Mortality</th>
+                      <th className="py-3 px-3.5">Age at Death</th>
+                      <th className="py-3 px-3.5">Weight (kg)</th>
+                      <th className="py-3 px-3.5">Attending Examiner / Vet</th>
+                      <th className="py-3 px-3.5">Post-Mortem Notes</th>
+                      <th className="py-3 px-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
+                    {paginatedMortalityList.map(item => {
+                      return (
+                        <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
+                          <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
+                              {item.goat_id}
+                            </span>
+                            {item.name && item.name !== item.goat_id && (
+                              <span className="text-stone-500 font-normal font-sans text-[11px]">
+                                ({item.name})
                               </span>
-                              {item.name && item.name !== item.goat_id && (
-                                <span className="text-stone-500 font-normal font-sans text-[11px]">
-                                  ({item.name})
-                                </span>
-                              )}
-                            </td>
+                            )}
+                          </td>
                           <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 whitespace-nowrap">
                             {item.breed} · {item.gender}
                           </td>
@@ -1179,8 +1093,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
+            )}
 
             {/* Mortality Pagination Controls */}
             {filteredMortalityList.length > 0 && (

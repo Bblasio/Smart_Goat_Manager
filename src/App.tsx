@@ -247,11 +247,8 @@ const MainLayout: React.FC = () => {
 
   const handleNavigate = (newTab: AppView, subTab?: string) => {
     setIsSettingsDrilledIn(false);
-    // Managers and Staff cannot access User Management
-    if (newTab === 'users' && activeRole !== 'Owner') {
-      newTab = 'dashboard';
-    }
-    if (newTab === 'breeding_estimator' && subTab) {
+    if (newTab === 'breeding_estimator') {
+      setBreedingInitialTab((subTab || 'pre_breeding') as any);
     }
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);
@@ -431,7 +428,7 @@ const MainLayout: React.FC = () => {
               />
             )}
 
-            {activeTab === 'users' && activeRole === 'Owner' && (
+            {activeTab === 'users' && (
               <UserManagementView
                 onNavigate={handleNavigate}
               />

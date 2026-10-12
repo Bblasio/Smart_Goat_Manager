@@ -189,7 +189,6 @@ interface FarmContextType {
   addMortality: (record: Omit<MortalityRecord, 'id' | 'created_at'>) => Promise<void>;
   updateMortality: (id: string, updates: Partial<MortalityRecord>) => Promise<void>;
   deleteMortality: (id: string) => Promise<void>;
-  bulkDeleteMortalities: (ids: string[]) => Promise<void>;
   restoreMortalityGoat: (id: string) => Promise<void>;
   clearAllMortalities: () => Promise<void>;
   importBatchRecords: (records: {
@@ -920,30 +919,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return foundAny && Object.keys(merged).length > 0 ? merged : null;
     };
 
-    // Universal Deleted Records Blacklist from RTDB and localStorage
-    const rawDeletedRecords = mergeRawEntity('deleted_records', ['deleted_items', 'deleted_inventory', 'deleted_goats', 'deleted_mortalities']);
-    const deletedRecordSet = new Set<string>();
-    try {
-      const localDel1 = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
-      if (Array.isArray(localDel1)) localDel1.forEach(id => deletedRecordSet.add(String(id)));
-      const localDel2 = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
-      if (Array.isArray(localDel2)) localDel2.forEach(id => deletedRecordSet.add(String(id)));
-    } catch {}
-    if (rawDeletedRecords) {
-      Object.keys(rawDeletedRecords).forEach(k => deletedRecordSet.add(k));
-    }
-
     // Goats
     const rawGoats = mergeRawEntity('goats', ['herd', 'animals']);
     let parsedGoats: GoatRecord[] = [];
     if (rawGoats) {
       const seenGoatIds = new Set<string>();
       parsedGoats = Object.entries(rawGoats)
-        .filter(([key, val]: [string, any]) => {
-          const id = val?.id || key;
-          const tag = String(val?.tag_number || val?.tag || key).toUpperCase();
-          return !deletedRecordSet.has(id) && !deletedRecordSet.has(key) && !deletedRecordSet.has(tag);
-        })
         .map(([key, val]: [string, any]) => {
           const id = val.id || key;
           return {
@@ -1382,31 +1363,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const rawMort = mergeRawEntity('mortalities', ['deaths', 'deceased']);
     let parsedMortalities: MortalityRecord[] = [];
     if (rawMort) {
-      parsedMortalities = Object.entries(rawMort)
-        .filter(([key, val]: [string, any]) => {
-          const mId = val?.id || key;
-          const gTag = String(val?.goat_id || val?.tag_number || '').toUpperCase();
-          return !deletedRecordSet.has(mId) && !deletedRecordSet.has(key) && (!gTag || (!deletedRecordSet.has(gTag) && !deletedRecordSet.has(`mort-${gTag}`)));
-        })
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          goat_id: val.goat_id || val.goatId || val.tag_number || '',
-          goat_name: val.goat_name || val.goatName || val.name || '',
-          breed: val.breed || '',
-          gender: val.gender || '',
-          death_date: val.death_date || val.deathDate || '',
-          death_cause: val.death_cause || val.deathCause || val.cause || 'Unknown',
-          custom_cause: val.custom_cause || undefined,
-          death_age: val.death_age || val.deathAge || undefined,
-          death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : undefined,
-          death_examiner: val.death_examiner || val.deathExaminer || val.examiner || undefined,
-          death_notes: val.death_notes || val.deathNotes || val.notes || undefined,
-          created_at: val.created_at || new Date().toISOString(),
-        }));
+      parsedMortalities = Object.entries(rawMort).map(([key, val]: [string, any]) => ({
+        id: key,
+        goat_id: val.goat_id || val.goatId || val.tag_number || '',
+        goat_name: val.goat_name || val.goatName || val.name || '',
+        breed: val.breed || '',
+        gender: val.gender || '',
+        death_date: val.death_date || val.deathDate || '',
+        death_cause: val.death_cause || val.deathCause || val.cause || 'Unknown',
+        custom_cause: val.custom_cause || undefined,
+        death_age: val.death_age || val.deathAge || undefined,
+        death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : undefined,
+        death_examiner: val.death_examiner || val.deathExaminer || val.examiner || undefined,
+        death_notes: val.death_notes || val.deathNotes || val.notes || undefined,
+        created_at: val.created_at || new Date().toISOString(),
+      }));
       setMortalities(parsedMortalities);
     } else {
       parsedMortalities = parsedGoats
-        .filter(g => g.status === 'Dead' && !deletedRecordSet.has(g.id) && !deletedRecordSet.has(`mort-${g.id}`) && !deletedRecordSet.has((g.tag_number || '').toUpperCase()))
+        .filter(g => g.status === 'Dead')
         .map(g => ({
           id: `mort-${g.id}`,
           goat_id: g.tag_number || g.id,
@@ -1421,7 +1396,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           death_notes: g.death_notes,
           created_at: g.created_at || new Date().toISOString(),
         }));
-      setMortalities(parsedMortalities);
+      if (parsedMortalities.length > 0) {
+        setMortalities(parsedMortalities);
+      }
     }
 
     // Activities
@@ -2555,56 +2532,44 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         health: ['medical', 'treatments'],
       };
       const targets = [entity, ...(aliasMap[entity] || [])];
-      const removePromises: Promise<any>[] = [];
 
       for (const t of targets) {
         if (id) {
-          removePromises.push(remove(ref(rtdb, `${t}/${id}`)).catch(() => {}));
-          removePromises.push(remove(ref(rtdb, `records/${t}/${id}`)).catch(() => {}));
-          removePromises.push(remove(ref(rtdb, `farm/records/${t}/${id}`)).catch(() => {}));
+          await remove(ref(rtdb, `${t}/${id}`)).catch(() => {});
+          await remove(ref(rtdb, `records/${t}/${id}`)).catch(() => {});
+          await remove(ref(rtdb, `farm/records/${t}/${id}`)).catch(() => {});
 
           for (const u of allKnownUserIds) {
-            removePromises.push(remove(ref(rtdb, `users/${u}/records/${t}/${id}`)).catch(() => {}));
-            removePromises.push(remove(ref(rtdb, `users/${u}/${t}/${id}`)).catch(() => {}));
+            await remove(ref(rtdb, `users/${u}/records/${t}/${id}`)).catch(() => {});
+            await remove(ref(rtdb, `users/${u}/${t}/${id}`)).catch(() => {});
           }
         } else {
-          removePromises.push(remove(ref(rtdb, t)).catch(() => {}));
-          removePromises.push(remove(ref(rtdb, `records/${t}`)).catch(() => {}));
-          removePromises.push(remove(ref(rtdb, `farm/records/${t}`)).catch(() => {}));
+          await remove(ref(rtdb, t)).catch(() => {});
+          await remove(ref(rtdb, `records/${t}`)).catch(() => {});
+          await remove(ref(rtdb, `farm/records/${t}`)).catch(() => {});
 
           for (const u of allKnownUserIds) {
-            removePromises.push(remove(ref(rtdb, `users/${u}/records/${t}`)).catch(() => {}));
-            removePromises.push(remove(ref(rtdb, `users/${u}/${t}`)).catch(() => {}));
+            await remove(ref(rtdb, `users/${u}/records/${t}`)).catch(() => {});
+            await remove(ref(rtdb, `users/${u}/${t}`)).catch(() => {});
           }
         }
       }
 
-      // Universal deletion blacklist in RTDB and localStorage so deleted items never resurrect
-      if (id) {
-        removePromises.push(
-          set(ref(rtdb, `deleted_records/${id}`), {
-            id,
-            entity,
-            deleted_at: new Date().toISOString(),
-          }).catch(() => {})
-        );
+      // If an inventory item was deleted, permanently record it in deleted_inventory so it never resurrects
+      if (id && ['feeds', 'fodder', 'medications', 'machinery', 'farm_inputs', 'stock_movements'].includes(entity)) {
+        await set(ref(rtdb, `deleted_inventory/${id}`), {
+          id,
+          entity,
+          deleted_at: new Date().toISOString(),
+        }).catch(() => {});
         try {
-          const localDel = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
+          const localDel = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
           if (!localDel.includes(id)) {
             localDel.push(id);
-            localStorage.setItem('sgm_deleted_records', JSON.stringify(localDel));
-          }
-          if (['feeds', 'fodder', 'medications', 'machinery', 'farm_inputs', 'stock_movements'].includes(entity)) {
-            const localDelInv = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
-            if (!localDelInv.includes(id)) {
-              localDelInv.push(id);
-              localStorage.setItem('sgm_deleted_inventory', JSON.stringify(localDelInv));
-            }
+            localStorage.setItem('sgm_deleted_inventory', JSON.stringify(localDel));
           }
         } catch {}
       }
-
-      await Promise.allSettled(removePromises);
       setSyncStatus('connected');
       setSyncError(null);
     } catch (err: any) {
@@ -3001,46 +2966,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    await Promise.allSettled(ids.map(goatId => syncWriteToRtdb('goats', goatId, effectiveUpdates)));
+    for (const goatId of ids) {
+      await syncWriteToRtdb('goats', goatId, effectiveUpdates);
+    }
     setIsSyncing(false);
   };
 
   const bulkDeleteGoats = async (ids: string[]) => {
     if (!ids || ids.length === 0) return;
     const idSet = new Set(ids);
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
+    const activeUid = firebaseUser?.uid;
     setIsSyncing(true);
-
-    // 1. Instant optimistic state update
     setGoats(prev => {
       const updated = prev.filter(g => !idSet.has(g.id));
       persistRecordsLocally(activeUid, { goats: updated });
       return updated;
     });
 
-    // 2. Add to deleted_records blacklist immediately
-    try {
-      const localDel = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
-      let changed = false;
-      ids.forEach(id => {
-        if (!localDel.includes(id)) {
-          localDel.push(id);
-          changed = true;
-        }
-      });
-      if (changed) {
-        localStorage.setItem('sgm_deleted_records', JSON.stringify(localDel));
-      }
-    } catch {}
-
-    // 3. Parallel removal from RTDB
-    await Promise.allSettled(ids.map(goatId => syncRemoveFromRtdb('goats', goatId)));
-    await logActivity(`Deleted ${ids.length} goat record(s) from herd`, 'General');
+    for (const goatId of ids) {
+      await syncRemoveFromRtdb('goats', goatId);
+    }
     setIsSyncing(false);
   };
 
   const deleteGoat = async (id: string) => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
+    const activeUid = firebaseUser?.uid;
     setIsSyncing(true);
     setGoats(prev => {
       const updated = prev.filter(g => g.id !== id);
@@ -3048,16 +2998,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    try {
-      const localDel = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
-      if (!localDel.includes(id)) {
-        localDel.push(id);
-        localStorage.setItem('sgm_deleted_records', JSON.stringify(localDel));
-      }
-    } catch {}
-
     await syncRemoveFromRtdb('goats', id);
-    await logActivity(`Deleted goat record #${id}`, 'General');
     setIsSyncing(false);
   };
 
@@ -3539,11 +3480,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMortality = async (id: string) => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
-    const targetMort = mortalities.find(m => m.id === id);
-    const cleanTag = (targetMort?.goat_id || '').trim().toUpperCase();
-
-    // 1. Remove mortality record from state & cache
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
     setMortalities(prev => {
       const updated = prev.filter(m => m.id !== id);
       safeSetItem('sgm_mortalities', JSON.stringify(updated));
@@ -3551,114 +3488,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    // 2. Also clear 'Dead' status from the goat so it does NOT resurrect in deceasedGoats backfill
-    if (cleanTag) {
-      setGoats(prev => {
-        const updated = prev.map(g => {
-          if ((g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === targetMort?.goat_id) {
-            if (g.status === 'Dead') {
-              return {
-                ...g,
-                status: 'Active' as const,
-                death_date: undefined,
-                death_cause: undefined,
-                death_notes: undefined,
-                death_examiner: undefined,
-                death_age: undefined,
-                death_weight_kg: undefined,
-              };
-            }
-          }
-          return g;
-        });
-        persistRecordsLocally(activeUid, { goats: updated });
-        return updated;
-      });
-
-      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === targetMort?.goat_id);
-      if (matchedGoat) {
-        syncWriteToRtdb('goats', matchedGoat.id, {
-          status: 'Active',
-          death_date: null,
-          death_cause: null,
-          death_notes: null,
-          death_examiner: null,
-          death_age: null,
-          death_weight_kg: null,
-        }).catch(() => {});
-      }
-    }
-
-    // 3. Blacklist mortality ID and mort-{goatTag} so it never resurrects
-    try {
-      const localDel = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
-      if (!localDel.includes(id)) localDel.push(id);
-      if (cleanTag && !localDel.includes(`mort-${cleanTag}`)) localDel.push(`mort-${cleanTag}`);
-      localStorage.setItem('sgm_deleted_records', JSON.stringify(localDel));
-    } catch {}
-
     await syncRemoveFromRtdb('mortalities', id);
-    if (cleanTag) {
-      await syncRemoveFromRtdb('mortalities', `mort-${cleanTag}`).catch(() => {});
-    }
-    await logActivity(`Deleted mortality record #${id}`, 'Health');
-  };
-
-  const bulkDeleteMortalities = async (ids: string[]) => {
-    if (!ids || ids.length === 0) return;
-    const idSet = new Set(ids);
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
-
-    const tagsToClear = new Set<string>();
-    mortalities.filter(m => idSet.has(m.id)).forEach(m => {
-      const tag = (m.goat_id || '').trim().toUpperCase();
-      if (tag) tagsToClear.add(tag);
-    });
-
-    setMortalities(prev => {
-      const updated = prev.filter(m => !idSet.has(m.id));
-      safeSetItem('sgm_mortalities', JSON.stringify(updated));
-      persistRecordsLocally(activeUid, { mortalities: updated });
-      return updated;
-    });
-
-    if (tagsToClear.size > 0) {
-      setGoats(prev => {
-        const updated = prev.map(g => {
-          const cleanTag = (g.tag_number || '').trim().toUpperCase();
-          if ((tagsToClear.has(cleanTag) || idSet.has(g.id)) && g.status === 'Dead') {
-            return {
-              ...g,
-              status: 'Active' as const,
-              death_date: undefined,
-              death_cause: undefined,
-              death_notes: undefined,
-            };
-          }
-          return g;
-        });
-        persistRecordsLocally(activeUid, { goats: updated });
-        return updated;
-      });
-    }
-
-    try {
-      const localDel = JSON.parse(localStorage.getItem('sgm_deleted_records') || '[]');
-      let changed = false;
-      ids.forEach(id => {
-        if (!localDel.includes(id)) { localDel.push(id); changed = true; }
-      });
-      tagsToClear.forEach(t => {
-        if (!localDel.includes(`mort-${t}`)) { localDel.push(`mort-${t}`); changed = true; }
-      });
-      if (changed) localStorage.setItem('sgm_deleted_records', JSON.stringify(localDel));
-    } catch {}
-
-    await Promise.allSettled([
-      ...ids.map(id => syncRemoveFromRtdb('mortalities', id)),
-      ...Array.from(tagsToClear).map(t => syncRemoveFromRtdb('mortalities', `mort-${t}`))
-    ]);
-    await logActivity(`Batch deleted ${ids.length} mortality record(s)`, 'Health');
   };
 
   const restoreMortalityGoat = async (id: string) => {
@@ -3836,8 +3666,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addWorker = async (data: Omit<WorkerRecord, 'id'>) => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
-    const id = 'wrk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const activeUid = firebaseUser?.uid;
+    let id = 'wrk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    if (activeUid) {
+      try {
+        const workersRef = ref(rtdb, `users/${activeUid}/records/workers`);
+        const newRef = push(workersRef);
+        if (newRef.key) id = newRef.key;
+      } catch (err) {
+        console.warn('Could not generate worker key:', err);
+      }
+    }
 
     const usernameResolved = data.username?.trim() || (data.email ? data.email.trim().split('@')[0] : '');
     const newRecord: WorkerRecord = {
@@ -3875,22 +3715,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       created_at: newRecord.created_at,
     };
 
+    await syncWriteToRtdb('workers', id, workerPayload);
+    await syncWriteToRtdb('farm_workers', id, workerPayload);
+
+    // Index staff credentials in staff_accounts for rapid lookup
     const cleanUsernameKey = (newRecord.username || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const cleanEmailKey = (newRecord.email || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-
-    const writePromises: Promise<any>[] = [
-      syncWriteToRtdb('workers', id, workerPayload),
-      syncWriteToRtdb('farm_workers', id, workerPayload),
-    ];
-
     if (cleanUsernameKey) {
-      writePromises.push(set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), workerPayload).catch(() => {}));
+      await set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), workerPayload).catch(() => {});
     }
     if (cleanEmailKey) {
-      writePromises.push(set(ref(rtdb, `staff_accounts/${cleanEmailKey}`), workerPayload).catch(() => {}));
+      await set(ref(rtdb, `staff_accounts/${cleanEmailKey}`), workerPayload).catch(() => {});
     }
 
-    Promise.allSettled(writePromises).catch(() => {});
     await logActivity(`Added staff member: ${newRecord.full_name} (${newRecord.role || 'Staff'})`, 'General');
   };
 
@@ -5670,7 +5507,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addMortality,
         updateMortality,
         deleteMortality,
-        bulkDeleteMortalities,
         restoreMortalityGoat,
         clearAllMortalities,
         importBatchRecords,

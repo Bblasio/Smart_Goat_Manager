@@ -131,8 +131,6 @@ export interface WorkerRecord {
   created_at?: string;
   last_login?: string;
   is_online?: boolean;
-  auth_uid?: string;
-  has_auth_account?: boolean;
 }
 
 export interface FarmActivity {

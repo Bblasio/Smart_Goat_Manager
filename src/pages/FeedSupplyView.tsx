@@ -534,37 +534,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Subpage Navigation Bar: Inventory Management parent with child tabs */}
-      <div className="bg-white dark:bg-stone-900 p-1.5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs overflow-x-auto flex items-center gap-1.5 scrollbar-thin">
-        {[
-          { id: 'overview', label: 'Stock Overview', icon: Package },
-          { id: 'feeds', label: 'Feeds & Supplements', icon: Layers },
-          { id: 'machinery', label: 'Machinery & Equipment', icon: Wrench },
-          { id: 'farm_inputs', label: 'Farm Inputs', icon: Sprout },
-          { id: 'movements', label: 'Stock Movements', icon: Truck },
-          { id: 'fodder', label: 'Fodder Management', icon: Wheat },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={`tab-inventory-${tab.id}`}
-              type="button"
-              onClick={() => handleTabChange(tab.id as any)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shrink-0 cursor-pointer ${
-                isActive
-                  ? 'bg-[#0F6E56] text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* 1. STOCK OVERVIEW TAB */}
       {activeTab === 'overview' && (
         <StockOverviewTab

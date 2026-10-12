@@ -12,6 +12,7 @@ import {
   TrendingUp,
   Package,
   Settings,
+  Users,
   ChevronRight,
   ChevronDown,
   ChevronLeft,
@@ -258,9 +259,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             subItems: [
               { id: 'goats', label: 'Goats Registry' },
               { id: 'kids', label: 'Kids Nursery' },
-              ...(activeRole === 'Owner' || activeRole === 'Manager'
-                ? [{ id: 'workers', label: 'Farm Staff' }]
-                : []),
             ],
           },
           {
@@ -298,6 +296,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'expenses', label: 'Expenses' },
               { id: 'analytical', label: 'Reports' },
             ],
+          },
+        ],
+      },
+      {
+        title: 'User Management',
+        items: [
+          {
+            id: 'users' as AppView,
+            label: 'User Management',
+            icon: Users,
           },
         ],
       },

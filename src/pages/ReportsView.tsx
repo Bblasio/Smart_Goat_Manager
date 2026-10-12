@@ -791,30 +791,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               Record small sales transactions and daily operational expenses directly.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setActiveSection('sales')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeSection === 'sales'
-                  ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-              }`}
-            >
-              Record Sales
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('expenses')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeSection === 'expenses'
-                  ? 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-              }`}
-            >
-              Record Expenses
-            </button>
-          </div>
         </div>
       )}
 

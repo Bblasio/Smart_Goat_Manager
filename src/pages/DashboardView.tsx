@@ -54,6 +54,7 @@ import { FeedSupplyAlertWidget } from '../components/FeedSupplyAlertWidget';
 import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { KidNurseryWidget } from '../components/KidNurseryWidget';
 import { FinancialCashFlowWidget } from '../components/FinancialCashFlowWidget';
+import { RecentUsersMonitor } from '../components/RecentUsersMonitor';
 import {
   DashboardCustomizerModal,
   DashboardWidgetId,
@@ -104,6 +105,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     health,
     workers,
     sales,
+    expenses,
     milk,
     kidGrowthRecords,
     firebaseUser,
@@ -578,23 +580,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* 4 Clean Primary Shift Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors">
-            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Remaining Livestock</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
-                <PawPrint className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {livestock.remainingCount}
-            </p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {livestock.activeCount} Active • {livestock.pregnantCount} Pregnant
-            </p>
-          </div>
+        {/* Core Live Herd Vitality Metrics (Same unified cards for Staff) */}
+        <DashboardSummaryCard
+          goats={goats}
+          breeding={breeding}
+          health={health}
+          milk={milk}
+          sales={sales}
+          expenses={expenses}
+          kidGrowthRecords={kidGrowthRecords}
+          onNavigateToRecords={onNavigateToRecords}
+          onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
+          onNavigateToTasks={onNavigateToTasks}
+          onNavigateToHealth={onNavigateToHealth}
+          onNavigateToReports={onNavigateToReports}
+        />
 
+        {/* 3 Shift Priority Panels */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
@@ -897,23 +900,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* 4 Manager Operational KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors">
-            <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Remaining Livestock</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
-                <PawPrint className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
-              {livestock.remainingCount}
-            </p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {livestock.activeCount} Active • {livestock.pregnantCount} Pregnant • {livestock.quarantineCount} Quarantine
-            </p>
-          </div>
+        {/* Core Live Herd Vitality Metrics (Same unified cards for Manager) */}
+        <DashboardSummaryCard
+          goats={goats}
+          breeding={breeding}
+          health={health}
+          milk={milk}
+          sales={sales}
+          expenses={expenses}
+          kidGrowthRecords={kidGrowthRecords}
+          onNavigateToRecords={onNavigateToRecords}
+          onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
+          onNavigateToTasks={onNavigateToTasks}
+          onNavigateToHealth={onNavigateToHealth}
+          onNavigateToReports={onNavigateToReports}
+        />
 
+        {/* 3 Manager Oversight KPIs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div
             onClick={() => setIsQuarantineModalOpen(true)}
             className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
@@ -1505,113 +1509,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Farm Overview Metrics */}
-      <div>
-        <h3 className="text-[18px] sm:text-[20px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] mb-4 flex items-center gap-2">
-          <span>Farm Overview</span>
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {/* Total Goats */}
-          <div
-            id="metric-total-goats"
-            onClick={onNavigateToRecords}
-            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
-              <span>Remaining Livestock</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-2xs">
-                {activeGoats} Active
-              </span>
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalGoats}</div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● {activeGoats} active • {pregnantCount} pregnant</span>
-            </div>
-          </div>
-
-          {/* Male Goats */}
-          <div
-            id="metric-male-goats"
-            className="bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] shadow-none"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Male Goats
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{males}</div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
-              {totalGoats > 0 ? `${Math.round((males / totalGoats) * 100)}% of herd` : '0%'}
-            </div>
-          </div>
-
-          {/* Female Goats */}
-          <div
-            id="metric-female-goats"
-            onClick={onNavigateToRecords}
-            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Female Goats
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#0F6E56] dark:text-[#5DCAA5]">{females}</div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2">
-              {totalGoats > 0 ? `${Math.round((females / totalGoats) * 100)}% of herd` : '0%'}
-            </div>
-          </div>
-
-          {/* Active Confirmed Gestation */}
-          <div
-            id="metric-pregnant-goats"
-            onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
-            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Confirmed Pregnancies
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#0F6E56] dark:text-[#5DCAA5]">{pregnantCount}</div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium">● Confirmed gestation</span>
-            </div>
-          </div>
-
-          {/* Daily Milk */}
-          <div
-            id="metric-milk-yield"
-            onClick={onNavigateToRecords}
-            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1">
-              Milk Yield
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold text-[#0F6E56] dark:text-[#5DCAA5] font-mono tabular-nums leading-tight">
-              {todayMilk > 0 ? `${todayMilk.toFixed(1)}L` : '0.0L'}
-            </div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <Droplet className="w-3.5 h-3.5 text-[#0F6E56] dark:text-[#5DCAA5]" />
-              <span>Daily production</span>
-            </div>
-          </div>
-
-          {/* Farm Staff */}
-          <div
-            id="metric-farm-workers"
-            onClick={onNavigateToFarmStaff || onNavigateToRecords}
-            className="cursor-pointer bg-white dark:bg-[#1F1F1D] p-5 rounded-2xl border border-[#E3E1D8] dark:border-[#33322E] hover:border-[#0F6E56] dark:hover:border-[#5DCAA5] transition-all shadow-none group"
-            title="Click to view and manage Farm Staff under Herd records"
-          >
-            <div className="text-[12px] sm:text-[13px] font-medium text-[#5F5E5A] dark:text-[#B4B2A9] uppercase tracking-[0.03em] mb-1 flex items-center justify-between">
-              <span>Farm Staff</span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold group-hover:underline">
-                Manage &rarr;
-              </span>
-            </div>
-            <div className="text-[28px] sm:text-[30px] font-bold font-mono tabular-nums leading-tight text-[#1F1F1D] dark:text-[#F1F0EA]">{totalWorkers}</div>
-            <div className="text-[12px] text-[#8A897F] dark:text-[#7C7A72] mt-2 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-[#5F5E5A] dark:text-[#B4B2A9]" />
-              <span className="group-hover:text-stone-900 dark:group-hover:text-stone-200 transition-colors">Personnel Accounts</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Recent Users Monitor: Dedicated Section for Admin to Monitor Last Login & Active Users */}
+      <RecentUsersMonitor
+        workers={workers}
+        currentUser={user}
+        activeRole={activeRole}
+        activeStaffUser={activeStaffUser}
+        onNavigateToUserManagement={onNavigateToFarmStaff}
+      />
 
       {/* Feature 2: Kid Nursery & Average Daily Gain (ADG) Benchmark */}
       {!pinnedWidgetIds.includes('kid_nursery') && (

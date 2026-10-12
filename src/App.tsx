@@ -15,6 +15,7 @@ import { ProfileView } from './pages/ProfileView';
 import { SettingsView } from './pages/SettingsView';
 import { TasksView } from './pages/TasksView';
 import { FeedSupplyView } from './pages/FeedSupplyView';
+import { UserManagementView } from './pages/UserManagementView';
 import { AuthView } from './pages/AuthView';
 import { AddRecordModal } from './components/AddRecordModal';
 import { AnimalRecordDetailModal } from './components/AnimalRecordDetailModal';
@@ -207,6 +208,8 @@ const MainLayout: React.FC = () => {
         return 'veterinary schedules & health logs...';
       case 'reports':
         return 'finances & farm reports...';
+      case 'users':
+        return 'user accounts, staff privileges & login credentials...';
       case 'profile':
       case 'settings':
         return 'farm configuration & system settings...';
@@ -216,7 +219,7 @@ const MainLayout: React.FC = () => {
   };
 
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
-  const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'workers' | 'advisor'>('goats');
+  const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
   const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'movements' | 'fodder' | 'meds'>('overview');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
@@ -362,7 +365,7 @@ const MainLayout: React.FC = () => {
             {activeTab === 'dashboard' && (
               <DashboardView
                 onNavigateToRecords={() => handleNavigate('records')}
-                onNavigateToFarmStaff={() => handleNavigate('records', 'workers')}
+                onNavigateToFarmStaff={() => handleNavigate('users')}
                 onNavigateToReports={() => handleNavigate('reports')}
                 onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
                 onNavigateToHealth={() => handleNavigate('health_vet')}
@@ -421,6 +424,12 @@ const MainLayout: React.FC = () => {
             {activeTab === 'reports' && (
               <ReportsView
                 initialTab={reportsInitialTab}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {activeTab === 'users' && (
+              <UserManagementView
                 onNavigate={handleNavigate}
               />
             )}

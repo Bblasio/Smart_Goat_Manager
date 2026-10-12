@@ -259,9 +259,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             feeds: Array.isArray(parsed.feeds) ? parsed.feeds : [],
             fodder: Array.isArray(parsed.fodder) ? parsed.fodder : [],
             medications: Array.isArray(parsed.medications) ? parsed.medications : [],
-            machinery: Array.isArray(parsed.machinery) && parsed.machinery.length > 0 ? parsed.machinery : initialMachinery,
-            farm_inputs: Array.isArray(parsed.farm_inputs) && parsed.farm_inputs.length > 0 ? parsed.farm_inputs : initialFarmInputs,
-            stock_movements: Array.isArray(parsed.stock_movements) && parsed.stock_movements.length > 0 ? parsed.stock_movements : initialStockMovements,
+            machinery: Array.isArray(parsed.machinery) ? parsed.machinery : [],
+            farm_inputs: Array.isArray(parsed.farm_inputs) ? parsed.farm_inputs : [],
+            stock_movements: Array.isArray(parsed.stock_movements) ? parsed.stock_movements : [],
             kid_growth: Array.isArray(parsed.kid_growth) ? parsed.kid_growth : [],
             mortalities: Array.isArray(parsed.mortalities) ? parsed.mortalities : [],
           };
@@ -281,9 +281,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       feeds: initialFeeds,
       fodder: initialFodder,
       medications: initialMedications,
-      machinery: initialMachinery,
-      farm_inputs: initialFarmInputs,
-      stock_movements: initialStockMovements,
+      machinery: [],
+      farm_inputs: [],
+      stock_movements: [],
       kid_growth: initialKidGrowthRecords,
       mortalities: initialMortalities,
     };
@@ -365,6 +365,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveRoleState(role);
     try {
       localStorage.setItem('sgm_active_role', role);
+      if (role === 'Owner') {
+        localStorage.setItem('sgm_owner_last_login', new Date().toISOString());
+      }
     } catch {
       // ignore
     }
@@ -375,11 +378,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (worker) {
       const role = worker.role || 'Staff';
       setActiveRole(role);
+      const nowIso = new Date().toISOString();
+      const updatedWorker = { ...worker, last_login: nowIso, is_online: true };
       try {
-        localStorage.setItem('sgm_active_staff_user', JSON.stringify(worker));
+        localStorage.setItem('sgm_active_staff_user', JSON.stringify(updatedWorker));
       } catch {
         // ignore
       }
+      setWorkers(prev => prev.map(w => w.id === worker.id ? { ...w, last_login: nowIso, is_online: true } : w));
     } else {
       try {
         localStorage.removeItem('sgm_active_staff_user');
@@ -399,21 +405,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const saved = localStorage.getItem('sgm_machinery');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return initialFarmData.machinery;
+    return [];
   });
   const [farmInputs, setFarmInputs] = useState<FarmInputRecord[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_farm_inputs');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return initialFarmData.farm_inputs;
+    return [];
   });
   const [stockMovements, setStockMovements] = useState<StockMovementRecord[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_stock_movements');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return initialFarmData.stock_movements;
+    return [];
   });
 
   const [activities, setActivities] = useState<FarmActivity[]>(() => {
@@ -1288,9 +1294,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setMachinery(parsedMach);
       safeSetItem('sgm_machinery', JSON.stringify(parsedMach));
     } else {
-      const filteredInitial = initialMachinery.filter(m => !deletedInvSet.has(m.id));
-      setMachinery(filteredInitial);
-      safeSetItem('sgm_machinery', JSON.stringify(filteredInitial));
+      setMachinery([]);
+      safeSetItem('sgm_machinery', JSON.stringify([]));
     }
 
     // Farm Inputs
@@ -1319,9 +1324,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setFarmInputs(parsedInputs);
       safeSetItem('sgm_farm_inputs', JSON.stringify(parsedInputs));
     } else {
-      const filteredInitial = initialFarmInputs.filter(i => !deletedInvSet.has(i.id));
-      setFarmInputs(filteredInitial);
-      safeSetItem('sgm_farm_inputs', JSON.stringify(filteredInitial));
+      setFarmInputs([]);
+      safeSetItem('sgm_farm_inputs', JSON.stringify([]));
     }
 
     // Stock Movements
@@ -1351,9 +1355,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setStockMovements(parsedMovements);
       safeSetItem('sgm_stock_movements', JSON.stringify(parsedMovements));
     } else {
-      const filteredInitial = initialStockMovements.filter(m => !deletedInvSet.has(m.id));
-      setStockMovements(filteredInitial);
-      safeSetItem('sgm_stock_movements', JSON.stringify(filteredInitial));
+      setStockMovements([]);
+      safeSetItem('sgm_stock_movements', JSON.stringify([]));
     }
 
     // Mortalities

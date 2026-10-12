@@ -134,46 +134,45 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
       {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Remaining Livestock (Status: not sold, dead or quarantine) */}
+        {/* Metric 1: Live Stock (Bigger: animals remaining on the herd. Inside: Active, Does, Bucks, Kids only) */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
-          label="Remaining Livestock"
+          label="Live Stock"
           value={livestock.remainingCount}
-          unit={`${activeGoats} active`}
+          unit="remaining on herd"
           icon={<PawPrint className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
                 <span>Active: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{livestock.activeCount}</strong></span>
-                <span>Pregnant: <strong className="text-teal-700 dark:text-teal-400 font-mono font-bold">{livestock.pregnantCount}</strong></span>
-                <span>Quarantine: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{livestock.quarantineCount}</strong></span>
-                <span>Sold: <strong className="text-stone-600 dark:text-stone-400 font-mono font-bold">{livestock.soldCount}</strong></span>
+                <span>Does: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.doesCount}</strong></span>
+                <span>Bucks: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.bucksCount}</strong></span>
+                <span>Kids: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.kidsCount}</strong></span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9]">
-                <span>Total Registered: <strong className="font-mono font-bold text-stone-900 dark:text-white">{livestock.totalRegistered}</strong></span>
+              <div className="flex items-center justify-end text-[11px]">
                 <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
-                  Herd Records <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                  Herd Registry <ArrowUpRight className="w-3 h-3 ml-0.5" />
                 </span>
               </div>
             </div>
           }
         />
 
-        {/* Metric 2: Active Pregnancies (Only show the number of pregnant does) */}
+        {/* Metric 2: Active Pregnancy (Fetched directly from confirmed pregnancy list) */}
         <StatCard
           id="summary-active-pregnancies"
           onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
           variant="brand"
-          label="Active Pregnancies"
-          value={pregnantGoatsCount}
-          unit="pregnant does"
+          label="Active Pregnancy"
+          value={livestock.pregnantCount}
+          unit="confirmed does"
           icon={<Activity className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
-              <span>{pregnantGoatsCount} pregnant doe{pregnantGoatsCount === 1 ? '' : 's'}</span>
+              <span>{livestock.pregnantCount} confirmed pregnant doe{livestock.pregnantCount === 1 ? '' : 's'}</span>
               <span className="group-hover:underline flex items-center shrink-0">
                 Pregnancy &amp; Kidding <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </span>

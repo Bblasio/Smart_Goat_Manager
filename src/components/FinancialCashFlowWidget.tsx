@@ -85,7 +85,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
 
   // Monthly 6-Month Cash Flow Bar Comparison
   const cashFlowData = useMemo(() => {
-    // Generate the last 6 rolling months chronologically (e.g. May to Oct)
+    // Generate the last 6 rolling months chronologically
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
@@ -109,30 +109,34 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       });
     }
 
-    sales.forEach(s => {
-      if (!s.sale_date) return;
-      const d = new Date(s.sale_date);
-      if (isNaN(d.getTime())) return;
-      const sYear = d.getFullYear();
-      const sMonth = d.getMonth();
-      const sLabel = d.toLocaleString('en-US', { month: 'short' });
+    const parseDateComponents = (rawDate?: string) => {
+      if (!rawDate) return null;
+      try {
+        const parts = rawDate.split('T')[0].split('-');
+        if (parts.length >= 2) {
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10) - 1;
+          if (!isNaN(y) && !isNaN(m)) return { year: y, monthIndex: m };
+        }
+        const d = new Date(rawDate);
+        if (!isNaN(d.getTime())) return { year: d.getFullYear(), monthIndex: d.getMonth() };
+      } catch {}
+      return null;
+    };
 
-      // Match exact year and month, or month label if in current/adjacent calendar cycle
-      const match = monthBuckets.find(b => (b.year === sYear && b.monthIndex === sMonth) || b.label === sLabel);
+    sales.forEach(s => {
+      const parsed = parseDateComponents(s.sale_date);
+      if (!parsed) return;
+      const match = monthBuckets.find(b => b.year === parsed.year && b.monthIndex === parsed.monthIndex);
       if (match) {
         match.income += Number(s.price) || 0;
       }
     });
 
     expenses.forEach(e => {
-      if (!e.date) return;
-      const d = new Date(e.date);
-      if (isNaN(d.getTime())) return;
-      const eYear = d.getFullYear();
-      const eMonth = d.getMonth();
-      const eLabel = d.toLocaleString('en-US', { month: 'short' });
-
-      const match = monthBuckets.find(b => (b.year === eYear && b.monthIndex === eMonth) || b.label === eLabel);
+      const parsed = parseDateComponents(e.date);
+      if (!parsed) return;
+      const match = monthBuckets.find(b => b.year === parsed.year && b.monthIndex === parsed.monthIndex);
       if (match) {
         match.expense += Number(e.amount) || 0;
       }

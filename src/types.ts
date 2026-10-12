@@ -129,6 +129,8 @@ export interface WorkerRecord {
   status?: string;
   notes?: string;
   created_at?: string;
+  last_login?: string;
+  is_online?: boolean;
 }
 
 export interface FarmActivity {
@@ -212,7 +214,7 @@ export interface FarmUser {
 }
 
 export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth' | 'machinery' | 'farm_input' | 'stock_movement';
-export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'profile' | 'settings';
+export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'users' | 'profile' | 'settings';
 
 export type FodderType =
   | 'Napier'

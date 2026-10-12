@@ -5,7 +5,10 @@ import {
   HeartPulse,
   DollarSign,
   ChevronRight,
-  ArrowUpRight
+  ArrowUpRight,
+  Package,
+  Droplet,
+  CheckSquare,
 } from 'lucide-react';
 import { GoatRecord, BreedingRecord, HealthRecord, MilkRecord, SaleRecord, ExpenseRecord, KidGrowthRecord } from '../types';
 import { StatCard } from './StatCard';
@@ -27,12 +30,14 @@ interface DashboardSummaryCardProps {
   onNavigateToTasks?: () => void;
   onNavigateToHealth?: () => void;
   onNavigateToReports?: () => void;
+  role?: 'Owner' | 'Manager' | 'Staff';
 }
 
 export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   goats,
   breeding,
   health,
+  milk,
   sales,
   expenses,
   kidGrowthRecords,
@@ -41,6 +46,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   onNavigateToTasks,
   onNavigateToHealth,
   onNavigateToReports,
+  role = 'Owner',
 }) => {
   const { formatCurrency } = useUnits();
   const farm = useFarm();
@@ -100,6 +106,15 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   const totalExpensesAmount = expensesToUse.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const netFinancialBalance = totalSalesAmount - totalExpensesAmount;
 
+  // Staff & Manager operational metrics
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  const todayMilkTotal = (milk || farm.milk || [])
+    .filter((m: MilkRecord) => m.date === todayDateStr)
+    .reduce((sum: number, m: MilkRecord) => sum + (Number(m.total_liters) || 0), 0);
+  const totalFeedsCount = (farm.feeds?.length || 0) + (farm.fodder?.length || 0);
+  const lowFeedsCount = (farm.feeds || []).filter(f => f.quantity <= (f.min_threshold || 10)).length;
+  const pendingStaffTasksCount = (farm.farmTasks || []).filter(t => !t.is_completed).length;
+
   return (
     <div
       id="dashboard-summary-card"
@@ -115,7 +130,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             </span>
           </div>
           <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1 tracking-tight">
-            Executive Farm Summary
+            {role === 'Staff' ? 'Daily Shift & Herd Care' : role === 'Manager' ? 'Flock Operations & Supply Summary' : 'Executive Farm Summary'}
           </h3>
         </div>
         <div className="flex items-center gap-2">
@@ -134,7 +149,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
       {/* 4 Core Metric Panels using unified StatCard */}
       <div className="stat-grid pt-4">
-        {/* Metric 1: Live Stock (Bigger: animals remaining on the herd. Inside: Active, Does, Bucks, Kids only) */}
+        {/* Metric 1: Live Stock */}
         <StatCard
           id="summary-herd-records"
           onClick={onNavigateToRecords}
@@ -160,7 +175,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 2: Active Pregnancy (Fetched directly from confirmed pregnancy list) */}
+        {/* Metric 2: Active Pregnancy */}
         <StatCard
           id="summary-active-pregnancies"
           onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
@@ -180,7 +195,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 3: Health (Inside: Mortality, Quarantine, Under Treatment) */}
+        {/* Metric 3: Health */}
         <StatCard
           id="summary-health"
           onClick={onNavigateToHealth || onNavigateToTasks}
@@ -204,31 +219,83 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           }
         />
 
-        {/* Metric 4: Financial (Inside: Sales, Expenditure) */}
-        <StatCard
-          id="summary-financial"
-          onClick={onNavigateToReports}
-          variant="default"
-          label="Financial"
-          value={formatCurrency(netFinancialBalance)}
-          unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
-          icon={<DollarSign className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
-          footer={
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
-                <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
-                <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+        {/* Metric 4: Role Specific (Staff = Daily Milking & Care; Manager = Feed & Inventory Stockpile; Owner = Financial) */}
+        {role === 'Staff' ? (
+          <StatCard
+            id="summary-staff-tasks"
+            onClick={onNavigateToTasks}
+            variant="default"
+            label="Daily Shift & Milking"
+            value={`${todayMilkTotal} L`}
+            unit="milk recorded today"
+            icon={<Droplet className="w-4 h-4" />}
+            iconBgColor="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
+            footer={
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                  <span>Pending Tasks: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{pendingStaffTasksCount}</strong></span>
+                  <span>Shift: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">Active</strong></span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                  <span>Field Operations</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-medium group-hover:underline flex items-center">
+                    Shift Tasks <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
-                <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
-                  Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
-                </span>
+            }
+          />
+        ) : role === 'Manager' ? (
+          <StatCard
+            id="summary-manager-inventory"
+            onClick={onNavigateToTasks}
+            variant="default"
+            label="Inventory & Stockpile"
+            value={totalFeedsCount}
+            unit="feed & input items"
+            icon={<Package className="w-4 h-4" />}
+            iconBgColor="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+            footer={
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                  <span>Low Stock: <strong className={lowFeedsCount > 0 ? "text-amber-600 font-mono font-bold" : "text-emerald-600 font-mono font-bold"}>{lowFeedsCount} items</strong></span>
+                  <span>Tasks: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{pendingStaffTasksCount} open</strong></span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                  <span>Flock Oversight</span>
+                  <span className="text-amber-600 dark:text-amber-400 font-medium group-hover:underline flex items-center">
+                    Feed Supply <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                  </span>
+                </div>
               </div>
-            </div>
-          }
-        />
+            }
+          />
+        ) : (
+          <StatCard
+            id="summary-financial"
+            onClick={onNavigateToReports}
+            variant="default"
+            label="Financial"
+            value={formatCurrency(netFinancialBalance)}
+            unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
+            icon={<DollarSign className="w-4 h-4" />}
+            iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+            footer={
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                  <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
+                  <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                  <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
+                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                    Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
+                  </span>
+                </div>
+              </div>
+            }
+          />
+        )}
       </div>
     </div>
   );

@@ -118,8 +118,12 @@ export const IOSInstallModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
         <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
-              🐐
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-emerald-500/30 bg-emerald-950 flex items-center justify-center shrink-0">
+              <img
+                src="/app.png"
+                alt="Smart Goat Manager"
+                className="w-full h-full object-contain p-0.5"
+              />
             </div>
             <div>
               <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">

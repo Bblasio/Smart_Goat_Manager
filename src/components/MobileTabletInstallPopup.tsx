@@ -153,8 +153,12 @@ export const MobileTabletInstallPopup: React.FC = () => {
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
-                🐐
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/30 bg-emerald-950 flex items-center justify-center shadow-xs shrink-0">
+                <img
+                  src="/app.png"
+                  alt="Smart Goat Manager"
+                  className="w-full h-full object-contain p-0.5"
+                />
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-stone-900 dark:text-white truncate">

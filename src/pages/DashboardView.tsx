@@ -118,6 +118,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     medications,
     quarantineRecords,
     logActivity,
+    farmTasks,
+    toggleTaskDone,
   } = useFarm();
 
   const { showToast } = useToast();
@@ -580,8 +582,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Core Live Herd Vitality Metrics (Same unified cards for Staff) */}
+        {/* Core Live Herd Vitality Metrics (Role-tailored for Staff) */}
         <DashboardSummaryCard
+          role="Staff"
           goats={goats}
           breeding={breeding}
           health={health}
@@ -738,7 +741,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* 2 Focused Operational Panels */}
+        {/* Focused Operational Panels for Staff */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Shift Priority Checklist */}
           <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
@@ -759,7 +762,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToTasks}
-                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
                   >
                     View Tasks &rarr;
                   </button>
@@ -820,6 +823,167 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
               <span>Standard operating procedure</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold font-mono">Shift Active</span>
+            </div>
+          </div>
+
+          {/* Assigned Shift Tasks from Database */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold">
+                    <CheckSquare className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Assigned Shift Chores
+                    </h3>
+                    <p className="text-[11px] text-stone-400">Scheduled by Manager &amp; Due Today</p>
+                  </div>
+                </div>
+                {onNavigateToTasks && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToTasks}
+                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                  >
+                    Task Board &rarr;
+                  </button>
+                )}
+              </div>
+
+              {farmTasks.filter(t => !t.is_completed).length > 0 ? (
+                <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                  {farmTasks
+                    .filter(t => !t.is_completed)
+                    .slice(0, 5)
+                    .map(task => (
+                      <div
+                        key={task.id}
+                        className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-stone-900 dark:text-white truncate">
+                            {task.title}
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                            <span className="capitalize">{task.category || 'Routine'}</span>
+                            <span>•</span>
+                            <span>Due: {task.due_date || 'Today'}</span>
+                            {(task.urgency === 'urgent' || task.urgency === 'high' || task.is_important) && (
+                              <span className="px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 text-[10px] font-bold">
+                                High
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await toggleTaskDone(task.id, true, task.title);
+                              showToast(`Checked off task: "${task.title}"`, 'success');
+                            } catch {
+                              showToast('Failed to complete task', 'error');
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors shrink-0 cursor-pointer shadow-2xs"
+                        >
+                          Mark Done
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <ShieldCheck className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-stone-900 dark:text-stone-200">
+                    All scheduled tasks up to date!
+                  </p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                    No pending chore alerts in the system for this shift.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Realtime chore sync</span>
+              <span className="text-stone-700 dark:text-stone-300 font-semibold font-mono">
+                {farmTasks.filter(t => !t.is_completed).length} pending chore(s)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Quarantine Bay Watch & Recent Shift Activities Stream */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Active Quarantine Bay Watch */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center font-bold">
+                    <ShieldAlert className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Active Quarantine &amp; Isolation Watch
+                    </h3>
+                    <p className="text-[11px] text-stone-400">Biosecurity &amp; Livestock Isolation Pen Monitoring</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsQuarantineModalOpen(true)}
+                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-semibold cursor-pointer"
+                >
+                  Manage Bay &rarr;
+                </button>
+              </div>
+
+              {quarantineRecords.filter(q => q.status === 'Active').length > 0 ? (
+                <div className="space-y-2.5">
+                  {quarantineRecords
+                    .filter(q => q.status === 'Active')
+                    .map(q => (
+                      <div
+                        key={q.id}
+                        className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-rose-950 dark:text-rose-200">
+                            Goat #{q.goat_id} {q.goat_name ? `(${q.goat_name})` : ''}
+                          </p>
+                          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                            Pen: {q.pen_location} • Reason: {q.reason}
+                          </p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-200 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200">
+                          Isolation
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <ShieldCheck className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-stone-900 dark:text-stone-200">
+                    No animals in quarantine
+                  </p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                    Biosecurity status clear. All livestock are in general pens.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Biosecurity Protocol</span>
+              <span className="text-rose-600 dark:text-rose-400 font-semibold font-mono">
+                {livestock.quarantineCount} in isolation
+              </span>
             </div>
           </div>
 
@@ -900,8 +1064,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Core Live Herd Vitality Metrics (Same unified cards for Manager) */}
+        {/* Core Live Herd Vitality Metrics (Role-tailored for Manager) */}
         <DashboardSummaryCard
+          role="Manager"
           goats={goats}
           breeding={breeding}
           health={health}
@@ -1061,7 +1226,179 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* 2 Manager Oversight Panels */}
+        {/* 4 Focused Managerial Operational Panels */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Staff Task Supervision & Chores Progress */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
+                    <CheckSquare className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Staff Operations Supervision
+                    </h3>
+                    <p className="text-[11px] text-stone-400">Shift Execution &amp; Task Completion Rate</p>
+                  </div>
+                </div>
+                {onNavigateToTasks && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToTasks}
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+                  >
+                    Manage Tasks &rarr;
+                  </button>
+                )}
+              </div>
+
+              {/* Progress Summary */}
+              {(() => {
+                const total = farmTasks.length;
+                const completed = farmTasks.filter(t => t.is_completed).length;
+                const pending = total - completed;
+                const pct = total > 0 ? Math.round((completed / total) * 100) : 100;
+                return (
+                  <div className="mb-4">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="font-semibold text-stone-600 dark:text-stone-300">
+                        Shift Chore Progress
+                      </span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        {pct}% ({completed}/{total} Done)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {farmTasks.filter(t => !t.is_completed).length > 0 ? (
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {farmTasks
+                    .filter(t => !t.is_completed)
+                    .slice(0, 4)
+                    .map(task => (
+                      <div
+                        key={task.id}
+                        className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-stone-900 dark:text-white truncate">
+                            {task.title}
+                          </p>
+                          <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">
+                            Scheduled by: <strong className="text-stone-700 dark:text-stone-300">{task.created_by || 'Manager'}</strong> • Due: {task.due_date}
+                          </p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
+                          Pending
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" />
+                  <p className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                    All assigned tasks completed
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Staff Chore Supervision</span>
+              <span className="text-stone-700 dark:text-stone-300 font-semibold font-mono">
+                {workers.filter(w => w.role === 'Staff').length} field staff active
+              </span>
+            </div>
+          </div>
+
+          {/* Active Gestation & Upcoming Deliveries */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      Live Gestation &amp; Kidding Watch
+                    </h3>
+                    <p className="text-[11px] text-stone-400">Pregnancy Countdown &amp; Nursery Prep</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
+                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                >
+                  Breeding Hub &rarr;
+                </button>
+              </div>
+
+              {sortedUpcomingBirths.length > 0 ? (
+                <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                  {sortedUpcomingBirths.slice(0, 4).map(b => {
+                    const daysLeft = b.expected_birth
+                      ? Math.ceil((new Date(b.expected_birth).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+                      : null;
+                    return (
+                      <div
+                        key={b.id}
+                        className="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-blue-950 dark:text-blue-200">
+                            Doe #{b.female_id}
+                          </p>
+                          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                            Sire #{b.male_id || 'Buck'} • Due: {b.expected_birth}
+                          </p>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
+                          daysLeft !== null && daysLeft <= 7
+                            ? 'bg-rose-200 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200'
+                            : 'bg-blue-200 dark:bg-blue-900/60 text-blue-900 dark:text-blue-200'
+                        }`}>
+                          {daysLeft !== null ? (daysLeft <= 0 ? 'Due Today' : `${daysLeft}d to delivery`) : 'Confirmed'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">
+                  <Activity className="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-stone-900 dark:text-stone-200">
+                    No confirmed kiddings pending
+                  </p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                    Schedule matings in the Breeding Estimator to track gestation cycles.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-400 flex items-center justify-between">
+              <span>Reproductive Cycle</span>
+              <span className="text-blue-600 dark:text-blue-400 font-semibold font-mono">
+                {confirmedPregnantDoes.size} pregnant does confirmed
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 2 Additional Manager Oversight Panels */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Feed & Inventory Reorder Watch */}
           <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
@@ -1198,15 +1535,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       <DashboardSummaryCard
+        role="Owner"
         goats={goats}
         breeding={breeding}
         health={health}
         milk={milk}
+        sales={sales}
+        expenses={expenses}
         kidGrowthRecords={kidGrowthRecords}
         onNavigateToRecords={onNavigateToRecords}
         onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
         onNavigateToTasks={onNavigateToTasks}
         onNavigateToHealth={onNavigateToHealth}
+        onNavigateToReports={onNavigateToReports}
       />
 
       {/* Secondary Alerts & Profile Prompt if needed */}

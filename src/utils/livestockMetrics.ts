@@ -47,14 +47,13 @@ export function calculateLivestockMetrics({
     }
   });
 
-  // Confirmed active breeding does directly from confirmed pregnancy list
+  // Confirmed active breeding does fetched directly from Pregnancy & Kidding module
   const activeConfirmedDams = new Set<string>();
   const activeBreedingMap = new Map<string, BreedingRecord>();
-  (breeding || []).forEach(b => {
-    const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
-    const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+  const confirmedPregnanciesList = getActiveConfirmedPregnancies(breeding, goats, kidGrowthRecords);
+  confirmedPregnanciesList.forEach(b => {
     const damId = (b.female_id || '').trim().toUpperCase();
-    if (isConfirmed && notDelivered && damId) {
+    if (damId) {
       activeConfirmedDams.add(damId);
       activeBreedingMap.set(damId, b);
     }

@@ -170,3 +170,58 @@ export function getBreedingIneligibilityMessage(
 
   return null;
 }
+
+/**
+ * Returns the definitive list of active confirmed pregnant records matching the
+ * Pregnancy & Kidding module in Breeding.
+ *
+ * Mating records confirmed from mating (conception_status === 'Confirmed' or pregnancy_status === 'Confirmed')
+ * that have not yet delivered (status !== 'Delivered') and have not failed (status !== 'Failed', conception_status !== 'Failed').
+ * Also includes active pregnant does registered in the herd records that aren't already represented.
+ */
+export function getActiveConfirmedPregnancies(
+  breeding: BreedingRecord[] = [],
+  goats: GoatRecord[] = [],
+  kidGrowthRecords: KidGrowthRecord[] = []
+): BreedingRecord[] {
+  // 1. Confirmed records from mating that are active in gestation
+  const confirmedFromMating = (breeding || []).filter(b => {
+    const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
+    const notDelivered = b.status !== 'Delivered';
+    const notFailed = b.status !== 'Failed' && b.conception_status !== 'Failed';
+    const isActive = b.status === 'Active' || !b.status;
+    return isConfirmed && notDelivered && notFailed && isActive;
+  });
+
+  const list: BreedingRecord[] = [...confirmedFromMating];
+  const existingTags = new Set(
+    list.map(b => (b.female_id || '').trim().toUpperCase()).filter(Boolean)
+  );
+
+  // 2. Also backfill does in herd marked as Pregnant
+  (goats || []).forEach(g => {
+    if (
+      g.status === 'Pregnant' &&
+      g.gender?.toLowerCase().startsWith('f') &&
+      isBreedingEligible(g, 'Female', kidGrowthRecords)
+    ) {
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      if (cleanTag && !existingTags.has(cleanTag)) {
+        existingTags.add(cleanTag);
+        list.push({
+          id: `synth-brd-${g.id}`,
+          female_id: g.tag_number,
+          male_id: g.sire_tag || 'Herd Sire',
+          mating_date: new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString().split('T')[0],
+          expected_birth: new Date(Date.now() + 105 * 24 * 3600 * 1000).toISOString().split('T')[0],
+          gestation_days: 150,
+          status: 'Active',
+          conception_status: 'Confirmed',
+          notes: 'Active pregnant doe in herd records',
+        });
+      }
+    }
+  });
+
+  return list;
+}

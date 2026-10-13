@@ -16,6 +16,7 @@ import { useUnits } from '../context/UnitsContext';
 import { useFarm } from '../context/FarmContext';
 
 import { calculateLivestockMetrics } from '../utils/livestockMetrics';
+import { getActiveConfirmedPregnancies } from '../utils/breedingHelper';
 
 interface DashboardSummaryCardProps {
   goats: GoatRecord[];
@@ -67,7 +68,11 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     });
   }, [goats, salesToUse, farm.mortalities, breeding, farm.quarantineRecords, kidsToUse]);
 
-  const pregnantGoatsCount = livestock.pregnantCount;
+  // Definitively fetch confirmed active pregnancies from Pregnancy & Kidding module
+  const activeConfirmedPregnanciesList = React.useMemo(() => {
+    return getActiveConfirmedPregnancies(breeding, goats, kidsToUse);
+  }, [breeding, goats, kidsToUse]);
+  const pregnantGoatsCount = activeConfirmedPregnanciesList.length;
   const quarantineGoats = livestock.quarantineCount;
   const activeGoats = livestock.activeCount;
   const deceasedGoatsCount = (farm.mortalities || []).length;
@@ -143,19 +148,23 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     }
   });
 
-  // Under treatment calculation (excluding sold/deceased goats)
-  const underTreatmentCount = health.filter(h => {
-    const cleanGoat = (h.goat_id || '').trim().toUpperCase();
-    if (soldOrDeadIdentifiers.has(cleanGoat)) return false;
-    return (
-      h.status === 'Under Treatment' ||
-      h.status === 'Critical' ||
-      h.checkup_type === 'Illness' ||
-      Boolean(h.treatment && h.treatment.trim() !== '' && h.status !== 'Recovered')
-    );
-  }).length;
+  // Clinical medical treatment count strictly fetched from Health & Vet module (Medical Treatment category)
+  const underTreatmentCount = React.useMemo(() => {
+    return health.filter(h => {
+      const cleanGoat = (h.goat_id || '').trim().toUpperCase();
+      if (soldOrDeadIdentifiers.has(cleanGoat)) return false;
+      return (
+        h.checkup_type === 'Illness' ||
+        h.checkup_type === 'Deworming' ||
+        h.status === 'Under Treatment' ||
+        h.status === 'Critical' ||
+        h.status === 'Observation'
+      );
+    }).length;
+  }, [health, soldOrDeadIdentifiers]);
 
-  const totalHealthFlags = quarantineGoats + underTreatmentCount;
+  // Total active clinical flags: active veterinary clinical treatments plus animals isolated in quarantine
+  const totalHealthFlags = underTreatmentCount + quarantineGoats;
 
   // Financial totals: Sales & Expenditure
   const totalSalesAmount = salesToUse.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
@@ -237,7 +246,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           onClick={() => onNavigateToBreedingEstimator?.('pregnancy_kidding')}
           variant="brand"
           label="Active Pregnancy"
-          value={livestock.pregnantCount}
+          value={pregnantGoatsCount}
           icon={<Activity className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={

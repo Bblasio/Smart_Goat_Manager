@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { RecordType, AppView, GoatRecord, SaleRecord, HealthRecord, BreedingRecord, UserRole } from '../types';
 import {
   Trash2,
@@ -110,6 +111,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const isOwner = activeRole === 'Owner';
   const isManagement = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
   const { currency, weightUnit, milkUnit, formatCurrency, formatWeight, formatMilk } = useUnits();
 
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'goats');
@@ -1472,7 +1474,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               showToast(`Updated goat ${updatedGoat.tag_number}`, 'success');
             }}
             onDeleteGoat={isOwner ? async (id) => {
-              await deleteGoat(id);
+              await runWithLoading(
+                () => deleteGoat(id),
+                'Deleting goat record...',
+                'Removing animal from herd ledger and syncing database'
+              );
               showToast(`Goat record deleted`, 'info');
             } : undefined}
             isOwner={isOwner}
@@ -1653,7 +1659,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               id={`btn-del-breed-${item.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteBreeding(item.id);
+                                  await runWithLoading(
+                                    () => deleteBreeding(item.id),
+                                    'Deleting breeding record...',
+                                    'Removing mating entry from farm ledger'
+                                  );
                                   showToast('Breeding record deleted', 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete breeding record', 'error');
@@ -1807,7 +1817,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               id={`btn-del-health-${item.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteHealth(item.id);
+                                  await runWithLoading(
+                                    () => deleteHealth(item.id),
+                                    'Deleting health record...',
+                                    'Removing clinical treatment from veterinary ledger'
+                                  );
                                   showToast('Health record deleted', 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete health record', 'error');
@@ -2006,7 +2020,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               id={`btn-del-sale-${item.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteSale(item.id);
+                                  await runWithLoading(
+                                    () => deleteSale(item.id),
+                                    'Deleting sale record...',
+                                    'Updating revenue and transaction records'
+                                  );
                                   showToast('Sale record deleted', 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete sale record', 'error');

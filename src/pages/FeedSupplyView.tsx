@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { useUnits } from '../context/UnitsContext';
 import {
   FeedRecord,
@@ -126,6 +127,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
   const isOwner = activeRole === 'Owner';
   const isOwnerOrManager = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
   const { currency, formatCurrency } = useUnits();
 
   const [activeTab, setActiveTab] = useState<InventoryTabType>(initialTab);
@@ -327,11 +329,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       };
 
       if (editingFeed) {
-        await updateFeed(editingFeed.id, payload);
+        await runWithLoading(() => updateFeed(editingFeed.id, payload), `Updating feed ${name}...`, 'Updating feed stock and farm ledger');
         showToast(`Feed "${name}" updated successfully`, 'success');
         setEditingFeed(null);
       } else {
-        await addFeed(payload);
+        await runWithLoading(() => addFeed(payload), `Adding feed ${name}...`, 'Adding feed inventory to stock ledger');
         showToast(`Feed "${name}" added to inventory`, 'success');
       }
       setIsAddFeedOpen(false);
@@ -374,11 +376,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       };
 
       if (editingMed) {
-        await updateMedication(editingMed.id, payload);
+        await runWithLoading(() => updateMedication(editingMed.id, payload), `Updating medication ${name}...`, 'Updating clinical veterinary supply');
         showToast(`Medication "${name}" updated successfully`, 'success');
         setEditingMed(null);
       } else {
-        await addMedication(payload);
+        await runWithLoading(() => addMedication(payload), `Adding medication ${name}...`, 'Registering veterinary inventory to stock ledger');
         showToast(`Medication "${name}" added to inventory`, 'success');
       }
       setIsAddMedOpen(false);
@@ -484,10 +486,10 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       };
 
       if (editingFodder) {
-        await updateFodder(editingFodder.id, payload);
+        await runWithLoading(() => updateFodder(editingFodder.id, payload), `Updating forage ${name}...`, 'Updating forage plots and stockpile ledger');
         showToast(`Fodder resource "${name}" updated successfully.`, 'success');
       } else {
-        await addFodder(payload);
+        await runWithLoading(() => addFodder(payload), `Adding forage ${name}...`, 'Registering forage resource to inventory');
         showToast(`Fodder resource "${name}" added to forage inventory.`, 'success');
       }
 
@@ -3292,9 +3294,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <button
                 type="button"
                 id="btn-confirm-delete-fodder"
-                onClick={() => {
-                  deleteFodder(deleteConfirmFodder.id);
+                onClick={async () => {
+                  const target = deleteConfirmFodder;
                   setDeleteConfirmFodder(null);
+                  await runWithLoading(
+                    () => deleteFodder(target.id),
+                    `Deleting forage ${target.name}...`,
+                    'Removing forage plot from farm records'
+                  );
                 }}
                 className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
               >

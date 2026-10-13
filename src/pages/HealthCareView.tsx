@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import {
   Plus,
   Search,
@@ -58,6 +59,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   } = useFarm();
   const isOwner = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
 
@@ -1217,7 +1219,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                         {isOwner ? (
                           <button
                             type="button"
-                            onClick={() => deleteHealth(record.id)}
+                            onClick={async () => {
+    await runWithLoading(
+      () => deleteHealth(record.id),
+      'Deleting health record...',
+      'Removing medical record from herd health ledger'
+    );
+    showToast('Health record removed', 'info');
+  }}
                             className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                             title="Delete entry"
                           >

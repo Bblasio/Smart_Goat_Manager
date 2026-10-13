@@ -33,6 +33,7 @@ import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { DoeFlushingBuckConditioning } from '../components/DoeFlushingBuckConditioning';
 import { Pagination } from '../components/Pagination';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import {
   formatGoatAge,
 } from '../utils/dateHelper';
@@ -84,6 +85,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
 
   // Map goats by uppercase tag for quick lookup
   const goatMap = useMemo(() => {
@@ -476,7 +478,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
   // Delete mating record
   const handleDeleteMatingRecord = async (recordId: string, doeTag: string) => {
-    await deleteBreeding(recordId);
+    await runWithLoading(
+      () => deleteBreeding(recordId),
+      `Deleting breeding record for Doe ${doeTag}...`,
+      'Updating breeding schedule and cycle records'
+    );
     const cleanDam = (doeTag || '').trim().toUpperCase();
     const otherConfirmed = breeding.some(
       b => b.id !== recordId &&

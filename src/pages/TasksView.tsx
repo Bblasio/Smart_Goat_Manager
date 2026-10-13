@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import {
   CheckSquare,
   CheckCircle2,
@@ -51,9 +52,11 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     logActivity,
     farmTasks,
     addFarmTask,
+    deleteFarmTask,
     toggleTaskDone
   } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
 
   const canAddTask = activeRole === 'Owner' || activeRole === 'Manager';
 
@@ -348,7 +351,16 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds]);
 
   // Handler to permanently delete or dismiss a task
-  const handleDeleteTask = (taskId: string) => {
+  const handleDeleteTask = async (taskId: string) => {
+    await runWithLoading(
+      async () => {
+        try {
+          await deleteFarmTask(taskId);
+        } catch {}
+      },
+      'Removing task...',
+      'Updating farm chore schedule and tasks ledger'
+    );
     setDismissedTaskIds(prev => {
       const next = [...prev, taskId];
       try {

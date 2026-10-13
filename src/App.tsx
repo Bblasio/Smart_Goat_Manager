@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { FarmProvider, useFarm } from './context/FarmContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
+import { ActionLoadingProvider } from './context/ActionLoadingContext';
 import { Sidebar } from './components/Sidebar';
 import { DesktopHeader } from './components/DesktopHeader';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -535,13 +536,15 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <FarmProvider>
-          <UnitsProvider>
-            <ToastProvider>
-              <MainLayout />
-            </ToastProvider>
-          </UnitsProvider>
-        </FarmProvider>
+        <ActionLoadingProvider>
+          <FarmProvider>
+            <UnitsProvider>
+              <ToastProvider>
+                <MainLayout />
+              </ToastProvider>
+            </UnitsProvider>
+          </FarmProvider>
+        </ActionLoadingProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

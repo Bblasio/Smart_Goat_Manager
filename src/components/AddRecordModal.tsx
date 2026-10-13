@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { RecordType, ExpenseCategory, UserRole } from '../types';
 import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
@@ -40,6 +41,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     activeRole
   } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { currency, weightUnit, milkUnit, formatCurrency } = useUnits();
   const [recordType, setRecordType] = useState<RecordType>(defaultType === 'kid_growth' ? 'goat' : defaultType);
   const [isExcelOpen, setIsExcelOpen] = useState(false);
@@ -143,13 +146,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     setErrorMsg('');
     setSuccessMsg('');
 
+    setIsSubmitting(true);
     try {
-      if (recordType === 'goat') {
+      await runWithLoading(async () => {
+        if (recordType === 'goat') {
         if (!goatTag.trim() || !goatBreed.trim()) {
           setErrorMsg('Tag Number and Breed are required.');
           return;
         }
-        addGoat({
+        await addGoat({
           tag_number: goatTag.trim().toUpperCase(),
           name: goatName.trim() || undefined,
           breed: goatBreed.trim(),
@@ -272,7 +277,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
         const gDays = parseInt(gestationDays) || 150;
         const calcBirth = expectedBirth || calcExpectedBirth(matingDate, gDays);
-        addBreeding({
+        await addBreeding({
           female_id: cleanFemale,
           male_id: cleanMale,
           mating_date: matingDate,
@@ -289,7 +294,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Goat Tag ID is required.');
           return;
         }
-        addHealth({
+        await addHealth({
           goat_id: healthGoatId.trim().toUpperCase(),
           condition: healthCondition.trim() || 'General Health Check',
           treatment: healthTreatment.trim() || 'Observation',
@@ -334,7 +339,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Please enter a valid sale price.');
           return;
         }
-        addSale({
+        await addSale({
           goat_id: existingGoat.tag_number,
           buyer_name: saleBuyer.trim() || 'Private Buyer',
           price: numericPrice,
@@ -354,7 +359,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Please enter a valid expense amount.');
           return;
         }
-        addExpense({
+        await addExpense({
           category: expCategory,
           title: expTitle.trim(),
           amount: numericAmount,
@@ -381,7 +386,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           return;
         }
         const usernameResolved = workerUsername.trim() || workerEmail.trim().split('@')[0];
-        addWorker({
+        await addWorker({
           full_name: workerName.trim(),
           username: usernameResolved,
           phone: workerPhone.trim() || '—',
@@ -405,7 +410,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         }
         const mYield = parseFloat(morningLiters) || 0;
         const eYield = parseFloat(eveningLiters) || 0;
-        addMilk({
+        await addMilk({
           goat_id: milkGoatId.trim().toUpperCase(),
           date: milkDate,
           morning_liters: mYield,
@@ -416,15 +421,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         setMilkGoatId('');
       }
 
-      showToast(`New ${recordType} record saved successfully!`, 'success');
-
-      setTimeout(() => {
-        onClose();
-        setSuccessMsg('');
-      }, 900);
+        showToast(`New ${recordType} record saved successfully!`, 'success');
+      }, `Adding ${recordType.replace(/_/g, ' ')}...`, 'Updating farm database and ledger safely');
+      onClose();
+      setSuccessMsg('');
     } catch (err: any) {
       setErrorMsg(err.message || 'Error adding record');
       showToast(err.message || 'Error adding record', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

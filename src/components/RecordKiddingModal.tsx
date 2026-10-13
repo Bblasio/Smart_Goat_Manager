@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { BreedingRecord, GoatRecord, KidGrowthRecord } from '../types';
 import {
   X,
@@ -55,6 +56,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
     kidGrowthRecords
   } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
   const { weightUnit } = useUnits();
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -284,6 +286,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
     setIsSubmitting(true);
     try {
       const femaleTag = breedingRecord.female_id.trim().toUpperCase();
+      await runWithLoading(async () => {
       const maleTag = breedingRecord.male_id.trim().toUpperCase();
       const kidTags = kids.map(k => k.tag.trim().toUpperCase());
       const registeredKidsSummary = kids.map(k => ({
@@ -429,6 +432,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         onSuccess({ damTag: femaleTag, kidsCount: kids.length });
       }
 
+      }, `Recording Kidding Delivery for ${femaleTag}...`, `Registering ${kids.length} newborn kids and updating herd records`);
       onClose();
     } catch (err: any) {
       showToast(err.message || 'Failed to record birth', 'error');

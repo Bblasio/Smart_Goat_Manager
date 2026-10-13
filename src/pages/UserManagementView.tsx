@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { UserRole, WorkerRecord } from '../types';
 import {
   Users,
@@ -47,6 +48,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
     setActiveStaffUser,
   } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
 
   const isOwner = activeRole === 'Owner';
   const isAdmin = activeRole === 'Owner' || activeRole === 'Manager';
@@ -196,30 +198,42 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
         staffForm.email.split('@')[0].toLowerCase();
 
       if (isEditWorkerModalOpen && editingWorkerId) {
-        await updateWorker(editingWorkerId, {
-          full_name: staffForm.full_name.trim(),
-          username: sanitizedUsername,
-          email: staffForm.email.trim().toLowerCase(),
-          phone: staffForm.phone.trim(),
-          location: staffForm.location.trim(),
-          role: staffForm.role,
-          permissions: staffForm.permissions,
-          password: staffForm.password?.trim() || undefined,
-        });
+        await runWithLoading(
+          async () => {
+            await updateWorker(editingWorkerId, {
+              full_name: staffForm.full_name.trim(),
+              username: sanitizedUsername,
+              email: staffForm.email.trim().toLowerCase(),
+              phone: staffForm.phone.trim(),
+              location: staffForm.location.trim(),
+              role: staffForm.role,
+              permissions: staffForm.permissions,
+              password: staffForm.password?.trim() || undefined,
+            });
+          },
+          `Updating ${staffForm.full_name} profile...`,
+          'Updating staff account permissions and ledger records'
+        );
         showToast(`Staff profile for ${staffForm.full_name} updated successfully.`, 'success');
         setIsEditWorkerModalOpen(false);
         setEditingWorkerId(null);
       } else {
-        await addWorker({
-          full_name: staffForm.full_name.trim(),
-          username: sanitizedUsername,
-          email: staffForm.email.trim().toLowerCase(),
-          phone: staffForm.phone.trim(),
-          location: staffForm.location.trim(),
-          role: staffForm.role,
-          permissions: staffForm.permissions,
-          password: staffForm.password?.trim() || 'password123',
-        });
+        await runWithLoading(
+          async () => {
+            await addWorker({
+              full_name: staffForm.full_name.trim(),
+              username: sanitizedUsername,
+              email: staffForm.email.trim().toLowerCase(),
+              phone: staffForm.phone.trim(),
+              location: staffForm.location.trim(),
+              role: staffForm.role,
+              permissions: staffForm.permissions,
+              password: staffForm.password?.trim() || 'password123',
+            });
+          },
+          `Registering staff member ${staffForm.full_name}...`,
+          'Creating account credentials and synchronizing farm registry'
+        );
         showToast(`Staff member ${staffForm.full_name} registered and saved to database.`, 'success');
         setIsAddStaffModalOpen(false);
       }
@@ -621,7 +635,11 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                               id={`btn-del-worker-${item.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteWorker(item.id);
+                                  await runWithLoading(
+                                    () => deleteWorker(item.id),
+                                    `Deleting ${item.full_name}...`,
+                                    'Removing staff account and privileges from farm records'
+                                  );
                                   showToast(`Staff record for ${item.full_name} deleted`, 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete worker record', 'error');

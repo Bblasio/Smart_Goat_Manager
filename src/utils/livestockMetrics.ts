@@ -1,4 +1,5 @@
-import { GoatRecord, BreedingRecord, HealthRecord, SaleRecord, MortalityRecord, KidGrowthRecord } from '../types';
+import { GoatRecord, BreedingRecord, SaleRecord, MortalityRecord, KidGrowthRecord } from '../types';
+import { getActiveConfirmedPregnancies } from './breedingHelper';
 
 export interface LivestockMetricsResult {
   totalRegistered: number;
@@ -7,7 +8,7 @@ export interface LivestockMetricsResult {
   activeCount: number;    // Active healthy animals in herd registry
   doesCount: number;      // Does (female goats remaining in herd registry)
   bucksCount: number;     // Bucks (male goats remaining in herd registry)
-  kidsCount: number;      // Kids (kids remaining in herd registry / nursery)
+  kidsCount: number;      // Kids (kids remaining in nursery / herd)
   pregnantCount: number;  // Confirmed active pregnancies from confirmed pregnancy list
   quarantineCount: number;// Isolated in quarantine bay
   soldCount: number;      // Animals sold
@@ -29,7 +30,6 @@ export function calculateLivestockMetrics({
   sales = [],
   mortalities = [],
   breeding = [],
-  quarantine = [],
   kidGrowthRecords = [],
 }: {
   goats: GoatRecord[];
@@ -47,18 +47,6 @@ export function calculateLivestockMetrics({
     }
   });
 
-  // Confirmed active breeding does fetched directly from Pregnancy & Kidding module
-  const activeConfirmedDams = new Set<string>();
-  const activeBreedingMap = new Map<string, BreedingRecord>();
-  const confirmedPregnanciesList = getActiveConfirmedPregnancies(breeding, goats, kidGrowthRecords);
-  confirmedPregnanciesList.forEach(b => {
-    const damId = (b.female_id || '').trim().toUpperCase();
-    if (damId) {
-      activeConfirmedDams.add(damId);
-      activeBreedingMap.set(damId, b);
-    }
-  });
-
   // Mortalities map from Health & Vet mortality logs
   const mortalitiesMap = new Map<string, MortalityRecord>();
   (mortalities || []).forEach(m => {
@@ -67,10 +55,23 @@ export function calculateLivestockMetrics({
     }
   });
 
-  // Kid nursery tags lookup
+  // Confirmed active breeding does fetched directly from Pregnancy & Kidding module
+  // Strictly only confirmed does on Pregnancy & Kidding that are not sold or dead
+  const activeConfirmedDams = new Set<string>();
+  const activeBreedingMap = new Map<string, BreedingRecord>();
+  const confirmedPregnanciesList = getActiveConfirmedPregnancies(breeding, goats, kidGrowthRecords);
+  confirmedPregnanciesList.forEach((b: BreedingRecord) => {
+    const damId = (b.female_id || '').trim().toUpperCase();
+    if (damId && !salesMap.has(damId) && !mortalitiesMap.has(damId)) {
+      activeConfirmedDams.add(damId);
+      activeBreedingMap.set(damId, b);
+    }
+  });
+
+  // Kid nursery tags lookup: Strictly living kids from actual kid records, no prepopulated data
   const livingKidTags = new Set<string>();
   (kidGrowthRecords || []).forEach(k => {
-    const kTag = (k.kid_tag || '').trim().toUpperCase();
+    const kTag = (k.kid_tag || k.id || '').trim().toUpperCase();
     const isDead = mortalitiesMap.has(kTag);
     if (k.status !== 'Sold' && !isDead && kTag) {
       livingKidTags.add(kTag);
@@ -85,15 +86,9 @@ export function calculateLivestockMetrics({
   let soldCount = 0;
   let deceasedCount = 0;
   let quarantineCount = 0;
-  let pregnantCount = 0;
   let activeCount = 0;
-  let malesCount = 0;
   let doesCount = 0;
   let bucksCount = 0;
-  let kidsInGoatsCount = 0;
-
-  const nowMs = Date.now();
-  const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
 
   for (const g of goats) {
     const cleanTag = (g.tag_number || '').trim().toUpperCase();
@@ -125,18 +120,14 @@ export function calculateLivestockMetrics({
     else if (g.status === 'Quarantine') {
       effectiveStatus = 'Quarantine';
     }
-    // 4. Pregnant: confirmed active gestation from confirmed pregnancy list
-    else {
-      const isConfirmedDam =
-        (cleanTag && activeConfirmedDams.has(cleanTag)) ||
-        (cleanId && activeConfirmedDams.has(cleanId)) ||
-        g.status === 'Pregnant';
-      if (isConfirmedDam && g.gender?.toLowerCase().startsWith('f')) {
-        effectiveStatus = 'Pregnant';
-        if (cleanTag) activeConfirmedDams.add(cleanTag);
-      } else {
-        effectiveStatus = (g.status as any) || 'Active';
-      }
+    // 4. Pregnant: strictly confirmed active does from Pregnancy & Kidding records
+    else if (
+      (cleanTag && activeConfirmedDams.has(cleanTag)) ||
+      (cleanId && activeConfirmedDams.has(cleanId))
+    ) {
+      effectiveStatus = 'Pregnant';
+    } else {
+      effectiveStatus = (g.status as any) || 'Active';
     }
 
     const saleRecord =
@@ -152,46 +143,38 @@ export function calculateLivestockMetrics({
       deceasedCount++;
     } else {
       // Animal is living on the herd (not dead, not sold)
-      if (effectiveStatus === 'Quarantine') quarantineCount++;
-      else if (effectiveStatus === 'Pregnant') pregnantCount++;
-      else activeCount++;
+      if (effectiveStatus === 'Quarantine') {
+        quarantineCount++;
+      } else {
+        activeCount++;
+      }
 
-      // Distinguish Does, Bucks, and Kids in Herd Registry
-      const isKidByAge = g.dob ? (nowMs - new Date(g.dob).getTime()) < SIX_MONTHS_MS : false;
-      const isKnownKid = (cleanTag && livingKidTags.has(cleanTag)) || isKidByAge;
-
-      if (isKnownKid) {
-        kidsInGoatsCount++;
-        if (cleanTag) livingKidTags.add(cleanTag);
-      } else if ((g.gender || '').toLowerCase().startsWith('m')) {
+      // Distinguish Does and Bucks in herd
+      const isMale = (g.gender || '').toLowerCase().startsWith('m');
+      if (isMale) {
         bucksCount++;
-        malesCount++;
       } else {
         doesCount++;
       }
     }
   }
 
-  // Ensure total deceased count matches Health mortality logs exactly
-  const totalDeceased = (mortalities || []).length;
+  // Ensure total deceased count matches Health mortality logs
+  const totalDeceased = (mortalities || []).length || deceasedCount;
 
-  // Total living kids = all kids in livingKidTags set, or kidsInGoatsCount + remaining nursery kids
-  const totalKidsCount = livingKidTags.size > 0 ? livingKidTags.size : kidsInGoatsCount;
+  // Total living kids = only real registered kids from Nursery / kid records
+  const totalKidsCount = livingKidTags.size;
 
-  // The BIGGER on Live stock: animals remaining on the herd = Does + Bucks + Kids
+  // Total animals remaining on the herd = Does + Bucks + Kids
   const remainingCount = doesCount + bucksCount + totalKidsCount;
 
-  // Total living on farm including quarantine
-  const onFarmCount = remainingCount;
-  const femalesCount = doesCount;
-
-  // Confirmed active pregnancies count directly from confirmed pregnancy list
-  const confirmedPregnanciesCount = activeConfirmedDams.size > 0 ? activeConfirmedDams.size : pregnantCount;
+  // Pregnancy count: strictly confirmed active does that are on Pregnancy & Kidding
+  const confirmedPregnanciesCount = activeConfirmedDams.size;
 
   return {
-    totalRegistered: goats.length,
+    totalRegistered: goats.length + totalKidsCount,
     remainingCount,
-    onFarmCount,
+    onFarmCount: remainingCount,
     activeCount,
     doesCount,
     bucksCount,
@@ -200,8 +183,8 @@ export function calculateLivestockMetrics({
     quarantineCount,
     soldCount,
     deceasedCount: totalDeceased,
-    malesCount,
-    femalesCount,
+    malesCount: bucksCount,
+    femalesCount: doesCount,
     metaMap,
   };
 }

@@ -1,4 +1,4 @@
-import { GoatRecord, KidGrowthRecord } from '../types';
+import { GoatRecord, KidGrowthRecord, BreedingRecord } from '../types';
 
 /**
  * Minimum breeding maturity threshold in commercial goat farming.
@@ -176,52 +176,34 @@ export function getBreedingIneligibilityMessage(
  * Pregnancy & Kidding module in Breeding.
  *
  * Mating records confirmed from mating (conception_status === 'Confirmed' or pregnancy_status === 'Confirmed')
- * that have not yet delivered (status !== 'Delivered') and have not failed (status !== 'Failed', conception_status !== 'Failed').
- * Also includes active pregnant does registered in the herd records that aren't already represented.
+ * that have not yet delivered (status !== 'Delivered') and have not failed (status !== 'Failed', status !== 'Aborted', conception_status !== 'Failed').
+ * Strictly only confirmed does on Pregnancy & Kidding.
  */
 export function getActiveConfirmedPregnancies(
   breeding: BreedingRecord[] = [],
-  goats: GoatRecord[] = [],
-  kidGrowthRecords: KidGrowthRecord[] = []
+  _goats: GoatRecord[] = [],
+  _kidGrowthRecords: KidGrowthRecord[] = []
 ): BreedingRecord[] {
-  // 1. Confirmed records from mating that are active in gestation
-  const confirmedFromMating = (breeding || []).filter(b => {
+  const seenDamTags = new Set<string>();
+  const list: BreedingRecord[] = [];
+
+  (breeding || []).forEach(b => {
     const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
-    const notDelivered = b.status !== 'Delivered';
-    const notFailed = b.status !== 'Failed' && b.conception_status !== 'Failed';
+    const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed';
+
     const isActive = b.status === 'Active' || !b.status;
-    return isConfirmed && notDelivered && notFailed && isActive;
-  });
 
-  const list: BreedingRecord[] = [...confirmedFromMating];
-  const existingTags = new Set(
-    list.map(b => (b.female_id || '').trim().toUpperCase()).filter(Boolean)
-  );
-
-  // 2. Also backfill does in herd marked as Pregnant
-  (goats || []).forEach(g => {
-    if (
-      g.status === 'Pregnant' &&
-      g.gender?.toLowerCase().startsWith('f') &&
-      isBreedingEligible(g, 'Female', kidGrowthRecords)
-    ) {
-      const cleanTag = (g.tag_number || '').trim().toUpperCase();
-      if (cleanTag && !existingTags.has(cleanTag)) {
-        existingTags.add(cleanTag);
-        list.push({
-          id: `synth-brd-${g.id}`,
-          female_id: g.tag_number,
-          male_id: g.sire_tag || 'Herd Sire',
-          mating_date: new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString().split('T')[0],
-          expected_birth: new Date(Date.now() + 105 * 24 * 3600 * 1000).toISOString().split('T')[0],
-          gestation_days: 150,
-          status: 'Active',
-          conception_status: 'Confirmed',
-          notes: 'Active pregnant doe in herd records',
-        });
+    if (isConfirmed && notDelivered && isActive) {
+      const cleanDam = (b.female_id || '').trim().toUpperCase();
+      if (cleanDam && !seenDamTags.has(cleanDam)) {
+        seenDamTags.add(cleanDam);
+        list.push(b);
+      } else if (!cleanDam) {
+        list.push(b);
       }
     }
   });
 
   return list;
 }
+

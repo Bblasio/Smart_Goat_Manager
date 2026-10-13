@@ -768,7 +768,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (!auth.currentUser) {
                 await signInAnonymously(auth).catch(() => {});
               }
-              const snap = await withTimeout(get(ref(rtdb)), 8000, null as any);
+              const snap = await withTimeout(get(ref(rtdb)), 3000, null as any);
               if (snap && snap.exists() && snap.val()) {
                 applyDatabaseSnapshot(snap.val(), effectiveUid);
               }
@@ -1164,17 +1164,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Workers
-    const rawWorkers = mergeRawEntity('workers', ['farm_workers', 'staff']);
+    const rawWorkers = mergeRawEntity('workers', ['farm_workers', 'staff', 'staff_accounts']);
     let parsedWorkers: WorkerRecord[] = [];
     if (rawWorkers) {
+      const seenStaffKeys = new Set<string>();
       parsedWorkers = Object.entries(rawWorkers)
         .filter(([key, val]: [string, any]) => {
           if (!val || val.deleted) return false;
-          const wId = String(key || val.id || '').toLowerCase();
-          return !deletedStaffIdsSet.has(wId);
+          const wId = String(val.id || key || '').toLowerCase();
+          const wUser = String(val.username || '').toLowerCase();
+          const wEmail = String(val.email || '').toLowerCase();
+          if (deletedStaffIdsSet.has(wId) || (wUser && deletedStaffIdsSet.has(wUser)) || (wEmail && deletedStaffIdsSet.has(wEmail))) {
+            return false;
+          }
+          const dedupeKey = wId || wUser || wEmail;
+          if (seenStaffKeys.has(dedupeKey)) return false;
+          if (dedupeKey) seenStaffKeys.add(dedupeKey);
+          return true;
         })
         .map(([key, val]: [string, any]) => ({
-          id: key,
+          id: val.id || key,
           full_name: val.full_name || val.name || '',
           username: val.username || (val.email ? val.email.split('@')[0] : ''),
           phone: val.phone || val.phoneNumber || '',
@@ -1193,11 +1202,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore
       }
     } else {
-      setWorkers([]);
-      try {
-        localStorage.setItem('sgm_farm_workers', JSON.stringify([]));
-      } catch {}
+      setWorkers(prev => (prev.length > 0 ? prev : []));
     }
+
 
     // If currently active staff user was deleted, immediately revoke session
     if (activeStaffUser) {
@@ -1727,15 +1734,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(adminProfile);
         cacheUserProfileLocally(adminProfile, effectiveOwnerUid);
 
-        // Fetch live database snapshot
-        try {
-          const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
-          if (rootSnap && rootSnap.exists() && rootSnap.val()) {
-            applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
-          }
-        } catch (fetchErr) {
-          console.warn('Direct owner RTDB fetch notice:', fetchErr);
-        }
+        // Fetch live database snapshot asynchronously in background so login returns immediately
+        get(ref(rtdb))
+          .then(rootSnap => {
+            if (rootSnap && rootSnap.exists() && rootSnap.val()) {
+              applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
+            }
+          })
+          .catch(fetchErr => {
+            console.warn('Background owner RTDB fetch notice:', fetchErr);
+          });
+
 
         setRecordsLoaded(true);
         setAuthLoading(false);
@@ -2445,26 +2454,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  // Direct sync helper: writes to canonical root path, records path, and user path in Realtime Database
+  // High-performance direct sync helper: writes to database via a single atomic multi-path update
   const syncWriteToRtdb = async (entity: string, id: string, payload: any) => {
     try {
       const sanitized = cleanRTDB(payload);
-      // 1. Root entity node
-      await set(ref(rtdb, `${entity}/${id}`), sanitized);
-      // 2. Canonical records path
-      await set(ref(rtdb, `records/${entity}/${id}`), sanitized).catch(() => {});
-      // 3. Farm container path
-      await set(ref(rtdb, `farm/records/${entity}/${id}`), sanitized).catch(() => {});
-
-      // 4. Current user branch mirror
       const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
-      if (uid) {
-        await set(ref(rtdb, `users/${uid}/records/${entity}/${id}`), sanitized).catch(() => {});
-      }
-      // 5. Mirror to canonical owner UID and one_farm container so data is always synchronized
       const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
-      await set(ref(rtdb, `users/${canonicalOwnerUid}/records/${entity}/${id}`), sanitized).catch(() => {});
-      await set(ref(rtdb, `users/one_farm/records/${entity}/${id}`), sanitized).catch(() => {});
+
+      const multiUpdate: Record<string, any> = {
+        [`${entity}/${id}`]: sanitized,
+        [`records/${entity}/${id}`]: sanitized,
+        [`farm/records/${entity}/${id}`]: sanitized,
+      };
+
+      if (uid) {
+        multiUpdate[`users/${uid}/records/${entity}/${id}`] = sanitized;
+      }
+      multiUpdate[`users/${canonicalOwnerUid}/records/${entity}/${id}`] = sanitized;
+      multiUpdate[`users/one_farm/records/${entity}/${id}`] = sanitized;
+
+      // Execute in a single fast network call
+      await update(ref(rtdb), multiUpdate).catch(async () => {
+        // Fallback to direct root path if multi-path is blocked
+        await set(ref(rtdb, `${entity}/${id}`), sanitized).catch(() => {});
+      });
+
       setSyncStatus('connected');
       setSyncError(null);
     } catch (err: any) {
@@ -2476,90 +2490,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // High-performance deletion helper: deletes across database branches via a single fast atomic update
   const syncRemoveFromRtdb = async (entity: string, id?: string) => {
     try {
-      const allKnownUserIds = new Set<string>([
-        'one_farm',
-        'owner',
-        'manager',
-        'staff',
-        'wrk-1',
-        'wrk-2',
-        'wrk-3',
-        'wrk-4',
-        'usr-lula-farm-main',
-      ]);
-      if (firebaseUser?.uid) allKnownUserIds.add(firebaseUser.uid);
-      if (auth.currentUser?.uid) allKnownUserIds.add(auth.currentUser.uid);
-      if (user?.uid) allKnownUserIds.add(user.uid);
-      if (activeStaffUser?.id) allKnownUserIds.add(activeStaffUser.id);
-      if (workers && workers.length > 0) {
-        workers.forEach(w => {
-          if (w.id) allKnownUserIds.add(w.id);
-          if (w.username) allKnownUserIds.add(w.username);
-        });
-      }
+      const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
+      const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
 
-      // Fetch dynamic user branches from RTDB to ensure full deletion across all accounts
-      try {
-        const usersSnap = await withTimeout(get(ref(rtdb, 'users')), 1800, null as any);
-        if (usersSnap && usersSnap.exists() && usersSnap.val()) {
-          Object.keys(usersSnap.val()).forEach(uKey => allKnownUserIds.add(uKey));
-        }
-      } catch {}
+      const multiDelete: Record<string, any> = {};
 
-      const aliasMap: Record<string, string[]> = {
-        feeds: ['feed_inventory'],
-        fodder: ['forage', 'pasture'],
-        medications: ['drugs', 'veterinary_supplies'],
-        machinery: ['equipment', 'tools', 'farm_machinery'],
-        farm_inputs: ['inputs', 'fertilizers', 'seeds'],
-        stock_movements: ['movements', 'inventory_movements', 'stock_logs'],
-        goats: ['herd', 'animals'],
-        sales: ['orders'],
-        milk: ['dairy', 'milk_yield'],
-        expenses: ['financials'],
-        mortalities: ['deaths', 'deceased'],
-        kid_growth: ['kids', 'nursery'],
-        breeding: ['matings', 'inseminations'],
-        health: ['medical', 'treatments'],
-      };
-      const targets = [entity, ...(aliasMap[entity] || [])];
-
-      for (const t of targets) {
-        if (id) {
-          await remove(ref(rtdb, `${t}/${id}`)).catch(() => {});
-          await remove(ref(rtdb, `records/${t}/${id}`)).catch(() => {});
-          await remove(ref(rtdb, `farm/records/${t}/${id}`)).catch(() => {});
-
-          for (const u of allKnownUserIds) {
-            await remove(ref(rtdb, `users/${u}/records/${t}/${id}`)).catch(() => {});
-            await remove(ref(rtdb, `users/${u}/${t}/${id}`)).catch(() => {});
-          }
-        } else {
-          await remove(ref(rtdb, t)).catch(() => {});
-          await remove(ref(rtdb, `records/${t}`)).catch(() => {});
-          await remove(ref(rtdb, `farm/records/${t}`)).catch(() => {});
-
-          for (const u of allKnownUserIds) {
-            await remove(ref(rtdb, `users/${u}/records/${t}`)).catch(() => {});
-            await remove(ref(rtdb, `users/${u}/${t}`)).catch(() => {});
-          }
-        }
-      }
-
-      // Permanently record deletion tombstone in deleted_records and localStorage so it never resurrects
       if (id) {
-        await set(ref(rtdb, `deleted_records/${entity}/${id}`), {
+        multiDelete[`${entity}/${id}`] = null;
+        multiDelete[`records/${entity}/${id}`] = null;
+        multiDelete[`farm/records/${entity}/${id}`] = null;
+        if (uid) {
+          multiDelete[`users/${uid}/records/${entity}/${id}`] = null;
+          multiDelete[`users/${uid}/${entity}/${id}`] = null;
+        }
+        multiDelete[`users/${canonicalOwnerUid}/records/${entity}/${id}`] = null;
+        multiDelete[`users/one_farm/records/${entity}/${id}`] = null;
+        multiDelete[`deleted_records/${entity}/${id}`] = {
           id,
           entity,
           deleted_at: new Date().toISOString(),
-        }).catch(() => {});
-        await set(ref(rtdb, `deleted_records/${id}`), {
-          id,
-          entity,
-          deleted_at: new Date().toISOString(),
-        }).catch(() => {});
+        };
+
+        // Update local deleted tombstones
         try {
           const localDelKey = 'sgm_deleted_record_ids';
           const localDel: string[] = JSON.parse(localStorage.getItem(localDelKey) || '[]');
@@ -2570,11 +2525,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {}
 
         if (['feeds', 'fodder', 'medications', 'machinery', 'farm_inputs', 'stock_movements'].includes(entity)) {
-          await set(ref(rtdb, `deleted_inventory/${id}`), {
+          multiDelete[`deleted_inventory/${id}`] = {
             id,
             entity,
             deleted_at: new Date().toISOString(),
-          }).catch(() => {});
+          };
           try {
             const localDel = JSON.parse(localStorage.getItem('sgm_deleted_inventory') || '[]');
             if (!localDel.includes(id)) {
@@ -2583,7 +2538,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           } catch {}
         }
+      } else {
+        multiDelete[entity] = null;
+        multiDelete[`records/${entity}`] = null;
+        multiDelete[`farm/records/${entity}`] = null;
+        if (uid) {
+          multiDelete[`users/${uid}/records/${entity}`] = null;
+        }
+        multiDelete[`users/${canonicalOwnerUid}/records/${entity}`] = null;
+        multiDelete[`users/one_farm/records/${entity}`] = null;
       }
+
+      // Fast atomic update to delete keys in one operation
+      await update(ref(rtdb), multiDelete).catch(async () => {
+        if (id) {
+          await remove(ref(rtdb, `${entity}/${id}`)).catch(() => {});
+        } else {
+          await remove(ref(rtdb, entity)).catch(() => {});
+        }
+      });
+
       setSyncStatus('connected');
       setSyncError(null);
     } catch (err: any) {
@@ -3851,25 +3825,38 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       created_at: newRecord.created_at,
     };
 
-    await syncWriteToRtdb('workers', id, workerPayload);
-    await syncWriteToRtdb('farm_workers', id, workerPayload);
-
-    // Remove any previous deletion tombstones for this staff ID, username, and email
-    await remove(ref(rtdb, `deleted_staff/${id}`)).catch(() => {});
-    await remove(ref(rtdb, `deleted_records/workers/${id}`)).catch(() => {});
-    await remove(ref(rtdb, `deleted_records/${id}`)).catch(() => {});
-
-    // Index staff credentials in staff_accounts for rapid lookup
     const cleanUsernameKey = (newRecord.username || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const cleanEmailKey = (newRecord.email || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+
+    const workerUpdates: Record<string, any> = {
+      [`workers/${id}`]: workerPayload,
+      [`records/workers/${id}`]: workerPayload,
+      [`farm/records/workers/${id}`]: workerPayload,
+      [`farm_workers/${id}`]: workerPayload,
+      [`deleted_staff/${id}`]: null,
+      [`deleted_records/workers/${id}`]: null,
+      [`deleted_records/${id}`]: null,
+    };
+    if (activeUid) {
+      workerUpdates[`users/${activeUid}/records/workers/${id}`] = workerPayload;
+      workerUpdates[`users/${activeUid}/workers/${id}`] = workerPayload;
+    }
+    workerUpdates[`users/tqKas7ZbvKTnE0FEiGAV0IXXxv63/records/workers/${id}`] = workerPayload;
+    workerUpdates[`users/one_farm/records/workers/${id}`] = workerPayload;
+
     if (cleanUsernameKey) {
-      await remove(ref(rtdb, `deleted_staff_accounts/${cleanUsernameKey}`)).catch(() => {});
-      await set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), workerPayload).catch(() => {});
+      workerUpdates[`deleted_staff_accounts/${cleanUsernameKey}`] = null;
+      workerUpdates[`staff_accounts/${cleanUsernameKey}`] = workerPayload;
     }
     if (cleanEmailKey) {
-      await remove(ref(rtdb, `deleted_staff_accounts/${cleanEmailKey}`)).catch(() => {});
-      await set(ref(rtdb, `staff_accounts/${cleanEmailKey}`), workerPayload).catch(() => {});
+      workerUpdates[`deleted_staff_accounts/${cleanEmailKey}`] = null;
+      workerUpdates[`staff_accounts/${cleanEmailKey}`] = workerPayload;
     }
+
+    await update(ref(rtdb), workerUpdates).catch(async () => {
+      await set(ref(rtdb, `workers/${id}`), workerPayload).catch(() => {});
+    });
+
 
     try {
       const localDel = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');

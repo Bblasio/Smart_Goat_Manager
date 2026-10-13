@@ -205,32 +205,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
   }, [goats, livestock]);
 
-  // Confirmed active pregnancies from Pregnancy & Kidding records + herd pregnant status (strictly excluding sold/dead does)
+  // Confirmed active pregnancies strictly from Pregnancy & Kidding records (excluding sold/dead does)
   const confirmedPregnantDoes = useMemo(() => {
     const set = new Set<string>();
     breeding.forEach(b => {
       const isConfirmed = b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed';
       const isActive = b.status === 'Active' || !b.status;
-      const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed';
+      const notDelivered = b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed';
       const cleanDam = (b.female_id || '').trim().toUpperCase();
       if (isConfirmed && isActive && notDelivered && cleanDam && !soldOrDeadIdentifiers.has(cleanDam)) {
         set.add(cleanDam);
       }
     });
 
-    goats.forEach(g => {
-      if (g.status === 'Pregnant' && g.gender?.toLowerCase().startsWith('f')) {
-        const cleanTag = (g.tag_number || '').trim().toUpperCase();
-        const cleanId = (g.id || '').trim().toUpperCase();
-        if (!soldOrDeadIdentifiers.has(cleanTag) && !soldOrDeadIdentifiers.has(cleanId)) {
-          if (cleanTag) set.add(cleanTag);
-          else if (cleanId) set.add(cleanId);
-        }
-      }
-    });
-
     return set;
-  }, [breeding, goats, soldOrDeadIdentifiers]);
+  }, [breeding, soldOrDeadIdentifiers]);
+
 
   const confirmedActiveBreeding = useMemo(() => {
     return breeding.filter(b => {

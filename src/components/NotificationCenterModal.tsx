@@ -142,9 +142,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center relative shrink-0">
               <Bell className="w-5 h-5" />
-              {activeCategoriesCount > 0 && (
+              {activeToday.length > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-xs animate-pulse">
-                  {activeCategoriesCount}
+                  {activeToday.length}
                 </span>
               )}
             </div>
@@ -153,9 +153,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 <h3 className="font-bold text-base sm:text-lg text-stone-900 dark:text-white">
                   Farm Notification Centre
                 </h3>
-                {activeCategoriesCount > 0 && (
+                {activeToday.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    {activeCategoriesCount} {activeCategoriesCount === 1 ? 'Page Active' : 'Pages Active'}
+                    {activeToday.length} {activeToday.length === 1 ? 'Alert Active' : 'Alerts Active'}
                   </span>
                 )}
               </div>

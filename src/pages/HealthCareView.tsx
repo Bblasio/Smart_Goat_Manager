@@ -56,7 +56,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     restoreMortalityGoat,
     activeRole,
   } = useFarm();
-  const isOwner = activeRole === 'Owner';
+  const isOwner = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
@@ -484,9 +484,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   // Delete Mortality Record Permanently
   const handleDeleteMortalityRecord = async (item: any) => {
     const cleanTag = item.goat_id;
-    if (!window.confirm(`Are you sure you want to permanently delete the mortality record for Goat ${cleanTag}?`)) {
-      return;
-    }
     try {
       if (item.id.startsWith('dead-goat-')) {
         if (item.goatRecordId) {
@@ -512,10 +509,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   // Restore Goat to Active Herd (Undo Mortality)
   const handleRestoreMortalityGoat = async (item: any) => {
     const cleanTag = item.goat_id;
-    if (!window.confirm(`Are you sure you want to restore Goat ${cleanTag} back to Active status? This will remove the mortality record.`)) {
-      return;
-    }
-
     try {
       if (item.id.startsWith('dead-goat-')) {
         if (item.goatRecordId) {
@@ -655,29 +648,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     }
   };
 
-  // Real-time daily notifications for exact page
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
-  const todayVaccinations = useMemo(() => {
-    return health.filter(h => {
-      if (h.checkup_date !== todayStr) return false;
-      const isVaccine =
-        h.checkup_type === 'Vaccination' ||
-        h.treatment.toLowerCase().includes('vaccin') ||
-        h.treatment.toLowerCase().includes('booster') ||
-        h.treatment.toLowerCase().includes('toxoid') ||
-        h.treatment.toLowerCase().includes('cd/t') ||
-        h.treatment.toLowerCase().includes('cdt');
-      return isVaccine;
-    });
-  }, [health, todayStr]);
-
-  const todayTreatments = useMemo(() => {
-    return health.filter(h => {
-      if (h.checkup_date !== todayStr) return false;
-      return h.status === 'Under Treatment' || h.checkup_type === 'Illness';
-    });
-  }, [health, todayStr]);
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">

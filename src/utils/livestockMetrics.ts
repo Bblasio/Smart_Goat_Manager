@@ -174,7 +174,7 @@ export function calculateLivestockMetrics({
   }
 
   // Ensure total deceased count matches Health mortality logs exactly
-  const totalDeceased = Math.max(deceasedCount, (mortalities || []).length);
+  const totalDeceased = (mortalities || []).length;
 
   // Total living kids = all kids in livingKidTags set, or kidsInGoatsCount + remaining nursery kids
   const totalKidsCount = livingKidTags.size > 0 ? livingKidTags.size : kidsInGoatsCount;

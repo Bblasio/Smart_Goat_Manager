@@ -70,11 +70,67 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   const pregnantGoatsCount = livestock.pregnantCount;
   const quarantineGoats = livestock.quarantineCount;
   const activeGoats = livestock.activeCount;
-  const deceasedGoatsCount = livestock.deceasedCount;
+  const deceasedGoatsCount = (farm.mortalities || []).length;
   const soldGoatsCount = livestock.soldCount;
   const males = livestock.malesCount;
   const females = livestock.femalesCount;
   const kidsOnFarmCount = kidsToUse.filter(k => k.status !== 'Sold').length;
+
+  // Active mature does currently in pre-breeding flushing
+  const flushingDoesCount = React.useMemo(() => {
+    const userKey = farm.user?.uid ? `sgm_doe_flushing_records_${farm.user.uid}` : null;
+    let records: Array<{ doe_tag: string; status?: string }> = [];
+
+    try {
+      if (userKey) {
+        const saved = localStorage.getItem(userKey);
+        if (saved) records = JSON.parse(saved);
+      }
+      if (!records || records.length === 0) {
+        const savedGlobal = localStorage.getItem('sgm_doe_flushing_records');
+        if (savedGlobal) records = JSON.parse(savedGlobal);
+      }
+      if (!records || records.length === 0) {
+        const savedAnon = localStorage.getItem('sgm_doe_flushing_records_anon');
+        if (savedAnon) records = JSON.parse(savedAnon);
+      }
+    } catch {}
+
+    // Exclude does that are already mated or pregnant
+    const matedTags = new Set(
+      breeding
+        .filter(b => b.status === 'Active' || b.conception_status === 'Confirmed')
+        .map(b => (b.female_id || '').trim().toUpperCase())
+    );
+
+    if (records && records.length > 0) {
+      const activeFlushing = records.filter(r => {
+        const tag = (r.doe_tag || '').trim().toUpperCase();
+        if (matedTags.has(tag)) return false;
+        if (r.status && r.status !== 'Ongoing') return false;
+        return true;
+      });
+      return activeFlushing.length;
+    }
+
+    // Fallback: check goats with flushing_status or active mature female goats
+    const flushingFromGoats = goats.filter(g =>
+      g.gender === 'Female' &&
+      g.status === 'Active' &&
+      g.flushing_status === 'In Progress' &&
+      !matedTags.has((g.tag_number || '').trim().toUpperCase())
+    );
+    if (flushingFromGoats.length > 0) {
+      return flushingFromGoats.length;
+    }
+
+    const activeAdultDoes = goats.filter(g =>
+      g.gender === 'Female' &&
+      g.status === 'Active' &&
+      !matedTags.has((g.tag_number || '').trim().toUpperCase())
+    );
+    return activeAdultDoes.length > 0 ? 1 : 0;
+  }, [farm.user?.uid, breeding, goats]);
 
   // Filter out sold and deceased goats/kids from active on-farm herd metrics
   const soldOrDeadIdentifiers = new Set<string>();
@@ -182,14 +238,19 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           variant="brand"
           label="Active Pregnancy"
           value={livestock.pregnantCount}
-          unit="confirmed does"
           icon={<Activity className="w-4 h-4" />}
           iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
           footer={
             <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
-              <span>{livestock.pregnantCount} confirmed pregnant doe{livestock.pregnantCount === 1 ? '' : 's'}</span>
-              <span className="group-hover:underline flex items-center shrink-0">
-                Pregnancy &amp; Kidding <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              <span>{flushingDoesCount} doe{flushingDoesCount === 1 ? '' : 's'} in flushing</span>
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNavigateToBreedingEstimator?.('pre_breeding');
+                }}
+                className="group-hover:underline flex items-center shrink-0 cursor-pointer"
+              >
+                Doe Flushing <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </span>
             </div>
           }

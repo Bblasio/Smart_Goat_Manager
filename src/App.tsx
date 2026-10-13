@@ -45,6 +45,7 @@ const MainLayout: React.FC = () => {
     feeds,
     medications,
     fodder,
+    farmTasks,
     isOnline,
     activeRole,
     setActiveRole,
@@ -73,23 +74,16 @@ const MainLayout: React.FC = () => {
   });
 
   const notifications = useMemo(
-    () => getFarmNotifications(goats, breeding, health, feeds, medications, [], undefined, fodder),
-    [goats, breeding, health, feeds, medications, fodder]
+    () => getFarmNotifications(goats, breeding, health, feeds, medications, farmTasks || [], undefined, fodder),
+    [goats, breeding, health, feeds, medications, farmTasks, fodder]
   );
 
-  // Distinct pages/sections with active un-dismissed notifications
-  const activeAlertingCategories = useMemo(() => {
-    const activeToday = notifications.todayNotifications.filter(
+  // Active un-dismissed alerts for today
+  const todayAlertCount = useMemo(() => {
+    return notifications.todayNotifications.filter(
       n => !dismissedNotificationIds.includes(n.id)
-    );
-    const categories = new Set<string>();
-    activeToday.forEach(n => categories.add(n.category));
-    return categories;
+    ).length;
   }, [notifications.todayNotifications, dismissedNotificationIds]);
-
-  // Indicator count above notification icon: represents count of distinct alerting pages/sections
-  // (e.g. 1 if all alerts are Feed & Supply, 2 if Feed & Supply + Health at the same time, etc.)
-  const alertingPagesCount = activeAlertingCategories.size;
 
   const handleDismissNotification = (id: string) => {
     setDismissedNotificationIds(prev => {
@@ -338,7 +332,7 @@ const MainLayout: React.FC = () => {
           setActiveTab={handleNavigate}
           onOpenSearchModal={() => setIsCommandPaletteOpen(true)}
           onOpenNotificationModal={() => setIsNotificationModalOpen(true)}
-          todayNotificationCount={alertingPagesCount}
+          todayNotificationCount={todayAlertCount}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={() => {
             if (window.innerWidth < 768) {

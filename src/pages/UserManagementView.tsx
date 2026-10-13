@@ -49,6 +49,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   const { showToast } = useToast();
 
   const isOwner = activeRole === 'Owner';
+  const isAdmin = activeRole === 'Owner' || activeRole === 'Manager';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
@@ -232,9 +233,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
     setActiveRole(targetRole);
     setActiveStaffUser(worker);
     showToast(`Signed into farm view as staff: ${worker.full_name} (${targetRole})`, 'info');
-    if (targetRole === 'Staff') {
-      onNavigate?.('tasks');
-    }
+    onNavigate?.('dashboard');
   };
 
   // Filtered workers
@@ -286,12 +285,17 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span>Personnel Ledger Active</span>
           </div>
-          {isOwner && (
+          {isOwner ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 text-white shadow-2xs">
               <ShieldCheck className="w-3.5 h-3.5 text-white" />
               <span>Owner Access</span>
             </span>
-          )}
+          ) : isAdmin ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-2xs">
+              <Briefcase className="w-3.5 h-3.5 text-white" />
+              <span>Manager Admin</span>
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -356,7 +360,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
           )}
         </div>
 
-        {isOwner && (
+        {isAdmin && (
           <button
             type="button"
             id="btn-add-worker-main"
@@ -387,9 +391,9 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                 <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   Assigned Privileges
                 </th>
-                {isOwner && (
+                {isAdmin && (
                   <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
-                    Owner Controls
+                    Admin Controls
                   </th>
                 )}
               </tr>
@@ -484,7 +488,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                             </div>
                           </div>
 
-                          {isOwner ? (
+                          {isAdmin ? (
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Pass:</span>
                               <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
@@ -518,7 +522,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
 
                       {/* Assigned Role */}
                       <td className="px-5 py-3.5">
-                        {isOwner ? (
+                        {isAdmin ? (
                           <div className="flex items-center gap-2">
                             <select
                               id={`select-role-worker-${item.id}`}
@@ -578,8 +582,8 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         </div>
                       </td>
 
-                      {/* Owner Controls */}
-                      {isOwner && (
+                      {/* Admin Controls */}
+                      {isAdmin && (
                         <td className="px-5 py-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -636,7 +640,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                 })
               ) : (
                 <tr>
-                  <td colSpan={isOwner ? 5 : 4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
                     No staff records found matching your search.
                   </td>
                 </tr>

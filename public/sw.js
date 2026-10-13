@@ -1,25 +1,37 @@
 // Smart Goat Management System - Service Worker
-const CACHE_NAME = 'sgm-app-shell-v1';
+const CACHE_NAME = 'sgm-app-shell-v2';
 
 // Core assets to precache for offline resilience
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/app.png',
+  '/favicon.ico',
+  '/icon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png'
+  '/apple-touch-icon.png',
+  '/app.png'
 ];
 
 // Install: Precache app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[SW] Precache addAll error:', err);
-      });
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // Robust caching: addAll or fallback to individual caching
+      try {
+        await cache.addAll(PRECACHE_ASSETS);
+      } catch (err) {
+        console.warn('[SW] Precache bulk addAll warning, falling back to individual cache:', err);
+        for (const asset of PRECACHE_ASSETS) {
+          try {
+            await cache.add(asset);
+          } catch (e) {
+            console.warn('[SW] Could not cache asset:', asset, e);
+          }
+        }
+      }
     }).then(() => self.skipWaiting())
   );
 });

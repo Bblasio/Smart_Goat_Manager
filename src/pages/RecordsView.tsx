@@ -105,6 +105,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     kidGrowthRecords,
     addKidGrowthRecord,
     updateBreeding,
+    mortalities = [],
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const isManagement = activeRole === 'Owner' || activeRole === 'Manager';
@@ -570,7 +571,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     return {
       metaMap,
       soldCount: sold,
-      deceasedCount: dead,
+      deceasedCount: (mortalities || []).length,
       activeCount: active,
       pregnantCount: pregnant,
       quarantineCount: quarantine,
@@ -579,7 +580,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       breedCounts,
       availableBreeds: breeds,
     };
-  }, [goats, salesMap, activeBreedingMap, latestHealthMap]);
+  }, [goats, salesMap, activeBreedingMap, latestHealthMap, mortalities]);
 
   // Herd Head Count & Census Reconciliation
   const totalHerdRegistered = goats.length;
@@ -889,92 +890,6 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     );
   }
 
-  // -------------------------------------------------------------
-  // REDIRECTIONS FOR SECTIONS MOVED TO DEDICATED PAGES
-  // -------------------------------------------------------------
-  if ((activeTab as string) === 'breeding') {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <HerdRecordsHeaderTemplate
-          farmName={farmName}
-          userName={user?.owner_name}
-          activeTab="breeding"
-          isOwner={isOwner}
-        />
-        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
-          <Calendar className="w-12 h-12 text-emerald-600 mx-auto" />
-          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Breeding Records</h2>
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
-            Breeding cycles, buck conditioning, doe flushing, mating rosters, and pregnancy watchlists are maintained under the dedicated Breeding Management page.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate?.('breeding_estimator')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <span>Open Breeding Management</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if ((activeTab as string) === 'health') {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <HerdRecordsHeaderTemplate
-          farmName={farmName}
-          userName={user?.owner_name}
-          activeTab="health"
-          isOwner={isOwner}
-        />
-        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
-          <HeartPulse className="w-12 h-12 text-emerald-600 mx-auto" />
-          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Health &amp; Vet Records</h2>
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
-            Health inspections, clinical treatments, vaccination schedules, and mortality tracking are maintained under the dedicated Health &amp; Vet page.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate?.('health_vet')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <span>Open Health &amp; Vet Page</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if ((activeTab as string) === 'sales' || (activeTab as string) === 'milk') {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <HerdRecordsHeaderTemplate
-          farmName={farmName}
-          userName={user?.owner_name}
-          activeTab={activeTab}
-          isOwner={isOwner}
-        />
-        <div className="max-w-3xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 text-center space-y-4 shadow-sm">
-          <DollarSign className="w-12 h-12 text-emerald-600 mx-auto" />
-          <h2 className="text-xl font-bold text-stone-900 dark:text-white">Sales &amp; Milk Production Records</h2>
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-lg mx-auto">
-            Commercial goat sales, milk yield recording, operating expenses, and analytical reports are maintained under the Financials &amp; Reports page.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate?.('reports')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <span>Open Financials &amp; Reports</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   // -------------------------------------------------------------
   // HERD RECORDS: GOATS REGISTRY (Contains all animals on the farm)

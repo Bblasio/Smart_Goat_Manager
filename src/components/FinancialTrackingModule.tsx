@@ -37,7 +37,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   mode = 'full',
 }) => {
   const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName, activeRole } = useFarm();
-  const isOwner = activeRole === 'Owner';
+  const isOwner = activeRole === 'Owner' || activeRole === 'Manager';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
 

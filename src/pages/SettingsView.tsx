@@ -37,7 +37,8 @@ import {
   Volume2,
   VolumeX,
   Laptop,
-  Upload
+  Upload,
+  Lock
 } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -78,6 +79,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     updateFarmProfile,
     isDemoMode,
     isOnline,
+    activeRole,
   } = useFarm();
 
   const { theme, setTheme } = useTheme();
@@ -291,6 +293,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeRole !== 'Owner') {
+      showToast('Permission denied: Only the Farm Administrator can edit farm details.', 'error');
+      return;
+    }
     setIsSavingProfile(true);
     setProfileSuccessMsg(null);
     const combinedLocation = [countyVal.trim(), countryVal.trim()].filter(Boolean).join(', ');
@@ -482,14 +488,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              id="btn-settings-toggle-edit-profile"
-              onClick={() => setIsEditingProfile(prev => !prev)}
-              className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-            >
-              {isEditingProfile ? 'Close' : 'Edit Profile'}
-            </button>
+            {activeRole === 'Owner' ? (
+              <button
+                type="button"
+                id="btn-settings-toggle-edit-profile"
+                onClick={() => setIsEditingProfile(prev => !prev)}
+                className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                {isEditingProfile ? 'Close' : 'Edit Profile'}
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-xs font-semibold">
+                <Lock className="w-3.5 h-3.5 text-amber-500" />
+                <span>Admin Only</span>
+              </span>
+            )}
           </div>
 
           {/* Inline Profile Editor */}

@@ -1850,7 +1850,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Recent Users Monitor: Dedicated Section for Admin to Monitor Last Login & Active Users */}
+      {/* Active Users: Dedicated Section for Admin displaying active users and assigned places */}
       <RecentUsersMonitor
         workers={workers}
         currentUser={user}

@@ -122,9 +122,23 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     return false;
   };
 
+  const [selectedUser, setSelectedUser] = useState<string>('all');
+
+  const distinctUsers = React.useMemo(() => {
+    const map = new Map<string, { name: string; role?: string }>();
+    activities.forEach(a => {
+      const name = (a.user_name || '').trim();
+      if (name && !map.has(name)) {
+        map.set(name, { name, role: a.user_role });
+      }
+    });
+    return Array.from(map.values());
+  }, [activities]);
+
   const filteredActivities = [...activities]
     .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
     .filter(a => {
+      if (selectedUser !== 'all' && (a.user_name || '').trim() !== selectedUser) return false;
       if (filter === 'All') return true;
       if (filter === 'Mine') return isCurrentUserActivity(a);
       return a.category === filter;
@@ -176,14 +190,28 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs flex flex-col justify-between">
       <div>
         {/* Section Header */}
-        <div className="flex items-center justify-between gap-2 mb-3.5">
+        <div className="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <h3 className="text-sm font-bold text-stone-900 dark:text-white">
               {title}
             </h3>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            {distinctUsers.length > 1 && (
+              <select
+                value={selectedUser}
+                onChange={e => setSelectedUser(e.target.value)}
+                className="text-xs px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Team Members</option>
+                {distinctUsers.map(u => (
+                  <option key={u.name} value={u.name}>
+                    {u.name} {u.role ? `(${u.role})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               onClick={handleRefresh}
@@ -239,6 +267,13 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
               const canDelete = isMe || activeRole === 'Owner' || activeRole === 'Manager';
 
+              const roleBadgeClass =
+                act.user_role === 'Owner'
+                  ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                  : act.user_role === 'Manager'
+                  ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                  : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+
               return (
                 <div
                   key={act.id}
@@ -249,10 +284,20 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span className={`font-bold text-xs truncate ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
                           {displayName}
                         </span>
+                        {act.user_role && (
+                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}>
+                            {act.user_role}
+                          </span>
+                        )}
+                        {act.user_location && (
+                          <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">
+                            • {act.user_location}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">

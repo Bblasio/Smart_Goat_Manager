@@ -138,6 +138,7 @@ export interface FarmActivity {
   user_id?: string;
   user_name: string;
   user_role: UserRole;
+  user_location?: string;
   action: string;
   details?: string;
   category: 'Quarantine' | 'Task' | 'Health' | 'Feed' | 'Mortality' | 'Breeding' | 'General';

@@ -34,12 +34,37 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   onNavigateToHealth,
   onNavigateToBreeding,
 }) => {
-  const { goats, health, breeding, milk, sales, expenses } = useFarm();
+  const { goats, health, breeding, milk, sales, expenses, activities: farmActivities } = useFarm();
 
   const activities: ActivityItem[] = useMemo(() => {
     const list: ActivityItem[] = [];
 
-    // 1. Goats registered
+    // 1. Real activities tailored to specific users
+    if (farmActivities && farmActivities.length > 0) {
+      farmActivities.forEach(act => {
+        let type: ActivityItem['type'] = 'goat';
+        if (act.category === 'Health' || act.category === 'Mortality') type = 'health';
+        else if (act.category === 'Breeding') type = 'breeding';
+        else if (act.category === 'Feed') type = 'expense';
+        else if (act.category === 'Quarantine') type = 'health';
+
+        const roleBadge = act.user_role ? ` (${act.user_role})` : '';
+        const locationText = act.user_location ? ` • ${act.user_location}` : '';
+        const userAttribution = `${act.user_name || 'Team Member'}${roleBadge}${locationText}`;
+
+        list.push({
+          id: `act-${act.id}`,
+          type,
+          title: act.action,
+          detail: `By: ${userAttribution}${act.details ? ` — ${act.details}` : ''}`,
+          badge: act.category || 'Activity',
+          dateStr: act.timestamp ? new Date(act.timestamp).toLocaleDateString() : 'Recently',
+          timestamp: act.timestamp ? new Date(act.timestamp).getTime() : Date.now(),
+        });
+      });
+    }
+
+    // 2. Goats registered (if additional records needed)
     goats.forEach(g => {
       let ts = Date.now();
       if (g.created_at) {

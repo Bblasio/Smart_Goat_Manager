@@ -22,6 +22,7 @@ import {
   Sparkles,
   Camera,
   Trash2,
+  Lock,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -40,6 +41,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     user,
     daysActive,
     updateFarmProfile,
+    activeRole,
   } = useFarm();
 
   const [isEditing, setIsEditing] = useState(false);
@@ -102,6 +104,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const profileCompletionRate = Math.round((completedProfileCount / profileChecklist.length) * 100);
 
   const handleOpenEdit = () => {
+    if (activeRole !== 'Owner') {
+      setErrorStatus('Permission denied: Only the Farm Administrator can edit farm details.');
+      return;
+    }
     setEditFarmName(user?.farm_name || farmName);
     setEditOwnerName(user?.owner_name || '');
     const parsed = parseLoc(user?.location);
@@ -122,6 +128,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (activeRole !== 'Owner') {
+      setErrorStatus('Only the Farm Administrator can change the farm logo.');
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
@@ -138,6 +148,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleQuickLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (activeRole !== 'Owner') {
+      setErrorStatus('Only the Farm Administrator can change the farm logo.');
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
@@ -157,6 +171,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeRole !== 'Owner') {
+      setErrorStatus('Permission denied: Only the Farm Administrator can edit farm details.');
+      return;
+    }
     if (!editFarmName.trim()) {
       setErrorStatus('Farm name is required.');
       return;
@@ -284,15 +302,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              id="btn-edit-farm-profile"
-              type="button"
-              onClick={handleOpenEdit}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-emerald-950 font-semibold text-sm rounded-xl hover:bg-emerald-50 shadow-sm transition-all"
-            >
-              <Edit3 className="w-4 h-4 text-emerald-700" />
-              <span>Edit Farm Details</span>
-            </button>
+            {activeRole === 'Owner' ? (
+              <button
+                id="btn-edit-farm-profile"
+                type="button"
+                onClick={handleOpenEdit}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-emerald-950 font-semibold text-sm rounded-xl hover:bg-emerald-50 shadow-sm transition-all"
+              >
+                <Edit3 className="w-4 h-4 text-emerald-700" />
+                <span>Edit Farm Details</span>
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white/10 text-stone-200 border border-white/15 text-xs font-semibold rounded-xl">
+                <Lock className="w-3.5 h-3.5 text-amber-300" />
+                <span>Farm Details Managed by Admin</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -338,14 +363,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            id="btn-profile-complete-now"
-            onClick={handleOpenEdit}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shrink-0 shadow-xs"
-          >
-            Complete Details
-          </button>
+          {activeRole === 'Owner' && (
+            <button
+              type="button"
+              id="btn-profile-complete-now"
+              onClick={handleOpenEdit}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shrink-0 shadow-xs"
+            >
+              Complete Details
+            </button>
+          )}
         </div>
       )}
 

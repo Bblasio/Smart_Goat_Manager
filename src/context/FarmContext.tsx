@@ -1495,6 +1495,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           user_id: val.user_id || val.userId || undefined,
           user_name: val.user_name || val.userName || 'Farm User',
           user_role: val.user_role || val.userRole || 'Staff',
+          user_location: val.user_location || val.userLocation || val.location || undefined,
           action: val.action || '',
           category: val.category || 'Herd',
           timestamp: val.timestamp || new Date().toISOString(),
@@ -1642,63 +1643,93 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!email || !email.trim() || !password) {
       return {
         success: false,
-        error: 'Invalid login details, contact the admin',
+        error: 'Invalid login details: Email/username and password are required.',
       };
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanInput = email.trim();
+    const cleanEmail = cleanInput.toLowerCase();
     const cleanPassword = password.trim();
     const cleanKey = cleanEmail.replace(/[^a-z0-9_-]/g, '_');
 
-    // 1. Direct farm administrator login if username or email matches Owner/Admin
-    if (
+    const isAdminIdentifier = (
       cleanEmail === 'ochiengblasio@gmail.com' ||
       cleanEmail === 'farmlula7@gmail.com' ||
       cleanEmail === 'admin@farm.com' ||
       cleanEmail === 'admin' ||
       cleanEmail === 'owner'
-    ) {
-      if (cleanPassword === 'password123' || cleanPassword === 'admin123' || cleanPassword.length >= 6) {
-        setActiveRole('Owner');
-        setActiveStaffUser(null);
-        safeSetItem('sgm_active_role', 'Owner');
-        safeSetItem('sgm_is_demo', 'false');
-        safeRemoveItem('sgm_active_staff_user');
+    );
 
-        if (!auth.currentUser) {
-          try {
-            await signInAnonymously(auth);
-          } catch (anonErr) {
-            console.warn('Anonymous owner auth notice:', anonErr);
-          }
+    // 1. ADMIN / OWNER AUTHENTICATION VIA FIREBASE AUTH
+    // Must authenticate strictly against Firebase Auth. No hardcoded passwords, no length bypass.
+    if (isAdminIdentifier) {
+      const adminAuthEmail = (cleanEmail === 'admin' || cleanEmail === 'owner')
+        ? 'ochiengblasio@gmail.com'
+        : cleanEmail;
+
+      try {
+        setAuthLoading(true);
+        const userCredential = await withTimeout(
+          signInWithEmailAndPassword(auth, adminAuthEmail, cleanPassword),
+          10000,
+          null as any
+        );
+
+        if (!userCredential || !userCredential.user) {
+          throw new Error('Authentication failed in Firebase Auth');
         }
 
-        const effectiveOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
-        const adminProfile: FarmUser = {
-          uid: effectiveOwnerUid,
-          email: 'ochiengblasio@gmail.com',
-          farm_name: 'Lula Farm',
-          owner_name: 'Blasio Odhiambo',
-          manager_name: 'Adenyo',
-          location: 'Siaya, Kenya',
-          county: 'Siaya',
-          country: 'Kenya',
-          farm_size: '80 Acres',
-          size: '80 Acres',
-          primary_breed: 'Boer & Dairy Galla',
-          phone: '+254 712 345 678',
-          bio: 'Dedicated to high-yield caprine genetics and dairy management.',
-          production_focus: 'Dairy & Breeding Stock',
-          grazing_system: 'Zero-Grazing / Intensive',
-          founded_year: '2021',
-          created_at: new Date().toISOString(),
-        };
-        setUser(adminProfile);
-        cacheUserProfileLocally(adminProfile, effectiveOwnerUid);
+        const fbUser = userCredential.user;
+        setFirebaseUser(fbUser);
+        setActiveRole('Owner');
+        setActiveStaffUser(null);
+        setIsDemoMode(false);
+        safeSetItem('sgm_is_demo', 'false');
+        safeSetItem('sgm_active_role', 'Owner');
+        safeRemoveItem('sgm_active_staff_user');
+        safeSetItem('sgm_owner_last_login', new Date().toISOString());
+
+        const effectiveOwnerUid = fbUser.uid || 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
         safeSetItem('sgm_primary_farm_uid', effectiveOwnerUid);
 
+        // Retrieve existing admin profile or build canonical
+        let cachedProfile: Partial<FarmUser> = {};
         try {
-          const rootSnap = await withTimeout(get(ref(rtdb)), 6000, null as any);
+          const cached =
+            localStorage.getItem(`sgm_profile_${effectiveOwnerUid}`) ||
+            localStorage.getItem(`sgm_profile_email_${adminAuthEmail}`) ||
+            localStorage.getItem('sgm_user');
+          if (cached) {
+            cachedProfile = JSON.parse(cached);
+          }
+        } catch {}
+
+        const adminProfile: FarmUser = {
+          uid: effectiveOwnerUid,
+          email: fbUser.email || adminAuthEmail,
+          farm_name: cachedProfile.farm_name || 'Lula Farm',
+          owner_name: cachedProfile.owner_name || 'Blasio Odhiambo',
+          manager_name: cachedProfile.manager_name || 'Adenyo',
+          location: cachedProfile.location || 'Siaya, Kenya',
+          county: cachedProfile.county || 'Siaya',
+          country: cachedProfile.country || 'Kenya',
+          farm_size: cachedProfile.farm_size || '80 Acres',
+          size: cachedProfile.size || '80 Acres',
+          primary_breed: cachedProfile.primary_breed || 'Boer & Dairy Galla',
+          phone: cachedProfile.phone || '+254 712 345 678',
+          bio: cachedProfile.bio || 'Dedicated to high-yield caprine genetics and dairy management.',
+          production_focus: cachedProfile.production_focus || 'Dairy & Breeding Stock',
+          grazing_system: cachedProfile.grazing_system || 'Zero-Grazing / Intensive',
+          founded_year: cachedProfile.founded_year || '2021',
+          created_at: cachedProfile.created_at || new Date().toISOString(),
+        };
+
+        setUser(adminProfile);
+        cacheUserProfileLocally(adminProfile, effectiveOwnerUid);
+
+        // Fetch live database snapshot
+        try {
+          const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
           if (rootSnap && rootSnap.exists() && rootSnap.val()) {
             applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
           }
@@ -1709,20 +1740,45 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setRecordsLoaded(true);
         setAuthLoading(false);
         return { success: true };
+      } catch (authErr: any) {
+        setAuthLoading(false);
+        console.warn('Firebase Auth admin verification failed:', authErr);
+        const code = authErr?.code || '';
+        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          return {
+            success: false,
+            error: 'Invalid password. Admin email and password must match Firebase Authentication.',
+          };
+        }
+        if (code === 'auth/user-not-found') {
+          return {
+            success: false,
+            error: 'Admin account not found in Firebase Authentication.',
+          };
+        }
+        if (code === 'auth/too-many-requests') {
+          return {
+            success: false,
+            error: 'Too many failed login attempts. Please wait a few moments before trying again.',
+          };
+        }
+        return {
+          success: false,
+          error: authErr?.message || 'Invalid administrator login credentials in Firebase Auth.',
+        };
       }
     }
 
-    // 2. VERIFY REGISTERED MANAGER / STAFF ACCOUNTS IN REALTIME DATABASE
-    // (Manager and Staff MUST be stored in the Realtime Database and added by the administrator)
+    // 2. STAFF & MANAGER AUTHENTICATION VIA REALTIME DATABASE
+    // Details (username, email, role, password, assigned place/location) are stored in RTDB
     let localDeletedList: string[] = [];
     try {
       localDeletedList = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
     } catch {}
 
-    // Match worker against RTDB staff accounts, farm_workers, or workers
     let matchedWorker: WorkerRecord | null = null;
 
-    // A. Check staff_accounts/${cleanKey} in RTDB
+    // A. Direct check in staff_accounts/${cleanKey}
     try {
       const staffAccountSnap = await withTimeout(get(ref(rtdb, `staff_accounts/${cleanKey}`)), 2500, null as any);
       if (staffAccountSnap && staffAccountSnap.exists() && staffAccountSnap.val()) {
@@ -1735,7 +1791,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('staff_accounts check notice:', err);
     }
 
-    // B. Check farm_workers & workers in RTDB if not matched directly
+    // B. Search workers in RTDB by exact username or email
     if (!matchedWorker) {
       try {
         let rtdbSnap = await withTimeout(get(ref(rtdb, 'farm_workers')), 3500, null as any);
@@ -1752,12 +1808,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (!w || w.deleted) return false;
             const wEmail = (w.email || '').trim().toLowerCase();
             const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
-            const wName = (w.full_name || '').trim().toLowerCase();
             const wId = (w.id || '').trim().toLowerCase();
+            // Strictly match username, email or ID — DO NOT loosely match full name!
             return (
               wUsername === cleanEmail ||
               wEmail === cleanEmail ||
-              wName === cleanEmail ||
               wId === cleanEmail
             );
           }) || null;
@@ -1767,18 +1822,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // C. Check currently synced workers state (which came from RTDB) if database lookup was throttled
+    // C. Synced state lookup if RTDB read was throttled
     if (!matchedWorker && workers && workers.length > 0) {
       const foundInState = workers.find((w: WorkerRecord) => {
         if (!w || (w as any).deleted) return false;
         const wEmail = (w.email || '').trim().toLowerCase();
         const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
-        const wName = (w.full_name || '').trim().toLowerCase();
         const wId = (w.id || '').trim().toLowerCase();
         return (
           wUsername === cleanEmail ||
           wEmail === cleanEmail ||
-          wName === cleanEmail ||
           wId === cleanEmail
         );
       });
@@ -1787,22 +1840,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // D. If not in the Realtime Database, reject! Only users registered by administrator in RTDB can log in!
+    // D. If not registered in the Realtime Database, reject!
     if (!matchedWorker) {
       return {
         success: false,
-        error: 'Invalid login details: Account not found. Only registered users added by the administrator can log in.',
+        error: 'Invalid login details: Account not found. Only registered users added by the administrator in database can log in.',
       };
     }
 
-    // Verify this matched worker was not deleted in RTDB
+    // Verify account is not deleted
     const mId = (matchedWorker.id || '').toLowerCase();
-    const mEmail = (matchedWorker.email || '').toLowerCase();
-    const mUser = (matchedWorker.username || '').toLowerCase();
     if (mId && localDeletedList.includes(mId)) {
       return {
         success: false,
-        error: 'This staff account has been deleted by the farm administrator. You can no longer log in.',
+        error: 'This account has been deleted by the farm administrator. You can no longer log in.',
       };
     }
 
@@ -1811,14 +1862,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (idDelSnap && idDelSnap.exists()) {
         return {
           success: false,
-          error: 'This staff account has been deleted by the farm administrator. You can no longer log in.',
+          error: 'This account has been deleted by the farm administrator. You can no longer log in.',
         };
       }
     } catch {}
 
-    // Verify password against assigned password in database
+    // Verify password strictly against assigned password in database
     const assignedPassword = (matchedWorker.password || '').trim();
-    if (assignedPassword && cleanPassword !== assignedPassword) {
+    if (!assignedPassword) {
+      return {
+        success: false,
+        error: 'This account has no password configured. Please contact the farm administrator.',
+      };
+    }
+    if (cleanPassword !== assignedPassword) {
       return {
         success: false,
         error: 'Invalid password provided for this account.',
@@ -1834,7 +1891,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Valid staff/manager login: assign specific system role from database record
+    // Assign specific system role from database record ('Manager' or 'Staff')
     const assignedRole: UserRole = matchedWorker.role || 'Staff';
     setActiveRole(assignedRole);
     setActiveStaffUser(assignedRole === 'Owner' ? null : matchedWorker);
@@ -1846,6 +1903,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       safeRemoveItem('sgm_active_staff_user');
     }
+
+    // Update last_login timestamp and online status in RTDB
+    const loginTimestamp = new Date().toISOString();
+    matchedWorker.last_login = loginTimestamp;
+    matchedWorker.is_online = true;
+    try {
+      update(ref(rtdb, `workers/${matchedWorker.id}`), { last_login: loginTimestamp, is_online: true }).catch(() => {});
+      update(ref(rtdb, `farm_workers/${matchedWorker.id}`), { last_login: loginTimestamp, is_online: true }).catch(() => {});
+      if (cleanKey) {
+        update(ref(rtdb, `staff_accounts/${cleanKey}`), { last_login: loginTimestamp, is_online: true }).catch(() => {});
+      }
+    } catch {}
 
     const authenticatedFarmUser: FarmUser = {
       uid: matchedWorker.id,
@@ -1865,12 +1934,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(authenticatedFarmUser);
     cacheUserProfileLocally(authenticatedFarmUser, matchedWorker.id);
 
-    const effectiveWorkerUid = (assignedRole === 'Owner' || cleanEmail === 'ochiengblasio@gmail.com' || cleanEmail === 'farmlula7@gmail.com')
-      ? 'tqKas7ZbvKTnE0FEiGAV0IXXxv63'
-      : matchedWorker.id;
+    const effectiveWorkerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
     safeSetItem('sgm_primary_farm_uid', effectiveWorkerUid);
 
-    // Fetch actual Realtime Database snapshot immediately so all live data is synced across accounts
     try {
       const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
       if (rootSnap && rootSnap.exists() && rootSnap.val()) {
@@ -1883,134 +1949,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setRecordsLoaded(true);
     setAuthLoading(false);
     return { success: true };
-
-    // 3. Owner / Administrator Login via Firebase Authentication
-    try {
-      setIsDemoMode(false);
-      localStorage.removeItem('sgm_is_demo');
-      safeRemoveItem('sgm_active_staff_user');
-
-      // Strict timeout on Firebase Auth to ensure it never hangs indefinitely
-      const userCredential = await withTimeout(
-        signInWithEmailAndPassword(auth, email.trim(), password || ''),
-        8000,
-        null as any
-      );
-
-      if (!userCredential || !userCredential.user) {
-        throw new Error('Authentication failed: Invalid credentials provided.');
-      }
-
-      const fbUser = userCredential.user;
-      setFirebaseUser(fbUser);
-      setAuthLoading(false);
-      setIsFirebaseActive(true);
-      setSyncStatus('connecting');
-      setActiveRole('Owner');
-      setActiveStaffUser(null);
-      safeSetItem('sgm_active_role', 'Owner');
-      safeSetItem('sgm_primary_farm_uid', fbUser.uid);
-
-      const userEmail = (fbUser.email || email).trim().toLowerCase();
-      let resolvedFarmName = farmName?.trim() || fbUser.displayName || 'Lula Farm';
-      let cachedProfile: Partial<FarmUser> = {};
-      try {
-        const cached: string =
-          localStorage.getItem(`sgm_profile_${fbUser.uid}`) ||
-          localStorage.getItem(`sgm_profile_email_${userEmail}`) ||
-          localStorage.getItem('sgm_user') ||
-          '';
-        if (cached.trim()) {
-          const parsed = JSON.parse(cached);
-          if (parsed && (parsed.uid === fbUser.uid || parsed.email?.toLowerCase() === userEmail)) {
-            cachedProfile = parsed;
-            resolvedFarmName = parsed.farm_name || resolvedFarmName;
-          }
-        }
-      } catch {
-        // ignore
-      }
-
-      const immediateProfile: FarmUser = {
-        uid: fbUser.uid,
-        email: fbUser.email || email.trim(),
-        farm_name: cachedProfile.farm_name || resolvedFarmName || 'Lula Farm',
-        owner_name: cachedProfile.owner_name || 'Blasio Ochieng',
-        location: cachedProfile.location || 'Naivasha, Nakuru County',
-        farm_size: cachedProfile.farm_size || '15 Acres',
-        primary_breed: cachedProfile.primary_breed || 'Boer & Galla Cross',
-        phone: cachedProfile.phone || '+254 700 000 000',
-        bio: cachedProfile.bio || '',
-        production_focus: cachedProfile.production_focus || '',
-        grazing_system: cachedProfile.grazing_system || '',
-        founded_year: cachedProfile.founded_year || '2021',
-        logo_url: cachedProfile.logo_url || '',
-        created_at: cachedProfile.created_at || new Date().toISOString(),
-      };
-
-      setUser(immediateProfile);
-      cacheUserProfileLocally(immediateProfile, fbUser.uid);
-
-      // Load Lula Farm canonical records so the live herd and finances are preserved
-      const savedGoats = (getInitialSaved('goats', fbUser.uid) as GoatRecord[] | null) || [];
-      const savedBreeding = (getInitialSaved('breeding', fbUser.uid) as BreedingRecord[] | null) || [];
-      const savedHealth = (getInitialSaved('health', fbUser.uid) as HealthRecord[] | null) || [];
-      const savedSales = (getInitialSaved('sales', fbUser.uid) as SaleRecord[] | null) || [];
-      const savedExpenses = (getInitialSaved('expenses', fbUser.uid) as ExpenseRecord[] | null) || [];
-      const savedWorkers = (getInitialSaved('workers', fbUser.uid) as WorkerRecord[] | null) || [];
-      const savedMilk = (getInitialSaved('milk', fbUser.uid) as MilkRecord[] | null) || [];
-      const savedFeeds = (getInitialSaved('feeds', fbUser.uid) as FeedRecord[] | null) || [];
-      const savedMeds = (getInitialSaved('medications', fbUser.uid) as MedicationRecord[] | null) || [];
-      const savedKidGrowth = (getInitialSaved('kid_growth', fbUser.uid) as KidGrowthRecord[] | null) || [];
-      const savedFodder = (getInitialSaved('fodder', fbUser.uid) as FodderRecord[] | null) || [];
-      const savedMortalities = (getInitialSaved('mortalities', fbUser.uid) as MortalityRecord[] | null) || [];
-
-      setGoats(savedGoats || []);
-      setBreeding(savedBreeding || []);
-      setHealth(savedHealth || []);
-      setSales(savedSales || []);
-      setExpenses(savedExpenses || []);
-      setWorkers(savedWorkers || []);
-      setMilk(savedMilk || []);
-      setFeeds(savedFeeds || []);
-      setMedications(savedMeds || []);
-      setKidGrowthRecords(sanitizeKidRecords(savedKidGrowth || []));
-      setFodder(savedFodder || []);
-      setMortalities(savedMortalities || []);
-
-      try {
-        const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
-        if (rootSnap && rootSnap.exists() && rootSnap.val()) {
-          applyDatabaseSnapshot(rootSnap.val(), fbUser.uid);
-        }
-      } catch (fetchErr) {
-        console.warn('Firebase user RTDB fetch notice:', fetchErr);
-      }
-
-      return { success: true };
-    } catch (err: any) {
-      setAuthLoading(false);
-      const code = err?.code || '';
-      const msg = (err?.message || '').toLowerCase();
-      if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
-        return {
-          success: false,
-          error: 'Too many failed login attempts. Please wait a few minutes before trying again.',
-        };
-      }
-      if (code === 'auth/network-request-failed' || msg.includes('network') || msg.includes('timed out')) {
-        return {
-          success: false,
-          error: 'Network connectivity issue. Please check your internet connection and try again.',
-        };
-      }
-
-      console.warn('Login authentication rejection:', err.message || err);
-      return {
-        success: false,
-        error: 'Invalid login details, contact the admin',
-      };
-    }
   };
 
   const signup = async (
@@ -2223,6 +2161,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFarmProfile = async (updates: Partial<FarmUser>): Promise<{ success: boolean; error?: string }> => {
+    if (activeRole !== 'Owner') {
+      return {
+        success: false,
+        error: 'Unauthorized: Managers and staff are not permitted to edit farm details. Only the Farm Administrator can modify farm information.',
+      };
+    }
+
     try {
       const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
       const current = user || initialFarmUser;
@@ -2647,13 +2592,39 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logActivity = async (action: string, category: FarmActivity['category'], details?: string) => {
-    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
-    const currentUserId = activeStaffUser?.id || (activeRole === 'Owner' ? (user?.uid || 'owner') : undefined);
+    // Tailor activity strictly to the specific active user (Staff, Manager, or Admin)
+    let currentUserName = 'Farm Administrator';
+    let currentUserId: string | undefined = undefined;
+    let currentUserRole: UserRole = activeRole;
+    let currentUserLocation: string | undefined = undefined;
+
+    if (activeStaffUser) {
+      currentUserName = activeStaffUser.full_name || activeStaffUser.username || 'Staff Member';
+      currentUserId = activeStaffUser.id;
+      currentUserRole = activeStaffUser.role || activeRole || 'Staff';
+      currentUserLocation = activeStaffUser.location || 'Assigned Station';
+    } else if (activeRole === 'Owner') {
+      currentUserName = user?.owner_name || 'Farm Administrator';
+      currentUserId = user?.uid || 'owner';
+      currentUserRole = 'Owner';
+      currentUserLocation = user?.location || 'Farm Executive Headquarters';
+    } else if (activeRole === 'Manager') {
+      currentUserName = user?.manager_name || 'Farm Manager';
+      currentUserId = 'manager';
+      currentUserRole = 'Manager';
+      currentUserLocation = 'Farm Operations Office';
+    } else {
+      currentUserName = 'Farm Staff';
+      currentUserRole = 'Staff';
+      currentUserLocation = 'Field Operations';
+    }
+
     const newActivity: FarmActivity = {
       id: 'act-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
       user_id: currentUserId,
       user_name: currentUserName,
-      user_role: activeRole,
+      user_role: currentUserRole,
+      user_location: currentUserLocation,
       action,
       details,
       category,

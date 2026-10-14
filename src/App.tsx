@@ -132,6 +132,9 @@ const MainLayout: React.FC = () => {
     if (activeRole === 'Staff' && (activeTab === 'settings' || activeTab === 'profile')) {
       setActiveTab('dashboard');
     }
+    if (activeRole !== 'Owner' && activeTab === 'users') {
+      setActiveTab('dashboard');
+    }
   }, [activeRole, activeTab]);
 
   // Ensure that upon successful authentication/login, dashboard is always the destination page
@@ -423,7 +426,7 @@ const MainLayout: React.FC = () => {
               />
             )}
 
-            {activeTab === 'users' && (
+            {activeTab === 'users' && activeRole === 'Owner' && (
               <UserManagementView
                 onNavigate={handleNavigate}
               />

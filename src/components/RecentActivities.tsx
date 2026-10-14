@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import {
   Clock,
@@ -10,7 +10,8 @@ import {
   DollarSign,
   Receipt,
   ArrowRight,
-  CheckCircle2
+  CheckCircle2,
+  ChevronDown,
 } from 'lucide-react';
 
 interface RecentActivitiesProps {
@@ -35,8 +36,10 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   onNavigateToBreeding,
 }) => {
   const { goats, health, breeding, milk, sales, expenses, activities: farmActivities } = useFarm();
+  const SYSTEM_MAX_ACTIVITIES = 20;
+  const [visibleCount, setVisibleCount] = useState<number>(5);
 
-  const activities: ActivityItem[] = useMemo(() => {
+  const allActivities: ActivityItem[] = useMemo(() => {
     const list: ActivityItem[] = [];
 
     // 1. Real activities tailored to specific users
@@ -168,10 +171,14 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
       });
     });
 
-    // Sort descending by timestamp and take last 5 records added
+    // Sort descending by timestamp and cap at SYSTEM_MAX_ACTIVITIES (20)
     list.sort((a, b) => b.timestamp - a.timestamp);
-    return list.slice(0, 5);
-  }, [goats, health, breeding, milk, sales, expenses]);
+    return list.slice(0, SYSTEM_MAX_ACTIVITIES);
+  }, [farmActivities, goats, health, breeding, milk, sales, expenses]);
+
+  const activities = useMemo(() => {
+    return allActivities.slice(0, visibleCount);
+  }, [allActivities, visibleCount]);
 
   const getIcon = (type: ActivityItem['type']) => {
     switch (type) {
@@ -225,9 +232,6 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
           <div>
             <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
               <span>Recent Activities</span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
-                Last 5 Records
-              </span>
             </h4>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Audit log of newly logged livestock, health updates, and farm events
@@ -288,6 +292,30 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {allActivities.length > 5 && (
+        <div className="pt-3 mt-1 border-t border-stone-100 dark:border-stone-800 flex justify-center">
+          {visibleCount < allActivities.length ? (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(prev => Math.min(prev + 5, allActivities.length))}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer shadow-2xs"
+            >
+              <span>Show More</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(5)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer shadow-2xs"
+            >
+              <span>Show Less</span>
+              <ChevronDown className="w-3.5 h-3.5 rotate-180 transition-transform" />
+            </button>
+          )}
         </div>
       )}
     </div>

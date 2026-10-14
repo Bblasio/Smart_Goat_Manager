@@ -17,6 +17,7 @@ import {
   Edit,
   Trash2,
   ShieldCheck,
+  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
@@ -51,7 +52,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   const { runWithLoading } = useActionLoading();
 
   const isOwner = activeRole === 'Owner';
-  const isAdmin = activeRole === 'Owner' || activeRole === 'Manager';
+  const isAdmin = activeRole === 'Owner';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
@@ -232,7 +233,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             });
           },
           `Registering staff member ${staffForm.full_name}...`,
-          'Creating account credentials and synchronizing farm registry'
+          'Please wait...'
         );
         showToast(`Staff member ${staffForm.full_name} registered and saved to database.`, 'success');
         setIsAddStaffModalOpen(false);
@@ -276,6 +277,27 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
     const start = (workerPage - 1) * workerPageSize;
     return filteredWorkers.slice(start, start + workerPageSize);
   }, [filteredWorkers, workerPage, workerPageSize]);
+
+  if (activeRole !== 'Owner') {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4 animate-in fade-in duration-200">
+        <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto shadow-2xs">
+          <ShieldAlert className="w-7 h-7" />
+        </div>
+        <h2 className="text-xl font-bold text-stone-900 dark:text-white">Access Restricted</h2>
+        <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
+          User Management is reserved exclusively for the Farm Owner / Executive Administrator. Managers and Staff do not have permission to view or modify user accounts.
+        </p>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('dashboard')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+        >
+          <span>Return to Dashboard</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">

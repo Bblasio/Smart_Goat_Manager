@@ -1840,14 +1840,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Active Users: Dedicated Section for Admin displaying active users and assigned places */}
-      <RecentUsersMonitor
-        workers={workers}
-        currentUser={user}
-        activeRole={activeRole}
-        activeStaffUser={activeStaffUser}
-        onNavigateToUserManagement={onNavigateToFarmStaff}
-      />
+      {/* Active Users: Dedicated Section for Owner displaying active users and assigned places */}
+      {activeRole === 'Owner' && (
+        <RecentUsersMonitor
+          workers={workers}
+          currentUser={user}
+          activeRole={activeRole}
+          activeStaffUser={activeStaffUser}
+          onNavigateToUserManagement={onNavigateToFarmStaff}
+        />
+      )}
 
       {/* Feature 2: Kid Nursery & Average Daily Gain (ADG) Benchmark */}
       {!pinnedWidgetIds.includes('kid_nursery') && (

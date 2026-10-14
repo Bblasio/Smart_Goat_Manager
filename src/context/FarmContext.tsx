@@ -1195,12 +1195,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           notes: val.notes || '',
           created_at: val.created_at || undefined,
         }));
-      setWorkers(parsedWorkers);
-      try {
-        localStorage.setItem('sgm_farm_workers', JSON.stringify(parsedWorkers));
-      } catch {
-        // ignore
-      }
+
+      setWorkers(prev => {
+        // Retain any pending added worker that has not yet synced to snapshot
+        const parsedIds = new Set(parsedWorkers.map(w => w.id.toLowerCase()));
+        const parsedEmails = new Set(parsedWorkers.map(w => (w.email || '').toLowerCase()).filter(Boolean));
+        const parsedUsers = new Set(parsedWorkers.map(w => (w.username || '').toLowerCase()).filter(Boolean));
+        const pendingAdded = prev.filter(p => {
+          const pId = p.id.toLowerCase();
+          const pEmail = (p.email || '').toLowerCase();
+          const pUser = (p.username || '').toLowerCase();
+          if (deletedStaffIdsSet.has(pId) || (pEmail && deletedStaffIdsSet.has(pEmail)) || (pUser && deletedStaffIdsSet.has(pUser))) {
+            return false;
+          }
+          return !parsedIds.has(pId) && (!pEmail || !parsedEmails.has(pEmail)) && (!pUser || !parsedUsers.has(pUser));
+        });
+        const finalWorkers = [...pendingAdded, ...parsedWorkers];
+        try {
+          localStorage.setItem('sgm_farm_workers', JSON.stringify(finalWorkers));
+        } catch {
+          // ignore
+        }
+        return finalWorkers;
+      });
     } else {
       setWorkers(prev => (prev.length > 0 ? prev : []));
     }
@@ -3855,12 +3872,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     await update(ref(rtdb), workerUpdates).catch(async () => {
       await set(ref(rtdb, `workers/${id}`), workerPayload).catch(() => {});
+      await set(ref(rtdb, `farm_workers/${id}`), workerPayload).catch(() => {});
+      if (cleanUsernameKey) {
+        await set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), workerPayload).catch(() => {});
+      }
     });
-
 
     try {
       const localDel = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
-      const filtered = localDel.filter((d: string) => d !== id && d !== cleanEmailKey && d !== cleanUsernameKey);
+      const filtered = localDel.filter((d: string) => {
+        const dl = String(d).toLowerCase();
+        return (
+          dl !== id.toLowerCase() &&
+          dl !== (newRecord.username || '').toLowerCase() &&
+          dl !== (newRecord.email || '').toLowerCase() &&
+          dl !== cleanEmailKey &&
+          dl !== cleanUsernameKey
+        );
+      });
       localStorage.setItem('sgm_deleted_staff_ids', JSON.stringify(filtered));
     } catch {}
 

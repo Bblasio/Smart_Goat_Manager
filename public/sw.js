@@ -1,5 +1,5 @@
 // Smart Goat Management System - Service Worker
-const CACHE_NAME = 'sgm-app-shell-v2';
+const CACHE_NAME = 'sgm-app-shell-v3';
 
 // Core assets to precache for offline resilience
 const PRECACHE_ASSETS = [
@@ -55,6 +55,18 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle HTTP/HTTPS GET requests
   if (request.method !== 'GET' || !request.url.startsWith('http')) {
+    return;
+  }
+
+  // Never intercept or cache Vite development or dependency requests
+  if (
+    request.url.includes('/node_modules/.vite/') ||
+    request.url.includes('/@vite/') ||
+    request.url.includes('/@fs/') ||
+    request.url.includes('/@id/') ||
+    request.url.includes('?v=') ||
+    request.url.includes('/src/')
+  ) {
     return;
   }
 

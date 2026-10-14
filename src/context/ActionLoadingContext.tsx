@@ -120,7 +120,9 @@ export const ActionLoadingProvider: React.FC<{ children: React.ReactNode }> = ({
 
             {/* Sub-Message or Progress Note */}
             <p className="text-xs text-stone-300/90 mt-1.5 max-w-xs leading-relaxed">
-              {loadingState.subMessage || 'Please wait while the farm ledger updates and synchronizes safely.'}
+              {loadingState.subMessage && !loadingState.subMessage.toLowerCase().includes('synchroniz')
+                ? loadingState.subMessage
+                : 'Please wait...'}
             </p>
 
             {/* Animated Pulsing Indeterminate Progress Indicator */}
@@ -130,7 +132,7 @@ export const ActionLoadingProvider: React.FC<{ children: React.ReactNode }> = ({
               </div>
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-emerald-400 font-medium pt-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
-                <span>Synchronizing database...</span>
+                <span>Please wait...</span>
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { FarmActivity } from '../types';
@@ -16,6 +16,7 @@ import {
   X,
   Trash2,
   RefreshCw,
+  ChevronDown,
 } from 'lucide-react';
 
 interface RecentActivitiesSectionProps {
@@ -25,14 +26,22 @@ interface RecentActivitiesSectionProps {
 }
 
 export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = ({
-  maxItems = 8,
+  maxItems = 5,
   title = 'Recent Team Activities',
   allowManualLog = true,
 }) => {
   const { activities, logActivity, deleteActivity, refreshFromFirebase, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
 
+  const SYSTEM_MAX_ACTIVITIES = 20;
+  const [visibleCount, setVisibleCount] = useState<number>(5);
+
   const [filter, setFilter] = useState<'All' | 'Mine' | 'Task' | 'Health' | 'Feed' | 'Quarantine'>('All');
+  const [selectedUser, setSelectedUser] = useState<string>('all');
+
+  useEffect(() => {
+    setVisibleCount(5);
+  }, [filter, selectedUser]);
   const [showLogModal, setShowLogModal] = useState<boolean>(false);
   const [actionText, setActionText] = useState<string>('');
   const [category, setCategory] = useState<FarmActivity['category']>('General');
@@ -122,28 +131,32 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     return false;
   };
 
-  const [selectedUser, setSelectedUser] = useState<string>('all');
-
   const distinctUsers = React.useMemo(() => {
-    const map = new Map<string, { name: string; role?: string }>();
+    const map = new Map<string, { name: string }>();
     activities.forEach(a => {
       const name = (a.user_name || '').trim();
       if (name && !map.has(name)) {
-        map.set(name, { name, role: a.user_role });
+        map.set(name, { name });
       }
     });
     return Array.from(map.values());
   }, [activities]);
 
-  const filteredActivities = [...activities]
-    .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
-    .filter(a => {
-      if (selectedUser !== 'all' && (a.user_name || '').trim() !== selectedUser) return false;
-      if (filter === 'All') return true;
-      if (filter === 'Mine') return isCurrentUserActivity(a);
-      return a.category === filter;
-    })
-    .slice(0, maxItems);
+  const allFilteredActivities = useMemo(() => {
+    return [...activities]
+      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
+      .filter(a => {
+        if (selectedUser !== 'all' && (a.user_name || '').trim() !== selectedUser) return false;
+        if (filter === 'All') return true;
+        if (filter === 'Mine') return isCurrentUserActivity(a);
+        return a.category === filter;
+      })
+      .slice(0, SYSTEM_MAX_ACTIVITIES);
+  }, [activities, selectedUser, filter, activeStaffUser, activeRole, user]);
+
+  const displayedActivities = useMemo(() => {
+    return allFilteredActivities.slice(0, visibleCount);
+  }, [allFilteredActivities, visibleCount]);
 
   const handleRefresh = async () => {
     if (isRefreshing) return;
@@ -207,7 +220,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                 <option value="all">All Team Members</option>
                 {distinctUsers.map(u => (
                   <option key={u.name} value={u.name}>
-                    {u.name} {u.role ? `(${u.role})` : ''}
+                    {u.name}
                   </option>
                 ))}
               </select>
@@ -260,19 +273,12 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
         </div>
 
         {/* Activity Feed List */}
-        {filteredActivities.length > 0 ? (
+        {displayedActivities.length > 0 ? (
           <div className="space-y-2.5">
-            {filteredActivities.map(act => {
+            {displayedActivities.map(act => {
               const isMe = isCurrentUserActivity(act);
               const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
               const canDelete = isMe || activeRole === 'Owner' || activeRole === 'Manager';
-
-              const roleBadgeClass =
-                act.user_role === 'Owner'
-                  ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                  : act.user_role === 'Manager'
-                  ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-                  : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
 
               return (
                 <div
@@ -288,16 +294,6 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                         <span className={`font-bold text-xs truncate ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
                           {displayName}
                         </span>
-                        {act.user_role && (
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}>
-                            {act.user_role}
-                          </span>
-                        )}
-                        {act.user_location && (
-                          <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">
-                            • {act.user_location}
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium font-mono">
@@ -327,6 +323,31 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                 </div>
               );
             })}
+
+            {/* Show More / Show Less Button */}
+            {allFilteredActivities.length > 5 && (
+              <div className="pt-2 flex justify-center">
+                {visibleCount < allFilteredActivities.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(prev => Math.min(prev + 5, allFilteredActivities.length))}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer shadow-2xs"
+                  >
+                    <span>Show More</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(5)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer shadow-2xs"
+                  >
+                    <span>Show Less</span>
+                    <ChevronDown className="w-3.5 h-3.5 rotate-180 transition-transform" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 text-center">

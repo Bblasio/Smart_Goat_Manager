@@ -2923,6 +2923,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateGoat = async (id: string, updates: Partial<GoatRecord>) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     const nowIso = new Date().toISOString();
     setGoats(prevGoats => {
@@ -3024,6 +3027,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteGoat = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setIsSyncing(true);
     setGoats(prev => {
@@ -3124,6 +3130,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateBreeding = async (id: string, updates: Partial<BreedingRecord>) => {
+    // Note: status updates to 'Delivered' via birth recording or conception confirm by managers are allowed if needed,
+    // but direct edits/deletes are owner-only.
+    if (activeRole !== 'Owner' && !updates.actual_birth_date && updates.status !== 'Delivered' && updates.conception_status === undefined) {
+      throw new Error('Permission denied: Only the Farm Owner can edit or delete breeding records.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
     let fullRecord: BreedingRecord | undefined;
 
@@ -3182,6 +3193,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteBreeding = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
 
     // Handle synthetic records created dynamically for pregnant does in herd
@@ -3335,6 +3349,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateHealth = async (id: string, updates: Partial<HealthRecord>) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setHealth(prev => {
       const updated = prev.map(h => (h.id === id ? { ...h, ...updates } : h));
@@ -3351,6 +3368,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteHealth = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setHealth(prev => {
       const updated = prev.filter(h => h.id !== id);
@@ -3491,6 +3511,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMortality = async (id: string, updates: Partial<MortalityRecord>) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
     setMortalities(prev => {
       const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
@@ -3532,6 +3555,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMortality = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     const target = mortalities.find(m => m.id === id);
     const cleanTag = (target?.goat_id || '').trim().toUpperCase();
@@ -3703,6 +3729,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteSale = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setSales(prev => {
       const updated = prev.filter(s => s.id !== id);
@@ -3764,6 +3793,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteExpense = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setExpenses(prev => {
       const updated = prev.filter(e => e.id !== id);
@@ -4070,6 +4102,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMilk = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setMilk(prev => {
       const updated = prev.filter(m => m.id !== id);
@@ -4117,6 +4152,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFeed = async (id: string, updates: Partial<FeedRecord>) => {
+    // Allow stock quantity changes (usage/restocking), but forbid staff/managers editing feed catalog details
+    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
+    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only the Farm Owner can edit feed item details.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
 
     setFeeds(prev => {
@@ -4135,6 +4175,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteFeed = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFeeds(prev => {
       const updated = prev.filter(f => f.id !== id);
@@ -4255,6 +4298,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFodder = async (id: string, updates: Partial<FodderRecord>) => {
+    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'available_quantity' || k === 'quantity' || k === 'notes' || k === 'last_harvested');
+    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only the Farm Owner can edit fodder resource details.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
     setFodder(prev => {
       const updated = prev.map(f => (f.id === id ? { ...f, ...updates } : f));
@@ -4272,6 +4319,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteFodder = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
     setFodder(prev => {
       const updated = prev.filter(f => f.id !== id);
@@ -4385,6 +4435,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMedication = async (id: string, updates: Partial<MedicationRecord>) => {
+    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
+    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only the Farm Owner can edit medication item details.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
 
     setMedications(prev => {
@@ -4403,6 +4457,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMedication = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setMedications(prev => {
       const updated = prev.filter(m => m.id !== id);
@@ -4555,6 +4612,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMachinery = async (id: string, updates: Partial<MachineryRecord>) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setMachinery(prev => {
       const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
@@ -4566,6 +4626,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMachinery = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setMachinery(prev => {
       const updated = prev.filter(m => m.id !== id);
@@ -4621,6 +4684,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFarmInput = async (id: string, updates: Partial<FarmInputRecord>) => {
+    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
+    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only the Farm Owner can edit farm input item details.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {
       const updated = prev.map(i => (i.id === id ? { ...i, ...updates } : i));
@@ -4632,6 +4699,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteFarmInput = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {
       const updated = prev.filter(i => i.id !== id);
@@ -4687,6 +4757,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteStockMovement = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setStockMovements(prev => {
       const updated = prev.filter(m => m.id !== id);
@@ -4848,6 +4921,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateKidGrowthRecord = async (id: string, updates: Partial<KidGrowthRecord>) => {
+    // Note: status updates like Weaned or weight logging during growth recording are allowed; general tag/name/gender editing is owner only
+    const isRoutineLog = Object.keys(updates).every(k => k === 'weaning_weight_kg' || k === 'weaning_date' || k === 'status' || k === 'current_weight_kg' || k === 'thirty_day_weight_kg' || k === 'sixty_day_weight_kg' || k === 'ninety_day_weight_kg' || k === 'notes');
+    if (activeRole !== 'Owner' && !isRoutineLog) {
+      throw new Error('Permission denied: Only the Farm Owner can edit kid registration details.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
 
     setKidGrowthRecords(prev => {
@@ -4874,6 +4952,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteKidGrowthRecord = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
 
     setKidGrowthRecords(prev => {

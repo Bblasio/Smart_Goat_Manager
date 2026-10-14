@@ -46,6 +46,8 @@ import {
   CartesianGrid
 } from 'recharts';
 import { DashboardSummaryCard } from '../components/DashboardSummaryCard';
+import { DashboardBanner } from '../components/DashboardBanner';
+import { DashboardInsightsRow } from '../components/DashboardInsightsRow';
 import { WeightTrendsChart } from '../components/WeightTrendsChart';
 import { RecentActivities } from '../components/RecentActivities';
 import { LocalFarmWeatherWidget } from '../components/LocalFarmWeatherWidget';
@@ -518,75 +520,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return (
       <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
-        {/* Staff Shift Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
-          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-            {/* Image on welcome - placed left before the word welcome */}
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-emerald-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
-              <img
-                src="/images/nav/dashboard.jpg"
-                alt="Farm Operations Goat"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="min-w-0">
-              {/* User badge placed on the left before the word welcome */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 shadow-2xs shrink-0">
-                  Staff
-                </span>
-                <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
-                  Welcome back, {activeStaffUser?.full_name || 'Staff Member'}...
-                </h1>
-              </div>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-                  {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                </span>
-                {/* Goat icon on the right of the date as in admin */}
-                <div className="w-5 h-5 rounded-full overflow-hidden border border-emerald-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
-                  <img
-                    src="/images/nav/dashboard.jpg"
-                    alt="Goat Icon"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
-                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
-                <span className="text-stone-300 dark:text-stone-700">·</span>
-                <span className="text-xs text-stone-500 dark:text-stone-400">Daily Operations &amp; Livestock Care</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-            {onNavigateToTasks && (
-              <button
-                type="button"
-                onClick={onNavigateToTasks}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
-              >
-                <CheckSquare className="w-4 h-4 text-emerald-100" />
-                <span>Today's Tasks</span>
-              </button>
-            )}
-          </div>
-        </div>
+        {/* Staff Photographic Hero Banner */}
+        <DashboardBanner
+          farmName={farmName || 'Lula Farm'}
+          userName={activeStaffUser?.full_name || 'kipchoge'}
+          roleBadgeText="Staff"
+          roleBadgeColorClass="bg-emerald-600"
+          roleDescription="Field Operations & Livestock Care"
+        />
 
-        {/* Core Live Herd Vitality Metrics (Role-tailored for Staff) */}
-        <DashboardSummaryCard
+        {/* Unified Population, Shift Health Status & Quick Actions */}
+        <DashboardInsightsRow
           role="Staff"
           goats={goats}
-          breeding={breeding}
           health={health}
-          milk={milk}
+          breeding={breeding}
           sales={sales}
           expenses={expenses}
-          kidGrowthRecords={kidGrowthRecords}
           onNavigateToRecords={onNavigateToRecords}
-          onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
-          onNavigateToTasks={onNavigateToTasks}
           onNavigateToHealth={onNavigateToHealth}
+          onNavigateToBreeding={onNavigateToBreedingEstimator}
           onNavigateToReports={onNavigateToReports}
+          onNavigateToFeedSupply={onNavigateToFeedSupply}
+          onNavigateToTasks={onNavigateToTasks}
         />
 
         {/* 3 Shift Priority Panels */}
@@ -1000,75 +956,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return (
       <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
-        {/* Manager Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
-          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-            {/* Image on welcome - placed left before the word welcome */}
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-blue-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
-              <img
-                src="/images/nav/dashboard.jpg"
-                alt="Farm Operations Goat"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="min-w-0">
-              {/* User badge placed on the left before the word welcome */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-600 shadow-2xs shrink-0">
-                  Manager
-                </span>
-                <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
-                  Welcome back, {activeStaffUser?.full_name || user?.owner_name || 'Farm Manager'}...
-                </h1>
-              </div>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-                  {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                </span>
-                {/* Goat icon on the right of the date as in admin */}
-                <div className="w-5 h-5 rounded-full overflow-hidden border border-blue-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
-                  <img
-                    src="/images/nav/dashboard.jpg"
-                    alt="Goat Icon"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
-                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
-                <span className="text-stone-300 dark:text-stone-700">·</span>
-                <span className="text-xs text-stone-500 dark:text-stone-400">Flock Supervision, Inventory Control &amp; Biosecurity</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-            {onNavigateToTasks && (
-              <button
-                type="button"
-                onClick={onNavigateToTasks}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
-              >
-                <CheckSquare className="w-4 h-4 text-blue-100" />
-                <span>Today's Tasks</span>
-              </button>
-            )}
-          </div>
-        </div>
+        {/* Manager Photographic Hero Banner */}
+        <DashboardBanner
+          farmName={farmName || 'Lula Farm'}
+          userName={activeStaffUser?.full_name || user?.owner_name || 'kipchoge'}
+          roleBadgeText="Manager"
+          roleBadgeColorClass="bg-blue-600"
+          roleDescription="Flock Supervisor"
+        />
 
-        {/* Core Live Herd Vitality Metrics (Role-tailored for Manager) */}
-        <DashboardSummaryCard
+        {/* Unified Population, Shift Health Status & Quick Actions */}
+        <DashboardInsightsRow
           role="Manager"
           goats={goats}
-          breeding={breeding}
           health={health}
-          milk={milk}
+          breeding={breeding}
           sales={sales}
           expenses={expenses}
-          kidGrowthRecords={kidGrowthRecords}
           onNavigateToRecords={onNavigateToRecords}
-          onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
-          onNavigateToTasks={onNavigateToTasks}
           onNavigateToHealth={onNavigateToHealth}
+          onNavigateToBreeding={onNavigateToBreedingEstimator}
           onNavigateToReports={onNavigateToReports}
+          onNavigateToFeedSupply={onNavigateToFeedSupply}
+          onNavigateToTasks={onNavigateToTasks}
         />
 
         {/* 3 Manager Oversight KPIs */}
@@ -1472,72 +1382,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // -------------------------------------------------------------
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
-      {/* Header and Summary Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-purple-500/60 shadow-xs shrink-0 bg-stone-100 dark:bg-stone-800 flex items-center justify-center" title="Lula Farm Livestock">
-            <img
-              src="/images/nav/dashboard.jpg"
-              alt="Farm Operations Dashboard"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-white text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-600 shadow-2xs shrink-0">
-                Admin
-              </span>
-              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight truncate">
-                Welcome back, {user?.owner_name || 'Farm Owner'}...
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-                {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-              </span>
-              <div className="w-5 h-5 rounded-full overflow-hidden border border-purple-500/60 shadow-2xs shrink-0 inline-flex items-center justify-center" title="Lula Farm Livestock">
-                <img
-                  src="/images/nav/dashboard.jpg"
-                  alt="Goat Icon"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span aria-hidden="true" className="text-stone-300 dark:text-stone-700">·</span>
-              <span className="text-xs font-medium text-stone-700 dark:text-stone-300">{farmName || 'Lula Farm'}</span>
-              <span className="text-stone-300 dark:text-stone-700">·</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400">Executive Herd Operations &amp; Strategy</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+      {/* Photographic Hero Banner matching reference */}
+      <div className="relative">
+        <DashboardBanner
+          farmName={farmName || 'Lula Farm'}
+          userName={user?.owner_name || 'kipchoge'}
+          roleBadgeText="Admin"
+          roleBadgeColorClass="bg-purple-600"
+          roleDescription="Executive Herd Operations & Strategy"
+        />
+        <div className="absolute top-4 right-4 z-20">
           <button
             type="button"
             id="btn-customize-dashboard"
             onClick={() => setIsCustomizerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 shadow-2xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/20 bg-black/40 backdrop-blur-md text-white text-xs font-semibold hover:bg-black/60 shadow-lg transition-colors cursor-pointer"
             title="Pin, unpin, and reorder dashboard widgets"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-stone-300" />
             <span>Customize</span>
           </button>
         </div>
       </div>
 
-      <DashboardSummaryCard
+      {/* Unified Population, Health Alerts & Quick Summary (Replaces Executive Summary) */}
+      <DashboardInsightsRow
         role="Owner"
         goats={goats}
-        breeding={breeding}
         health={health}
-        milk={milk}
+        breeding={breeding}
         sales={sales}
         expenses={expenses}
-        kidGrowthRecords={kidGrowthRecords}
         onNavigateToRecords={onNavigateToRecords}
-        onNavigateToBreedingEstimator={onNavigateToBreedingEstimator}
-        onNavigateToTasks={onNavigateToTasks}
         onNavigateToHealth={onNavigateToHealth}
+        onNavigateToBreeding={onNavigateToBreedingEstimator}
         onNavigateToReports={onNavigateToReports}
+        onNavigateToFeedSupply={onNavigateToFeedSupply}
+        onNavigateToTasks={onNavigateToTasks}
       />
 
       {/* Secondary Alerts & Profile Prompt if needed */}

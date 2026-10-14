@@ -58,7 +58,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
-  const canAddTask = activeRole === 'Owner' || activeRole === 'Manager';
+  const isOwner = activeRole === 'Owner';
+  const canAddTask = true;
 
   const [activeTab, setActiveTab] = useState<TaskTab>('pending');
   const [selectedCategory, setSelectedCategory] = useState<TaskCategory>('all');
@@ -350,8 +351,12 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     }));
   }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds]);
 
-  // Handler to permanently delete or dismiss a task
+  // Handler to permanently delete or dismiss a task (Owner only)
   const handleDeleteTask = async (taskId: string) => {
+    if (activeRole !== 'Owner') {
+      showToast('Only the Farm Owner can delete farm tasks.', 'error');
+      return;
+    }
     await runWithLoading(
       async () => {
         try {
@@ -929,15 +934,17 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                         <Check className="w-3.5 h-3.5" />
                         <span>Mark as Done</span>
                       </button>
-                      <button
-                        type="button"
-                        id={`btn-del-task-${task.id}`}
-                        onClick={() => handleDeleteTask(task.id)}
-                        className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
-                        title="Delete task"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          id={`btn-del-task-${task.id}`}
+                          onClick={() => handleDeleteTask(task.id)}
+                          className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                          title="Delete task"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -998,15 +1005,17 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                       <RotateCcw className="w-3 h-3" />
                       <span>Reopen Task</span>
                     </button>
-                    <button
-                      type="button"
-                      id={`btn-del-done-task-${task.id}`}
-                      onClick={() => handleDeleteTask(task.id)}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
-                      title="Delete completed task"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        id={`btn-del-done-task-${task.id}`}
+                        onClick={() => handleDeleteTask(task.id)}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                        title="Delete completed task"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))

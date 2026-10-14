@@ -278,7 +278,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
             {displayedActivities.map(act => {
               const isMe = isCurrentUserActivity(act);
               const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
-              const canDelete = isMe || activeRole === 'Owner' || activeRole === 'Manager';
+              const canDelete = activeRole === 'Owner';
 
               return (
                 <div

@@ -354,14 +354,16 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
 
                 {/* Card Actions Bottom */}
                 <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditModal(m)}
-                    className="p-1.5 rounded-lg text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
-                    title="Edit Equipment Details"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
+                  {isOwnerOrManager && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditModal(m)}
+                      className="p-1.5 rounded-lg text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                      title="Edit Equipment Details"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  )}
                   {isOwnerOrManager && (
                     <button
                       type="button"

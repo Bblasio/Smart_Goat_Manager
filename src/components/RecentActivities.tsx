@@ -51,9 +51,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
         else if (act.category === 'Feed') type = 'expense';
         else if (act.category === 'Quarantine') type = 'health';
 
-        const roleBadge = act.user_role ? ` (${act.user_role})` : '';
-        const locationText = act.user_location ? ` • ${act.user_location}` : '';
-        const userAttribution = `${act.user_name || 'Team Member'}${roleBadge}${locationText}`;
+        const userAttribution = act.user_name || 'Team Member';
 
         list.push({
           id: `act-${act.id}`,

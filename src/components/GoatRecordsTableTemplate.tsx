@@ -483,15 +483,17 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                           <Eye className="w-3.5 h-3.5" />
                           <span>View</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(goat)}
-                          className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center gap-1"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(goat)}
+                            className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center gap-1"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onViewPedigree(goat)}
@@ -754,15 +756,17 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {/* 2. Pencil Button: Edit Goat */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(goat)}
-                            className="w-8 h-8 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-100/90 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center justify-center text-stone-700 dark:text-stone-300 transition-colors shadow-2xs"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
+                          {/* 2. Pencil Button: Edit Goat (Owner Only) */}
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(goat)}
+                              className="w-8 h-8 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-100/90 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 flex items-center justify-center text-stone-700 dark:text-stone-300 transition-colors shadow-2xs"
+                              title="Edit"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
 
                           {/* 3. Pedigree Tree Button */}
                           <button
@@ -800,17 +804,19 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                                   <span>Archive</span>
                                 </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleOpenEdit(goat);
-                                    setActiveMenuGoatId(null);
-                                  }}
-                                  className="w-full px-3.5 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
-                                >
-                                  <ArrowRightLeft className="w-3.5 h-3.5 text-stone-400" />
-                                  <span>Move Pen</span>
-                                </button>
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleOpenEdit(goat);
+                                      setActiveMenuGoatId(null);
+                                    }}
+                                    className="w-full px-3.5 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                  >
+                                    <ArrowRightLeft className="w-3.5 h-3.5 text-stone-400" />
+                                    <span>Move Pen</span>
+                                  </button>
+                                )}
 
                                 {onNavigateToHealthWithGoat && (
                                   <button

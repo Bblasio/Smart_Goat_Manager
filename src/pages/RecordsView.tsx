@@ -1301,67 +1301,71 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 </button>
 
                 {/* Batch Status Dropdown & Apply */}
-                <div className="flex items-center gap-1.5 bg-stone-800 border border-stone-700 rounded-xl px-3 py-1">
-                  <span className="text-xs font-medium text-stone-400">Status:</span>
-                  <select
-                    id="select-bulk-status"
-                    value={bulkStatusTarget}
-                    onChange={e => setBulkStatusTarget(e.target.value as any)}
-                    className="text-xs font-bold bg-transparent text-white focus:outline-none cursor-pointer"
-                  >
-                    <option value="Quarantine" className="bg-stone-900 text-white">Quarantine</option>
-                    <option value="Active" className="bg-stone-900 text-white">Active</option>
-                    <option value="Pregnant" className="bg-stone-900 text-white">Pregnant</option>
-                    <option value="Sold" className="bg-stone-900 text-white">Sold</option>
-                    <option value="Dead" className="bg-stone-900 text-white">Dead (Culled / Deceased)</option>
-                  </select>
-                </div>
+                {isOwner && (
+                  <>
+                    <div className="flex items-center gap-1.5 bg-stone-800 border border-stone-700 rounded-xl px-2.5 py-1">
+                      <span className="text-xs font-medium text-stone-400">Status:</span>
+                      <select
+                        id="select-bulk-status"
+                        value={bulkStatusTarget}
+                        onChange={e => setBulkStatusTarget(e.target.value as any)}
+                        className="text-xs font-bold bg-transparent text-white focus:outline-none cursor-pointer"
+                      >
+                        <option value="Quarantine" className="bg-stone-900 text-white">Quarantine</option>
+                        <option value="Active" className="bg-stone-900 text-white">Active</option>
+                        <option value="Pregnant" className="bg-stone-900 text-white">Pregnant</option>
+                        <option value="Sold" className="bg-stone-900 text-white">Sold</option>
+                        <option value="Dead" className="bg-stone-900 text-white">Dead (Culled / Deceased)</option>
+                      </select>
+                    </div>
 
-                <button
-                  type="button"
-                  id="btn-apply-bulk-update"
-                  disabled={selectedGoatIds.length === 0 || isBulkUpdating}
-                  onClick={async () => {
-                    if (selectedGoatIds.length === 0) return;
-                    setIsBulkUpdating(true);
-                    try {
-                      await bulkUpdateGoats(selectedGoatIds, { status: bulkStatusTarget });
-                      showToast(`Updated herd status to "${bulkStatusTarget}" for ${selectedGoatIds.length} goat(s).`, 'success');
-                      if (bulkStatusTarget === 'Quarantine') {
-                        setBulkSuccessMsg(`Isolated ${selectedGoatIds.length} goat(s) to "Quarantine". Automated 7-day and 14-day checkup tasks scheduled.`);
-                      } else {
-                        setBulkSuccessMsg(`Successfully updated ${selectedGoatIds.length} goat(s) to "${bulkStatusTarget}".`);
-                      }
-                      setSelectedGoatIds([]);
-                      setTimeout(() => setBulkSuccessMsg(null), 4500);
-                    } catch (e: any) {
-                      showToast(e.message || 'Failed to update selected goats', 'error');
-                    } finally {
-                      setIsBulkUpdating(false);
-                    }
-                  }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold text-white transition-all shadow-xs flex items-center gap-1.5 ${
-                    selectedGoatIds.length === 0 || isBulkUpdating
-                      ? 'bg-stone-700 text-stone-400 cursor-not-allowed opacity-60'
-                      : 'bg-emerald-600 hover:bg-emerald-500 active:scale-98'
-                  }`}
-                >
-                  <CheckSquare className="w-3.5 h-3.5" />
-                  <span>{isBulkUpdating ? 'Updating...' : `Update Status (${selectedGoatIds.length})`}</span>
-                </button>
+                    <button
+                      type="button"
+                      id="btn-apply-bulk-update"
+                      disabled={selectedGoatIds.length === 0 || isBulkUpdating}
+                      onClick={async () => {
+                        if (selectedGoatIds.length === 0) return;
+                        setIsBulkUpdating(true);
+                        try {
+                          await bulkUpdateGoats(selectedGoatIds, { status: bulkStatusTarget });
+                          showToast(`Updated herd status to "${bulkStatusTarget}" for ${selectedGoatIds.length} goat(s).`, 'success');
+                          if (bulkStatusTarget === 'Quarantine') {
+                            setBulkSuccessMsg(`Isolated ${selectedGoatIds.length} goat(s) to "Quarantine". Automated 7-day and 14-day checkup tasks scheduled.`);
+                          } else {
+                            setBulkSuccessMsg(`Successfully updated ${selectedGoatIds.length} goat(s) to "${bulkStatusTarget}".`);
+                          }
+                          setSelectedGoatIds([]);
+                          setTimeout(() => setBulkSuccessMsg(null), 4500);
+                        } catch (e: any) {
+                          showToast(e.message || 'Failed to update selected goats', 'error');
+                        } finally {
+                          setIsBulkUpdating(false);
+                        }
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold text-white transition-all shadow-xs flex items-center gap-1.5 ${
+                        selectedGoatIds.length === 0 || isBulkUpdating
+                          ? 'bg-stone-700 text-stone-400 cursor-not-allowed opacity-60'
+                          : 'bg-emerald-600 hover:bg-emerald-500 active:scale-98'
+                      }`}
+                    >
+                      <CheckSquare className="w-3.5 h-3.5" />
+                      <span>{isBulkUpdating ? 'Updating...' : `Update Status (${selectedGoatIds.length})`}</span>
+                    </button>
 
-                {/* Batch Edit Details Modal Trigger */}
-                <button
-                  type="button"
-                  id="btn-open-batch-edit-modal"
-                  disabled={selectedGoatIds.length === 0 || isBulkUpdating}
-                  onClick={() => setIsBatchEditModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 active:scale-98 text-white transition-all shadow-xs flex items-center gap-1.5"
-                  title="Update multiple fields (status, breed, gender, weight) across selected goats"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                  <span>Edit Details ({selectedGoatIds.length})</span>
-                </button>
+                    {/* Batch Edit Details Modal Trigger */}
+                    <button
+                      type="button"
+                      id="btn-open-batch-edit-modal"
+                      disabled={selectedGoatIds.length === 0 || isBulkUpdating}
+                      onClick={() => setIsBatchEditModalOpen(true)}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 active:scale-98 text-white transition-all shadow-xs flex items-center gap-1.5"
+                      title="Update multiple fields (status, breed, gender, weight) across selected goats"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>Edit Details ({selectedGoatIds.length})</span>
+                    </button>
+                  </>
+                )}
 
                 {/* Batch Delete Button (Owner Only) */}
                 {isOwner && (
@@ -1470,6 +1474,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               showToast(`Updated status to "${newStatus}"`, 'success');
             }}
             onEditGoat={async (updatedGoat) => {
+              if (!isOwner) {
+                showToast('Only the Farm Owner can edit goat records.', 'error');
+                return;
+              }
               await updateGoat(updatedGoat.id, updatedGoat);
               showToast(`Updated goat ${updatedGoat.tag_number}`, 'success');
             }}

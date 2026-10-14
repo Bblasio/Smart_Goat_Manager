@@ -57,7 +57,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     restoreMortalityGoat,
     activeRole,
   } = useFarm();
-  const isOwner = activeRole === 'Owner' || activeRole === 'Manager';
+  const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
@@ -1027,25 +1027,29 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                           </td>
                           <td className="py-3 px-3.5 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
-                              {/* Edit Button */}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEditMortality(item)}
-                                className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                                title="Edit Mortality Record"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
+                              {/* Edit Button (Owner only) */}
+                              {isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditMortality(item)}
+                                  className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                                  title="Edit Mortality Record"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
-                              {/* Restore to Active Herd Button */}
-                              <button
-                                type="button"
-                                onClick={() => handleRestoreMortalityGoat(item)}
-                                className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                                title="Restore Goat to Active Herd"
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                              </button>
+                              {/* Restore to Active Herd Button (Owner only) */}
+                              {isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreMortalityGoat(item)}
+                                  className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                                  title="Restore Goat to Active Herd"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
+                              )}
 
                               {/* Delete Button (Owner only) */}
                               {isOwner && (

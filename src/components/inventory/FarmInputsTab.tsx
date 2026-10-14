@@ -341,14 +341,16 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onOpenEditModal(item)}
-                      className="p-1.5 rounded-lg text-stone-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                      title="Edit Input"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
+                    {isOwnerOrManager && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenEditModal(item)}
+                        className="p-1.5 rounded-lg text-stone-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                        title="Edit Input"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
                     {isOwnerOrManager && (
                       <button
                         type="button"

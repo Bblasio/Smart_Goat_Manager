@@ -125,7 +125,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     activeRole,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
-  const isOwnerOrManager = activeRole === 'Owner' || activeRole === 'Manager';
+  const isOwnerOrManager = activeRole === 'Owner';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { currency, formatCurrency } = useUnits();
@@ -1485,29 +1485,31 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        id={`btn-fodder-edit-${item.id}`}
-                        onClick={() => {
-                          setEditingFodder(item);
-                          setIsAddFodderOpen(true);
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors cursor-pointer"
-                        title="Edit forage resource"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        id={`btn-fodder-delete-${item.id}`}
-                        onClick={() => setDeleteConfirmFodder(item)}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                        title="Delete forage resource"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {isOwner && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          id={`btn-fodder-edit-${item.id}`}
+                          onClick={() => {
+                            setEditingFodder(item);
+                            setIsAddFodderOpen(true);
+                          }}
+                          className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors cursor-pointer"
+                          title="Edit forage resource"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          id={`btn-fodder-delete-${item.id}`}
+                          onClick={() => setDeleteConfirmFodder(item)}
+                          className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                          title="Delete forage resource"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -1703,34 +1705,36 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      id={`btn-feed-edit-${feed.id}`}
-                      onClick={() => {
-                        setEditingFeed(feed);
-                        setIsAddFeedOpen(true);
-                      }}
-                      className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
-                      title="Edit item"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      id={`btn-feed-delete-${feed.id}`}
-                      onClick={() => {
-                        setDeleteConfirmItem({
-                          type: 'feed',
-                          id: feed.id,
-                          name: feed.name,
-                          unit: feed.unit,
-                        });
-                      }}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                      title="Delete item"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {isOwner && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        id={`btn-feed-edit-${feed.id}`}
+                        onClick={() => {
+                          setEditingFeed(feed);
+                          setIsAddFeedOpen(true);
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
+                        title="Edit item"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        id={`btn-feed-delete-${feed.id}`}
+                        onClick={() => {
+                          setDeleteConfirmItem({
+                            type: 'feed',
+                            id: feed.id,
+                            name: feed.name,
+                            unit: feed.unit,
+                          });
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
+                        title="Delete item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -1918,33 +1922,35 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      id={`btn-med-edit-${med.id}`}
-                      onClick={() => {
-                        setEditingMed(med);
-                        setIsAddMedOpen(true);
-                      }}
-                      className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      id={`btn-med-delete-${med.id}`}
-                      onClick={() => {
-                        setDeleteConfirmItem({
-                          type: 'med',
-                          id: med.id,
-                          name: med.name,
-                          unit: med.unit,
-                        });
-                      }}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                      title="Delete medication"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {isOwner && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        id={`btn-med-edit-${med.id}`}
+                        onClick={() => {
+                          setEditingMed(med);
+                          setIsAddMedOpen(true);
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        id={`btn-med-delete-${med.id}`}
+                        onClick={() => {
+                          setDeleteConfirmItem({
+                            type: 'med',
+                            id: med.id,
+                            name: med.name,
+                            unit: med.unit,
+                          });
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
+                        title="Delete medication"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

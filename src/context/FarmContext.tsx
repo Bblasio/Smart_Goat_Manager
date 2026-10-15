@@ -432,7 +432,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activities, setActivities] = useState<FarmActivity[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_farm_activities');
-      return saved ? JSON.parse(saved) : [];
+      const parsed: FarmActivity[] = saved ? JSON.parse(saved) : [];
+      const localDelKey = 'sgm_deleted_record_ids';
+      const localDel: string[] = JSON.parse(localStorage.getItem(localDelKey) || '[]');
+      const delSet = new Set(localDel.map(s => String(s).toLowerCase()));
+      return parsed.filter(a => {
+        const idLower = String(a.id || '').toLowerCase();
+        return (
+          !delSet.has(idLower) &&
+          !delSet.has(`activities:${idLower}`) &&
+          !delSet.has(idLower.replace('act-', '')) &&
+          !delSet.has(`activities:${idLower.replace('act-', '')}`)
+        );
+      });
     } catch {
       return [];
     }
@@ -1000,9 +1012,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isRecordDeleted = (entityName: string, id: string): boolean => {
       const cleanId = String(id || '').toLowerCase();
       if (!cleanId) return false;
+      const strippedAct = cleanId.replace(/^act-/, '');
       return (
         deletedRecordsSet.has(cleanId) ||
-        deletedRecordsSet.has(`${entityName}:${cleanId}`.toLowerCase())
+        deletedRecordsSet.has(`${entityName}:${cleanId}`.toLowerCase()) ||
+        (entityName === 'activities' && (
+          deletedRecordsSet.has(strippedAct) ||
+          deletedRecordsSet.has(`activities:${strippedAct}`) ||
+          deletedRecordsSet.has(`act-${cleanId}`) ||
+          deletedRecordsSet.has(`activities:act-${cleanId}`)
+        ))
       );
     };
 
@@ -1519,17 +1538,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Activities
     const rawAct = mergeRawEntity('activities', ['recent_activities', 'audit_log']);
     if (rawAct) {
-      const parsedActivities: FarmActivity[] = (Array.isArray(rawAct) ? rawAct : Object.values(rawAct))
-        .map((val: any) => ({
-          id: val.id || 'act-' + Math.random().toString(36).slice(2, 8),
-          user_id: val.user_id || val.userId || undefined,
-          user_name: val.user_name || val.userName || 'Farm User',
-          user_role: val.user_role || val.userRole || 'Staff',
-          user_location: val.user_location || val.userLocation || val.location || undefined,
-          action: val.action || '',
-          category: val.category || 'Herd',
-          timestamp: val.timestamp || new Date().toISOString(),
-          details: val.details || undefined,
+      const actEntries: [string, any][] = Array.isArray(rawAct)
+        ? rawAct.map((val: any) => [val?.id || '', val])
+        : Object.entries(rawAct);
+
+      const parsedActivities: FarmActivity[] = actEntries
+        .filter(([key, val]: [string, any]) => {
+          const id = val?.id || key;
+          return id && !isRecordDeleted('activities', id);
+        })
+        .map(([key, val]: [string, any]) => ({
+          id: val?.id || key || 'act-' + Math.random().toString(36).slice(2, 8),
+          user_id: val?.user_id || val?.userId || undefined,
+          user_name: val?.user_name || val?.userName || 'Farm User',
+          user_role: val?.user_role || val?.userRole || 'Staff',
+          user_location: val?.user_location || val?.userLocation || val?.location || undefined,
+          action: val?.action || '',
+          category: val?.category || 'Herd',
+          timestamp: val?.timestamp || new Date().toISOString(),
+          details: val?.details || undefined,
         }))
         .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
       setActivities(parsedActivities);
@@ -2666,14 +2693,111 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteActivity = async (id: string) => {
+    const rawId = id.trim();
+    const cleanId = rawId.replace(/^act-/, '');
+
+    // Identify matching activity (matching raw ID, act- prefixed ID, or stripped ID)
+    const target = activities.find(
+      a =>
+        a.id === rawId ||
+        a.id === cleanId ||
+        a.id === `act-${cleanId}` ||
+        `act-${a.id}` === rawId ||
+        a.id.replace(/^act-/, '') === cleanId
+    );
+    const targetId = target ? target.id : rawId;
+    const creatorUserId = target?.user_id;
+
+    // Remove from state immediately
     setActivities(prev => {
-      const updated = prev.filter(a => a.id !== id);
+      const updated = prev.filter(
+        a =>
+          a.id !== targetId &&
+          a.id !== rawId &&
+          a.id !== cleanId &&
+          a.id !== `act-${cleanId}` &&
+          a.id.replace(/^act-/, '') !== cleanId
+      );
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
       } catch {}
       return updated;
     });
-    await syncRemoveFromRtdb('activities', id);
+
+    // Record tombstones locally so sync never resurrects it
+    try {
+      const localDelKey = 'sgm_deleted_record_ids';
+      const localDel: string[] = JSON.parse(localStorage.getItem(localDelKey) || '[]');
+      const keysToAdd = [
+        targetId,
+        rawId,
+        cleanId,
+        `act-${cleanId}`,
+        `activities:${targetId}`,
+        `activities:${rawId}`,
+        `activities:${cleanId}`,
+        `activities:act-${cleanId}`,
+      ];
+      keysToAdd.forEach(k => {
+        if (!localDel.includes(k)) localDel.push(k);
+      });
+      localStorage.setItem(localDelKey, JSON.stringify(localDel));
+    } catch {}
+
+    // Synchronize deletion in RTDB across all locations and team member branches
+    try {
+      const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
+      const currentUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
+
+      const multiDelete: Record<string, any> = {
+        [`activities/${targetId}`]: null,
+        [`activities/${cleanId}`]: null,
+        [`records/activities/${targetId}`]: null,
+        [`records/activities/${cleanId}`]: null,
+        [`farm/records/activities/${targetId}`]: null,
+        [`farm/records/activities/${cleanId}`]: null,
+        [`users/${canonicalOwnerUid}/records/activities/${targetId}`]: null,
+        [`users/${canonicalOwnerUid}/records/activities/${cleanId}`]: null,
+        [`users/one_farm/records/activities/${targetId}`]: null,
+        [`users/one_farm/records/activities/${cleanId}`]: null,
+        [`deleted_records/activities/${targetId}`]: {
+          id: targetId,
+          entity: 'activities',
+          deleted_at: new Date().toISOString(),
+        },
+      };
+
+      if (currentUid) {
+        multiDelete[`users/${currentUid}/records/activities/${targetId}`] = null;
+        multiDelete[`users/${currentUid}/activities/${targetId}`] = null;
+        multiDelete[`users/${currentUid}/records/activities/${cleanId}`] = null;
+      }
+
+      if (creatorUserId && creatorUserId !== currentUid) {
+        multiDelete[`users/${creatorUserId}/records/activities/${targetId}`] = null;
+        multiDelete[`users/${creatorUserId}/activities/${targetId}`] = null;
+        multiDelete[`users/${creatorUserId}/records/activities/${cleanId}`] = null;
+      }
+
+      // Also clean up across all workers
+      workers.forEach(w => {
+        if (w.id) {
+          multiDelete[`users/${w.id}/records/activities/${targetId}`] = null;
+          multiDelete[`users/${w.id}/activities/${targetId}`] = null;
+          multiDelete[`users/${w.id}/records/activities/${cleanId}`] = null;
+        }
+      });
+
+      await update(ref(rtdb), multiDelete).catch(async () => {
+        await remove(ref(rtdb, `activities/${targetId}`)).catch(() => {});
+        await remove(ref(rtdb, `activities/${cleanId}`)).catch(() => {});
+        if (creatorUserId) {
+          await remove(ref(rtdb, `users/${creatorUserId}/records/activities/${targetId}`)).catch(() => {});
+        }
+      });
+    } catch (err) {
+      console.warn('Firebase deleteActivity error:', err);
+    }
   };
 
   const isolateGoatToQuarantine = async (

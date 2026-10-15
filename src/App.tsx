@@ -146,6 +146,51 @@ const MainLayout: React.FC = () => {
     }
   }, [isAuthenticated]);
 
+  // Session Inactivity Logout: automatically log out after 10 minutes (600,000ms) of no use
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+    let lastActive = Date.now();
+    try {
+      localStorage.setItem('sgm_last_activity', lastActive.toString());
+    } catch {}
+
+    const updateActivity = () => {
+      const now = Date.now();
+      if (now - lastActive > 2000) {
+        lastActive = now;
+        try {
+          localStorage.setItem('sgm_last_activity', now.toString());
+        } catch {}
+      }
+    };
+
+    const events = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach(evt => window.addEventListener(evt, updateActivity, { passive: true }));
+
+    const checkInterval = setInterval(() => {
+      let latestActive = lastActive;
+      try {
+        const stored = localStorage.getItem('sgm_last_activity');
+        if (stored) {
+          const parsed = parseInt(stored, 10);
+          if (!isNaN(parsed)) latestActive = parsed;
+        }
+      } catch {}
+
+      if (Date.now() - latestActive >= INACTIVITY_TIMEOUT_MS) {
+        logout();
+        showToast('You have been logged out due to 10 minutes of inactivity.', 'warning');
+      }
+    }, 10000);
+
+    return () => {
+      events.forEach(evt => window.removeEventListener(evt, updateActivity));
+      clearInterval(checkInterval);
+    };
+  }, [isAuthenticated, logout, showToast]);
+
   // Sidebar Navigation minimized state with localStorage persistence
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -220,7 +265,7 @@ const MainLayout: React.FC = () => {
 
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor'>('goats');
-  const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'mortality'>('checkups');
+  const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality'>('checkups');
   const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'movements' | 'fodder' | 'meds'>('overview');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
@@ -371,7 +416,7 @@ const MainLayout: React.FC = () => {
                 onNavigateToFarmStaff={() => handleNavigate('users')}
                 onNavigateToReports={() => handleNavigate('reports')}
                 onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
-                onNavigateToHealth={() => handleNavigate('health_vet')}
+                onNavigateToHealth={(subTab?: string) => handleNavigate('health_vet', subTab || 'checkups')}
                 onNavigateToMortality={() => handleNavigate('health_vet', 'mortality')}
                 onNavigateToTasks={() => handleNavigate('tasks')}
                 onNavigateToFeedSupply={() => handleNavigate('feed_supply')}

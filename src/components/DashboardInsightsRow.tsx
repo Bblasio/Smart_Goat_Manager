@@ -26,7 +26,7 @@ interface DashboardInsightsRowProps {
   sales: SaleRecord[];
   expenses?: ExpenseRecord[];
   onNavigateToRecords?: () => void;
-  onNavigateToHealth?: () => void;
+  onNavigateToHealth?: (subTab?: string) => void;
   onNavigateToBreeding?: () => void;
   onNavigateToReports?: () => void;
   onNavigateToFeedSupply?: () => void;
@@ -220,7 +220,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           {onNavigateToHealth && (
             <button
               type="button"
-              onClick={onNavigateToHealth}
+              onClick={() => onNavigateToHealth()}
               className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white font-medium cursor-pointer"
             >
               Health & Vet &rarr;
@@ -232,7 +232,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
         <div className="grid grid-cols-2 gap-3 flex-1">
           {/* Quarantine */}
           <div
-            onClick={onNavigateToHealth}
+            onClick={() => onNavigateToHealth ? onNavigateToHealth('quarantine') : undefined}
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
@@ -255,7 +255,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
 
           {/* Under Treatment */}
           <div
-            onClick={onNavigateToHealth}
+            onClick={() => onNavigateToHealth ? onNavigateToHealth('treatments') : undefined}
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
@@ -278,7 +278,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
 
           {/* Critical */}
           <div
-            onClick={onNavigateToHealth}
+            onClick={() => onNavigateToHealth ? onNavigateToHealth('treatments') : undefined}
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
@@ -301,7 +301,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
 
           {/* Observation */}
           <div
-            onClick={onNavigateToHealth}
+            onClick={() => onNavigateToHealth ? onNavigateToHealth('checkups') : undefined}
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
@@ -429,7 +429,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
 
             {/* 4. Mortality (Replaces Due Dates) */}
             <div
-              onClick={onNavigateToHealth}
+              onClick={() => onNavigateToHealth ? onNavigateToHealth('mortality') : undefined}
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
@@ -456,7 +456,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             {/* Record Health Checkup */}
             <button
               type="button"
-              onClick={onNavigateToHealth}
+              onClick={() => onNavigateToHealth ? onNavigateToHealth('checkups') : undefined}
               className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">

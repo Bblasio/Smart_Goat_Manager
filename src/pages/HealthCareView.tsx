@@ -28,18 +28,21 @@ import {
   Syringe,
   Edit2,
   RotateCcw,
-  Download
+  Download,
+  ShieldAlert,
 } from 'lucide-react';
 import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
+import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
+import { QuarantineActionModal } from '../components/QuarantineActionModal';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
   onOpenAddModal: () => void;
-  initialTab?: 'checkups' | 'vaccinations' | 'treatments' | 'mortality';
+  initialTab?: 'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality';
 }
 
-type HealthSubTab = 'checkups' | 'vaccinations' | 'treatments' | 'mortality';
+type HealthSubTab = 'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality';
 
 export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOpenAddModal, initialTab = 'checkups' }) => {
   const {
@@ -62,6 +65,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const { runWithLoading } = useActionLoading();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
+  const [isQuarantineActionModalOpen, setIsQuarantineActionModalOpen] = useState(false);
 
   // Sync activeSubTab if initialTab changes from parent
   useEffect(() => {
@@ -683,12 +687,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
             {activeSubTab === 'checkups' && 'Health Check ups'}
             {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
             {activeSubTab === 'treatments' && 'Medical Treatment'}
+            {activeSubTab === 'quarantine' && 'Quarantine & Isolation Bay'}
             {activeSubTab === 'mortality' && 'Mortality Records'}
           </h2>
           <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
             {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
             {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
             {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}
+            {activeSubTab === 'quarantine' && 'Mandatory biosecurity isolation protocols, quarantine recovery countdowns, and clearance.'}
             {activeSubTab === 'mortality' && 'Herd mortality tracking against the <8.0% annual benchmark and cause-of-death audits.'}
           </p>
         </div>
@@ -704,6 +710,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
             >
               <AlertTriangle className="w-3.5 h-3.5 text-white" />
               <span>Record Mortality</span>
+            </button>
+          ) : activeSubTab === 'quarantine' ? (
+            <button
+              type="button"
+              id="btn-isolate-animal-health"
+              onClick={() => setIsQuarantineActionModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-white" />
+              <span>Isolate Animal</span>
             </button>
           ) : activeSubTab === 'vaccinations' ? (
             <button
@@ -1156,9 +1172,22 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       )}
 
       {/* ========================================================================= */}
-      {/* SUB-VIEW 2: CLINICAL TREATMENTS & MEDICAL LOGS                           */}
+      {/* SUB-VIEW 2: BIOSECURITY QUARANTINE & ISOLATION BAY                        */}
       {/* ========================================================================= */}
-      {activeSubTab !== 'mortality' && (
+      {activeSubTab === 'quarantine' && (
+        <div className="space-y-6">
+          <QuarantineMonitorWidget
+            onNavigateToTasks={() => onNavigate('tasks')}
+            onNavigateToHealth={() => setActiveSubTab('treatments')}
+            onNavigateToRecords={() => onNavigate('records')}
+          />
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SUB-VIEW 3: CLINICAL TREATMENTS & MEDICAL LOGS                           */}
+      {/* ========================================================================= */}
+      {activeSubTab !== 'mortality' && activeSubTab !== 'quarantine' && (
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -1682,6 +1711,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
           </div>
         </div>
       )}
+
+      {/* Quick Quarantine Action Modal */}
+      <QuarantineActionModal
+        isOpen={isQuarantineActionModalOpen}
+        onClose={() => setIsQuarantineActionModalOpen(false)}
+      />
     </div>
   );
 };

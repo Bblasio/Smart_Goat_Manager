@@ -73,7 +73,7 @@ interface DashboardViewProps {
   onNavigateToReports: () => void;
   onNavigateToBreedingEstimator: (subTab?: string) => void;
   onOpenAddModal?: () => void;
-  onNavigateToHealth?: () => void;
+  onNavigateToHealth?: (subTab?: string) => void;
   onNavigateToMortality?: () => void;
   onNavigateToTasks?: () => void;
   onNavigateToFeedSupply?: () => void;
@@ -662,7 +662,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               type="button"
-              onClick={onNavigateToHealth}
+              onClick={() => onNavigateToHealth?.()}
               className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 border border-stone-200/90 hover:border-blue-300 dark:border-stone-800 dark:hover:border-blue-800 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
@@ -1101,7 +1101,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               type="button"
-              onClick={onNavigateToHealth}
+              onClick={() => onNavigateToHealth?.()}
               className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 border border-stone-200/90 hover:border-blue-300 dark:border-stone-800 dark:hover:border-blue-800 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
@@ -1611,14 +1611,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       )}
 
-      {/* Biosecurity & Active Quarantine Monitor */}
-      {!pinnedWidgetIds.includes('quarantine_monitor') && (
-        <QuarantineMonitorWidget
-          onNavigateToTasks={onNavigateToTasks}
-          onNavigateToHealth={onNavigateToHealth}
-          onNavigateToRecords={onNavigateToRecords}
-        />
-      )}
+
 
       {/* Active Users: Dedicated Section for Owner displaying active users and assigned places */}
       {activeRole === 'Owner' && (

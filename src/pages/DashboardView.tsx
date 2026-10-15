@@ -53,6 +53,7 @@ import { RecentActivities } from '../components/RecentActivities';
 import { LocalFarmWeatherWidget } from '../components/LocalFarmWeatherWidget';
 import { RecentSalesFeed } from '../components/RecentSalesFeed';
 import { FeedSupplyAlertWidget } from '../components/FeedSupplyAlertWidget';
+import { InventoryOverviewRow } from '../components/InventoryOverviewRow';
 import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { KidNurseryWidget } from '../components/KidNurseryWidget';
 import { FinancialCashFlowWidget } from '../components/FinancialCashFlowWidget';
@@ -118,6 +119,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     feeds,
     fodder,
     medications,
+    machinery,
+    farmInputs,
+    stockMovements,
     quarantineRecords,
     logActivity,
     farmTasks,
@@ -306,7 +310,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       const saved = localStorage.getItem('smartgoat_pinned_widgets_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          const removed = ['recent_sales', 'demographics', 'breeding_trends', 'weather_advisory'];
+          return parsed.filter(id => !removed.includes(id));
+        }
       }
     } catch {
       // ignore
@@ -488,7 +495,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         );
       case 'feed_alerts':
         return (
-          <FeedSupplyAlertWidget
+          <InventoryOverviewRow
+            feeds={feeds}
+            machinery={machinery}
+            farmInputs={farmInputs}
+            stockMovements={stockMovements}
+            fodder={fodder}
+            medications={medications}
             onNavigateToFeedSupply={onNavigateToFeedSupply || onNavigateToRecords}
           />
         );
@@ -1585,21 +1598,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         )}
       </div>
 
-      {/* Local Farm Weather & Micro-Climate Advisory Widget (Live Forecast) */}
-      {!pinnedWidgetIds.includes('weather_advisory') && (
-        <LocalFarmWeatherWidget
-          customLocation={user?.location || farmName || undefined}
-        />
-      )}
-
-      {/* Feed & Veterinary Supply Status & Low-Stock Alerts */}
+      {/* Inventory Overview (Replaces Feed & Veterinary Supply Status, structured with 3 cards taking data from stock overview) */}
       {!pinnedWidgetIds.includes('feed_alerts') && (
-        <FeedSupplyAlertWidget
+        <InventoryOverviewRow
+          feeds={feeds}
+          machinery={machinery}
+          farmInputs={farmInputs}
+          stockMovements={stockMovements}
+          fodder={fodder}
+          medications={medications}
           onNavigateToFeedSupply={onNavigateToFeedSupply || onNavigateToRecords}
         />
       )}
 
-      {/* Feature 1: Biosecurity & Active Quarantine Monitor */}
+      {/* Biosecurity & Active Quarantine Monitor */}
       {!pinnedWidgetIds.includes('quarantine_monitor') && (
         <QuarantineMonitorWidget
           onNavigateToTasks={onNavigateToTasks}
@@ -1607,119 +1619,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToRecords={onNavigateToRecords}
         />
       )}
-
-      {/* Featured Banner: Breeding & Kidding Predictor Widget */}
-      <div className="bg-[#0F6E56] dark:bg-[#04342C] rounded-2xl p-6 text-white border border-[#E3E1D8] dark:border-[#33322E] shadow-none relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-2xs">
-            <Activity className="w-3.5 h-3.5 text-[#5DCAA5]" />
-            <span>Caprine Gestation Tracker</span>
-          </div>
-          <h3 className="text-[22px] font-medium leading-[1.3] tracking-tight">
-            Breeding & Kidding Date Predictor
-          </h3>
-          <p className="text-xs sm:text-sm text-[#E7F4EE]/90 leading-relaxed">
-            Input mating dates or veterinarian ultrasound gestation age to forecast delivery windows (±3 days),
-            clinical trimester care milestones, and CD/T booster vaccine dates.
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
-          {nextDelivery && (
-            <div className="p-3.5 bg-black/20 rounded-xl border border-white/10 text-left">
-              <div className="text-[11px] text-[#C3E6D6] uppercase font-medium">
-                Next Expected Kid ({nextDelivery.female_id})
-              </div>
-              <div className="text-[18px] font-mono tabular-nums font-medium text-white mt-0.5">
-                {nextDeliveryDays !== null && nextDeliveryDays >= 0
-                  ? `In ${nextDeliveryDays} days`
-                  : 'Overdue'}
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            id="btn-banner-estimator"
-            onClick={() => onNavigateToBreedingEstimator('pregnancy_kidding')}
-            className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0F6E56] font-medium text-sm hover:bg-[#E7F4EE] transition-colors shadow-none"
-          >
-            <span>Launch Predictor</span>
-            <ArrowUpRight className="w-4 h-4 text-[#0F6E56]" />
-          </button>
-        </div>
-      </div>
-
-      {/* Daily Farm Operations & Bio-Security Protocol (Companion module) */}
-      <div className="bg-white dark:bg-[#1F1F1D] border border-[#E3E1D8] dark:border-[#33322E] rounded-2xl p-6 shadow-none transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] flex items-center justify-center">
-              <Activity className="w-4 h-4" />
-            </div>
-            <div>
-              <h4 className="text-[18px] font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
-                Daily Herd Operations & Bio-Security Protocol
-              </h4>
-              <p className="text-[13px] text-[#5F5E5A] dark:text-[#B4B2A9]">
-                Morning & evening livestock management standards
-              </p>
-            </div>
-          </div>
-          {onNavigateToTasks && (
-            <button
-              type="button"
-              onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041] hover:bg-[#C3E6D6] dark:hover:bg-[#085041] text-xs font-medium transition-colors"
-            >
-              <span>Go to Tasks Hub</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="p-4 rounded-xl bg-[#F7F6F2] dark:bg-[#161615] border border-[#E3E1D8] dark:border-[#33322E]">
-            <div className="flex items-center justify-between text-xs font-medium text-[#1F1F1D] dark:text-[#F1F0EA] mb-1">
-              <span>🌾 Rumen Nutrition</span>
-              <span className="text-[#3B6D11] dark:text-[#97C459]">Optimal</span>
-            </div>
-            <p className="text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9] leading-relaxed">
-              Legume hay + dry roughage for rumen flora. Salt lick blocks accessible.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#F7F6F2] dark:bg-[#161615] border border-[#E3E1D8] dark:border-[#33322E]">
-            <div className="flex items-center justify-between text-xs font-medium text-[#1F1F1D] dark:text-[#F1F0EA] mb-1">
-              <span>💧 Fresh Water Supply</span>
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5]">Inspected</span>
-            </div>
-            <p className="text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9] leading-relaxed">
-              Troughs scrubbed & refilled. Clean water stimulates higher daily lactation.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#F7F6F2] dark:bg-[#161615] border border-[#E3E1D8] dark:border-[#33322E]">
-            <div className="flex items-center justify-between text-xs font-medium text-[#1F1F1D] dark:text-[#F1F0EA] mb-1">
-              <span>🛡️ Biosecurity Protocol</span>
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5]">Active</span>
-            </div>
-            <p className="text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9] leading-relaxed">
-              Footbaths at barn entryways. Isolation pens ready for new stock quarantine.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#F7F6F2] dark:bg-[#161615] border border-[#E3E1D8] dark:border-[#33322E]">
-            <div className="flex items-center justify-between text-xs font-medium text-[#1F1F1D] dark:text-[#F1F0EA] mb-1">
-              <span>🍼 Colostrum Bank</span>
-              <span className="text-[#0F6E56] dark:text-[#5DCAA5]">Prepared</span>
-            </div>
-            <p className="text-[11px] text-[#5F5E5A] dark:text-[#B4B2A9] leading-relaxed">
-              Frozen quality colostrum available for newborn kids within first 2-4 hours.
-            </p>
-          </div>
-        </div>
-      </div>
 
       {/* Active Users: Dedicated Section for Owner displaying active users and assigned places */}
       {activeRole === 'Owner' && (
@@ -1732,7 +1631,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       )}
 
-      {/* Feature 2: Kid Nursery & Average Daily Gain (ADG) Benchmark */}
+      {/* Feature: Kid Nursery & Average Daily Gain (ADG) Benchmark */}
       {!pinnedWidgetIds.includes('kid_nursery') && (
         <KidNurseryWidget
           onNavigateToRecords={onNavigateToRecords}
@@ -1745,7 +1644,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <WeightTrendsChart goats={goats} healthRecords={health} />
       )}
 
-      {/* Feature 4: Financial Summary & Cash Flow Sparkline */}
+      {/* 6-Month Cash Flow Trend & Operating Expense Distribution (As per reference) */}
       {!pinnedWidgetIds.includes('cash_flow') && (
         <FinancialCashFlowWidget
           onNavigateToReports={onNavigateToReports}
@@ -1755,42 +1654,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       )}
 
-      {/* Recent Sales Activity Feed: Last 5 Transactions & Quick Financial Insights */}
-      {!pinnedWidgetIds.includes('recent_sales') && (
-        <RecentSalesFeed
-          sales={sales}
-          goats={goats}
-          onNavigateToRecords={onNavigateToRecords}
-          onOpenAddSale={onOpenAddSaleModal}
-        />
-      )}
-
-      {/* Secondary Dashboard Grid: Recent Activities & Herd Demographics */}
-      {(!pinnedWidgetIds.includes('recent_activity') || !pinnedWidgetIds.includes('demographics')) && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {!pinnedWidgetIds.includes('recent_activity') && (
-            <div className={!pinnedWidgetIds.includes('demographics') ? 'lg:col-span-7' : 'lg:col-span-12'}>
-              <RecentActivities
-                onNavigateToRecords={onNavigateToRecords}
-                onNavigateToHealth={onNavigateToHealth}
-                onNavigateToBreeding={onNavigateToBreedingEstimator}
-              />
-            </div>
-          )}
-
-          {!pinnedWidgetIds.includes('demographics') && (
-            <div className={!pinnedWidgetIds.includes('recent_activity') ? 'lg:col-span-5' : 'lg:col-span-12'}>
-              {renderDemographicsCard()}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Real-time Team Activity & Shift Operations Log */}
+      {/* Real-time Team Activities Log (Deletable by Admin/Owner) */}
       <RecentActivitiesSection title="Recent Team Activities" />
-
-      {/* Monthly Breeding Activity Bar Chart */}
-      {!pinnedWidgetIds.includes('breeding_trends') && renderBreedingActivityCard()}
 
       {/* Quarantine Action Modal */}
       <QuarantineActionModal

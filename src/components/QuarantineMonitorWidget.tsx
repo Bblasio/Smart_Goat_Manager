@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { GoatRecord } from '../types';
 import {
   ShieldAlert,
@@ -28,6 +29,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   onNavigateToRecords,
 }) => {
   const { goats, health, updateGoat, farmName } = useFarm();
+  const { runWithLoading } = useActionLoading();
 
   const [isIsolateModalOpen, setIsIsolateModalOpen] = useState(false);
   const [selectedGoatId, setSelectedGoatId] = useState('');
@@ -97,7 +99,11 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
   const handleReleaseToHerd = async (goat: GoatRecord) => {
     try {
-      await updateGoat(goat.id, { status: 'Active' });
+      await runWithLoading(
+        () => updateGoat(goat.id, { status: 'Active' }),
+        `Releasing ${goat.tag_number} to herd...`,
+        'Clearing biosecurity quarantine protocol'
+      );
       setActionSuccessMsg(`${goat.tag_number} cleared and re-integrated into General Herd!`);
       setTimeout(() => setActionSuccessMsg(null), 4000);
     } catch (err) {
@@ -114,10 +120,14 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
     try {
       const nowIso = new Date().toISOString();
-      await updateGoat(targetGoat.id, { 
-        status: 'Quarantine',
-        quarantine_start_date: nowIso
-      });
+      await runWithLoading(
+        () => updateGoat(targetGoat.id, { 
+          status: 'Quarantine',
+          quarantine_start_date: nowIso
+        }),
+        `Isolating ${targetGoat.tag_number}...`,
+        'Enforcing 14-day biosecurity quarantine protocol'
+      );
       // Schedule Day 7 and Day 14 tasks from today
       createQuarantineBiosecurityTasks(targetGoat, nowIso.split('T')[0]);
       

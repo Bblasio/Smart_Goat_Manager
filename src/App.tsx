@@ -30,7 +30,8 @@ import { RecordType, AppView, GoatRecord } from './types';
 import { getFarmNotifications } from './utils/notificationHelper';
 import { UnitsProvider } from './context/UnitsContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Menu, X, Bell, Search, WifiOff } from 'lucide-react';
+import { PageContentSkeleton } from './components/PageContentSkeleton';
+import { Menu, X, Bell, Search, WifiOff, Loader2 } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
   const {
@@ -52,6 +53,7 @@ const MainLayout: React.FC = () => {
     setActiveRole,
     activeStaffUser,
     setActiveStaffUser,
+    recordsLoaded,
   } = useFarm();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
@@ -359,7 +361,10 @@ const MainLayout: React.FC = () => {
 
         {/* Dynamic Main Views */}
         <main className="flex-1 w-full max-w-full overflow-x-hidden pb-24 md:pb-12">
-          <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
+          {!recordsLoaded ? (
+            <PageContentSkeleton targetTab={activeTab} />
+          ) : (
+            <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
             {activeTab === 'dashboard' && (
               <DashboardView
                 onNavigateToRecords={() => handleNavigate('records')}
@@ -447,6 +452,7 @@ const MainLayout: React.FC = () => {
               />
             )}
           </div>
+          )}
         </main>
 
         {/* Mobile Bottom Navigation Bar (Hidden when drawer is open or when settings is drilled into a sub-page) */}

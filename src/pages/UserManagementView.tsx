@@ -565,7 +565,11 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                               value={role}
                               onChange={async e => {
                                 const newRole = e.target.value as UserRole;
-                                await updateWorker(item.id, { role: newRole });
+                                await runWithLoading(
+                                  () => updateWorker(item.id, { role: newRole }),
+                                  `Updating role for ${item.full_name}...`,
+                                  `Assigning ${newRole} permissions to staff account`
+                                );
                                 showToast(`Assigned ${newRole} role to ${item.full_name}`, 'success');
                               }}
                               className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${

@@ -1,0 +1,97 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 480' width='100%' height='100%'>
+  <defs>
+    <linearGradient id='bgGrad' x1='0%' y1='0%' x2='100%' y2='100%'>
+      <stop offset='0%' stop-color='#0f172a'/>
+      <stop offset='100%' stop-color='#06201b'/>
+    </linearGradient>
+    <linearGradient id='cardGrad' x1='0%' y1='0%' x2='100%' y2='100%'>
+      <stop offset='0%' stop-color='#1e293b'/>
+      <stop offset='100%' stop-color='#0f2e26'/>
+    </linearGradient>
+    <linearGradient id='emeraldGrad' x1='0%' y1='0%' x2='100%' y2='0%'>
+      <stop offset='0%' stop-color='#10b981'/>
+      <stop offset='100%' stop-color='#059669'/>
+    </linearGradient>
+    <filter id='dropShadow' x='-10%' y='-10%' width='130%' height='130%'>
+      <feDropShadow dx='0' dy='8' stdDeviation='6' flood-color='#000000' flood-opacity='0.4'/>
+    </filter>
+  </defs>
+
+  <rect width='960' height='480' rx='16' fill='url(#bgGrad)' stroke='#1e293b' stroke-width='2'/>
+
+  <!-- Header -->
+  <text x='480' y='42' fill='#10b981' font-size='22' font-family='system-ui, -apple-system, sans-serif' font-weight='800' text-anchor='middle' letter-spacing='0.5'>SMART GOAT MANAGEMENT SYSTEM (SGMS)</text>
+  <text x='480' y='65' fill='#94a3b8' font-size='13' font-family='system-ui, -apple-system, sans-serif' text-anchor='middle'>Offline-First Resilient Hybrid Architecture with Realtime Cloud Sync</text>
+
+  <!-- Client Layer -->
+  <rect x='40' y='95' width='880' height='105' rx='12' fill='url(#cardGrad)' stroke='#059669' stroke-width='1.5' filter='url(#dropShadow)'/>
+  <text x='60' y='122' fill='#34d399' font-size='13' font-family='system-ui, sans-serif' font-weight='700'>PRESENTATION &amp; WORKFLOW LAYER (Vite + React 18 + TailwindCSS 4)</text>
+
+  <g transform='translate(60, 135)'>
+    <rect width='140' height='48' rx='8' fill='#0f172a' stroke='#334155'/>
+    <text x='70' y='22' fill='#f8fafc' font-size='11' font-family='sans-serif' font-weight='600' text-anchor='middle'>Executive Dashboard</text>
+    <text x='70' y='38' fill='#64748b' font-size='9' font-family='sans-serif' text-anchor='middle'>Vital KPIs &amp; Trends</text>
+  </g>
+  <g transform='translate(215, 135)'>
+    <rect width='140' height='48' rx='8' fill='#0f172a' stroke='#334155'/>
+    <text x='70' y='22' fill='#f8fafc' font-size='11' font-family='sans-serif' font-weight='600' text-anchor='middle'>Herd &amp; Pedigree</text>
+    <text x='70' y='38' fill='#64748b' font-size='9' font-family='sans-serif' text-anchor='middle'>Inbreeding Prevention</text>
+  </g>
+  <g transform='translate(370, 135)'>
+    <rect width='140' height='48' rx='8' fill='#0f172a' stroke='#334155'/>
+    <text x='70' y='22' fill='#f8fafc' font-size='11' font-family='sans-serif' font-weight='600' text-anchor='middle'>Breeding Estimator</text>
+    <text x='70' y='38' fill='#64748b' font-size='9' font-family='sans-serif' text-anchor='middle'>150-Day Gestation</text>
+  </g>
+  <g transform='translate(525, 135)'>
+    <rect width='140' height='48' rx='8' fill='#0f172a' stroke='#334155'/>
+    <text x='70' y='22' fill='#f8fafc' font-size='11' font-family='sans-serif' font-weight='600' text-anchor='middle'>Health &amp; Vet Care</text>
+    <text x='70' y='38' fill='#64748b' font-size='9' font-family='sans-serif' text-anchor='middle'>Withdrawal &amp; Quarantine</text>
+  </g>
+  <g transform='translate(680, 135)'>
+    <rect width='140' height='48' rx='8' fill='#0f172a' stroke='#334155'/>
+    <text x='70' y='22' fill='#f8fafc' font-size='11' font-family='sans-serif' font-weight='600' text-anchor='middle'>Feed &amp; Inventory</text>
+    <text x='70' y='38' fill='#64748b' font-size='9' font-family='sans-serif' text-anchor='middle'>Restock &amp; Machinery</text>
+  </g>
+
+  <!-- Middle Layer: State & Role Controller -->
+  <rect x='40' y='225' width='880' height='95' rx='12' fill='#0f2420' stroke='#10b981' stroke-width='1.5' filter='url(#dropShadow)'/>
+  <text x='480' y='250' fill='#34d399' font-size='13' font-family='sans-serif' font-weight='700' text-anchor='middle'>CENTRAL STATE MACHINE &amp; ROLE SECURITY (FarmContext.tsx)</text>
+  
+  <g transform='translate(80, 262)'>
+    <rect width='220' height='42' rx='6' fill='#022c22' stroke='#047857'/>
+    <text x='110' y='18' fill='#6ee7b7' font-size='11' font-family='sans-serif' font-weight='700' text-anchor='middle'>Owner / Admin</text>
+    <text x='110' y='32' fill='#a7f3d0' font-size='9' font-family='sans-serif' text-anchor='middle'>Full Edit, Save, Delete &amp; Personnel</text>
+  </g>
+  <g transform='translate(370, 262)'>
+    <rect width='220' height='42' rx='6' fill='#172554' stroke='#1d4ed8'/>
+    <text x='110' y='18' fill='#93c5fd' font-size='11' font-family='sans-serif' font-weight='700' text-anchor='middle'>Farm Manager</text>
+    <text x='110' y='32' fill='#bfdbfe' font-size='9' font-family='sans-serif' text-anchor='middle'>Add Records • Restock Only • Supervise</text>
+  </g>
+  <g transform='translate(660, 262)'>
+    <rect width='220' height='42' rx='6' fill='#312e81' stroke='#4338ca'/>
+    <text x='110' y='18' fill='#c7d2fe' font-size='11' font-family='sans-serif' font-weight='700' text-anchor='middle'>Farm Staff Attendant</text>
+    <text x='110' y='32' fill='#e0e7ff' font-size='9' font-family='sans-serif' text-anchor='middle'>Add Records • Daily Husbandry • Restock</text>
+  </g>
+
+  <!-- Connectors -->
+  <line x1='480' y1='200' x2='480' y2='225' stroke='#10b981' stroke-width='2' stroke-dasharray='4,4'/>
+  <line x1='240' y1='320' x2='240' y2='345' stroke='#10b981' stroke-width='2'/>
+  <line x1='720' y1='320' x2='720' y2='345' stroke='#10b981' stroke-width='2'/>
+
+  <!-- Storage Dual-Layer -->
+  <g transform='translate(40, 345)'>
+    <rect width='420' height='110' rx='12' fill='url(#cardGrad)' stroke='#059669' stroke-width='1.5' filter='url(#dropShadow)'/>
+    <text x='20' y='28' fill='#34d399' font-size='13' font-family='sans-serif' font-weight='700'>LOCAL ZERO-LATENCY CACHE</text>
+    <text x='20' y='50' fill='#94a3b8' font-size='11' font-family='sans-serif'>• Offline-first IndexedDB &amp; LocalStorage mirror</text>
+    <text x='20' y='70' fill='#94a3b8' font-size='11' font-family='sans-serif'>• Immediate field responsiveness with zero lag</text>
+    <text x='20' y='90' fill='#94a3b8' font-size='11' font-family='sans-serif'>• Automatic tombstone tracking for safe deletions</text>
+  </g>
+
+  <g transform='translate(500, 345)'>
+    <rect width='420' height='110' rx='12' fill='url(#cardGrad)' stroke='#059669' stroke-width='1.5' filter='url(#dropShadow)'/>
+    <text x='20' y='28' fill='#34d399' font-size='13' font-family='sans-serif' font-weight='700'>REALTIME CLOUD SYNCHRONIZATION</text>
+    <text x='20' y='50' fill='#94a3b8' font-size='11' font-family='sans-serif'>• Google Firebase Realtime Database multi-path writes</text>
+    <text x='20' y='70' fill='#94a3b8' font-size='11' font-family='sans-serif'>• Bidirectional listeners across all farm devices</text>
+    <text x='20' y='90' fill='#94a3b8' font-size='11' font-family='sans-serif'>• End-to-end sync for profile, staff &amp; records</text>
+  </g>
+</svg>

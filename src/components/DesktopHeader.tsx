@@ -9,6 +9,7 @@ import {
   Settings,
   LogOut,
   Search,
+  Loader2,
 } from 'lucide-react';
 
 interface DesktopHeaderProps {
@@ -35,6 +36,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     user,
     logout,
     activeStaffUser,
+    recordsLoaded,
   } = useFarm();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -88,6 +90,13 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
         <h1 className="text-lg sm:text-[22px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-tight">
           {getPageTitle(_activeTab)}
         </h1>
+
+        {!recordsLoaded && (
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 shrink-0 animate-pulse">
+            <Loader2 className="w-3 h-3 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <span>Loading records...</span>
+          </span>
+        )}
       </div>
 
       {/* Right: Quick Search + Notification Bell + Profile Avatar with Role Badge */}

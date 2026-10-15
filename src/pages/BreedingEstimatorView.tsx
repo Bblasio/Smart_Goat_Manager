@@ -391,11 +391,17 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       conception_status: 'Pending' as ConceptionStatus,
     };
 
-    if (existing) {
-      await updateBreeding(existing.id, recordPayload);
-    } else {
-      await addBreeding(recordPayload);
-    }
+    await runWithLoading(
+      async () => {
+        if (existing) {
+          await updateBreeding(existing.id, recordPayload);
+        } else {
+          await addBreeding(recordPayload);
+        }
+      },
+      `Scheduling mating for Doe ${cleanDoe}...`,
+      'Calculating gestation timeline and recording breeding schedule'
+    );
 
     // Remove doe from pre-breeding preparation list as she is now moved to mating
     setDoeRecords(prev => prev.filter(r => r.doe_tag.trim().toUpperCase() !== cleanDoe));
@@ -417,20 +423,26 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     const todayStr = new Date().toISOString().split('T')[0];
     const cleanDam = (doeTag || '').trim().toUpperCase();
 
-    await updateBreeding(recordId, {
-      conception_status: 'Confirmed',
-      confirmation_date: todayStr,
-      status: 'Active',
-    });
+    await runWithLoading(
+      async () => {
+        await updateBreeding(recordId, {
+          conception_status: 'Confirmed',
+          confirmation_date: todayStr,
+          status: 'Active',
+        });
 
-    const matchedGoat = goats.find(
-      g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-           (g.id || '').trim().toUpperCase() === cleanDam ||
-           (g.name || '').trim().toUpperCase() === cleanDam
+        const matchedGoat = goats.find(
+          g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+               (g.id || '').trim().toUpperCase() === cleanDam ||
+               (g.name || '').trim().toUpperCase() === cleanDam
+        );
+        if (matchedGoat && matchedGoat.status === 'Active') {
+          await updateGoat(matchedGoat.id, { status: 'Pregnant' });
+        }
+      },
+      `Confirming pregnancy for Doe ${doeTag}...`,
+      'Updating gestation countdown and doe reproductive status'
     );
-    if (matchedGoat && matchedGoat.status === 'Active') {
-      await updateGoat(matchedGoat.id, { status: 'Pregnant' });
-    }
 
     showToast(`Pregnancy confirmed for Doe ${doeTag}!`, 'success');
   };
@@ -440,40 +452,46 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     const todayStr = new Date().toISOString().split('T')[0];
     const cleanDam = (doeTag || '').trim().toUpperCase();
 
-    await updateBreeding(recordId, {
-      conception_status: newStatus,
-      confirmation_date: newStatus === 'Confirmed' ? todayStr : undefined,
-    });
+    await runWithLoading(
+      async () => {
+        await updateBreeding(recordId, {
+          conception_status: newStatus,
+          confirmation_date: newStatus === 'Confirmed' ? todayStr : undefined,
+        });
 
-    if (newStatus === 'Confirmed') {
-      const matchedGoat = goats.find(
-        g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-             (g.id || '').trim().toUpperCase() === cleanDam ||
-             (g.name || '').trim().toUpperCase() === cleanDam
-      );
-      if (matchedGoat && matchedGoat.status === 'Active') {
-        await updateGoat(matchedGoat.id, { status: 'Pregnant' });
-      }
-      showToast(`Pregnancy confirmed for Doe ${doeTag}!`, 'success');
-    } else {
-      const otherConfirmed = breeding.some(
-        b => b.id !== recordId &&
-             (b.female_id || '').trim().toUpperCase() === cleanDam &&
-             (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
-             b.status !== 'Delivered' && b.status !== 'Failed'
-      );
-      if (!otherConfirmed) {
-        const matchedGoat = goats.find(
-          g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-               (g.id || '').trim().toUpperCase() === cleanDam ||
-               (g.name || '').trim().toUpperCase() === cleanDam
-        );
-        if (matchedGoat && matchedGoat.status === 'Pregnant') {
-          await updateGoat(matchedGoat.id, { status: 'Active' });
+        if (newStatus === 'Confirmed') {
+          const matchedGoat = goats.find(
+            g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+                 (g.id || '').trim().toUpperCase() === cleanDam ||
+                 (g.name || '').trim().toUpperCase() === cleanDam
+          );
+          if (matchedGoat && matchedGoat.status === 'Active') {
+            await updateGoat(matchedGoat.id, { status: 'Pregnant' });
+          }
+          showToast(`Pregnancy confirmed for Doe ${doeTag}!`, 'success');
+        } else {
+          const otherConfirmed = breeding.some(
+            b => b.id !== recordId &&
+                 (b.female_id || '').trim().toUpperCase() === cleanDam &&
+                 (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
+                 b.status !== 'Delivered' && b.status !== 'Failed'
+          );
+          if (!otherConfirmed) {
+            const matchedGoat = goats.find(
+              g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+                   (g.id || '').trim().toUpperCase() === cleanDam ||
+                   (g.name || '').trim().toUpperCase() === cleanDam
+            );
+            if (matchedGoat && matchedGoat.status === 'Pregnant') {
+              await updateGoat(matchedGoat.id, { status: 'Active' });
+            }
+          }
+          showToast(`Conception status updated to "${newStatus}" for Doe ${doeTag}.`, 'info');
         }
-      }
-      showToast(`Conception status updated to "${newStatus}" for Doe ${doeTag}.`, 'info');
-    }
+      },
+      `Updating conception status to "${newStatus}"...`,
+      'Updating dam reproductive records and gestation countdown'
+    );
   };
 
   // Delete mating record
@@ -508,26 +526,32 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     const cleanDam = (record.female_id || '').trim().toUpperCase();
     const synthGoatId = record.id.startsWith('synth-brd-') ? record.id.replace('synth-brd-', '') : null;
 
-    if (!record.id.startsWith('synth-brd-')) {
-      await deleteBreeding(record.id);
-    }
+    await runWithLoading(
+      async () => {
+        if (!record.id.startsWith('synth-brd-')) {
+          await deleteBreeding(record.id);
+        }
 
-    const otherBreeding = breeding.filter(
-      b => (b.female_id || '').trim().toUpperCase() === cleanDam && b.id !== record.id
-    );
-    for (const b of otherBreeding) {
-      await deleteBreeding(b.id);
-    }
+        const otherBreeding = breeding.filter(
+          b => (b.female_id || '').trim().toUpperCase() === cleanDam && b.id !== record.id
+        );
+        for (const b of otherBreeding) {
+          await deleteBreeding(b.id);
+        }
 
-    const matchedGoat = goats.find(
-      g => (synthGoatId && (g.id === synthGoatId || (g.tag_number || '').trim().toUpperCase() === synthGoatId.trim().toUpperCase())) ||
-           (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-           (g.id || '').trim().toUpperCase() === cleanDam ||
-           (g.name || '').trim().toUpperCase() === cleanDam
+        const matchedGoat = goats.find(
+          g => (synthGoatId && (g.id === synthGoatId || (g.tag_number || '').trim().toUpperCase() === synthGoatId.trim().toUpperCase())) ||
+               (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+               (g.id || '').trim().toUpperCase() === cleanDam ||
+               (g.name || '').trim().toUpperCase() === cleanDam
+        );
+        if (matchedGoat) {
+          await updateGoat(matchedGoat.id, { status: 'Active' });
+        }
+      },
+      `Removing pregnancy record for Doe ${record.female_id}...`,
+      'Restoring dam status to active herd'
     );
-    if (matchedGoat) {
-      await updateGoat(matchedGoat.id, { status: 'Active' });
-    }
 
     showToast(`Doe ${record.female_id} status restored to Active.`, 'success');
   };
@@ -1028,34 +1052,42 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
                         {/* Actions Toolbar */}
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-                          {!isConfirmed ? (
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmPregnancy(rec.id, rec.female_id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                              title="Confirm pregnancy"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Confirm Pregnancy</span>
-                            </button>
+                          {isOwner ? (
+                            !isConfirmed ? (
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmPregnancy(rec.id, rec.female_id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                                title="Confirm pregnancy"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Confirm Pregnancy</span>
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Confirmed</span>
+                              </span>
+                            )
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Confirmed</span>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-medium border border-stone-200 dark:border-stone-700">
+                              <span>Status: {rec.conception_status || 'Pending'}</span>
                             </span>
                           )}
 
                           <div className="flex items-center gap-1.5">
-                            <select
-                              value={rec.conception_status || 'Pending'}
-                              onChange={e => handleUpdateConceptionStatus(rec.id, e.target.value as ConceptionStatus, rec.female_id)}
-                              className="px-2 py-1 border border-stone-200 dark:border-stone-700 rounded-lg text-xs bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium cursor-pointer"
-                            >
-                              <option value="Pending">Pending</option>
-                              <option value="Suspected">Suspected</option>
-                              <option value="Confirmed">Confirmed</option>
-                              <option value="Failed">Failed</option>
-                            </select>
+                            {isOwner ? (
+                              <select
+                                value={rec.conception_status || 'Pending'}
+                                onChange={e => handleUpdateConceptionStatus(rec.id, e.target.value as ConceptionStatus, rec.female_id)}
+                                className="px-2 py-1 border border-stone-200 dark:border-stone-700 rounded-lg text-xs bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium cursor-pointer"
+                              >
+                                <option value="Pending">Pending</option>
+                                <option value="Suspected">Suspected</option>
+                                <option value="Confirmed">Confirmed</option>
+                                <option value="Failed">Failed</option>
+                              </select>
+                            ) : null}
 
                             {isOwner && (
                               <button

@@ -395,11 +395,17 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     e.preventDefault();
     if (!usageItem || usageAmount <= 0) return;
 
-    if (usageItem.type === 'feed') {
-      await consumeFeed(usageItem.item.id, usageAmount, usageNotes);
-    } else {
-      await consumeMedication(usageItem.item.id, usageAmount, usageGoatId || undefined, usageNotes);
-    }
+    await runWithLoading(
+      async () => {
+        if (usageItem.type === 'feed') {
+          await consumeFeed(usageItem.item.id, usageAmount, usageNotes);
+        } else {
+          await consumeMedication(usageItem.item.id, usageAmount, usageGoatId || undefined, usageNotes);
+        }
+      },
+      `Logging consumption: ${usageItem.item.name}...`,
+      'Updating stock quantities and ledger'
+    );
     setUsageItem(null);
     setUsageAmount(1);
     setUsageNotes('');
@@ -418,11 +424,17 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         ? Number(restockItem.item.cost_per_unit)
         : undefined;
 
-    if (restockItem.type === 'feed') {
-      await restockFeed(restockItem.item.id, restockAmount, cost);
-    } else {
-      await restockMedication(restockItem.item.id, restockAmount, cost);
-    }
+    await runWithLoading(
+      async () => {
+        if (restockItem.type === 'feed') {
+          await restockFeed(restockItem.item.id, restockAmount, cost);
+        } else {
+          await restockMedication(restockItem.item.id, restockAmount, cost);
+        }
+      },
+      `Restocking ${restockItem.item.name}...`,
+      'Updating farm inventory stock and financial ledger'
+    );
     showToast(
       `Restocked ${restockAmount} ${restockItem.item.unit} of ${restockItem.item.name}${
         cost && cost > 0
@@ -504,7 +516,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     e.preventDefault();
     if (!harvestFodderItem || fodderHarvestAmount <= 0) return;
     try {
-      await harvestFodder(harvestFodderItem.id, fodderHarvestAmount, fodderActionNotes);
+      await runWithLoading(
+        () => harvestFodder(harvestFodderItem.id, fodderHarvestAmount, fodderActionNotes),
+        `Harvesting ${fodderHarvestAmount} ${harvestFodderItem.unit} of ${harvestFodderItem.name}...`,
+        'Updating harvested yield and stockpile ledger'
+      );
       showToast(
         `Harvested ${fodderHarvestAmount} ${harvestFodderItem.unit} of ${harvestFodderItem.name} into available storage.`,
         'success'
@@ -521,7 +537,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     e.preventDefault();
     if (!feedFodderItem || fodderFeedAmount <= 0) return;
     try {
-      await consumeFodder(feedFodderItem.id, fodderFeedAmount, fodderActionNotes, fodderFeedGroup);
+      await runWithLoading(
+        () => consumeFodder(feedFodderItem.id, fodderFeedAmount, fodderActionNotes, fodderFeedGroup),
+        `Feeding ${fodderFeedAmount} ${feedFodderItem.unit} to ${fodderFeedGroup}...`,
+        'Updating forage inventory balance'
+      );
       showToast(
         `Fed ${fodderFeedAmount} ${feedFodderItem.unit} of ${feedFodderItem.name} to ${fodderFeedGroup}. Available stock updated.`,
         'success'
@@ -570,7 +590,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             setIsAddMachineryOpen(true);
           }}
           onDeleteItem={async (id, name) => {
-            await deleteMachinery(id);
+            await runWithLoading(
+              () => deleteMachinery(id),
+              `Deleting equipment: ${name}...`,
+              'Removing equipment record from machinery inventory'
+            );
             showToast(`Deleted equipment: ${name}`, 'info');
           }}
           onBulkDelete={async (ids) => {
@@ -578,7 +602,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               count: ids.length,
               label: 'Machinery / Equipment Items',
               onConfirm: async () => {
-                await bulkDeleteMachinery(ids);
+                await runWithLoading(
+                  () => bulkDeleteMachinery(ids),
+                  `Deleting ${ids.length} machinery items...`,
+                  'Removing equipment assets from farm database'
+                );
                 showToast(`Deleted ${ids.length} machinery items from database`, 'success');
               },
             });
@@ -600,7 +628,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             setIsAddFarmInputOpen(true);
           }}
           onDeleteItem={async (id, name) => {
-            await deleteFarmInput(id);
+            await runWithLoading(
+              () => deleteFarmInput(id),
+              `Deleting input: ${name}...`,
+              'Removing supply record from farm catalog'
+            );
             showToast(`Deleted input: ${name}`, 'info');
           }}
           onBulkDelete={async (ids) => {
@@ -608,7 +640,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               count: ids.length,
               label: 'Farm Input Items',
               onConfirm: async () => {
-                await bulkDeleteFarmInput(ids);
+                await runWithLoading(
+                  () => bulkDeleteFarmInput(ids),
+                  `Deleting ${ids.length} farm input items...`,
+                  'Removing supplies from farm records'
+                );
                 showToast(`Deleted ${ids.length} farm input items from database`, 'success');
               },
             });
@@ -629,7 +665,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           stockMovements={stockMovements}
           onOpenAddMovementModal={() => setIsAddStockMovementOpen(true)}
           onDeleteMovement={async (id, name) => {
-            await deleteStockMovement(id);
+            await runWithLoading(
+              () => deleteStockMovement(id),
+              `Deleting movement record: ${name}...`,
+              'Updating stock movement ledger'
+            );
             showToast(`Deleted movement record: ${name}`, 'info');
           }}
           onBulkDelete={async (ids) => {
@@ -637,7 +677,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               count: ids.length,
               label: 'Stock Movement Logs',
               onConfirm: async () => {
-                await bulkDeleteStockMovements(ids);
+                await runWithLoading(
+                  () => bulkDeleteStockMovements(ids),
+                  `Deleting ${ids.length} stock movement logs...`,
+                  'Purging audit logs from database'
+                );
                 showToast(`Deleted ${ids.length} stock movement logs from database`, 'success');
               },
             });
@@ -1133,32 +1177,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
             />
           </div>
-
-          {activeTab === 'fodder' && fodder.length > 0 && (
-            <button
-              type="button"
-              id="btn-clear-all-fodder"
-              onClick={() => setIsClearAllFodderOpen(true)}
-              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-              title="Clear all fodder"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear All Forage</span>
-            </button>
-          )}
-
-          {activeTab === 'feeds' && feeds.length > 0 && (
-            <button
-              type="button"
-              id="btn-clear-all-feeds"
-              onClick={() => setIsClearAllFeedsOpen(true)}
-              className="ml-auto text-xs text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-              title="Clear all feeds"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear All Feeds</span>
-            </button>
-          )}
         </div>
 
         {/* Fodder Forage Type Filters */}
@@ -2695,54 +2713,26 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <button
                 type="button"
                 id="btn-confirm-delete-item"
-                onClick={() => {
-                  if (deleteConfirmItem.type === 'feed') {
-                    deleteFeed(deleteConfirmItem.id);
-                  } else {
-                    deleteMedication(deleteConfirmItem.id);
-                  }
+                onClick={async () => {
+                  const item = deleteConfirmItem;
                   setDeleteConfirmItem(null);
-                }}
-                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors"
-              >
-                Delete Record
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Clear All Feeds Modal */}
-      {isClearAllFeedsOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
-              Clear All Feed Records?
-            </h3>
-            <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
-              This will remove all {feeds.length} feed records from your inventory so you can start with a fresh, empty list.
-            </p>
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsClearAllFeedsOpen(false)}
-                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                id="btn-confirm-clear-all"
-                onClick={() => {
-                  clearAllFeeds();
-                  setIsClearAllFeedsOpen(false);
+                  if (!item) return;
+                  await runWithLoading(
+                    async () => {
+                      if (item.type === 'feed') {
+                        await deleteFeed(item.id);
+                      } else {
+                        await deleteMedication(item.id);
+                      }
+                    },
+                    `Deleting ${item.name}...`,
+                    'Removing inventory record from database'
+                  );
+                  showToast(`Deleted ${item.name} from inventory`, 'info');
                 }}
                 className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
               >
-                Clear All
+                Delete Record
               </button>
             </div>
           </div>
@@ -3318,42 +3308,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         </div>
       )}
 
-      {/* Clear All Fodder Modal */}
-      {isClearAllFodderOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
-              Clear All Forage Records?
-            </h3>
-            <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
-              This will remove all {fodder.length} forage and fodder records from your inventory so you can start with a fresh list.
-            </p>
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsClearAllFodderOpen(false)}
-                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                id="btn-confirm-clear-all-fodder"
-                onClick={() => {
-                  clearAllFodder();
-                  setIsClearAllFodderOpen(false);
-                }}
-                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                Clear All
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+
       </>
       )}
 
@@ -3367,10 +3322,18 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         }}
         onSave={async (data) => {
           if (editingMachinery) {
-            await updateMachinery(editingMachinery.id, data);
+            await runWithLoading(
+              () => updateMachinery(editingMachinery.id, data),
+              `Updating equipment: ${data.name}...`,
+              'Saving equipment modifications and maintenance logs'
+            );
             showToast(`Updated equipment: ${data.name}`, 'success');
           } else {
-            await addMachinery(data);
+            await runWithLoading(
+              () => addMachinery(data),
+              `Adding equipment: ${data.name}...`,
+              'Registering machinery asset to equipment inventory'
+            );
             showToast(`Added equipment: ${data.name}`, 'success');
           }
         }}
@@ -3386,10 +3349,18 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         }}
         onSave={async (data) => {
           if (editingFarmInput) {
-            await updateFarmInput(editingFarmInput.id, data);
+            await runWithLoading(
+              () => updateFarmInput(editingFarmInput.id, data),
+              `Updating input: ${data.name}...`,
+              'Updating farm supply catalogue and stock units'
+            );
             showToast(`Updated input: ${data.name}`, 'success');
           } else {
-            await addFarmInput(data);
+            await runWithLoading(
+              () => addFarmInput(data),
+              `Adding input: ${data.name}...`,
+              'Registering farm input supplies to inventory'
+            );
             showToast(`Added input: ${data.name}`, 'success');
           }
         }}
@@ -3405,10 +3376,16 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           if (!farmInputUsageModal) return;
           const { item, mode } = farmInputUsageModal;
           const newQty = mode === 'use' ? Math.max(0, item.quantity - amount) : item.quantity + amount;
-          await updateFarmInput(item.id, {
-            quantity: newQty,
-            notes: notes ? `${notes}` : item.notes,
-          });
+          await runWithLoading(
+            () => updateFarmInput(item.id, {
+              quantity: newQty,
+              notes: notes ? `${notes}` : item.notes,
+            }),
+            mode === 'use'
+              ? `Recording usage of ${item.name}...`
+              : `Restocking ${item.name}...`,
+            'Updating farm supplies and inventory ledger'
+          );
           showToast(
             mode === 'use'
               ? `Deducted ${amount} ${item.unit} from ${item.name}`
@@ -3423,7 +3400,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         isOpen={isAddStockMovementOpen}
         onClose={() => setIsAddStockMovementOpen(false)}
         onSave={async (data) => {
-          await addStockMovement(data);
+          await runWithLoading(
+            () => addStockMovement(data),
+            `Logging movement: ${data.item_name}...`,
+            'Recording stock transfer and audit trail'
+          );
           showToast(`Logged stock movement: ${data.item_name}`, 'success');
         }}
       />

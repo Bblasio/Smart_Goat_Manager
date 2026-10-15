@@ -487,21 +487,27 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const handleDeleteMortalityRecord = async (item: any) => {
     const cleanTag = item.goat_id;
     try {
-      if (item.id.startsWith('dead-goat-')) {
-        if (item.goatRecordId) {
-          await updateGoat(item.goatRecordId, {
-            status: 'Active',
-            death_date: undefined,
-            death_cause: undefined,
-            death_notes: undefined,
-            death_examiner: undefined,
-            death_age: undefined,
-            death_weight_kg: undefined,
-          });
-        }
-      } else {
-        await deleteMortality(item.id);
-      }
+      await runWithLoading(
+        async () => {
+          if (item.id.startsWith('dead-goat-')) {
+            if (item.goatRecordId) {
+              await updateGoat(item.goatRecordId, {
+                status: 'Active',
+                death_date: undefined,
+                death_cause: undefined,
+                death_notes: undefined,
+                death_examiner: undefined,
+                death_age: undefined,
+                death_weight_kg: undefined,
+              });
+            }
+          } else {
+            await deleteMortality(item.id);
+          }
+        },
+        `Deleting mortality record for ${cleanTag}...`,
+        'Updating herd statistics and clinical ledger'
+      );
       showToast(`Mortality record for Goat ${cleanTag} deleted.`, 'success');
     } catch (err: any) {
       showToast(err?.message || 'Failed to delete mortality record.', 'error');
@@ -512,21 +518,27 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const handleRestoreMortalityGoat = async (item: any) => {
     const cleanTag = item.goat_id;
     try {
-      if (item.id.startsWith('dead-goat-')) {
-        if (item.goatRecordId) {
-          await updateGoat(item.goatRecordId, {
-            status: 'Active',
-            death_date: undefined,
-            death_cause: undefined,
-            death_notes: undefined,
-            death_examiner: undefined,
-            death_age: undefined,
-            death_weight_kg: undefined,
-          });
-        }
-      } else {
-        await restoreMortalityGoat(item.id);
-      }
+      await runWithLoading(
+        async () => {
+          if (item.id.startsWith('dead-goat-')) {
+            if (item.goatRecordId) {
+              await updateGoat(item.goatRecordId, {
+                status: 'Active',
+                death_date: undefined,
+                death_cause: undefined,
+                death_notes: undefined,
+                death_examiner: undefined,
+                death_age: undefined,
+                death_weight_kg: undefined,
+              });
+            }
+          } else {
+            await restoreMortalityGoat(item.id);
+          }
+        },
+        `Restoring goat ${cleanTag} to active herd...`,
+        'Updating herd vital records and active census'
+      );
 
       showToast(`Goat ${cleanTag} restored to Active herd. Annual mortality rate updated.`, 'success');
     } catch (err: any) {
@@ -549,57 +561,63 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
 
     setIsSubmittingMortality(true);
     try {
-      if (editingMortalityItem) {
-        if (editingMortalityItem.id.startsWith('dead-goat-')) {
-          // If this was an item backfilled from goats registry, create a formal mortality record
-          const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
-          await addMortality({
-            goat_id: cleanTag,
-            goat_name: editingMortalityItem.name || matchedGoat?.name,
-            breed: editingMortalityItem.breed || matchedGoat?.breed,
-            gender: editingMortalityItem.gender || matchedGoat?.gender,
-            death_date: mortalityDate,
-            death_cause: finalCause,
-            custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
-            death_notes: mortalityNotes || undefined,
-            death_examiner: mortalityExaminer || undefined,
-            death_age: mortalityAge || undefined,
-            death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
-          });
-        } else {
-          // Direct atomic update to the existing mortality record by its unique ID
-          await updateMortality(editingMortalityItem.id, {
-            goat_id: cleanTag,
-            death_date: mortalityDate,
-            death_cause: finalCause,
-            custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
-            death_notes: mortalityNotes || undefined,
-            death_examiner: mortalityExaminer || undefined,
-            death_age: mortalityAge || undefined,
-            death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
-          });
-        }
+      await runWithLoading(
+        async () => {
+          if (editingMortalityItem) {
+            if (editingMortalityItem.id.startsWith('dead-goat-')) {
+              // If this was an item backfilled from goats registry, create a formal mortality record
+              const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+              await addMortality({
+                goat_id: cleanTag,
+                goat_name: editingMortalityItem.name || matchedGoat?.name,
+                breed: editingMortalityItem.breed || matchedGoat?.breed,
+                gender: editingMortalityItem.gender || matchedGoat?.gender,
+                death_date: mortalityDate,
+                death_cause: finalCause,
+                custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+                death_notes: mortalityNotes || undefined,
+                death_examiner: mortalityExaminer || undefined,
+                death_age: mortalityAge || undefined,
+                death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+              });
+            } else {
+              // Direct atomic update to the existing mortality record by its unique ID
+              await updateMortality(editingMortalityItem.id, {
+                goat_id: cleanTag,
+                death_date: mortalityDate,
+                death_cause: finalCause,
+                custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+                death_notes: mortalityNotes || undefined,
+                death_examiner: mortalityExaminer || undefined,
+                death_age: mortalityAge || undefined,
+                death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+              });
+            }
 
-        showToast(`Mortality record for Goat ${cleanTag} updated successfully.`, 'success');
-      } else {
-        // Create new mortality record
-        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
-        await addMortality({
-          goat_id: cleanTag,
-          goat_name: matchedGoat?.name,
-          breed: matchedGoat?.breed,
-          gender: matchedGoat?.gender,
-          death_date: mortalityDate,
-          death_cause: finalCause,
-          custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
-          death_notes: mortalityNotes || undefined,
-          death_examiner: mortalityExaminer || undefined,
-          death_age: mortalityAge || undefined,
-          death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
-        });
+            showToast(`Mortality record for Goat ${cleanTag} updated successfully.`, 'success');
+          } else {
+            // Create new mortality record
+            const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+            await addMortality({
+              goat_id: cleanTag,
+              goat_name: matchedGoat?.name,
+              breed: matchedGoat?.breed,
+              gender: matchedGoat?.gender,
+              death_date: mortalityDate,
+              death_cause: finalCause,
+              custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
+              death_notes: mortalityNotes || undefined,
+              death_examiner: mortalityExaminer || undefined,
+              death_age: mortalityAge || undefined,
+              death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+            });
 
-        showToast(`Mortality record logged for Goat ${cleanTag}. Herd statistics synchronized.`, 'success');
-      }
+            showToast(`Mortality record logged for Goat ${cleanTag}. Herd statistics synchronized.`, 'success');
+          }
+        },
+        editingMortalityItem ? `Updating mortality log for ${cleanTag}...` : `Logging mortality record for ${cleanTag}...`,
+        'Updating herd vital records and mortality rate'
+      );
 
       setIsMortalityModalOpen(false);
       setEditingMortalityItem(null);
@@ -627,15 +645,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
 
     setIsSubmittingHealth(true);
     try {
-      await addHealth({
-        goat_id: healthGoatTag.trim().toUpperCase(),
-        condition: healthCondition.trim(),
-        treatment: healthTreatment.trim() || 'Clinical observation & supportive care',
-        checkup_date: healthCheckupDate,
-        checkup_type: healthCheckupType,
-        status: healthStatus,
-        vet_name: healthVetName.trim() || undefined,
-      });
+      await runWithLoading(
+        () => addHealth({
+          goat_id: healthGoatTag.trim().toUpperCase(),
+          condition: healthCondition.trim(),
+          treatment: healthTreatment.trim() || 'Clinical observation & supportive care',
+          checkup_date: healthCheckupDate,
+          checkup_type: healthCheckupType,
+          status: healthStatus,
+          vet_name: healthVetName.trim() || undefined,
+        }),
+        `Recording clinical health log for ${healthGoatTag}...`,
+        'Updating veterinary treatment history'
+      );
 
       showToast(`Health record saved for ${healthGoatTag}.`, 'success');
       setIsHealthLogModalOpen(false);
@@ -1061,6 +1083,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
+                              )}
+
+                              {!isOwner && (
+                                <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
                               )}
                             </div>
                           </td>

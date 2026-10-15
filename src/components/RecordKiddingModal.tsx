@@ -53,7 +53,8 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
     addMultipleKidGrowthRecords,
     updateKidGrowthRecord,
     addHealth,
-    kidGrowthRecords
+    kidGrowthRecords,
+    activeRole,
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
@@ -317,8 +318,10 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           b.female_id.trim().toUpperCase() === femaleTag &&
           b.status !== 'Delivered'
       );
-      for (const other of otherActiveForDam) {
-        await deleteBreeding(other.id);
+      if (activeRole === 'Owner') {
+        for (const other of otherActiveForDam) {
+          await deleteBreeding(other.id);
+        }
       }
 
       // 2. Update Dam doe to Active status (no longer Pregnant)
@@ -356,19 +359,21 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         // Convert to standard kg if user entered in lbs
         const weightKg = weightUnit === 'lbs' ? Number((rawWeight / 2.20462).toFixed(2)) : rawWeight;
 
-        // If kid already exists in goats (e.g. pre-existing), sync pedigree & status
+        // If kid already exists in goats (e.g. pre-existing), sync pedigree & status if Owner
         const existingGoat = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
         if (existingGoat) {
-          await updateGoat(existingGoat.id, {
-            name: cleanName || existingGoat.name,
-            breed: kidBreed,
-            gender: kid.gender,
-            status: 'Active',
-            dob: deliveryDate,
-            weight_kg: weightKg,
-            dam_tag: femaleTag,
-            sire_tag: maleTag,
-          });
+          if (activeRole === 'Owner') {
+            await updateGoat(existingGoat.id, {
+              name: cleanName || existingGoat.name,
+              breed: kidBreed,
+              gender: kid.gender,
+              status: 'Active',
+              dob: deliveryDate,
+              weight_kg: weightKg,
+              dam_tag: femaleTag,
+              sire_tag: maleTag,
+            });
+          }
         } else {
           newGoatsToAdd.push({
             tag_number: cleanTag,
@@ -386,16 +391,18 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         // Check if kid already exists in kidGrowthRecords
         const existingKidGrowth = kidGrowthRecords.find(k => k.kid_tag.toUpperCase() === cleanTag);
         if (existingKidGrowth) {
-          await updateKidGrowthRecord(existingKidGrowth.id, {
-            kid_name: cleanName,
-            gender: kid.gender,
-            breed: kidBreed,
-            dob: deliveryDate,
-            dam_tag: femaleTag,
-            sire_tag: maleTag,
-            birth_weight_kg: weightKg,
-            notes: kid.notes.trim() || `Born via confirmed delivery on ${deliveryDate} from Dam ${femaleTag} & Sire ${maleTag}`,
-          });
+          if (activeRole === 'Owner') {
+            await updateKidGrowthRecord(existingKidGrowth.id, {
+              kid_name: cleanName,
+              gender: kid.gender,
+              breed: kidBreed,
+              dob: deliveryDate,
+              dam_tag: femaleTag,
+              sire_tag: maleTag,
+              birth_weight_kg: weightKg,
+              notes: kid.notes.trim() || `Born via confirmed delivery on ${deliveryDate} from Dam ${femaleTag} & Sire ${maleTag}`,
+            });
+          }
         } else {
           newKidsToEnroll.push({
             kid_tag: cleanTag,

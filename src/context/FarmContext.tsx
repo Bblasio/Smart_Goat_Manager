@@ -760,20 +760,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setKidGrowthRecords(sanitizeKidRecords(savedKidGrowth || []));
           setFodder(savedFodder || []);
           setMortalities(savedMortalities || []);
+          const hasLocalData = (savedGoats && savedGoats.length > 0) || (savedFeeds && savedFeeds.length > 0);
           setSyncStatus('connected');
-          setRecordsLoaded(true);
+          if (hasLocalData) {
+            setRecordsLoaded(true);
+          }
 
           const initFetch = async () => {
             try {
               if (!auth.currentUser) {
                 await signInAnonymously(auth).catch(() => {});
               }
-              const snap = await withTimeout(get(ref(rtdb)), 3000, null as any);
+              const snap = await withTimeout(get(ref(rtdb)), 3500, null as any);
               if (snap && snap.exists() && snap.val()) {
                 applyDatabaseSnapshot(snap.val(), effectiveUid);
               }
             } catch (err) {
               console.warn('Initial RTDB restore notice:', err);
+            } finally {
+              setRecordsLoaded(true);
             }
           };
           initFetch();
@@ -1751,17 +1756,37 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(adminProfile);
         cacheUserProfileLocally(adminProfile, effectiveOwnerUid);
 
-        // Fetch live database snapshot asynchronously in background so login returns immediately
-        get(ref(rtdb))
-          .then(rootSnap => {
-            if (rootSnap && rootSnap.exists() && rootSnap.val()) {
-              applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
-            }
-          })
-          .catch(fetchErr => {
-            console.warn('Background owner RTDB fetch notice:', fetchErr);
-          });
+        // Pre-hydrate from local cache immediately so state is not empty
+        const localGoats = getInitialSaved('goats', effectiveOwnerUid);
+        if (localGoats && localGoats.length > 0) setGoats(localGoats);
+        const localBreeding = getInitialSaved('breeding', effectiveOwnerUid);
+        if (localBreeding && localBreeding.length > 0) setBreeding(localBreeding);
+        const localHealth = getInitialSaved('health', effectiveOwnerUid);
+        if (localHealth && localHealth.length > 0) setHealth(localHealth);
+        const localMilk = getInitialSaved('milk', effectiveOwnerUid);
+        if (localMilk && localMilk.length > 0) setMilk(localMilk);
+        const localSales = getInitialSaved('sales', effectiveOwnerUid);
+        if (localSales && localSales.length > 0) setSales(localSales);
+        const localExpenses = getInitialSaved('expenses', effectiveOwnerUid);
+        if (localExpenses && localExpenses.length > 0) setExpenses(localExpenses);
+        const localFeeds = getInitialSaved('feeds', effectiveOwnerUid);
+        if (localFeeds && localFeeds.length > 0) setFeeds(localFeeds);
+        const localMeds = getInitialSaved('medications', effectiveOwnerUid);
+        if (localMeds && localMeds.length > 0) setMedications(localMeds);
+        const localFodder = getInitialSaved('fodder', effectiveOwnerUid);
+        if (localFodder && localFodder.length > 0) setFodder(localFodder);
+        const localMortalities = getInitialSaved('mortalities', effectiveOwnerUid);
+        if (localMortalities && localMortalities.length > 0) setMortalities(localMortalities);
 
+        // Fetch live database snapshot from RTDB with a fast 3.5s timeout before concluding login
+        try {
+          const rootSnap = await withTimeout(get(ref(rtdb)), 3500, null as any);
+          if (rootSnap && rootSnap.exists() && rootSnap.val()) {
+            applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
+          }
+        } catch (fetchErr) {
+          console.warn('Owner RTDB fetch notice:', fetchErr);
+        }
 
         setRecordsLoaded(true);
         setAuthLoading(false);
@@ -1963,8 +1988,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const effectiveWorkerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
     safeSetItem('sgm_primary_farm_uid', effectiveWorkerUid);
 
+    // Pre-populate cache for worker login
+    const localGoats = getInitialSaved('goats', effectiveWorkerUid);
+    if (localGoats && localGoats.length > 0) setGoats(localGoats);
+    const localFeeds = getInitialSaved('feeds', effectiveWorkerUid);
+    if (localFeeds && localFeeds.length > 0) setFeeds(localFeeds);
+
     try {
-      const rootSnap = await withTimeout(get(ref(rtdb)), 8000, null as any);
+      const rootSnap = await withTimeout(get(ref(rtdb)), 3500, null as any);
       if (rootSnap && rootSnap.exists() && rootSnap.val()) {
         applyDatabaseSnapshot(rootSnap.val(), effectiveWorkerUid);
       }

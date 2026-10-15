@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { KidGrowthRecord } from '../types';
 import { Pagination } from './Pagination';
 import {
@@ -42,6 +43,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     updateBreeding,
     activeRole,
   } = useFarm();
+  const { runWithLoading } = useActionLoading();
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { weightUnit, formatWeight } = useUnits();
@@ -232,65 +234,77 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       updates.weaning_date = weanDate;
     }
 
-    // Move from nursery/weaning to adult herd if requested or status set to Retained
-    if (weanStatus === 'Retained' || moveToHerdInWeanModal) {
-      const cleanTag = selectedKid.kid_tag.toUpperCase();
-      const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
-      if (!existing) {
-        await addGoat({
-          tag_number: cleanTag,
-          name: selectedKid.kid_name || undefined,
-          breed: selectedKid.breed || 'Boer',
-          gender: selectedKid.gender,
-          dob: selectedKid.dob,
-          weight_kg: Number(updates.weaning_weight_kg || selectedKid.weaning_weight_kg || selectedKid.thirty_day_weight_kg || selectedKid.birth_weight_kg || 15),
-          status: 'Active',
-          dam_tag: selectedKid.dam_tag || undefined,
-          sire_tag: selectedKid.sire_tag || undefined,
-        });
-      }
-      // When kid is moved to adult herd, delete from kids nursery records
-      await deleteKidGrowthRecord(selectedKid.id);
-      showToast(`Kid ${selectedKid.kid_tag} moved to adult herd and cleared from nursery.`, 'success');
-      setShowWeanModal(false);
-      setSelectedKid(null);
-      return;
-    } else {
-      showToast(`Weaning updated for ${selectedKid.kid_tag}.`, 'success');
-    }
+    await runWithLoading(
+      async () => {
+        // Move from nursery/weaning to adult herd if requested or status set to Retained
+        if (weanStatus === 'Retained' || moveToHerdInWeanModal) {
+          const cleanTag = selectedKid.kid_tag.toUpperCase();
+          const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
+          if (!existing) {
+            await addGoat({
+              tag_number: cleanTag,
+              name: selectedKid.kid_name || undefined,
+              breed: selectedKid.breed || 'Boer',
+              gender: selectedKid.gender,
+              dob: selectedKid.dob,
+              weight_kg: Number(updates.weaning_weight_kg || selectedKid.weaning_weight_kg || selectedKid.thirty_day_weight_kg || selectedKid.birth_weight_kg || 15),
+              status: 'Active',
+              dam_tag: selectedKid.dam_tag || undefined,
+              sire_tag: selectedKid.sire_tag || undefined,
+            });
+          }
+          // When kid is moved to adult herd, delete from kids nursery records
+          await deleteKidGrowthRecord(selectedKid.id);
+          showToast(`Kid ${selectedKid.kid_tag} moved to adult herd and cleared from nursery.`, 'success');
+          setShowWeanModal(false);
+          setSelectedKid(null);
+          return;
+        } else {
+          showToast(`Weaning updated for ${selectedKid.kid_tag}.`, 'success');
+        }
 
-    await updateKidGrowthRecord(selectedKid.id, updates);
-    setShowWeanModal(false);
-    setSelectedKid(null);
+        await updateKidGrowthRecord(selectedKid.id, updates);
+        setShowWeanModal(false);
+        setSelectedKid(null);
+      },
+      `Updating weaning record for ${selectedKid.kid_tag}...`,
+      'Saving young livestock growth milestones'
+    );
   };
 
   // Graduate kid into main adult herd
   const handleGraduateKidToAdult = async (kid: KidGrowthRecord) => {
-    const cleanTag = kid.kid_tag.toUpperCase();
-    const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
-    if (existing) {
-      // If already in adult herd, remove from nursery to prevent duplicates
-      await deleteKidGrowthRecord(kid.id);
-      showToast(`${kid.kid_tag} is already in the adult herd. Removed from nursery records.`, 'info');
-      return;
-    }
+    await runWithLoading(
+      async () => {
+        const cleanTag = kid.kid_tag.toUpperCase();
+        const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
+        if (existing) {
+          // If already in adult herd, remove from nursery to prevent duplicates
+          await deleteKidGrowthRecord(kid.id);
+          showToast(`${kid.kid_tag} is already in the adult herd. Removed from nursery records.`, 'info');
+          return;
+        }
 
-    await addGoat({
-      tag_number: cleanTag,
-      name: kid.kid_name || undefined,
-      breed: kid.breed || 'Boer',
-      gender: kid.gender,
-      dob: kid.dob,
-      weight_kg: Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 15),
-      status: 'Active',
-      dam_tag: kid.dam_tag || undefined,
-      sire_tag: kid.sire_tag || undefined,
-    });
+        await addGoat({
+          tag_number: cleanTag,
+          name: kid.kid_name || undefined,
+          breed: kid.breed || 'Boer',
+          gender: kid.gender,
+          dob: kid.dob,
+          weight_kg: Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 15),
+          status: 'Active',
+          dam_tag: kid.dam_tag || undefined,
+          sire_tag: kid.sire_tag || undefined,
+        });
 
-    // Delete from nursery records so it's not duplicated
-    await deleteKidGrowthRecord(kid.id);
+        // Delete from nursery records so it's not duplicated
+        await deleteKidGrowthRecord(kid.id);
 
-    showToast(`Kid ${kid.kid_tag} graduated to adult herd and cleared from nursery.`, 'success');
+        showToast(`Kid ${kid.kid_tag} graduated to adult herd and cleared from nursery.`, 'success');
+      },
+      `Graduating kid ${kid.kid_tag} to active herd...`,
+      'Promoting young livestock to primary adult registry'
+    );
   };
 
   return (
@@ -645,7 +659,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                               id={`btn-delete-kid-${kid.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteKidGrowthRecord(kid.id);
+                                  await runWithLoading(
+                                    () => deleteKidGrowthRecord(kid.id),
+                                    `Deleting kid record ${kid.kid_tag}...`,
+                                    'Removing young stock from nursery registry'
+                                  );
                                   showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete kid record', 'error');

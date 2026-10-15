@@ -16,7 +16,8 @@ import {
   ShieldAlert,
   CloudSun,
   RotateCcw,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Package
 } from 'lucide-react';
 
 export type DashboardWidgetId =
@@ -107,12 +108,12 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
   },
   {
     id: 'feed_alerts',
-    title: 'Feed Silo & Medicine Alerts',
+    title: 'Inventory Overview & Stock Alerts',
     category: 'monitor',
     categoryLabel: 'Care Monitor',
-    description: 'Critical inventory alarms for feed silos below 20% and depleted veterinary medicine supplies.',
-    icon: AlertTriangle,
-    accentColor: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800'
+    description: 'Stock distribution, low-supply thresholds, equipment service status, and inventory valuation across 5 modules.',
+    icon: Package,
+    accentColor: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800'
   },
   {
     id: 'quarantine_monitor',
@@ -135,9 +136,7 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
 ];
 
 export const DEFAULT_PINNED_WIDGETS: DashboardWidgetId[] = [
-  'weight_trends',
-  'recent_activity',
-  'cash_flow'
+  'weight_trends'
 ];
 
 interface DashboardCustomizerModalProps {

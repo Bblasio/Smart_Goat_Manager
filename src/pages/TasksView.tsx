@@ -436,7 +436,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   };
 
   // Handler to create a new farm task (Manager and Owner only)
-  const handleCreateCustomTask = (e: React.FormEvent) => {
+  const handleCreateCustomTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canAddTask) {
       showToast('Only farm managers and owners can schedule new tasks.', 'error');
@@ -466,32 +466,43 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       created_at: todayStr,
     };
 
-    const updatedTasks = [newTask, ...customTasks];
-    setCustomTasks(updatedTasks);
-    try {
-      localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(updatedTasks));
-    } catch (err) {
-      console.warn('Failed to save custom task', err);
-    }
+    await runWithLoading(
+      async () => {
+        const updatedTasks = [newTask, ...customTasks];
+        setCustomTasks(updatedTasks);
+        try {
+          localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(updatedTasks));
+        } catch (err) {
+          console.warn('Failed to save custom task', err);
+        }
 
-    addFarmTask({
-      title: newTask.title,
-      category: newTask.category,
-      due_date: newTask.due_date,
-      urgency: newTask.urgency,
-      description: newTask.description,
-      goat_id: newTask.goat_id,
-      tag: newTask.tag,
-      is_important: newTask.is_important,
-      is_completed: false,
-    }).catch(err => console.warn('addFarmTask notice:', err));
+        try {
+          await addFarmTask({
+            title: newTask.title,
+            category: newTask.category,
+            due_date: newTask.due_date,
+            urgency: newTask.urgency,
+            description: newTask.description,
+            goat_id: newTask.goat_id,
+            tag: newTask.tag,
+            is_important: newTask.is_important,
+            is_completed: false,
+          });
+        } catch (err) {
+          console.warn('addFarmTask notice:', err);
+        }
 
-    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
-    logActivity(
-      `${currentUserName} (${activeRole}) scheduled farm task "${newTask.title}"`,
-      'Task',
-      `Category: ${newTask.category} • Due: ${newTask.due_date}`
+        const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
+        logActivity(
+          `${currentUserName} (${activeRole}) scheduled farm task "${newTask.title}"`,
+          'Task',
+          `Category: ${newTask.category} • Due: ${newTask.due_date}`
+        );
+      },
+      `Scheduling task: ${newTask.title}...`,
+      'Saving chore to farm operational schedule'
     );
+
     showToast(`Farm task "${newTask.title}" scheduled for ${newTask.due_date}.`, 'success');
 
     setNewTitle('');

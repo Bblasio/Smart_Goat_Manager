@@ -209,29 +209,35 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         updates.gender = batchEditForm.gender;
       }
 
-      if (batchEditForm.updateWeight && batchEditForm.weightValue !== '') {
-        const val = parseFloat(batchEditForm.weightValue);
-        if (!isNaN(val)) {
-          if (batchEditForm.weightMode === 'set') {
-            updates.weight_kg = val;
-            await bulkUpdateGoats(selectedGoatIds, updates);
-          } else {
-            // Per-goat relative calculation for add or subtract
-            for (const id of selectedGoatIds) {
-              const target = goats.find(g => g.id === id);
-              if (target) {
-                const currentW = target.weight_kg || 0;
-                const nextW = batchEditForm.weightMode === 'adjust_add' ? currentW + val : Math.max(0, currentW - val);
-                await updateGoat(id, { ...updates, weight_kg: parseFloat(nextW.toFixed(1)) });
+      await runWithLoading(
+        async () => {
+          if (batchEditForm.updateWeight && batchEditForm.weightValue !== '') {
+            const val = parseFloat(batchEditForm.weightValue);
+            if (!isNaN(val)) {
+              if (batchEditForm.weightMode === 'set') {
+                updates.weight_kg = val;
+                await bulkUpdateGoats(selectedGoatIds, updates);
+              } else {
+                // Per-goat relative calculation for add or subtract
+                for (const id of selectedGoatIds) {
+                  const target = goats.find(g => g.id === id);
+                  if (target) {
+                    const currentW = target.weight_kg || 0;
+                    const nextW = batchEditForm.weightMode === 'adjust_add' ? currentW + val : Math.max(0, currentW - val);
+                    await updateGoat(id, { ...updates, weight_kg: parseFloat(nextW.toFixed(1)) });
+                  }
+                }
               }
+            } else {
+              await bulkUpdateGoats(selectedGoatIds, updates);
             }
+          } else {
+            await bulkUpdateGoats(selectedGoatIds, updates);
           }
-        } else {
-          await bulkUpdateGoats(selectedGoatIds, updates);
-        }
-      } else {
-        await bulkUpdateGoats(selectedGoatIds, updates);
-      }
+        },
+        `Updating ${selectedGoatIds.length} goat record(s)...`,
+        'Applying bulk edits and synchronizing herd records'
+      );
 
       showToast(`Updated ${selectedGoatIds.length} goat record(s).`, 'success');
       setBulkSuccessMsg(`Updated ${selectedGoatIds.length} goat(s).`);
@@ -1327,7 +1333,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         if (selectedGoatIds.length === 0) return;
                         setIsBulkUpdating(true);
                         try {
-                          await bulkUpdateGoats(selectedGoatIds, { status: bulkStatusTarget });
+                          await runWithLoading(
+                            () => bulkUpdateGoats(selectedGoatIds, { status: bulkStatusTarget }),
+                            `Updating ${selectedGoatIds.length} goat(s) to "${bulkStatusTarget}"...`,
+                            'Syncing herd status with farm ledger'
+                          );
                           showToast(`Updated herd status to "${bulkStatusTarget}" for ${selectedGoatIds.length} goat(s).`, 'success');
                           if (bulkStatusTarget === 'Quarantine') {
                             setBulkSuccessMsg(`Isolated ${selectedGoatIds.length} goat(s) to "Quarantine". Automated 7-day and 14-day checkup tasks scheduled.`);
@@ -1470,7 +1480,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               }
             }}
             onUpdateGoatStatus={async (id, newStatus) => {
-              await updateGoat(id, { status: newStatus });
+              await runWithLoading(
+                () => updateGoat(id, { status: newStatus }),
+                `Updating goat status to "${newStatus}"...`,
+                'Syncing status change with database'
+              );
               showToast(`Updated status to "${newStatus}"`, 'success');
             }}
             onEditGoat={async (updatedGoat) => {
@@ -1478,7 +1492,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 showToast('Only the Farm Owner can edit goat records.', 'error');
                 return;
               }
-              await updateGoat(updatedGoat.id, updatedGoat);
+              await runWithLoading(
+                () => updateGoat(updatedGoat.id, updatedGoat),
+                `Updating goat ${updatedGoat.tag_number}...`,
+                'Saving animal details to herd records'
+              );
               showToast(`Updated goat ${updatedGoat.tag_number}`, 'success');
             }}
             onDeleteGoat={isOwner ? async (id) => {
@@ -1933,7 +1951,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               id={`btn-del-milk-${m.id}`}
                               onClick={async () => {
                                 try {
-                                  await deleteMilk(m.id);
+                                  await runWithLoading(
+                                    () => deleteMilk(m.id),
+                                    'Deleting milk log record...',
+                                    'Updating milk production ledger'
+                                  );
                                   showToast('Milk log deleted', 'info');
                                 } catch (err: any) {
                                   showToast(err?.message || 'Failed to delete milk log', 'error');
@@ -2434,7 +2456,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   setIsBatchDeleting(true);
                   try {
                     const count = selectedGoatIds.length;
-                    await bulkDeleteGoats(selectedGoatIds);
+                    await runWithLoading(
+                      () => bulkDeleteGoats(selectedGoatIds),
+                      `Deleting ${count} goat(s)...`,
+                      'Permanently removing animals from herd registry'
+                    );
                     showToast(`Deleted ${count} goat(s) from herd.`, 'success');
                     setSelectedGoatIds([]);
                     setIsBatchDeleteModalOpen(false);

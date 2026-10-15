@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import { FarmActivity } from '../types';
 import {
   Activity,
@@ -17,6 +18,7 @@ import {
   Trash2,
   RefreshCw,
   ChevronDown,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface RecentActivitiesSectionProps {
@@ -32,6 +34,14 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
 }) => {
   const { activities, logActivity, deleteActivity, refreshFromFirebase, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
+
+  const isAdminOrOwner =
+    activeRole === 'Owner' ||
+    (activeRole as string) === 'Admin' ||
+    (user as any)?.role === 'Admin' ||
+    (user as any)?.role === 'Owner';
+  const canDelete = isAdminOrOwner;
 
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);
@@ -43,6 +53,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     setVisibleCount(5);
   }, [filter, selectedUser]);
   const [showLogModal, setShowLogModal] = useState<boolean>(false);
+  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [actionText, setActionText] = useState<string>('');
   const [category, setCategory] = useState<FarmActivity['category']>('General');
   const [detailsText, setDetailsText] = useState<string>('');
@@ -174,10 +185,33 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   const handleDeleteActivity = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      await deleteActivity(id);
+      await runWithLoading(
+        () => deleteActivity(id),
+        'Deleting Activity Record...',
+        'Removing activity record from team log'
+      );
       showToast('Activity record removed', 'success');
     } catch (err: any) {
       showToast(err.message || 'Failed to remove activity', 'error');
+    }
+  };
+
+  const handleClearAllActivities = async () => {
+    setShowClearConfirm(false);
+    try {
+      await runWithLoading(
+        async () => {
+          const ids = activities.map(a => a.id);
+          for (const id of ids) {
+            await deleteActivity(id);
+          }
+        },
+        'Clearing All Activities...',
+        'Removing team activities from audit log'
+      );
+      showToast('All activity records cleared', 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to clear activities', 'error');
     }
   };
 
@@ -244,6 +278,17 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                 <span>Log Action</span>
               </button>
             )}
+            {canDelete && activities.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowClearConfirm(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors cursor-pointer"
+                title="Clear all activity audit entries"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Clear All</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -278,7 +323,6 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
             {displayedActivities.map(act => {
               const isMe = isCurrentUserActivity(act);
               const displayName = isMe ? 'You' : (act.user_name || 'Farm User');
-              const canDelete = activeRole === 'Owner';
 
               return (
                 <div
@@ -303,10 +347,10 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                           <button
                             type="button"
                             onClick={(e) => handleDeleteActivity(act.id, e)}
-                            title="Delete activity"
-                            className="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-rose-600 transition-opacity p-0.5 rounded cursor-pointer"
+                            title="Delete activity record"
+                            className="p-1 rounded-md text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -450,6 +494,43 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All Confirmation Modal */}
+      {showClearConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="w-full max-w-sm bg-white dark:bg-stone-900 rounded-2xl p-5 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-bold text-stone-900 dark:text-white">
+                  Clear All Activities?
+                </h4>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  This will permanently delete all {activities.length} activity audit entries from the team feed.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowClearConfirm(false)}
+                className="px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleClearAllActivities}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-xs"
+              >
+                Yes, Clear All
+              </button>
+            </div>
           </div>
         </div>
       )}

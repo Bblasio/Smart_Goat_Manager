@@ -1,0 +1,77 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 400' width='100%' height='100%'>
+  <defs>
+    <linearGradient id='bgSec' x1='0%' y1='0%' x2='100%' y2='100%'>
+      <stop offset='0%' stop-color='#0f172a'/>
+      <stop offset='100%' stop-color='#0a1e17'/>
+    </linearGradient>
+    <filter id='dropSec' x='-10%' y='-10%' width='130%' height='130%'>
+      <feDropShadow dx='0' dy='6' stdDeviation='5' flood-color='#000000' flood-opacity='0.4'/>
+    </filter>
+  </defs>
+
+  <rect width='960' height='400' rx='16' fill='url(#bgSec)' stroke='#1e293b' stroke-width='2'/>
+
+  <!-- Title -->
+  <text x='480' y='36' fill='#10b981' font-size='20' font-family='sans-serif' font-weight='800' text-anchor='middle'>ENTERPRISE ROLE-BASED ACCESS CONTROL (RBAC)</text>
+  <text x='480' y='58' fill='#94a3b8' font-size='12' font-family='sans-serif' text-anchor='middle'>Owner Governance Safeguard &amp; Manager/Staff Restock-Only Access Protocol</text>
+
+  <!-- Role 1: Owner -->
+  <g transform='translate(40, 85)'>
+    <rect width='270' height='285' rx='12' fill='#1e293b' stroke='#10b981' stroke-width='2' filter='url(#dropSec)'/>
+    <rect width='270' height='40' rx='12' fill='#059669'/>
+    <rect y='28' width='270' height='12' fill='#059669'/>
+    <text x='135' y='25' fill='#ffffff' font-size='13' font-family='sans-serif' font-weight='800' text-anchor='middle'>👑 FARM OWNER / ADMIN</text>
+
+    <text x='16' y='68' fill='#34d399' font-size='11' font-family='sans-serif' font-weight='700'>Full Executive &amp; Database Authority</text>
+    <text x='16' y='92' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Edit &amp; save Farm Profile &amp; Logo</text>
+    <text x='16' y='114' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ User Management (Add, Edit, Delete)</text>
+    <text x='16' y='136' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Livestock updates, sales, &amp; deletions</text>
+    <text x='16' y='158' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Configure inventory items &amp; machinery</text>
+    <text x='16' y='180' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Medical, mortality &amp; expense control</text>
+
+    <rect x='16' y='200' width='238' height='68' rx='8' fill='#064e3b' stroke='#10b981'/>
+    <text x='26' y='222' fill='#a7f3d0' font-size='10' font-family='sans-serif' font-weight='700'>Cloud Persistence:</text>
+    <text x='26' y='240' fill='#ecfdf5' font-size='11' font-family='sans-serif'>All edits commit directly</text>
+    <text x='26' y='256' fill='#ecfdf5' font-size='11' font-family='sans-serif'>to Firebase Realtime Database</text>
+  </g>
+
+  <!-- Role 2: Manager -->
+  <g transform='translate(345, 85)'>
+    <rect width='270' height='285' rx='12' fill='#1e293b' stroke='#3b82f6' stroke-width='2' filter='url(#dropSec)'/>
+    <rect width='270' height='40' rx='12' fill='#2563eb'/>
+    <rect y='28' width='270' height='12' fill='#2563eb'/>
+    <text x='135' y='25' fill='#ffffff' font-size='13' font-family='sans-serif' font-weight='800' text-anchor='middle'>📋 FARM MANAGER</text>
+
+    <text x='16' y='68' fill='#60a5fa' font-size='11' font-family='sans-serif' font-weight='700'>Operational Husbandry Supervisor</text>
+    <text x='16' y='92' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Add new herd &amp; mating records</text>
+    <text x='16' y='114' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Log healthcare checkups &amp; check tasks</text>
+    <text x='16' y='136' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Restock feed, fodder &amp; medications</text>
+    <text x='16' y='158' fill='#f87171' font-size='11' font-family='sans-serif'>🚫 CANNOT edit existing items or specs</text>
+    <text x='16' y='180' fill='#f87171' font-size='11' font-family='sans-serif'>🚫 CANNOT delete farm records/assets</text>
+
+    <rect x='16' y='200' width='238' height='68' rx='8' fill='#1e3a8a' stroke='#3b82f6'/>
+    <text x='26' y='222' fill='#bfdbfe' font-size='10' font-family='sans-serif' font-weight='700'>Anti-Tamper Protection:</text>
+    <text x='26' y='240' fill='#eff6ff' font-size='11' font-family='sans-serif'>Prevents unauthorized deletion</text>
+    <text x='26' y='256' fill='#eff6ff' font-size='11' font-family='sans-serif'>without owner consent</text>
+  </g>
+
+  <!-- Role 3: Staff -->
+  <g transform='translate(650, 85)'>
+    <rect width='270' height='285' rx='12' fill='#1e293b' stroke='#6366f1' stroke-width='2' filter='url(#dropSec)'/>
+    <rect width='270' height='40' rx='12' fill='#4f46e5'/>
+    <rect y='28' width='270' height='12' fill='#4f46e5'/>
+    <text x='135' y='25' fill='#ffffff' font-size='13' font-family='sans-serif' font-weight='800' text-anchor='middle'>🧤 FARM STAFF ATTENDANT</text>
+
+    <text x='16' y='68' fill='#818cf8' font-size='11' font-family='sans-serif' font-weight='700'>Ground Field Operations</text>
+    <text x='16' y='92' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Log daily milk yields &amp; kid weigh-ins</text>
+    <text x='16' y='114' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Record kidding deliveries &amp; new kids</text>
+    <text x='16' y='136' fill='#f8fafc' font-size='11' font-family='sans-serif'>✅ Restock inventory &amp; issue feed rations</text>
+    <text x='16' y='158' fill='#f87171' font-size='11' font-family='sans-serif'>🚫 CANNOT edit farm details or profiles</text>
+    <text x='16' y='180' fill='#f87171' font-size='11' font-family='sans-serif'>🚫 CANNOT delete any item on farm</text>
+
+    <rect x='16' y='200' width='238' height='68' rx='8' fill='#312e81' stroke='#6366f1'/>
+    <text x='26' y='222' fill='#c7d2fe' font-size='10' font-family='sans-serif' font-weight='700'>Field Ergonomics:</text>
+    <text x='26' y='240' fill='#eef2ff' font-size='11' font-family='sans-serif'>Clear error toasts &amp; hidden buttons</text>
+    <text x='26' y='256' fill='#eef2ff' font-size='11' font-family='sans-serif'>prevent accidental data loss</text>
+  </g>
+</svg>

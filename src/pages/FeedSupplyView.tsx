@@ -22,6 +22,7 @@ import {
 import {
   Package,
   AlertTriangle,
+  ArrowLeft,
   Plus,
   Search,
   CheckCircle2,
@@ -556,6 +557,21 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Back to Stock Overview button when viewing a specific module */}
+      {activeTab !== 'overview' && (
+        <div className="flex items-center justify-between pb-1">
+          <button
+            type="button"
+            id="btn-back-to-stock-overview"
+            onClick={() => handleTabChange('overview')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Stock Overview</span>
+          </button>
+        </div>
+      )}
+
       {/* 1. STOCK OVERVIEW TAB */}
       {activeTab === 'overview' && (
         <StockOverviewTab

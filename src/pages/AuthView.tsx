@@ -8,6 +8,7 @@ import {
   EyeOff,
   User,
   Lock,
+  Mail,
   ArrowRight,
 } from 'lucide-react';
 
@@ -137,34 +138,51 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
     <div className="min-h-screen h-screen w-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-white dark:bg-stone-900 select-none">
       
       {/* ========================================================================= */}
-      {/* LEFT COLUMN: FULL SCREEN GOAT HERO (WELL-ARRANGED, 100% VISIBLE)          */}
+      {/* LEFT COLUMN: HERO GOAT PHOTO WITH OVERLAY WRITINGS                        */}
       {/* ========================================================================= */}
-      <div className="w-full lg:w-1/2 xl:w-7/12 h-80 sm:h-96 lg:h-full relative overflow-hidden bg-gradient-to-br from-stone-900 via-emerald-950 to-stone-950 flex items-center justify-center p-4 sm:p-8 lg:p-10 shrink-0">
+      <div className="w-full lg:w-1/2 xl:w-7/12 h-80 sm:h-96 lg:h-full relative overflow-hidden bg-stone-900 shrink-0">
         <img
-          src="/app.png"
-          alt="Lula Farm SGM System Goat"
-          className="w-full h-full max-h-full max-w-full object-contain object-center drop-shadow-2xl"
+          src="/landing.jpg"
+          alt="Smart Goat Management System"
+          className="w-full h-full object-cover object-center"
         />
+        {/* Subtle dark gradient overlay at bottom for maximum legibility */}
+        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/30 to-transparent pointer-events-none" />
+
+        {/* Text overlay on photo: SMART GOAT MANAGEMENT SYSTEM & Healthy goats... */}
+        <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 lg:p-12 xl:p-16 text-white z-10 space-y-3">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-stone-200 drop-shadow-sm">
+            SMART GOAT MANAGEMENT SYSTEM
+          </p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-white leading-tight tracking-tight drop-shadow-md max-w-xl">
+            Healthy goats, higher productivity, a sustainable future
+          </h2>
+        </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* RIGHT COLUMN: FULL SCREEN POS STAFF SIGN IN FORM                          */}
+      {/* RIGHT COLUMN: LOGIN FORM                                                  */}
       {/* ========================================================================= */}
-      <div className="w-full lg:w-1/2 xl:w-5/12 flex-1 flex flex-col justify-center px-6 py-8 sm:px-12 sm:py-12 lg:px-12 xl:px-16 bg-white dark:bg-stone-900 overflow-y-auto transition-colors">
+      <div className="w-full lg:w-1/2 xl:w-5/12 flex-1 flex flex-col justify-between px-6 py-8 sm:px-12 sm:py-12 lg:px-12 xl:px-16 bg-white dark:bg-stone-900 overflow-y-auto transition-colors">
         
-        <div className="max-w-md w-full mx-auto my-auto space-y-6">
+        <div className="max-w-md w-full mx-auto my-auto space-y-6 pt-4">
           
           {/* Header */}
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-black text-emerald-800 dark:text-emerald-400 tracking-tight">
-              Lula Farm SGM System
-            </h1>
-            <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight pt-0.5">
-              Sign in
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">
-              Enter your credentials to access the farm management system.
+            <p className="text-xs font-semibold uppercase tracking-widest text-stone-500 dark:text-stone-400">
+              WELCOME BACK
             </p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#00684A] dark:text-emerald-400 tracking-tight leading-tight pt-1">
+              Lula SGM<br />System
+            </h1>
+            <div className="pt-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
+                Sign in
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 pt-1">
+                Enter your credentials to access your farm management system.
+              </p>
+            </div>
           </div>
 
           {/* Error Notification */}
@@ -188,27 +206,27 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
           {/* ========================================================= */}
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
-              {/* Username or Email Input Field */}
+              {/* Email Address Input Field */}
               <div>
                 <label
                   htmlFor="input-staff-identifier"
-                  className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5"
+                  className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5"
                 >
-                  Username or email
+                  Email address
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
-                    <User className="w-4 h-4" />
+                    <Mail className="w-4 h-4" />
                   </div>
                   <input
                     id="input-staff-identifier"
                     type="text"
-                    placeholder="Enter username or email"
+                    placeholder="Enter your email address"
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required
                     autoComplete="username"
-                    className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50/60 dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
+                    className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
                   />
                 </div>
               </div>
@@ -217,7 +235,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               <div>
                 <label
                   htmlFor="input-staff-password"
-                  className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5"
+                  className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5"
                 >
                   Password
                 </label>
@@ -228,12 +246,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   <input
                     id="input-staff-password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••••••"
+                    placeholder="Enter your password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50/60 dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs font-mono"
+                    className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
                   />
                   <button
                     type="button"
@@ -248,14 +266,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
               {/* Options Row: Remember Device & Forgot Password */}
               <div className="flex items-center justify-between text-xs pt-0.5">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-stone-600 dark:text-stone-300">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-stone-700 dark:text-stone-300">
                   <input
                     type="checkbox"
                     checked={rememberDevice}
                     onChange={e => setRememberDevice(e.target.checked)}
-                    className="w-4 h-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                    className="w-4 h-4 rounded border-stone-300 text-[#00684A] focus:ring-[#00684A] cursor-pointer accent-[#00684A]"
                   />
-                  <span className="font-medium">Remember this device</span>
+                  <span>Remember this device</span>
                 </label>
 
                 <button
@@ -266,19 +284,19 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     setErrorMsg('');
                     setInfoMsg('');
                   }}
-                  className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                  className="font-medium text-[#00684A] dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
               </div>
 
-              {/* Big Green POS Sign In Button */}
+              {/* Green Sign In Button */}
               <div className="pt-2">
                 <button
                   type="submit"
                   id="btn-staff-sign-in"
                   disabled={isLoading}
-                  className="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] active:bg-[#00402d] text-white font-medium text-sm sm:text-base shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {isLoading ? (
                     <>
@@ -287,7 +305,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     </>
                   ) : (
                     <>
-                      <span>Sign in to Lula Farm</span>
+                      <span>Sign in</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -300,13 +318,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               <div>
                 <label
                   htmlFor="input-reset-email"
-                  className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5"
+                  className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5"
                 >
                   Email address
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
-                    <User className="w-4 h-4" />
+                    <Mail className="w-4 h-4" />
                   </div>
                   <input
                     id="input-reset-email"
@@ -315,7 +333,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required
-                    className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50/60 dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all placeholder:text-stone-400"
+                    className="w-full pl-10 pr-3.5 py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] transition-all placeholder:text-stone-400"
                   />
                 </div>
               </div>
@@ -325,7 +343,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   type="submit"
                   id="btn-submit-reset"
                   disabled={isLoading}
-                  className="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] text-white font-medium text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {isLoading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
                   <span>Send Password Reset Instructions</span>
@@ -346,6 +364,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
             </form>
           )}
 
+        </div>
+
+        {/* Footer */}
+        <div className="w-full text-center text-xs text-stone-400 dark:text-stone-500 py-4 mt-auto">
+          © 2026 Lula Farm
         </div>
 
       </div>

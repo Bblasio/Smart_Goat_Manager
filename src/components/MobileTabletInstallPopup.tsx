@@ -103,7 +103,7 @@ export const MobileTabletInstallPopup: React.FC = () => {
           id="pwa-install-popup"
           className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-emerald-500/40 dark:border-emerald-600/40 rounded-2xl p-3.5 shadow-2xl transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in"
           role="dialog"
-          aria-label="Install Smart Goat Manager App"
+          aria-label="Install Lula Farm App"
         >
           {/* Visual duration progress bar */}
           <div className="w-full bg-stone-100 dark:bg-stone-800 rounded-full h-1 mb-2.5 overflow-hidden">
@@ -118,13 +118,13 @@ export const MobileTabletInstallPopup: React.FC = () => {
               <div className="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/30 bg-[#02241E] flex items-center justify-center shadow-xs shrink-0">
                 <img
                   src="/pwa-192x192.png"
-                  alt="Smart Goat Manager"
+                  alt="Lula Farm"
                   className="w-full h-full object-contain p-0.5"
                 />
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-stone-900 dark:text-white truncate">
-                  Smart Goat Manager
+                  Lula Farm
                 </h4>
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
                   Install app on device

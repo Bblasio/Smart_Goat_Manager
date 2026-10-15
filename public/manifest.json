@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Smart Goat Management System",
-  "short_name": "Smart Goat",
-  "description": "Comprehensive goat farm management application to track livestock records, breeding cycles, health, sales, workers, and herd analytics.",
+  "name": "Lula Farm",
+  "short_name": "Lula Farm",
+  "description": "Lula Farm Management Application to track livestock records, breeding cycles, health, sales, workers, and herd analytics.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

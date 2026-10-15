@@ -63,7 +63,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           type="button"
           onClick={handleInstallClick}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#E7F4EE] hover:bg-[#0F6E56] text-[#0F6E56] hover:text-white dark:bg-[#04342C] dark:hover:bg-[#0F6E56] dark:text-[#5DCAA5] dark:hover:text-white transition-all shadow-2xs border border-[#1D9E75]/30 cursor-pointer ${className}`}
-          title="Install Smart Goat App to your device"
+          title="Install Lula Farm App to your device"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className={showTextOnMobile ? 'inline' : 'hidden md:inline'}>Install App</span>
@@ -141,7 +141,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           </div>
           <div>
             <div className="text-sm font-bold text-stone-900 dark:text-stone-100">
-              Install Smart Goat App
+              Install Lula Farm App
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Add to Home Screen or Desktop for fast offline access and app launcher integration.
@@ -185,13 +185,13 @@ export const InstallGuideModal: React.FC<{
             <div className="w-9 h-9 rounded-lg overflow-hidden border border-emerald-500/30 bg-[#02241E] flex items-center justify-center shrink-0">
               <img
                 src="/pwa-192x192.png"
-                alt="Smart Goat Manager"
+                alt="Lula Farm"
                 className="w-full h-full object-contain p-0.5"
               />
             </div>
             <div>
               <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                Install Smart Goat App
+                Install Lula Farm App
               </h3>
               <p className="text-[11px] text-stone-500 dark:text-stone-400">
                 Progressive Web App (PWA)
@@ -218,7 +218,7 @@ export const InstallGuideModal: React.FC<{
               </div>
             </div>
             <p className="text-stone-600 dark:text-stone-300 leading-relaxed">
-              To install Smart Goat Manager directly to your computer, phone, or tablet:
+              To install Lula Farm directly to your computer, phone, or tablet:
             </p>
             <ol className="list-decimal pl-5 space-y-1.5 text-stone-700 dark:text-stone-300">
               <li>Open the app in its own standalone browser tab.</li>
@@ -239,7 +239,7 @@ export const InstallGuideModal: React.FC<{
         ) : isIOS ? (
           <div className="space-y-3 text-xs">
             <p className="text-stone-600 dark:text-stone-300">
-              Follow these simple steps in Safari to add Smart Goat Manager to your iPhone or iPad home screen:
+              Follow these simple steps in Safari to add Lula Farm to your iPhone or iPad home screen:
             </p>
             <div className="space-y-2.5">
               <div className="flex items-start gap-3 p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700/80">
@@ -281,7 +281,7 @@ export const InstallGuideModal: React.FC<{
         ) : (
           <div className="space-y-3 text-xs">
             <p className="text-stone-600 dark:text-stone-300">
-              Install Smart Goat Manager directly through your browser:
+              Install Lula Farm directly through your browser:
             </p>
             <div className="space-y-2.5">
               <div className="flex items-start gap-3 p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700/80">
@@ -293,7 +293,7 @@ export const InstallGuideModal: React.FC<{
                     On Desktop (Chrome, Edge, Brave):
                   </div>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                    Click the <strong>Install</strong> icon in the right side of the address bar, or click browser menu (<strong>⋮</strong>) &rarr; <strong>Install Smart Goat...</strong>
+                    Click the <strong>Install</strong> icon in the right side of the address bar, or click browser menu (<strong>⋮</strong>) &rarr; <strong>Install Lula Farm...</strong>
                   </p>
                 </div>
               </div>

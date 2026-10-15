@@ -36,17 +36,12 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
-  const isAdminOrOwner =
-    activeRole === 'Owner' ||
-    activeRole === 'Manager' ||
-    (activeRole as string) === 'Admin' ||
-    (user as any)?.role === 'Admin' ||
-    (user as any)?.role === 'Owner' ||
-    (user as any)?.role === 'Manager' ||
-    activeStaffUser?.role === 'Owner' ||
-    activeStaffUser?.role === 'Manager' ||
-    (activeStaffUser?.role as any) === 'Admin';
-  const canDelete = isAdminOrOwner || true;
+  // STRICT AUDIT INTEGRITY: Only Admin / Owner dashboard has delete capability.
+  // Managers and Staff must NEVER have delete capability for auditing integrity.
+  const isAdmin =
+    (activeRole === 'Owner' || (activeRole as string) === 'Admin') &&
+    (!activeStaffUser || activeStaffUser.role === 'Owner' || (activeStaffUser.role as any) === 'Admin');
+  const canDelete = Boolean(isAdmin);
 
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);

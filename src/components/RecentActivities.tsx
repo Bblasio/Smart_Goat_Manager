@@ -36,7 +36,25 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   onNavigateToHealth,
   onNavigateToBreeding,
 }) => {
-  const { goats, health, breeding, milk, sales, expenses, activities: farmActivities, deleteActivity } = useFarm();
+  const {
+    goats,
+    health,
+    breeding,
+    milk,
+    sales,
+    expenses,
+    activities: farmActivities,
+    deleteActivity,
+    activeRole,
+    activeStaffUser,
+    user
+  } = useFarm();
+
+  // Only Admin dashboard has delete capability; Managers and Staff must not delete activities
+  const isAdmin =
+    (activeRole === 'Owner' || (activeRole as string) === 'Admin') &&
+    (!activeStaffUser || activeStaffUser.role === 'Owner' || (activeStaffUser.role as any) === 'Admin');
+
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);
 
@@ -288,7 +306,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
                 <span className="text-[11px] font-mono text-stone-400 dark:text-stone-500 block">
                   {item.dateStr}
                 </span>
-                {item.id.startsWith('act-') && (
+                {isAdmin && item.id.startsWith('act-') && (
                   <button
                     type="button"
                     onClick={() => deleteActivity(item.id.replace('act-', ''))}

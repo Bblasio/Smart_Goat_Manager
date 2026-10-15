@@ -982,9 +982,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         str !== 'farm_inputs' &&
         str !== 'stock_movements' &&
         str !== 'fodder' &&
-        str !== 'kid_growth'
+        str !== 'kid_growth' &&
+        str !== 'activities' &&
+        str !== 'recent_activities' &&
+        str !== 'audit_log'
       ) {
         deletedRecordsSet.add(str);
+        if (str.startsWith('activities:')) {
+          const actId = str.replace(/^activities:/, '');
+          deletedRecordsSet.add(actId);
+          deletedRecordsSet.add(actId.replace(/^act-/, ''));
+          deletedRecordsSet.add(`act-${actId.replace(/^act-/, '')}`);
+        } else if (str.startsWith('act-')) {
+          deletedRecordsSet.add(str.replace(/^act-/, ''));
+        }
       }
     };
 
@@ -1010,7 +1021,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const isRecordDeleted = (entityName: string, id: string): boolean => {
-      const cleanId = String(id || '').toLowerCase();
+      const cleanId = String(id || '').toLowerCase().trim();
       if (!cleanId) return false;
       const strippedAct = cleanId.replace(/^act-/, '');
       return (
@@ -1019,6 +1030,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (entityName === 'activities' && (
           deletedRecordsSet.has(strippedAct) ||
           deletedRecordsSet.has(`activities:${strippedAct}`) ||
+          deletedRecordsSet.has(`act-${strippedAct}`) ||
+          deletedRecordsSet.has(`activities:act-${strippedAct}`) ||
           deletedRecordsSet.has(`act-${cleanId}`) ||
           deletedRecordsSet.has(`activities:act-${cleanId}`)
         ))
@@ -1545,7 +1558,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const parsedActivities: FarmActivity[] = actEntries
         .filter(([key, val]: [string, any]) => {
           const id = val?.id || key;
-          return id && !isRecordDeleted('activities', id);
+          const cleanId = String(id || '').replace(/^act-/, '');
+          const keyClean = String(key || '').replace(/^act-/, '');
+          if (
+            !id ||
+            isRecordDeleted('activities', id) ||
+            isRecordDeleted('activities', cleanId) ||
+            isRecordDeleted('activities', key) ||
+            isRecordDeleted('activities', keyClean) ||
+            (val?.id && isRecordDeleted('activities', val.id))
+          ) {
+            return false;
+          }
+          return true;
         })
         .map(([key, val]: [string, any]) => ({
           id: val?.id || key || 'act-' + Math.random().toString(36).slice(2, 8),
@@ -2693,30 +2718,48 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteActivity = async (id: string) => {
+    // Only Admin / Owner dashboard has delete capability for auditing integrity
+    const isAdmin =
+      (activeRole === 'Owner' || (activeRole as string) === 'Admin') &&
+      (!activeStaffUser || activeStaffUser.role === 'Owner' || (activeStaffUser.role as any) === 'Admin');
+
+    if (!isAdmin) {
+      throw new Error(
+        'Permission denied: Staff and Managers are not permitted to delete activity records. Only the Farm Administrator can delete activities to ensure auditing integrity.'
+      );
+    }
+
     const rawId = id.trim();
     const cleanId = rawId.replace(/^act-/, '');
+    const prefixedId = rawId.startsWith('act-') ? rawId : `act-${rawId}`;
 
     // Identify matching activity (matching raw ID, act- prefixed ID, or stripped ID)
     const target = activities.find(
       a =>
         a.id === rawId ||
         a.id === cleanId ||
+        a.id === prefixedId ||
         a.id === `act-${cleanId}` ||
         `act-${a.id}` === rawId ||
         a.id.replace(/^act-/, '') === cleanId
     );
     const targetId = target ? target.id : rawId;
+    const targetCleanId = targetId.replace(/^act-/, '');
+    const targetPrefixedId = targetId.startsWith('act-') ? targetId : `act-${targetId}`;
     const creatorUserId = target?.user_id;
 
-    // Remove from state immediately
+    // 1. Remove from state immediately
     setActivities(prev => {
       const updated = prev.filter(
         a =>
           a.id !== targetId &&
           a.id !== rawId &&
           a.id !== cleanId &&
-          a.id !== `act-${cleanId}` &&
-          a.id.replace(/^act-/, '') !== cleanId
+          a.id !== prefixedId &&
+          a.id !== targetCleanId &&
+          a.id !== targetPrefixedId &&
+          a.id.replace(/^act-/, '') !== cleanId &&
+          a.id.replace(/^act-/, '') !== targetCleanId
       );
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
@@ -2724,7 +2767,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    // Record tombstones locally so sync never resurrects it
+    // 2. Record tombstones locally so sync never resurrects it
     try {
       const localDelKey = 'sgm_deleted_record_ids';
       const localDel: string[] = JSON.parse(localStorage.getItem(localDelKey) || '[]');
@@ -2732,11 +2775,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         targetId,
         rawId,
         cleanId,
+        prefixedId,
+        targetCleanId,
+        targetPrefixedId,
         `act-${cleanId}`,
         `activities:${targetId}`,
         `activities:${rawId}`,
         `activities:${cleanId}`,
+        `activities:${prefixedId}`,
+        `activities:${targetCleanId}`,
+        `activities:${targetPrefixedId}`,
         `activities:act-${cleanId}`,
+        `activities:act-${targetCleanId}`,
       ];
       keysToAdd.forEach(k => {
         if (!localDel.includes(k)) localDel.push(k);
@@ -2744,57 +2794,79 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem(localDelKey, JSON.stringify(localDel));
     } catch {}
 
-    // Synchronize deletion in RTDB across all locations and team member branches
+    // 3. Synchronize deletion in RTDB across all locations and team member branches
     try {
       const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
       const currentUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
 
-      const multiDelete: Record<string, any> = {
-        [`activities/${targetId}`]: null,
-        [`activities/${cleanId}`]: null,
-        [`records/activities/${targetId}`]: null,
-        [`records/activities/${cleanId}`]: null,
-        [`farm/records/activities/${targetId}`]: null,
-        [`farm/records/activities/${cleanId}`]: null,
-        [`users/${canonicalOwnerUid}/records/activities/${targetId}`]: null,
-        [`users/${canonicalOwnerUid}/records/activities/${cleanId}`]: null,
-        [`users/one_farm/records/activities/${targetId}`]: null,
-        [`users/one_farm/records/activities/${cleanId}`]: null,
-        [`deleted_records/activities/${targetId}`]: {
-          id: targetId,
-          entity: 'activities',
-          deleted_at: new Date().toISOString(),
-        },
+      const tombstone = {
+        id: targetId,
+        cleanId: targetCleanId,
+        entity: 'activities',
+        deleted_at: new Date().toISOString(),
+        deleted_by: 'Admin',
       };
 
+      // Guaranteed tombstone persistence to RTDB (enables all clients to filter out deleted activity)
+      await set(ref(rtdb, `deleted_records/activities/${targetId}`), tombstone).catch(() => {});
+      await set(ref(rtdb, `deleted_records/activities/${targetCleanId}`), tombstone).catch(() => {});
+      await set(ref(rtdb, `records/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
+      await set(ref(rtdb, `farm/records/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
+      await set(ref(rtdb, `users/${canonicalOwnerUid}/records/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
+      await set(ref(rtdb, `users/one_farm/records/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
       if (currentUid) {
-        multiDelete[`users/${currentUid}/records/activities/${targetId}`] = null;
-        multiDelete[`users/${currentUid}/activities/${targetId}`] = null;
-        multiDelete[`users/${currentUid}/records/activities/${cleanId}`] = null;
+        await set(ref(rtdb, `users/${currentUid}/records/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
+        await set(ref(rtdb, `users/${currentUid}/deleted_records/activities/${targetId}`), tombstone).catch(() => {});
       }
 
+      // Removal from shared activities locations
+      const pathsToRemove = [
+        `activities/${targetId}`,
+        `activities/${targetCleanId}`,
+        `activities/${targetPrefixedId}`,
+        `records/activities/${targetId}`,
+        `records/activities/${targetCleanId}`,
+        `records/activities/${targetPrefixedId}`,
+        `farm/records/activities/${targetId}`,
+        `farm/records/activities/${targetCleanId}`,
+        `farm/records/activities/${targetPrefixedId}`,
+        `users/${canonicalOwnerUid}/records/activities/${targetId}`,
+        `users/${canonicalOwnerUid}/records/activities/${targetCleanId}`,
+        `users/${canonicalOwnerUid}/activities/${targetId}`,
+        `users/one_farm/records/activities/${targetId}`,
+        `users/one_farm/records/activities/${targetCleanId}`,
+        `users/one_farm/activities/${targetId}`,
+      ];
+
+      if (currentUid) {
+        pathsToRemove.push(
+          `users/${currentUid}/records/activities/${targetId}`,
+          `users/${currentUid}/records/activities/${targetCleanId}`,
+          `users/${currentUid}/activities/${targetId}`,
+          `users/${currentUid}/activities/${targetCleanId}`
+        );
+      }
+
+      // Execute removal for all primary paths
+      for (const p of pathsToRemove) {
+        await remove(ref(rtdb, p)).catch(() => {});
+      }
+
+      // If created by another team member, safely attempt removal from their personal branch
       if (creatorUserId && creatorUserId !== currentUid) {
-        multiDelete[`users/${creatorUserId}/records/activities/${targetId}`] = null;
-        multiDelete[`users/${creatorUserId}/activities/${targetId}`] = null;
-        multiDelete[`users/${creatorUserId}/records/activities/${cleanId}`] = null;
+        await remove(ref(rtdb, `users/${creatorUserId}/records/activities/${targetId}`)).catch(() => {});
+        await remove(ref(rtdb, `users/${creatorUserId}/records/activities/${targetCleanId}`)).catch(() => {});
+        await remove(ref(rtdb, `users/${creatorUserId}/activities/${targetId}`)).catch(() => {});
+        await remove(ref(rtdb, `users/${creatorUserId}/activities/${targetCleanId}`)).catch(() => {});
       }
 
-      // Also clean up across all workers
-      workers.forEach(w => {
-        if (w.id) {
-          multiDelete[`users/${w.id}/records/activities/${targetId}`] = null;
-          multiDelete[`users/${w.id}/activities/${targetId}`] = null;
-          multiDelete[`users/${w.id}/records/activities/${cleanId}`] = null;
+      // Also clean up across workers
+      for (const w of workers) {
+        if (w.id && w.id !== currentUid) {
+          await remove(ref(rtdb, `users/${w.id}/records/activities/${targetId}`)).catch(() => {});
+          await remove(ref(rtdb, `users/${w.id}/activities/${targetId}`)).catch(() => {});
         }
-      });
-
-      await update(ref(rtdb), multiDelete).catch(async () => {
-        await remove(ref(rtdb, `activities/${targetId}`)).catch(() => {});
-        await remove(ref(rtdb, `activities/${cleanId}`)).catch(() => {});
-        if (creatorUserId) {
-          await remove(ref(rtdb, `users/${creatorUserId}/records/activities/${targetId}`)).catch(() => {});
-        }
-      });
+      }
     } catch (err) {
       console.warn('Firebase deleteActivity error:', err);
     }

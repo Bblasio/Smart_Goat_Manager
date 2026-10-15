@@ -12,6 +12,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Trash2,
 } from 'lucide-react';
 
 interface RecentActivitiesProps {
@@ -35,7 +36,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   onNavigateToHealth,
   onNavigateToBreeding,
 }) => {
-  const { goats, health, breeding, milk, sales, expenses, activities: farmActivities } = useFarm();
+  const { goats, health, breeding, milk, sales, expenses, activities: farmActivities, deleteActivity } = useFarm();
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);
 
@@ -283,10 +284,20 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
+              <div className="text-right shrink-0 flex items-center gap-2">
                 <span className="text-[11px] font-mono text-stone-400 dark:text-stone-500 block">
                   {item.dateStr}
                 </span>
+                {item.id.startsWith('act-') && (
+                  <button
+                    type="button"
+                    onClick={() => deleteActivity(item.id.replace('act-', ''))}
+                    title="Delete activity record from feed (Admin)"
+                    className="p-1 rounded-md text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           ))}

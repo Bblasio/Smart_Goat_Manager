@@ -1147,6 +1147,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             : 'Signing out will securely close your active session on this device. All herd records, health logs, and financial entries are safely stored.'}
         </p>
 
+        {/* Inactivity Session Duration Notice */}
+        <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+            <span className="font-bold">Session Duration:</span>
+            <span>10 minutes idle auto-logout enforced</span>
+          </div>
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/80 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200">
+            Active Security
+          </span>
+        </div>
+
         <div className="pt-2">
           <button
             type="button"

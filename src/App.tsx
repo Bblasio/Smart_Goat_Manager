@@ -169,7 +169,7 @@ const MainLayout: React.FC = () => {
     const events = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
     events.forEach(evt => window.addEventListener(evt, updateActivity, { passive: true }));
 
-    const checkInterval = setInterval(() => {
+    const checkInactivity = () => {
       let latestActive = lastActive;
       try {
         const stored = localStorage.getItem('sgm_last_activity');
@@ -180,13 +180,28 @@ const MainLayout: React.FC = () => {
       } catch {}
 
       if (Date.now() - latestActive >= INACTIVITY_TIMEOUT_MS) {
+        try {
+          localStorage.setItem('sgm_session_expired', 'true');
+        } catch {}
         logout();
         showToast('You have been logged out due to 10 minutes of inactivity.', 'warning');
       }
-    }, 10000);
+    };
+
+    const checkInterval = setInterval(checkInactivity, 10000);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivity();
+      }
+    };
+    window.addEventListener('focus', checkInactivity);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       events.forEach(evt => window.removeEventListener(evt, updateActivity));
+      window.removeEventListener('focus', checkInactivity);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       clearInterval(checkInterval);
     };
   }, [isAuthenticated, logout, showToast]);

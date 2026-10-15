@@ -42,6 +42,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
   const displayFarmName = contextFarmName && contextFarmName !== 'Smart Goat Farm' ? contextFarmName : 'Lula Farm';
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem('sgm_session_expired') === 'true') {
+        setErrorMsg('You were automatically logged out after 10 minutes of inactivity for security. Please sign in to resume.');
+        localStorage.removeItem('sgm_session_expired');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
     if (rememberDevice && identifier.trim()) {
       try {
         localStorage.setItem('sgm_saved_staff_id', identifier.trim());

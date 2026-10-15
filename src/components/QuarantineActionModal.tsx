@@ -35,8 +35,8 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Active goats that are not already dead or sold
-  const availableGoats = goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold');
+  // Active herd animals available for quarantine (excluding dead, sold, or already quarantined)
+  const availableGoats = goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Quarantine');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

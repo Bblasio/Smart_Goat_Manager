@@ -67,6 +67,7 @@ import {
   sanitizeRecordsForLocalCache,
   cleanStorageQuota
 } from '../utils/safeStorage';
+import { createQuarantineBiosecurityTasks } from '../utils/taskHelper';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
 
@@ -2725,7 +2726,42 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     await syncWriteToRtdb('quarantine', qRecord.id, qRecord);
 
-    // 3. Log activity
+    // 3. Automatically schedule Day 7 and Day 14 biosecurity monitoring tasks
+    if (targetGoat) {
+      try {
+        const bioTasks = createQuarantineBiosecurityTasks(targetGoat, startDateStr);
+        const newFarmTasks: FarmTaskItem[] = bioTasks.map(bt => ({
+          id: bt.id,
+          title: bt.title,
+          description: bt.description,
+          due_date: bt.due_date,
+          tag: 'Health Check' as const,
+          category: 'medical' as const,
+          assigned_to: 'Unassigned',
+          is_completed: false,
+          created_by: currentUserName,
+          created_at: now.toISOString(),
+        }));
+
+        setFarmTasks(prev => {
+          const existingIds = new Set(prev.map(p => p.id));
+          const toAdd = newFarmTasks.filter(t => !existingIds.has(t.id));
+          const updated = [...toAdd, ...prev];
+          try {
+            localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+
+        for (const t of newFarmTasks) {
+          syncWriteToRtdb('farm_tasks', t.id, t).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Failed to auto-schedule quarantine tasks:', err);
+      }
+    }
+
+    // 4. Log activity
     await logActivity(
       `Isolated Goat #${goatTag} (${goatName || targetGoat?.breed || 'Livestock'}) to Quarantine`,
       'Quarantine',
@@ -2736,17 +2772,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const releaseGoatFromQuarantine = async (quarantineId: string, goatTag: string) => {
     const now = new Date().toISOString();
     setQuarantineRecords(prev => {
-      const updated = prev.map(q => q.id === quarantineId ? { ...q, status: 'Released' as const, released_date: now } : q);
+      const updated = prev.map(q => {
+        if (q.id === quarantineId || (q.status === 'Active' && ((q.goat_id || '').toLowerCase() === (goatTag || '').toLowerCase()))) {
+          return { ...q, status: 'Released' as const, released_date: now };
+        }
+        return q;
+      });
       try {
         localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
       } catch {}
       return updated;
     });
-    await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now });
 
-    const matched = goats.find(g => (g.tag_number || '').toLowerCase() === goatTag.toLowerCase() || g.id === goatTag);
+    if (quarantineId && !quarantineId.startsWith('temp-')) {
+      await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now });
+    }
+
+    const matched = goats.find(g => (g.tag_number || '').toLowerCase() === (goatTag || '').toLowerCase() || g.id === goatTag);
     if (matched) {
-      await updateGoat(matched.id, { status: 'Active' });
+      await updateGoat(matched.id, { status: 'Active', quarantine_start_date: undefined });
     }
 
     await logActivity(
@@ -2954,7 +2998,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateGoat = async (id: string, updates: Partial<GoatRecord>) => {
-    if (activeRole !== 'Owner') {
+    // Quarantine status, isolation/release, and routine animal operational updates (pen, weight, health notes, pregnancy)
+    // are permitted for Staff, Managers, and Owners.
+    // Master registry record editing (tag number, breed, dob, sex, parentage, purchase info, etc.) and deletions remain Owner-only.
+    const isQuarantineOrOperationalUpdate = Object.keys(updates).every(k =>
+      k === 'status' ||
+      k === 'quarantine_start_date' ||
+      k === 'pen_id' ||
+      k === 'pen_name' ||
+      k === 'weight_kg' ||
+      k === 'notes' ||
+      k === 'is_pregnant'
+    );
+
+    if (activeRole !== 'Owner' && !isQuarantineOrOperationalUpdate) {
       throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';

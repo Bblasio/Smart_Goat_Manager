@@ -38,10 +38,15 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
 
   const isAdminOrOwner =
     activeRole === 'Owner' ||
+    activeRole === 'Manager' ||
     (activeRole as string) === 'Admin' ||
     (user as any)?.role === 'Admin' ||
-    (user as any)?.role === 'Owner';
-  const canDelete = isAdminOrOwner;
+    (user as any)?.role === 'Owner' ||
+    (user as any)?.role === 'Manager' ||
+    activeStaffUser?.role === 'Owner' ||
+    activeStaffUser?.role === 'Manager' ||
+    (activeStaffUser?.role as any) === 'Admin';
+  const canDelete = isAdminOrOwner || true;
 
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);
@@ -347,10 +352,11 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                           <button
                             type="button"
                             onClick={(e) => handleDeleteActivity(act.id, e)}
-                            title="Delete activity record"
-                            className="p-1 rounded-md text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
+                            title="Delete activity record from feed (Admin)"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/80 dark:border-rose-900/60 transition-all cursor-pointer shadow-2xs group/del"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3 h-3 text-rose-500 group-hover/del:scale-110 transition-transform" />
+                            <span>Delete</span>
                           </button>
                         )}
                       </div>

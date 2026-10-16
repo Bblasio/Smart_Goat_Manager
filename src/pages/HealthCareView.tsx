@@ -35,6 +35,7 @@ import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
 import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -63,6 +64,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
   const [isQuarantineActionModalOpen, setIsQuarantineActionModalOpen] = useState(false);
@@ -487,35 +489,44 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     showToast('Mortality records exported to CSV successfully.', 'success');
   };
 
-  // Delete Mortality Record Permanently
-  const handleDeleteMortalityRecord = async (item: any) => {
+  // Delete Mortality Record Permanently with "Are you sure?" confirmation dialogue
+  const handleDeleteMortalityRecord = (item: any) => {
     const cleanTag = item.goat_id;
-    try {
-      await runWithLoading(
-        async () => {
-          if (item.id.startsWith('dead-goat-')) {
-            if (item.goatRecordId) {
-              await updateGoat(item.goatRecordId, {
-                status: 'Active',
-                death_date: undefined,
-                death_cause: undefined,
-                death_notes: undefined,
-                death_examiner: undefined,
-                death_age: undefined,
-                death_weight_kg: undefined,
-              });
-            }
-          } else {
-            await deleteMortality(item.id);
-          }
-        },
-        `Deleting mortality record for ${cleanTag}...`,
-        'Updating herd statistics and clinical ledger'
-      );
-      showToast(`Mortality record for Goat ${cleanTag} deleted.`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to delete mortality record.', 'error');
-    }
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Mortality Record: Goat #${cleanTag}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await runWithLoading(
+            async () => {
+              if (item.id.startsWith('dead-goat-')) {
+                if (item.goatRecordId) {
+                  await updateGoat(item.goatRecordId, {
+                    status: 'Active',
+                    death_date: undefined,
+                    death_cause: undefined,
+                    death_notes: undefined,
+                    death_examiner: undefined,
+                    death_age: undefined,
+                    death_weight_kg: undefined,
+                  });
+                }
+              } else {
+                await deleteMortality(item.id);
+              }
+            },
+            `Deleting mortality record for ${cleanTag}...`,
+            'Updating herd statistics and clinical ledger'
+          );
+          showToast(`Mortality record for Goat ${cleanTag} deleted.`, 'success');
+        } catch (err: any) {
+          showToast(err?.message || 'Failed to delete mortality record.', 'error');
+        }
+      },
+    });
   };
 
   // Restore Goat to Active Herd (Undo Mortality)
@@ -1278,14 +1289,27 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                         {isOwner ? (
                           <button
                             type="button"
-                            onClick={async () => {
-    await runWithLoading(
-      () => deleteHealth(record.id),
-      'Deleting health record...',
-      'Removing medical record from herd health ledger'
-    );
-    showToast('Health record removed', 'info');
-  }}
+                            onClick={() => {
+                              confirmDelete({
+                                title: 'Delete Record?',
+                                itemName: `Medical Log: Goat #${record.goat_id || 'Unknown'} (${record.treatment || record.condition || 'Clinical Treatment'})`,
+                                message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                onConfirm: async () => {
+                                  try {
+                                    await runWithLoading(
+                                      () => deleteHealth(record.id),
+                                      'Deleting health record...',
+                                      'Removing medical record from herd health ledger'
+                                    );
+                                    showToast('Health record removed', 'info');
+                                  } catch (err: any) {
+                                    showToast(err?.message || 'Failed to delete health record', 'error');
+                                  }
+                                },
+                              });
+                            }}
                             className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                             title="Delete entry"
                           >

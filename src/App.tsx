@@ -3,6 +3,7 @@ import { FarmProvider, useFarm } from './context/FarmContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { ActionLoadingProvider } from './context/ActionLoadingContext';
+import { ConfirmDialogProvider } from './context/ConfirmDialogContext';
 import { Sidebar } from './components/Sidebar';
 import { DesktopHeader } from './components/DesktopHeader';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -609,7 +610,9 @@ export default function App() {
           <FarmProvider>
             <UnitsProvider>
               <ToastProvider>
-                <MainLayout />
+                <ConfirmDialogProvider>
+                  <MainLayout />
+                </ConfirmDialogProvider>
               </ToastProvider>
             </UnitsProvider>
           </FarmProvider>

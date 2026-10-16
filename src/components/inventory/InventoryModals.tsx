@@ -996,10 +996,10 @@ export const BatchDeleteConfirmModal: React.FC<BatchDeleteConfirmModalProps> = (
           <Trash2 className="w-6 h-6" />
         </div>
         <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-          Delete Selected {itemTypeLabel}?
+          Delete Record?
         </h3>
         <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
-          You are about to delete <strong className="text-rose-600 dark:text-rose-400 font-bold">{count}</strong> selected items from the database. This action cannot be undone.
+          Are you sure you want to delete these records? This action cannot be undone.
         </p>
         <div className="mt-6 flex items-center justify-end gap-2">
           <button
@@ -1017,7 +1017,7 @@ export const BatchDeleteConfirmModal: React.FC<BatchDeleteConfirmModalProps> = (
             disabled={isDeleting}
             className="flex-1 px-4 py-2.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
           >
-            {isDeleting ? 'Deleting...' : `Delete ${count} Items`}
+            {isDeleting ? 'Deleting...' : 'Delete'}
           </button>
         </div>
       </div>

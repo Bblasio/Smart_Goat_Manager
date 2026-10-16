@@ -6,6 +6,7 @@ import {
   SaleRecord,
 } from '../types';
 import { useUnits } from '../context/UnitsContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { Pagination } from './Pagination';
 import {
   Search,
@@ -69,9 +70,22 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   isOwner = true,
 }) => {
   const { formatWeight, weightUnit, formatCurrency } = useUnits();
+  const { confirmDelete } = useConfirmDialog();
   const [activeMenuGoatId, setActiveMenuGoatId] = useState<string | null>(null);
   const [expandedMobileGoatIds, setExpandedMobileGoatIds] = useState<Record<string, boolean>>({});
   const [quickViewGoat, setQuickViewGoat] = useState<GoatRecord | null>(null);
+
+  const handleDeleteGoatWithConfirm = (goat: GoatRecord) => {
+    if (!onDeleteGoat) return;
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Goat #${goat.tag_number || goat.id}${goat.name ? ` (${goat.name})` : ''}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: () => onDeleteGoat(goat.id),
+    });
+  };
 
   const toggleMobileExpand = (goatId: string) => {
     setExpandedMobileGoatIds(prev => ({
@@ -508,7 +522,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                       {isOwner && onDeleteGoat && (
                         <button
                           type="button"
-                          onClick={() => onDeleteGoat(goat.id)}
+                          onClick={() => handleDeleteGoatWithConfirm(goat)}
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs"
                           title="Delete record"
                         >
@@ -838,8 +852,8 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        onDeleteGoat(goat.id);
                                         setActiveMenuGoatId(null);
+                                        handleDeleteGoatWithConfirm(goat);
                                       }}
                                       className="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer"
                                     >

@@ -3,6 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { KidGrowthRecord } from '../types';
 import { Pagination } from './Pagination';
 import {
@@ -44,6 +45,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     activeRole,
   } = useFarm();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { weightUnit, formatWeight } = useUnits();
@@ -657,19 +659,28 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                             <button
                               type="button"
                               id={`btn-delete-kid-${kid.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteKidGrowthRecord(kid.id),
-                                    `Deleting kid record ${kid.kid_tag}...`,
-                                    'Removing young stock from nursery registry'
-                                  );
-                                  showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete kid record', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Kid: #${kid.kid_tag}${kid.kid_name ? ` (${kid.kid_name})` : ''}`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteKidGrowthRecord(kid.id),
+                                        `Deleting kid record ${kid.kid_tag}...`,
+                                        'Removing young stock from nursery registry'
+                                      );
+                                      showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete kid record', 'error');
+                                    }
+                                  },
+                                });
                               }}
-                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                               title="Delete Record"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

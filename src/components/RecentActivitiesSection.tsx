@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { FarmActivity } from '../types';
 import {
   Activity,
@@ -35,6 +36,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   const { activities, logActivity, deleteActivity, refreshFromFirebase, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
 
   // STRICT AUDIT INTEGRITY: Only Admin / Owner dashboard has delete capability.
   // Managers and Staff must NEVER have delete capability for auditing integrity.
@@ -182,18 +184,27 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
     }
   };
 
-  const handleDeleteActivity = async (id: string, e: React.MouseEvent) => {
+  const handleDeleteActivity = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      await runWithLoading(
-        () => deleteActivity(id),
-        'Deleting Activity Record...',
-        'Removing activity record from team log'
-      );
-      showToast('Activity record removed', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Failed to remove activity', 'error');
-    }
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: 'Activity Audit Log Entry',
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await runWithLoading(
+            () => deleteActivity(id),
+            'Deleting Activity Record...',
+            'Removing activity record from team log'
+          );
+          showToast('Activity record removed', 'success');
+        } catch (err: any) {
+          showToast(err.message || 'Failed to remove activity', 'error');
+        }
+      },
+    });
   };
 
   const handleClearAllActivities = async () => {

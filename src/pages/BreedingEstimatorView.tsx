@@ -34,6 +34,7 @@ import { DoeFlushingBuckConditioning } from '../components/DoeFlushingBuckCondit
 import { Pagination } from '../components/Pagination';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import {
   formatGoatAge,
 } from '../utils/dateHelper';
@@ -82,10 +83,15 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     updateGoat,
     addHealth,
     activeRole,
+    doeFlushingRecords,
+    buckConditioningRecords,
+    deleteDoeFlushingRecord,
+    updateBuckConditioningRecord,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
 
   // Map goats by uppercase tag for quick lookup
   const goatMap = useMemo(() => {
@@ -96,54 +102,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return map;
   }, [goats]);
 
-  const userDoeStorageKey = user?.uid ? `sgm_doe_flushing_records_${user.uid}` : 'sgm_doe_flushing_records_anon';
-  const userBuckStorageKey = user?.uid ? `sgm_buck_conditioning_records_${user.uid}` : 'sgm_buck_conditioning_records_anon';
-
-  // Tab 1: Synchronized Doe Flushing & Buck Conditioning records strictly scoped to user
-  const [doeRecords, setDoeRecords] = useState<DoeFlushingRecord[]>(() => {
-    try {
-      const doeSaved = localStorage.getItem(userDoeStorageKey);
-      if (doeSaved) return JSON.parse(doeSaved);
-    } catch {}
-    return [];
-  });
-
-  const [buckRecords, setBuckRecords] = useState<BuckConditioningRecord[]>(() => {
-    try {
-      const buckSaved = localStorage.getItem(userBuckStorageKey);
-      if (buckSaved) return JSON.parse(buckSaved);
-    } catch {}
-    return [];
-  });
-
-  // Reload user-scoped pre-breeding records when the logged-in user changes
-  useEffect(() => {
-    try {
-      const doeSaved = localStorage.getItem(userDoeStorageKey);
-      setDoeRecords(doeSaved ? JSON.parse(doeSaved) : []);
-    } catch {
-      setDoeRecords([]);
-    }
-    try {
-      const buckSaved = localStorage.getItem(userBuckStorageKey);
-      setBuckRecords(buckSaved ? JSON.parse(buckSaved) : []);
-    } catch {
-      setBuckRecords([]);
-    }
-  }, [userDoeStorageKey, userBuckStorageKey]);
-
-  // Save to localStorage when updated
-  useEffect(() => {
-    try {
-      localStorage.setItem(userDoeStorageKey, JSON.stringify(doeRecords));
-    } catch {}
-  }, [doeRecords, userDoeStorageKey]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(userBuckStorageKey, JSON.stringify(buckRecords));
-    } catch {}
-  }, [buckRecords, userBuckStorageKey]);
+  // Tab 1: Synchronized Doe Flushing & Buck Conditioning records connected directly to database
+  const doeRecords = doeFlushingRecords || [];
+  const buckRecords = buckConditioningRecords || [];
 
   // Set of does currently on active mating roster (not delivered, and not failed)
   const matedDoeTags = useMemo(() => {
@@ -403,17 +364,17 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       'Calculating gestation timeline and recording breeding schedule'
     );
 
-    // Remove doe from pre-breeding preparation list as she is now moved to mating
-    setDoeRecords(prev => prev.filter(r => r.doe_tag.trim().toUpperCase() !== cleanDoe));
+    // Remove doe from pre-breeding preparation list in database as she is now moved to mating
+    const targetFlushing = doeFlushingRecords.find(r => r.doe_tag.trim().toUpperCase() === cleanDoe);
+    if (targetFlushing) {
+      await deleteDoeFlushingRecord(targetFlushing.id).catch(() => {});
+    }
 
-    // If buck was conditioning, mark readiness as Ready
-    setBuckRecords(prev =>
-      prev.map(r =>
-        r.buck_tag.trim().toUpperCase() === cleanSire && r.breeding_readiness !== 'Ready'
-          ? { ...r, breeding_readiness: 'Ready' as const }
-          : r
-      )
-    );
+    // If buck was conditioning, mark readiness as Ready in database
+    const targetCond = buckConditioningRecords.find(r => r.buck_tag.trim().toUpperCase() === cleanSire);
+    if (targetCond && targetCond.breeding_readiness !== 'Ready') {
+      await updateBuckConditioningRecord(targetCond.id, { breeding_readiness: 'Ready' }).catch(() => {});
+    }
 
     showToast(`Doe ${cleanDoe} added to Mating Roster (Expected delivery: ${formattedKiddingDate}).`, 'success');
   };
@@ -494,66 +455,84 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     );
   };
 
-  // Delete mating record
-  const handleDeleteMatingRecord = async (recordId: string, doeTag: string) => {
-    await runWithLoading(
-      () => deleteBreeding(recordId),
-      `Deleting breeding record for Doe ${doeTag}...`,
-      'Updating breeding schedule and cycle records'
-    );
-    const cleanDam = (doeTag || '').trim().toUpperCase();
-    const otherConfirmed = breeding.some(
-      b => b.id !== recordId &&
-           (b.female_id || '').trim().toUpperCase() === cleanDam &&
-           (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
-           b.status !== 'Delivered' && b.status !== 'Failed'
-      );
-    if (!otherConfirmed) {
-      const matchedGoat = goats.find(
-        g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-             (g.id || '').trim().toUpperCase() === cleanDam ||
-             (g.name || '').trim().toUpperCase() === cleanDam
-      );
-      if (matchedGoat && matchedGoat.status === 'Pregnant') {
-        await updateGoat(matchedGoat.id, { status: 'Active' });
-      }
-    }
-    showToast(`Mating record for Doe ${doeTag} removed.`, 'info');
+  // Delete mating record with confirmation dialogue
+  const handleDeleteMatingRecord = (recordId: string, doeTag: string) => {
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Mating Record: Doe #${doeTag}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        await runWithLoading(
+          () => deleteBreeding(recordId),
+          `Deleting breeding record for Doe ${doeTag}...`,
+          'Updating breeding schedule and cycle records'
+        );
+        const cleanDam = (doeTag || '').trim().toUpperCase();
+        const otherConfirmed = breeding.some(
+          b => b.id !== recordId &&
+               (b.female_id || '').trim().toUpperCase() === cleanDam &&
+               (b.conception_status === 'Confirmed' || (b as any).pregnancy_status === 'Confirmed') &&
+               b.status !== 'Delivered' && b.status !== 'Failed'
+          );
+        if (!otherConfirmed) {
+          const matchedGoat = goats.find(
+            g => (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+                 (g.id || '').trim().toUpperCase() === cleanDam ||
+                 (g.name || '').trim().toUpperCase() === cleanDam
+          );
+          if (matchedGoat && matchedGoat.status === 'Pregnant') {
+            await updateGoat(matchedGoat.id, { status: 'Active' });
+          }
+        }
+        showToast(`Mating record for Doe ${doeTag} removed.`, 'info');
+      },
+    });
   };
 
-  // Delete confirmed pregnancy record from Pregnancy & Kidding sub-page
-  const handleDeleteConfirmedPregnancy = async (record: BreedingRecord) => {
-    const cleanDam = (record.female_id || '').trim().toUpperCase();
-    const synthGoatId = record.id.startsWith('synth-brd-') ? record.id.replace('synth-brd-', '') : null;
+  // Delete confirmed pregnancy record from Pregnancy & Kidding sub-page with confirmation dialogue
+  const handleDeleteConfirmedPregnancy = (record: BreedingRecord) => {
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Pregnancy Record: Doe #${record.female_id}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        const cleanDam = (record.female_id || '').trim().toUpperCase();
+        const synthGoatId = record.id.startsWith('synth-brd-') ? record.id.replace('synth-brd-', '') : null;
 
-    await runWithLoading(
-      async () => {
-        if (!record.id.startsWith('synth-brd-')) {
-          await deleteBreeding(record.id);
-        }
+        await runWithLoading(
+          async () => {
+            if (!record.id.startsWith('synth-brd-')) {
+              await deleteBreeding(record.id);
+            }
 
-        const otherBreeding = breeding.filter(
-          b => (b.female_id || '').trim().toUpperCase() === cleanDam && b.id !== record.id
+            const otherBreeding = breeding.filter(
+              b => (b.female_id || '').trim().toUpperCase() === cleanDam && b.id !== record.id
+            );
+            for (const b of otherBreeding) {
+              await deleteBreeding(b.id);
+            }
+
+            const matchedGoat = goats.find(
+              g => (synthGoatId && (g.id === synthGoatId || (g.tag_number || '').trim().toUpperCase() === synthGoatId.trim().toUpperCase())) ||
+                   (g.tag_number || '').trim().toUpperCase() === cleanDam ||
+                   (g.id || '').trim().toUpperCase() === cleanDam ||
+                   (g.name || '').trim().toUpperCase() === cleanDam
+            );
+            if (matchedGoat) {
+              await updateGoat(matchedGoat.id, { status: 'Active' });
+            }
+          },
+          `Removing pregnancy record for Doe ${record.female_id}...`,
+          'Restoring dam status to active herd'
         );
-        for (const b of otherBreeding) {
-          await deleteBreeding(b.id);
-        }
 
-        const matchedGoat = goats.find(
-          g => (synthGoatId && (g.id === synthGoatId || (g.tag_number || '').trim().toUpperCase() === synthGoatId.trim().toUpperCase())) ||
-               (g.tag_number || '').trim().toUpperCase() === cleanDam ||
-               (g.id || '').trim().toUpperCase() === cleanDam ||
-               (g.name || '').trim().toUpperCase() === cleanDam
-        );
-        if (matchedGoat) {
-          await updateGoat(matchedGoat.id, { status: 'Active' });
-        }
+        showToast(`Doe ${record.female_id} status restored to Active.`, 'success');
       },
-      `Removing pregnancy record for Doe ${record.female_id}...`,
-      'Restoring dam status to active herd'
-    );
-
-    showToast(`Doe ${record.female_id} status restored to Active.`, 'success');
+    });
   };
 
   // Tab 3: Confirmed pregnancies only
@@ -699,9 +678,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
         <DoeFlushingBuckConditioning
           goats={goats}
           doeRecords={doeRecords}
-          setDoeRecords={setDoeRecords}
           buckRecords={buckRecords}
-          setBuckRecords={setBuckRecords}
           matedDoeTags={matedDoeTags}
           matedBuckTags={matedBuckTags}
         />

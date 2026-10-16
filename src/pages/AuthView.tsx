@@ -44,7 +44,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
   useEffect(() => {
     try {
       if (localStorage.getItem('sgm_session_expired') === 'true') {
-        setErrorMsg('You were automatically logged out after 10 minutes of inactivity for security. Please sign in to resume.');
+        setErrorMsg('Session Expired. Please sign in to resume.');
         localStorage.removeItem('sgm_session_expired');
       }
     } catch {

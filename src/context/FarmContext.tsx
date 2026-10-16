@@ -19,7 +19,9 @@ import {
   FarmTaskItem,
   MachineryRecord,
   FarmInputRecord,
-  StockMovementRecord
+  StockMovementRecord,
+  DoeFlushingRecord,
+  BuckConditioningRecord
 } from '../types';
 import {
   initialFarmUser,
@@ -68,6 +70,7 @@ import {
   cleanStorageQuota
 } from '../utils/safeStorage';
 import { createQuarantineBiosecurityTasks } from '../utils/taskHelper';
+import { createInitialQuarantineRoutines } from '../utils/quarantineHelper';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
 
@@ -224,10 +227,25 @@ interface FarmContextType {
     notes?: string
   ) => Promise<void>;
   releaseGoatFromQuarantine: (quarantineId: string, goatTag: string) => Promise<void>;
+  updateQuarantineRoutine: (
+    goatTagOrId: string,
+    routineId: string,
+    completed: boolean,
+    administeredBy?: string,
+    notes?: string
+  ) => Promise<void>;
   farmTasks: FarmTaskItem[];
   addFarmTask: (task: Omit<FarmTaskItem, 'id' | 'created_at'>) => Promise<void>;
   toggleTaskDone: (taskId: string, isDone: boolean, title?: string) => Promise<void>;
   deleteFarmTask: (taskId: string) => Promise<void>;
+  doeFlushingRecords: DoeFlushingRecord[];
+  buckConditioningRecords: BuckConditioningRecord[];
+  addDoeFlushingRecord: (record: Omit<DoeFlushingRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateDoeFlushingRecord: (id: string, updates: Partial<DoeFlushingRecord>) => Promise<void>;
+  deleteDoeFlushingRecord: (id: string) => Promise<void>;
+  addBuckConditioningRecord: (record: Omit<BuckConditioningRecord, 'id' | 'created_at'>) => Promise<void>;
+  updateBuckConditioningRecord: (id: string, updates: Partial<BuckConditioningRecord>) => Promise<void>;
+  deleteBuckConditioningRecord: (id: string) => Promise<void>;
 }
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
@@ -424,6 +442,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [stockMovements, setStockMovements] = useState<StockMovementRecord[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_stock_movements');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  const [doeFlushingRecords, setDoeFlushingRecords] = useState<DoeFlushingRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_doe_flushing_records');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  const [buckConditioningRecords, setBuckConditioningRecords] = useState<BuckConditioningRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_buck_conditioning_records');
       if (saved) return JSON.parse(saved);
     } catch {}
     return [];
@@ -1548,6 +1582,88 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeSetItem('sgm_mortalities', JSON.stringify(parsedMortalities));
     }
 
+    // Pre-Breeding Doe Flushing Records
+    const rawDoeFlushing = mergeRawEntity('doe_flushing', [
+      'doe_flushing_records',
+      'flushing',
+      'flushing_records',
+      'pre_breeding_does'
+    ]);
+    let parsedDoeFlushing: DoeFlushingRecord[] = [];
+    if (rawDoeFlushing) {
+      parsedDoeFlushing = Object.entries(rawDoeFlushing)
+        .filter(([key]) => !isRecordDeleted('doe_flushing', key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          doe_tag: val.doe_tag || val.tag_number || val.doeTag || '',
+          start_date: val.start_date || val.startDate || new Date().toISOString().split('T')[0],
+          end_date: val.end_date || val.endDate || '',
+          feeding_program: val.feeding_program || val.feedingProgram || 'High-energy concentrate',
+          body_condition: val.body_condition || val.bodyCondition || 'Moderate',
+          status: val.status || 'Ongoing',
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }));
+      setDoeFlushingRecords(parsedDoeFlushing);
+      safeSetItem('sgm_doe_flushing_records', JSON.stringify(parsedDoeFlushing));
+    } else {
+      // If remote is not yet populated, check and migrate any cached local records to database
+      try {
+        const localSaved = localStorage.getItem('sgm_doe_flushing_records');
+        if (localSaved) {
+          const localParsed: DoeFlushingRecord[] = JSON.parse(localSaved);
+          if (Array.isArray(localParsed) && localParsed.length > 0) {
+            parsedDoeFlushing = localParsed.filter(r => !isRecordDeleted('doe_flushing', r.id));
+            setDoeFlushingRecords(parsedDoeFlushing);
+            parsedDoeFlushing.forEach(r => {
+              syncWriteToRtdb('doe_flushing', r.id, cleanRTDB(r));
+            });
+          }
+        }
+      } catch {}
+    }
+
+    // Pre-Breeding Buck Conditioning Records
+    const rawBuckConditioning = mergeRawEntity('buck_conditioning', [
+      'buck_conditioning_records',
+      'conditioning',
+      'conditioning_records',
+      'pre_breeding_bucks'
+    ]);
+    let parsedBuckConditioning: BuckConditioningRecord[] = [];
+    if (rawBuckConditioning) {
+      parsedBuckConditioning = Object.entries(rawBuckConditioning)
+        .filter(([key]) => !isRecordDeleted('buck_conditioning', key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          buck_tag: val.buck_tag || val.tag_number || val.buckTag || '',
+          start_date: val.start_date || val.startDate || new Date().toISOString().split('T')[0],
+          end_date: val.end_date || val.endDate || '',
+          body_condition: val.body_condition || val.bodyCondition || 'Good',
+          health_status: val.health_status || val.healthStatus || 'Healthy',
+          breeding_readiness: val.breeding_readiness || val.breedingReadiness || 'Conditioning',
+          notes: val.notes || '',
+          created_at: val.created_at || undefined,
+        }));
+      setBuckConditioningRecords(parsedBuckConditioning);
+      safeSetItem('sgm_buck_conditioning_records', JSON.stringify(parsedBuckConditioning));
+    } else {
+      // If remote is not yet populated, check and migrate any cached local records to database
+      try {
+        const localSaved = localStorage.getItem('sgm_buck_conditioning_records');
+        if (localSaved) {
+          const localParsed: BuckConditioningRecord[] = JSON.parse(localSaved);
+          if (Array.isArray(localParsed) && localParsed.length > 0) {
+            parsedBuckConditioning = localParsed.filter(r => !isRecordDeleted('buck_conditioning', r.id));
+            setBuckConditioningRecords(parsedBuckConditioning);
+            parsedBuckConditioning.forEach(r => {
+              syncWriteToRtdb('buck_conditioning', r.id, cleanRTDB(r));
+            });
+          }
+        }
+      } catch {}
+    }
+
     // Activities
     const rawAct = mergeRawEntity('activities', ['recent_activities', 'audit_log']);
     if (rawAct) {
@@ -2506,6 +2622,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       machinery?: MachineryRecord[];
       farm_inputs?: FarmInputRecord[];
       stock_movements?: StockMovementRecord[];
+      doe_flushing?: DoeFlushingRecord[];
+      buck_conditioning?: BuckConditioningRecord[];
     }
   ) => {
     try {
@@ -2537,6 +2655,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         machinery: overrides?.machinery !== undefined ? overrides.machinery : (existing.machinery || machinery || []),
         farm_inputs: overrides?.farm_inputs !== undefined ? overrides.farm_inputs : (existing.farm_inputs || farmInputs || []),
         stock_movements: overrides?.stock_movements !== undefined ? overrides.stock_movements : (existing.stock_movements || stockMovements || []),
+        doe_flushing: overrides?.doe_flushing !== undefined ? overrides.doe_flushing : (existing.doe_flushing || doeFlushingRecords || []),
+        buck_conditioning: overrides?.buck_conditioning !== undefined ? overrides.buck_conditioning : (existing.buck_conditioning || buckConditioningRecords || []),
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
@@ -2996,6 +3116,114 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const updateQuarantineRoutine = async (
+    goatTagOrId: string,
+    routineId: string,
+    completed: boolean,
+    administeredBy?: string,
+    notes?: string
+  ) => {
+    const cleanTag = goatTagOrId.trim().toUpperCase();
+    const nowIso = new Date().toISOString();
+    const todayStr = nowIso.split('T')[0];
+    const currentUserName = administeredBy || user?.owner_name || activeStaffUser?.full_name || 'Farm Staff';
+
+    let matchedGoatId: string | null = null;
+    let routineItemName = '';
+    let routineCategory: any = 'checkup';
+
+    // 1. Update goat's quarantine_routines
+    setGoats(prev => {
+      const updated = prev.map(g => {
+        if (g.tag_number.toUpperCase() === cleanTag || g.id === goatTagOrId) {
+          matchedGoatId = g.id;
+          const currentRoutines = g.quarantine_routines || createInitialQuarantineRoutines(g.quarantine_start_date?.split('T')[0] || todayStr);
+          const updatedRoutines = currentRoutines.map(r => {
+            if (r.id === routineId) {
+              routineItemName = r.name;
+              routineCategory = r.category;
+              return {
+                ...r,
+                completed,
+                completed_date: completed ? todayStr : undefined,
+                administered_by: completed ? currentUserName : undefined,
+                notes: notes !== undefined ? notes : r.notes,
+              };
+            }
+            return r;
+          });
+          return { ...g, quarantine_routines: updatedRoutines };
+        }
+        return g;
+      });
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+      persistRecordsLocally(activeUid, { goats: updated });
+      return updated;
+    });
+
+    // 2. Update quarantineRecord
+    setQuarantineRecords(prev => {
+      const updated = prev.map(q => {
+        if ((q.goat_id || '').toUpperCase() === cleanTag && q.status === 'Active') {
+          const currentR = q.routines || createInitialQuarantineRoutines(q.start_date || todayStr);
+          const updatedR = currentR.map(r => {
+            if (r.id === routineId) {
+              return {
+                ...r,
+                completed,
+                completed_date: completed ? todayStr : undefined,
+                administered_by: completed ? currentUserName : undefined,
+                notes: notes !== undefined ? notes : r.notes,
+              };
+            }
+            return r;
+          });
+          return { ...q, routines: updatedR };
+        }
+        return q;
+      });
+      try {
+        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    if (matchedGoatId) {
+      const goatTarget = goats.find(g => g.id === matchedGoatId);
+      if (goatTarget?.quarantine_routines) {
+        await syncWriteToRtdb('goats', matchedGoatId, {
+          quarantine_routines: goatTarget.quarantine_routines
+        }).catch(() => {});
+      }
+    }
+
+    // 3. If marked complete, automatically register a corresponding health record
+    if (completed && routineItemName) {
+      const checkupType = routineCategory === 'deworming' ? 'Deworming' : routineCategory === 'vaccine' ? 'Vaccination' : 'Routine';
+      await addHealth({
+        goat_id: cleanTag,
+        condition: `Quarantine Intake: ${routineItemName}`,
+        treatment: `Administered ${routineItemName} as part of 30-day biosecurity quarantine protocol. ${notes || ''}`,
+        checkup_date: todayStr,
+        checkup_type: checkupType,
+        status: 'Healthy',
+        vet_name: currentUserName,
+      }).catch(() => {});
+
+      // Also toggle matching farm task if present
+      const taskMatch = farmTasks.find(t => (t.goat_id || '').toUpperCase() === cleanTag && t.title.includes(routineId));
+      if (taskMatch && !taskMatch.is_completed) {
+        await toggleTaskDone(taskMatch.id, true).catch(() => {});
+      }
+
+      await logActivity(
+        `Completed Quarantine Routine for #${cleanTag}: ${routineItemName}`,
+        'Quarantine',
+        `Administered by ${currentUserName} • Date: ${todayStr}`
+      );
+    }
+  };
+
   // FARM TASK ACTIONS: Owner and Manager schedule tasks; Staff marks them as done
   const addFarmTask = async (taskData: Omit<FarmTaskItem, 'id' | 'created_at'>) => {
     if (activeRole === 'Staff') {
@@ -3075,18 +3303,159 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await syncRemoveFromRtdb('farm_tasks', taskId);
   };
 
+  // PRE-BREEDING DOE FLUSHING & BUCK CONDITIONING ACTIONS (Fully stored and synced in Realtime Database)
+  const addDoeFlushingRecord = async (data: Omit<DoeFlushingRecord, 'id' | 'created_at'>) => {
+    const id = 'flsh-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const createdAt = new Date().toISOString();
+    const newRecord: DoeFlushingRecord = {
+      ...data,
+      id,
+      created_at: createdAt,
+    };
+
+    setDoeFlushingRecords(prev => {
+      const updated = [newRecord, ...prev.filter(r => r.id !== id && r.doe_tag.toUpperCase() !== newRecord.doe_tag.toUpperCase())];
+      safeSetItem('sgm_doe_flushing_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { doe_flushing: updated });
+      return updated;
+    });
+
+    await syncWriteToRtdb('doe_flushing', id, cleanRTDB(newRecord));
+    await logActivity(`Enrolled Doe #${newRecord.doe_tag} in Pre-Breeding Flushing`, 'Breeding', `Feeding: ${newRecord.feeding_program}`);
+  };
+
+  const updateDoeFlushingRecord = async (id: string, updates: Partial<DoeFlushingRecord>) => {
+    let targetTag = '';
+    setDoeFlushingRecords(prev => {
+      const updated = prev.map(r => {
+        if (r.id === id) {
+          targetTag = r.doe_tag;
+          return { ...r, ...updates };
+        }
+        return r;
+      });
+      safeSetItem('sgm_doe_flushing_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { doe_flushing: updated });
+      return updated;
+    });
+
+    await syncWriteToRtdb('doe_flushing', id, cleanRTDB(updates));
+    if (targetTag) {
+      await logActivity(`Updated Pre-Breeding Flushing for Doe #${targetTag}`, 'Breeding');
+    }
+  };
+
+  const deleteDoeFlushingRecord = async (id: string) => {
+    let targetTag = '';
+    setDoeFlushingRecords(prev => {
+      const target = prev.find(r => r.id === id);
+      if (target) targetTag = target.doe_tag;
+      const updated = prev.filter(r => r.id !== id);
+      safeSetItem('sgm_doe_flushing_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { doe_flushing: updated });
+      return updated;
+    });
+
+    await syncRemoveFromRtdb('doe_flushing', id);
+    if (targetTag) {
+      await logActivity(`Removed Doe #${targetTag} from Pre-Breeding Preparation`, 'Breeding');
+    }
+  };
+
+  const addBuckConditioningRecord = async (data: Omit<BuckConditioningRecord, 'id' | 'created_at'>) => {
+    const id = 'cond-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const createdAt = new Date().toISOString();
+    const newRecord: BuckConditioningRecord = {
+      ...data,
+      id,
+      created_at: createdAt,
+    };
+
+    setBuckConditioningRecords(prev => {
+      const updated = [newRecord, ...prev.filter(r => r.id !== id && r.buck_tag.toUpperCase() !== newRecord.buck_tag.toUpperCase())];
+      safeSetItem('sgm_buck_conditioning_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { buck_conditioning: updated });
+      return updated;
+    });
+
+    await syncWriteToRtdb('buck_conditioning', id, cleanRTDB(newRecord));
+    await logActivity(`Enrolled Buck #${newRecord.buck_tag} in Pre-Breeding Conditioning`, 'Breeding', `Readiness: ${newRecord.breeding_readiness}`);
+  };
+
+  const updateBuckConditioningRecord = async (id: string, updates: Partial<BuckConditioningRecord>) => {
+    let targetTag = '';
+    setBuckConditioningRecords(prev => {
+      const updated = prev.map(r => {
+        if (r.id === id) {
+          targetTag = r.buck_tag;
+          return { ...r, ...updates };
+        }
+        return r;
+      });
+      safeSetItem('sgm_buck_conditioning_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { buck_conditioning: updated });
+      return updated;
+    });
+
+    await syncWriteToRtdb('buck_conditioning', id, cleanRTDB(updates));
+    if (targetTag) {
+      await logActivity(`Updated Pre-Breeding Conditioning for Buck #${targetTag}`, 'Breeding');
+    }
+  };
+
+  const deleteBuckConditioningRecord = async (id: string) => {
+    let targetTag = '';
+    setBuckConditioningRecords(prev => {
+      const target = prev.find(r => r.id === id);
+      if (target) targetTag = target.buck_tag;
+      const updated = prev.filter(r => r.id !== id);
+      safeSetItem('sgm_buck_conditioning_records', JSON.stringify(updated));
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      persistRecordsLocally(activeUid, { buck_conditioning: updated });
+      return updated;
+    });
+
+    await syncRemoveFromRtdb('buck_conditioning', id);
+    if (targetTag) {
+      await logActivity(`Removed Buck #${targetTag} from Pre-Breeding Preparation`, 'Breeding');
+    }
+  };
+
   // MUTATION ACTIONS (Directly synced to Firebase Realtime Database with instant optimistic local persistence)
   const addGoat = async (data: Omit<GoatRecord, 'id' | 'created_at'>) => {
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     const createdAt = new Date().toISOString();
     let id = 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
+    const assignedGroup = data.group || 'A';
+    const assignedStatus = data.status || 'Quarantine';
+    const startDateStr = createdAt.split('T')[0];
+    const isQuarantine = assignedStatus === 'Quarantine';
+    const quarantineDays = data.quarantine_days || 30;
+    const qEndDate = new Date(new Date(createdAt).getTime() + quarantineDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const initialRoutines = isQuarantine
+      ? (data.quarantine_routines || createInitialQuarantineRoutines(startDateStr))
+      : undefined;
+
     const newGoat: GoatRecord = {
       ...data,
       name: data.name || '',
       id,
       created_at: createdAt,
-      quarantine_start_date: data.status === 'Quarantine' ? (data.quarantine_start_date || createdAt) : undefined,
+      group: assignedGroup,
+      seller_name: data.seller_name || '',
+      purchase_price: data.purchase_price != null ? Number(data.purchase_price) : undefined,
+      status: assignedStatus,
+      quarantine_start_date: isQuarantine ? (data.quarantine_start_date || createdAt) : undefined,
+      quarantine_end_date: isQuarantine ? (data.quarantine_end_date || qEndDate) : undefined,
+      quarantine_days: isQuarantine ? quarantineDays : undefined,
+      quarantine_reason: isQuarantine ? (data.quarantine_reason || 'New Herd Introduction & Intake Protocol (30-day Quarantine)') : undefined,
+      quarantine_routines: initialRoutines,
     };
 
     // Immediate optimistic update
@@ -3096,6 +3465,73 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
+    // If quarantine, synchronize with Biosecurity Quarantine Hub
+    if (isQuarantine) {
+      const currentUserName = user?.owner_name || activeStaffUser?.full_name || 'Farm Staff';
+      const qRecord: QuarantineRecord = {
+        id: 'qr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+        goat_id: newGoat.tag_number,
+        goat_name: newGoat.name || '',
+        breed: newGoat.breed,
+        group: assignedGroup,
+        seller_name: newGoat.seller_name,
+        purchase_price: newGoat.purchase_price,
+        reason: newGoat.quarantine_reason || 'New Herd Introduction & Intake Protocol (30-day Quarantine)',
+        pen_location: 'Biosecurity Intake Isolation Bay',
+        start_date: startDateStr,
+        expected_end_date: qEndDate,
+        quarantine_days: quarantineDays,
+        routines: initialRoutines,
+        logged_by: currentUserName,
+        role: activeRole,
+        notes: `Intake from ${newGoat.seller_name || 'Vendor'}. Price: $${newGoat.purchase_price || 0}. Group: ${assignedGroup}.`,
+        status: 'Active',
+        created_at: createdAt,
+      };
+
+      setQuarantineRecords(prev => {
+        const updated = [qRecord, ...prev.filter(q => q.goat_id.toUpperCase() !== newGoat.tag_number.toUpperCase())];
+        safeSetItem('sgm_farm_quarantine', JSON.stringify(updated));
+        return updated;
+      });
+      syncWriteToRtdb('quarantine', qRecord.id, qRecord).catch(() => {});
+
+      // Auto-schedule intake routine tasks for the farm team
+      if (initialRoutines) {
+        const newTasks: FarmTaskItem[] = initialRoutines.map(r => {
+          const rDate = new Date(startDateStr);
+          rDate.setDate(rDate.getDate() + r.dayOffset);
+          const dueStr = rDate.toISOString().split('T')[0];
+          return {
+            id: `tsk-q-${id}-${r.id}`,
+            title: `[Quarantine] #${newGoat.tag_number} - ${r.name}`,
+            subtitle: `Group ${assignedGroup} • Seller: ${newGoat.seller_name || 'Vendor'}`,
+            category: (r.category === 'deworming' ? 'deworming' : r.category === 'vaccine' ? 'vaccination' : 'medical') as any,
+            due_date: dueStr,
+            tag: 'Health Check',
+            goat_id: newGoat.tag_number,
+            goat_name: newGoat.name,
+            description: `Administer ${r.name} during 30-day biosecurity quarantine.`,
+            is_completed: false,
+            created_by: currentUserName,
+            created_at: createdAt,
+          };
+        });
+
+        setFarmTasks(prev => {
+          const existingIds = new Set(prev.map(t => t.id));
+          const toAdd = newTasks.filter(t => !existingIds.has(t.id));
+          const updated = [...toAdd, ...prev];
+          safeSetItem('sgm_farm_tasks_list', JSON.stringify(updated));
+          return updated;
+        });
+
+        for (const t of newTasks) {
+          syncWriteToRtdb('farm_tasks', t.id, t).catch(() => {});
+        }
+      }
+    }
+
     const goatPayload: Record<string, any> = {
       tag_number: newGoat.tag_number,
       name: newGoat.name || '',
@@ -3104,9 +3540,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dob: newGoat.dob,
       created_at: createdAt,
       weight_kg: newGoat.weight_kg || 45,
-      status: newGoat.status || 'Active',
+      status: newGoat.status || 'Quarantine',
+      group: assignedGroup,
     };
+    if (newGoat.seller_name) goatPayload.seller_name = newGoat.seller_name;
+    if (newGoat.purchase_price != null) goatPayload.purchase_price = newGoat.purchase_price;
     if (newGoat.quarantine_start_date) goatPayload.quarantine_start_date = newGoat.quarantine_start_date;
+    if (newGoat.quarantine_end_date) goatPayload.quarantine_end_date = newGoat.quarantine_end_date;
+    if (newGoat.quarantine_days) goatPayload.quarantine_days = newGoat.quarantine_days;
+    if (newGoat.quarantine_reason) goatPayload.quarantine_reason = newGoat.quarantine_reason;
+    if (newGoat.quarantine_routines) goatPayload.quarantine_routines = newGoat.quarantine_routines;
     if (newGoat.photo_url) goatPayload.photo_url = newGoat.photo_url;
     if (newGoat.dam_tag) goatPayload.dam_tag = newGoat.dam_tag;
     if (newGoat.sire_tag) goatPayload.sire_tag = newGoat.sire_tag;
@@ -3118,7 +3561,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (newGoat.death_weight_kg != null) goatPayload.death_weight_kg = newGoat.death_weight_kg;
 
     await syncWriteToRtdb('goats', id, goatPayload);
-    await logActivity(`Registered new goat #${newGoat.tag_number} (${newGoat.breed} ${newGoat.gender})`, 'Livestock' as any);
+    await logActivity(
+      `Registered new herd #${newGoat.tag_number} (Group ${assignedGroup} • ${newGoat.breed})`,
+      'Quarantine',
+      `Seller: ${newGoat.seller_name || 'Vendor'} • Price: $${newGoat.purchase_price || 0} • Status: ${newGoat.status}`
+    );
   };
 
   const addMultipleGoats = async (goatsData: Omit<GoatRecord, 'id' | 'created_at'>[]): Promise<GoatRecord[]> => {
@@ -3702,10 +4149,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const cleanTag = (data.goat_id || '').trim().toUpperCase();
+    const targetGoat = goats.find(
+      g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === data.goat_id
+    );
+
+    const purchasePrice = Number(data.purchase_price ?? targetGoat?.purchase_price ?? 0);
+    const sellerName = data.seller_name || targetGoat?.seller_name || '';
+    const goatGroup = data.group || targetGoat?.group || '';
+
     const newRecord: MortalityRecord = {
       ...data,
       id,
       goat_id: cleanTag,
+      purchase_price: purchasePrice,
+      financial_loss: purchasePrice,
+      seller_name: sellerName,
+      group: goatGroup,
       created_at: createdAt,
     };
 
@@ -3715,6 +4174,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistRecordsLocally(activeUid, { mortalities: updated });
       return updated;
     });
+
+    // If purchase price > 0, log an outflow loss to farm financials!
+    if (purchasePrice > 0) {
+      const lossExpense: ExpenseRecord = {
+        id: 'exp-mort-' + id,
+        category: 'Other',
+        title: `Mortality Outflow Loss: #${cleanTag}`,
+        amount: purchasePrice,
+        date: data.death_date,
+        receipt_number: `MORT-${cleanTag}`,
+        notes: `Livestock asset loss write-off for #${cleanTag} (${data.death_cause}). Original seller: ${sellerName || 'Vendor'}. Group: ${goatGroup || '—'}.`,
+      };
+      setExpenses(prev => {
+        const updated = [lossExpense, ...prev.filter(e => e.id !== lossExpense.id)];
+        safeSetItem('sgm_expenses', JSON.stringify(updated));
+        persistRecordsLocally(activeUid, { expenses: updated });
+        return updated;
+      });
+      syncWriteToRtdb('expenses', lossExpense.id, lossExpense).catch(() => {});
+    }
 
     let matchedGoatId: string | null = null;
     let newlyCreatedDeceasedGoat: GoatRecord | null = null;
@@ -3759,6 +4238,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           death_examiner: data.death_examiner,
           death_age: data.death_age,
           death_weight_kg: data.death_weight_kg,
+          purchase_price: purchasePrice,
+          seller_name: sellerName,
+          group: goatGroup,
         };
         newlyCreatedDeceasedGoat = deceasedGoat;
         const finalGoats = [deceasedGoat, ...updatedGoats];
@@ -3790,7 +4272,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(
       `Recorded mortality: Goat #${cleanTag}`,
       'Mortality',
-      `Cause: ${data.death_cause} • Date: ${data.death_date} • Examiner: ${data.death_examiner || 'Staff'}`
+      `Cause: ${data.death_cause} • Financial Loss: $${purchasePrice} • Date: ${data.death_date}`
     );
   };
 
@@ -3852,6 +4334,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistRecordsLocally(activeUid, { mortalities: updated });
       return updated;
     });
+
+    // Remove corresponding financial outflow loss from expenses
+    setExpenses(prev => {
+      const updated = prev.filter(e => e.id !== 'exp-mort-' + id && !e.title.includes(`Loss: #${cleanTag}`));
+      safeSetItem('sgm_expenses', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { expenses: updated });
+      return updated;
+    });
+    syncRemoveFromRtdb('expenses', 'exp-mort-' + id).catch(() => {});
 
     if (cleanTag) {
       setGoats(prev => {
@@ -6072,6 +6563,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addFarmTask,
         toggleTaskDone,
         deleteFarmTask,
+        doeFlushingRecords,
+        buckConditioningRecords,
+        addDoeFlushingRecord,
+        updateDoeFlushingRecord,
+        deleteDoeFlushingRecord,
+        addBuckConditioningRecord,
+        updateBuckConditioningRecord,
+        deleteBuckConditioningRecord,
       }}
     >
       {children}

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { UserRole, WorkerRecord } from '../types';
 import {
   Users,
@@ -50,6 +51,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
 
   const isOwner = activeRole === 'Owner';
   const isAdmin = activeRole === 'Owner';
@@ -659,17 +661,26 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                             <button
                               type="button"
                               id={`btn-del-worker-${item.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteWorker(item.id),
-                                    `Deleting ${item.full_name}...`,
-                                    'Removing staff account and privileges from farm records'
-                                  );
-                                  showToast(`Staff record for ${item.full_name} deleted`, 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete worker record', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete User?',
+                                  itemName: `${item.full_name} (${item.role})`,
+                                  message: 'Are you sure you want to delete this user? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteWorker(item.id),
+                                        `Deleting ${item.full_name}...`,
+                                        'Removing staff account and privileges from farm records'
+                                      );
+                                      showToast(`Staff record for ${item.full_name} deleted`, 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete worker record', 'error');
+                                    }
+                                  },
+                                });
                               }}
                               className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Delete staff account"

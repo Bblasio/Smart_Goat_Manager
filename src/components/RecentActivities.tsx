@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import {
   Clock,
   Stethoscope,
@@ -54,6 +55,8 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   const isAdmin =
     (activeRole === 'Owner' || (activeRole as string) === 'Admin') &&
     (!activeStaffUser || activeStaffUser.role === 'Owner' || (activeStaffUser.role as any) === 'Admin');
+
+  const { confirmDelete } = useConfirmDialog();
 
   const SYSTEM_MAX_ACTIVITIES = 20;
   const [visibleCount, setVisibleCount] = useState<number>(5);
@@ -309,7 +312,16 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
                 {isAdmin && item.id.startsWith('act-') && (
                   <button
                     type="button"
-                    onClick={() => deleteActivity(item.id.replace('act-', ''))}
+                    onClick={() => {
+                      confirmDelete({
+                        title: 'Delete Record?',
+                        itemName: 'Activity Log Entry',
+                        message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                        confirmText: 'Delete',
+                        cancelText: 'Cancel',
+                        onConfirm: () => deleteActivity(item.id.replace('act-', '')),
+                      });
+                    }}
                     title="Delete activity record from feed (Admin)"
                     className="p-1 rounded-md text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
                   >

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import {
   CheckSquare,
   CheckCircle2,
@@ -57,6 +58,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
 
   const isOwner = activeRole === 'Owner';
   const canAddTask = true;
@@ -351,53 +353,65 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     }));
   }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds]);
 
-  // Handler to permanently delete or dismiss a task (Owner only)
-  const handleDeleteTask = async (taskId: string) => {
+  // Handler to permanently delete or dismiss a task (Owner only) with confirmation dialogue
+  const handleDeleteTask = (taskId: string) => {
     if (activeRole !== 'Owner') {
       showToast('Only the Farm Owner can delete farm tasks.', 'error');
       return;
     }
-    await runWithLoading(
-      async () => {
-        try {
-          await deleteFarmTask(taskId);
-        } catch {}
+    const targetTask = allTasks.find(t => t.id === taskId);
+    const taskTitle = targetTask ? `"${targetTask.title}"` : 'this farm task';
+
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Farm Task: ${targetTask?.title || taskId}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        await runWithLoading(
+          async () => {
+            try {
+              await deleteFarmTask(taskId);
+            } catch {}
+          },
+          'Removing task...',
+          'Updating farm chore schedule and tasks ledger'
+        );
+        setDismissedTaskIds(prev => {
+          const next = [...prev, taskId];
+          try {
+            localStorage.setItem('sgm_dismissed_tasks', JSON.stringify(next));
+          } catch (err) {
+            console.warn(err);
+          }
+          return next;
+        });
+
+        setCustomTasks(prev => {
+          const next = prev.filter(t => t.id !== taskId);
+          try {
+            localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(next));
+          } catch (err) {
+            console.warn(err);
+          }
+          return next;
+        });
+
+        setCompletedTaskMap(prev => {
+          const updated = { ...prev };
+          delete updated[taskId];
+          try {
+            localStorage.setItem('sgm_farm_tasks_completed_map', JSON.stringify(updated));
+          } catch (err) {
+            console.warn(err);
+          }
+          return updated;
+        });
+
+        showToast('Task removed from list', 'info');
       },
-      'Removing task...',
-      'Updating farm chore schedule and tasks ledger'
-    );
-    setDismissedTaskIds(prev => {
-      const next = [...prev, taskId];
-      try {
-        localStorage.setItem('sgm_dismissed_tasks', JSON.stringify(next));
-      } catch (err) {
-        console.warn(err);
-      }
-      return next;
     });
-
-    setCustomTasks(prev => {
-      const next = prev.filter(t => t.id !== taskId);
-      try {
-        localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(next));
-      } catch (err) {
-        console.warn(err);
-      }
-      return next;
-    });
-
-    setCompletedTaskMap(prev => {
-      const updated = { ...prev };
-      delete updated[taskId];
-      try {
-        localStorage.setItem('sgm_farm_tasks_completed_map', JSON.stringify(updated));
-      } catch (err) {
-        console.warn(err);
-      }
-      return updated;
-    });
-
-    showToast('Task removed from list', 'info');
   };
 
   // Handler to toggle task completion

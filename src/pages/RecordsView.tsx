@@ -56,6 +56,7 @@ import { Pagination } from '../components/Pagination';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { GoatKidIcon } from '../components/GoatKidIcon';
 import { useUnits } from '../context/UnitsContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import {
   formatGoatsForExcel,
   formatBreedingForExcel,
@@ -112,6 +113,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const isManagement = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+  const { confirmDelete } = useConfirmDialog();
   const { currency, weightUnit, milkUnit, formatCurrency, formatWeight, formatMilk } = useUnits();
 
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'goats');
@@ -1683,17 +1685,26 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {isOwner && (
                             <button
                               id={`btn-del-breed-${item.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteBreeding(item.id),
-                                    'Deleting breeding record...',
-                                    'Removing mating entry from farm ledger'
-                                  );
-                                  showToast('Breeding record deleted', 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete breeding record', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Breeding Record: Sire #${item.male_id} x Dam #${item.female_id}`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteBreeding(item.id),
+                                        'Deleting breeding record...',
+                                        'Removing mating entry from farm ledger'
+                                      );
+                                      showToast('Breeding record deleted', 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete breeding record', 'error');
+                                    }
+                                  },
+                                });
                               }}
                               className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Delete record"
@@ -1841,17 +1852,26 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {isOwner ? (
                             <button
                               id={`btn-del-health-${item.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteHealth(item.id),
-                                    'Deleting health record...',
-                                    'Removing clinical treatment from veterinary ledger'
-                                  );
-                                  showToast('Health record deleted', 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete health record', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Health Record: Goat #${item.goat_id} (${item.condition || item.treatment || 'Treatment'})`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteHealth(item.id),
+                                        'Deleting health record...',
+                                        'Removing clinical treatment from veterinary ledger'
+                                      );
+                                      showToast('Health record deleted', 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete health record', 'error');
+                                    }
+                                  },
+                                });
                               }}
                               className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Delete record"
@@ -1949,17 +1969,26 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {isOwner ? (
                             <button
                               id={`btn-del-milk-${m.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteMilk(m.id),
-                                    'Deleting milk log record...',
-                                    'Updating milk production ledger'
-                                  );
-                                  showToast('Milk log deleted', 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete milk log', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Milk Log: Doe #${m.goat_id} (${m.date})`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteMilk(m.id),
+                                        'Deleting milk log record...',
+                                        'Updating milk production ledger'
+                                      );
+                                      showToast('Milk log deleted', 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete milk log', 'error');
+                                    }
+                                  },
+                                });
                               }}
                               className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Delete record"
@@ -2048,17 +2077,26 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           {isOwner ? (
                             <button
                               id={`btn-del-sale-${item.id}`}
-                              onClick={async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteSale(item.id),
-                                    'Deleting sale record...',
-                                    'Updating revenue and transaction records'
-                                  );
-                                  showToast('Sale record deleted', 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete sale record', 'error');
-                                }
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Sale Record: Goat #${item.goat_id} (${formatCurrency(item.price)})`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteSale(item.id),
+                                        'Deleting sale record...',
+                                        'Updating revenue and transaction records'
+                                      );
+                                      showToast('Sale record deleted', 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete sale record', 'error');
+                                    }
+                                  },
+                                });
                               }}
                               className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Delete record"

@@ -3,6 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
 import { useUnits } from '../context/UnitsContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import {
   FeedRecord,
   MedicationRecord,
@@ -130,6 +131,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { currency, formatCurrency } = useUnits();
+  const { confirmDelete } = useConfirmDialog();
 
   const [activeTab, setActiveTab] = useState<InventoryTabType>(initialTab);
 
@@ -605,13 +607,22 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             setEditingMachinery(item);
             setIsAddMachineryOpen(true);
           }}
-          onDeleteItem={async (id, name) => {
-            await runWithLoading(
-              () => deleteMachinery(id),
-              `Deleting equipment: ${name}...`,
-              'Removing equipment record from machinery inventory'
-            );
-            showToast(`Deleted equipment: ${name}`, 'info');
+          onDeleteItem={(id, name) => {
+            confirmDelete({
+              title: 'Delete Record?',
+              itemName: `Machinery: ${name}`,
+              message: 'Are you sure you want to delete this record? This action cannot be undone.',
+              confirmText: 'Delete',
+              cancelText: 'Cancel',
+              onConfirm: async () => {
+                await runWithLoading(
+                  () => deleteMachinery(id),
+                  `Deleting equipment: ${name}...`,
+                  'Removing equipment record from machinery inventory'
+                );
+                showToast(`Deleted equipment: ${name}`, 'info');
+              },
+            });
           }}
           onBulkDelete={async (ids) => {
             setBatchDeleteModal({
@@ -643,13 +654,22 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             setEditingFarmInput(item);
             setIsAddFarmInputOpen(true);
           }}
-          onDeleteItem={async (id, name) => {
-            await runWithLoading(
-              () => deleteFarmInput(id),
-              `Deleting input: ${name}...`,
-              'Removing supply record from farm catalog'
-            );
-            showToast(`Deleted input: ${name}`, 'info');
+          onDeleteItem={(id, name) => {
+            confirmDelete({
+              title: 'Delete Record?',
+              itemName: `Farm Input: ${name}`,
+              message: 'Are you sure you want to delete this record? This action cannot be undone.',
+              confirmText: 'Delete',
+              cancelText: 'Cancel',
+              onConfirm: async () => {
+                await runWithLoading(
+                  () => deleteFarmInput(id),
+                  `Deleting input: ${name}...`,
+                  'Removing supply record from farm catalog'
+                );
+                showToast(`Deleted input: ${name}`, 'info');
+              },
+            });
           }}
           onBulkDelete={async (ids) => {
             setBatchDeleteModal({
@@ -680,13 +700,22 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         <StockMovementsTab
           stockMovements={stockMovements}
           onOpenAddMovementModal={() => setIsAddStockMovementOpen(true)}
-          onDeleteMovement={async (id, name) => {
-            await runWithLoading(
-              () => deleteStockMovement(id),
-              `Deleting movement record: ${name}...`,
-              'Updating stock movement ledger'
-            );
-            showToast(`Deleted movement record: ${name}`, 'info');
+          onDeleteMovement={(id, name) => {
+            confirmDelete({
+              title: 'Delete Record?',
+              itemName: `Stock Movement: ${name}`,
+              message: 'Are you sure you want to delete this record? This action cannot be undone.',
+              confirmText: 'Delete',
+              cancelText: 'Cancel',
+              onConfirm: async () => {
+                await runWithLoading(
+                  () => deleteStockMovement(id),
+                  `Deleting movement record: ${name}...`,
+                  'Updating stock movement ledger'
+                );
+                showToast(`Deleted movement record: ${name}`, 'info');
+              },
+            });
           }}
           onBulkDelete={async (ids) => {
             setBatchDeleteModal({
@@ -2713,16 +2742,16 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <Trash2 className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
-              Delete {deleteConfirmItem.type === 'feed' ? 'Feed Record' : 'Medication'}?
+              Delete Record?
             </h3>
             <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
-              Are you sure you want to delete <strong className="text-stone-800 dark:text-stone-200">{deleteConfirmItem.name}</strong>? This item will be permanently removed from your inventory and cloud database.
+              Are you sure you want to delete this record? This action cannot be undone.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmItem(null)}
-                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors"
+                className="flex-1 px-4 py-2 text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -2748,7 +2777,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 }}
                 className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
               >
-                Delete Record
+                Delete
               </button>
             </div>
           </div>
@@ -3290,10 +3319,10 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <Trash2 className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-center text-stone-900 dark:text-stone-100">
-              Delete Forage Resource?
+              Delete Record?
             </h3>
             <p className="mt-2 text-xs text-center text-stone-500 dark:text-stone-400">
-              Are you sure you want to remove <strong className="text-stone-800 dark:text-stone-200">{deleteConfirmFodder.name}</strong>? This forage record will be permanently deleted from your inventory.
+              Are you sure you want to delete this record? This action cannot be undone.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
               <button
@@ -3317,7 +3346,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 }}
                 className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
               >
-                Delete Record
+                Delete
               </button>
             </div>
           </div>

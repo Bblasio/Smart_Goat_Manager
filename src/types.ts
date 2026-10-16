@@ -1,3 +1,16 @@
+export type GoatGroup = 'A' | 'B' | 'C' | 'D';
+
+export interface QuarantineRoutineItem {
+  id: string;
+  name: string;
+  dayOffset: number; // e.g. 1, 3, 7, 14, 21, 30
+  category: 'deworming' | 'vaccine' | 'checkup' | 'hoof' | 'clearance';
+  completed: boolean;
+  completed_date?: string;
+  administered_by?: string;
+  notes?: string;
+}
+
 export interface GoatRecord {
   id: string;
   tag_number: string;
@@ -9,6 +22,13 @@ export interface GoatRecord {
   weight_kg?: number;
   status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead';
   quarantine_start_date?: string;
+  quarantine_end_date?: string;
+  quarantine_days?: number; // e.g. 30 days
+  quarantine_reason?: string;
+  quarantine_routines?: QuarantineRoutineItem[];
+  group?: GoatGroup | string;
+  seller_name?: string;
+  purchase_price?: number;
   dam_tag?: string;
   sire_tag?: string;
   photo_url?: string;
@@ -91,6 +111,10 @@ export interface MortalityRecord {
   death_weight_kg?: number;
   death_examiner?: string;
   death_notes?: string;
+  purchase_price?: number;
+  financial_loss?: number;
+  seller_name?: string;
+  group?: string;
   created_at: string;
 }
 
@@ -150,10 +174,15 @@ export interface QuarantineRecord {
   goat_id: string;
   goat_name?: string;
   breed?: string;
+  group?: string;
+  seller_name?: string;
+  purchase_price?: number;
   reason: string;
   pen_location: string;
   start_date: string;
   expected_end_date?: string;
+  quarantine_days?: number;
+  routines?: QuarantineRoutineItem[];
   logged_by: string;
   role: UserRole;
   notes?: string;

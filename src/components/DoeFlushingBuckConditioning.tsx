@@ -31,6 +31,8 @@ import {
   MIN_BUCK_BREEDING_AGE_MONTHS,
 } from '../utils/dateHelper';
 import { useToast } from '../context/ToastContext';
+import { useFarm } from '../context/FarmContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 
 interface DoeFlushingBuckConditioningProps {
   goats: GoatRecord[];
@@ -43,9 +45,6 @@ interface DoeFlushingBuckConditioningProps {
   matedBuckTags?: Set<string>;
 }
 
-const STORAGE_KEY_DOE_FLUSHING = 'sgm_doe_flushing_records';
-const STORAGE_KEY_BUCK_CONDITIONING = 'sgm_buck_conditioning_records';
-
 export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningProps> = ({
   goats,
   onCountsChange,
@@ -57,6 +56,17 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   matedBuckTags,
 }) => {
   const { showToast } = useToast();
+  const { confirmDelete } = useConfirmDialog();
+  const {
+    doeFlushingRecords: farmDoeRecords,
+    buckConditioningRecords: farmBuckRecords,
+    addDoeFlushingRecord,
+    updateDoeFlushingRecord,
+    deleteDoeFlushingRecord,
+    addBuckConditioningRecord,
+    updateBuckConditioningRecord,
+    deleteBuckConditioningRecord,
+  } = useFarm();
 
   // Map goats by tag for quick lookup
   const goatMap = useMemo(() => {
@@ -87,88 +97,20 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     );
   }, [goats]);
 
-  // Doe Flushing State
-  const [internalDoeRecords, setInternalDoeRecords] = useState<DoeFlushingRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_DOE_FLUSHING);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    const initialDam = activeDoes[0];
-    if (initialDam) {
-      const today = new Date();
-      const end = new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000);
-      return [
-        {
-          id: 'flush-default-1',
-          doe_tag: initialDam.tag_number,
-          start_date: today.toISOString().split('T')[0],
-          end_date: end.toISOString().split('T')[0],
-          feeding_program: 'High-energy concentrate (0.35kg/day)',
-          body_condition: 'Moderate',
-          status: 'Ongoing',
-          created_at: new Date().toISOString(),
-        },
-      ];
-    }
-    return [];
-  });
-
-  const doeRecords = propDoeRecords ?? internalDoeRecords;
-  const setDoeRecords = propSetDoeRecords ?? setInternalDoeRecords;
+  // Pre-breeding Doe Flushing & Buck Conditioning records connected directly to database
+  const doeRecords = propDoeRecords ?? farmDoeRecords;
+  const buckRecords = propBuckRecords ?? farmBuckRecords;
 
   // Active flushing does strictly excludes does that have already been moved to mating
   const activeFlushingDoes = useMemo(() => {
-    return doeRecords.filter(r => !matedDoeTags?.has(r.doe_tag.trim().toUpperCase()));
+    return (doeRecords || []).filter(r => !matedDoeTags?.has(r.doe_tag.trim().toUpperCase()));
   }, [doeRecords, matedDoeTags]);
-
-  // Buck Conditioning State
-  const [internalBuckRecords, setInternalBuckRecords] = useState<BuckConditioningRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_BUCK_CONDITIONING);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    const initialBuck = activeBucks[0];
-    if (initialBuck) {
-      const today = new Date();
-      const end = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
-      return [
-        {
-          id: 'cond-default-1',
-          buck_tag: initialBuck.tag_number,
-          start_date: today.toISOString().split('T')[0],
-          end_date: end.toISOString().split('T')[0],
-          body_condition: 'Good',
-          health_status: 'Healthy',
-          breeding_readiness: 'Conditioning',
-          notes: 'Regular check and mineral block access',
-          created_at: new Date().toISOString(),
-        },
-      ];
-    }
-    return [];
-  });
-
-  const buckRecords = propBuckRecords ?? internalBuckRecords;
-  const setBuckRecords = propSetBuckRecords ?? setInternalBuckRecords;
-
-  // Sync to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_DOE_FLUSHING, JSON.stringify(doeRecords));
-    } catch {}
-  }, [doeRecords]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_BUCK_CONDITIONING, JSON.stringify(buckRecords));
-    } catch {}
-  }, [buckRecords]);
 
   // Report counts to parent
   useEffect(() => {
     if (onCountsChange) {
       const doeFlushingCount = activeFlushingDoes.filter(r => r.status === 'Ongoing').length;
-      const buckConditioningCount = buckRecords.filter(r => r.breeding_readiness === 'Conditioning').length;
+      const buckConditioningCount = (buckRecords || []).filter(r => r.breeding_readiness === 'Conditioning').length;
       onCountsChange({ doeFlushingCount, buckConditioningCount });
     }
   }, [activeFlushingDoes, buckRecords, onCountsChange]);
@@ -255,8 +197,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     setIsDoeModalOpen(true);
   };
 
-  // Save Doe Record
-  const handleSaveDoe = (e: React.FormEvent) => {
+  // Save Doe Record to database
+  const handleSaveDoe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!doeFormTag.trim()) return;
 
@@ -266,43 +208,74 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       return;
     }
 
-    if (editingDoeRecord) {
-      setDoeRecords(prev =>
-        prev.map(r =>
-          r.id === editingDoeRecord.id
-            ? {
-                ...r,
-                doe_tag: doeFormTag.trim().toUpperCase(),
-                start_date: doeFormStartDate,
-                end_date: doeFormEndDate,
-                feeding_program: doeFormFeeding.trim(),
-                body_condition: doeFormCondition,
-                status: doeFormStatus,
-                notes: doeFormNotes.trim() || undefined,
-              }
-            : r
-        )
-      );
-    } else {
-      const newRec: DoeFlushingRecord = {
-        id: `flush-${Date.now()}`,
-        doe_tag: doeFormTag.trim().toUpperCase(),
-        start_date: doeFormStartDate,
-        end_date: doeFormEndDate,
-        feeding_program: doeFormFeeding.trim(),
-        body_condition: doeFormCondition,
-        status: doeFormStatus,
-        notes: doeFormNotes.trim() || undefined,
-        created_at: new Date().toISOString(),
-      };
-      setDoeRecords(prev => [newRec, ...prev]);
+    try {
+      if (editingDoeRecord) {
+        await updateDoeFlushingRecord(editingDoeRecord.id, {
+          doe_tag: doeFormTag.trim().toUpperCase(),
+          start_date: doeFormStartDate,
+          end_date: doeFormEndDate,
+          feeding_program: doeFormFeeding.trim(),
+          body_condition: doeFormCondition,
+          status: doeFormStatus,
+          notes: doeFormNotes.trim() || undefined,
+        });
+        if (propSetDoeRecords) {
+          propSetDoeRecords(prev =>
+            prev.map(r =>
+              r.id === editingDoeRecord.id
+                ? {
+                    ...r,
+                    doe_tag: doeFormTag.trim().toUpperCase(),
+                    start_date: doeFormStartDate,
+                    end_date: doeFormEndDate,
+                    feeding_program: doeFormFeeding.trim(),
+                    body_condition: doeFormCondition,
+                    status: doeFormStatus,
+                    notes: doeFormNotes.trim() || undefined,
+                  }
+                : r
+            )
+          );
+        }
+        showToast(`Updated Doe #${doeFormTag} pre-breeding flushing record.`, 'success');
+      } else {
+        await addDoeFlushingRecord({
+          doe_tag: doeFormTag.trim().toUpperCase(),
+          start_date: doeFormStartDate,
+          end_date: doeFormEndDate,
+          feeding_program: doeFormFeeding.trim(),
+          body_condition: doeFormCondition,
+          status: doeFormStatus,
+          notes: doeFormNotes.trim() || undefined,
+        });
+        showToast(`Saved Doe #${doeFormTag} to pre-breeding flushing in database.`, 'success');
+      }
+      setIsDoeModalOpen(false);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save pre-breeding flushing record', 'error');
     }
-    setIsDoeModalOpen(false);
   };
 
-  // Delete Doe Record
-  const handleDeleteDoe = (id: string) => {
-    setDoeRecords(prev => prev.filter(r => r.id !== id));
+  // Delete Doe Record with confirmation dialogue
+  const handleDeleteDoe = (record: DoeFlushingRecord) => {
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Doe Flushing: #${record.doe_tag}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await deleteDoeFlushingRecord(record.id);
+          if (propSetDoeRecords) {
+            propSetDoeRecords(prev => prev.filter(r => r.id !== record.id));
+          }
+          showToast(`Doe #${record.doe_tag} removed from pre-breeding preparation.`, 'info');
+        } catch (err: any) {
+          showToast(err?.message || 'Failed to delete pre-breeding record', 'error');
+        }
+      },
+    });
   };
 
   // Open Buck Add
@@ -334,8 +307,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     setIsBuckModalOpen(true);
   };
 
-  // Save Buck Record
-  const handleSaveBuck = (e: React.FormEvent) => {
+  // Save Buck Record to database
+  const handleSaveBuck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buckFormTag.trim()) return;
 
@@ -345,43 +318,74 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       return;
     }
 
-    if (editingBuckRecord) {
-      setBuckRecords(prev =>
-        prev.map(r =>
-          r.id === editingBuckRecord.id
-            ? {
-                ...r,
-                buck_tag: buckFormTag.trim().toUpperCase(),
-                start_date: buckFormStartDate,
-                end_date: buckFormEndDate,
-                body_condition: buckFormCondition,
-                health_status: buckFormHealth,
-                breeding_readiness: buckFormReadiness,
-                notes: buckFormNotes.trim() || undefined,
-              }
-            : r
-        )
-      );
-    } else {
-      const newRec: BuckConditioningRecord = {
-        id: `cond-${Date.now()}`,
-        buck_tag: buckFormTag.trim().toUpperCase(),
-        start_date: buckFormStartDate,
-        end_date: buckFormEndDate,
-        body_condition: buckFormCondition,
-        health_status: buckFormHealth,
-        breeding_readiness: buckFormReadiness,
-        notes: buckFormNotes.trim() || undefined,
-        created_at: new Date().toISOString(),
-      };
-      setBuckRecords(prev => [newRec, ...prev]);
+    try {
+      if (editingBuckRecord) {
+        await updateBuckConditioningRecord(editingBuckRecord.id, {
+          buck_tag: buckFormTag.trim().toUpperCase(),
+          start_date: buckFormStartDate,
+          end_date: buckFormEndDate,
+          body_condition: buckFormCondition,
+          health_status: buckFormHealth,
+          breeding_readiness: buckFormReadiness,
+          notes: buckFormNotes.trim() || undefined,
+        });
+        if (propSetBuckRecords) {
+          propSetBuckRecords(prev =>
+            prev.map(r =>
+              r.id === editingBuckRecord.id
+                ? {
+                    ...r,
+                    buck_tag: buckFormTag.trim().toUpperCase(),
+                    start_date: buckFormStartDate,
+                    end_date: buckFormEndDate,
+                    body_condition: buckFormCondition,
+                    health_status: buckFormHealth,
+                    breeding_readiness: buckFormReadiness,
+                    notes: buckFormNotes.trim() || undefined,
+                  }
+                : r
+            )
+          );
+        }
+        showToast(`Updated Buck #${buckFormTag} pre-breeding conditioning record.`, 'success');
+      } else {
+        await addBuckConditioningRecord({
+          buck_tag: buckFormTag.trim().toUpperCase(),
+          start_date: buckFormStartDate,
+          end_date: buckFormEndDate,
+          body_condition: buckFormCondition,
+          health_status: buckFormHealth,
+          breeding_readiness: buckFormReadiness,
+          notes: buckFormNotes.trim() || undefined,
+        });
+        showToast(`Saved Buck #${buckFormTag} to pre-breeding conditioning in database.`, 'success');
+      }
+      setIsBuckModalOpen(false);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save buck conditioning record', 'error');
     }
-    setIsBuckModalOpen(false);
   };
 
-  // Delete Buck Record
-  const handleDeleteBuck = (id: string) => {
-    setBuckRecords(prev => prev.filter(r => r.id !== id));
+  // Delete Buck Record with confirmation dialogue
+  const handleDeleteBuck = (record: BuckConditioningRecord) => {
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `Buck Conditioning: #${record.buck_tag}`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await deleteBuckConditioningRecord(record.id);
+          if (propSetBuckRecords) {
+            propSetBuckRecords(prev => prev.filter(r => r.id !== record.id));
+          }
+          showToast(`Buck #${record.buck_tag} removed from pre-breeding preparation.`, 'info');
+        } catch (err: any) {
+          showToast(err?.message || 'Failed to delete pre-breeding record', 'error');
+        }
+      },
+    });
   };
 
   // Calculate days progress and remaining
@@ -565,7 +569,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteDoe(record.id)}
+                          onClick={() => handleDeleteDoe(record)}
                           className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           title="Delete"
                           aria-label={`Delete ${record.doe_tag}`}
@@ -766,7 +770,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteBuck(record.id)}
+                          onClick={() => handleDeleteBuck(record)}
                           className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           title="Delete"
                           aria-label={`Delete ${record.buck_tag}`}

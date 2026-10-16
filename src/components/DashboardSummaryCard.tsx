@@ -83,23 +83,14 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
 
   // Active mature does currently in pre-breeding flushing
   const flushingDoesCount = React.useMemo(() => {
-    const userKey = farm.user?.uid ? `sgm_doe_flushing_records_${farm.user.uid}` : null;
-    let records: Array<{ doe_tag: string; status?: string }> = [];
+    let records: Array<{ doe_tag: string; status?: string }> = farm.doeFlushingRecords || [];
 
-    try {
-      if (userKey) {
-        const saved = localStorage.getItem(userKey);
-        if (saved) records = JSON.parse(saved);
-      }
-      if (!records || records.length === 0) {
+    if (!records || records.length === 0) {
+      try {
         const savedGlobal = localStorage.getItem('sgm_doe_flushing_records');
         if (savedGlobal) records = JSON.parse(savedGlobal);
-      }
-      if (!records || records.length === 0) {
-        const savedAnon = localStorage.getItem('sgm_doe_flushing_records_anon');
-        if (savedAnon) records = JSON.parse(savedAnon);
-      }
-    } catch {}
+      } catch {}
+    }
 
     // Exclude does that are already mated or pregnant
     const matedTags = new Set(

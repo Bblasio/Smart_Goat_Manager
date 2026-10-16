@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useUnits } from '../context/UnitsContext';
 import { useToast } from '../context/ToastContext';
+import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { ExpenseCategory } from '../types';
 import { Pagination } from './Pagination';
 import {
@@ -40,6 +41,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
+  const { confirmDelete } = useConfirmDialog();
 
   // Modal / Form state
   const [showAddExpenseModal, setShowAddExpenseModal] = useState(false);
@@ -298,21 +300,30 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     }
   };
 
-  const handleDeleteItem = async (entry: LedgerEntry) => {
-    try {
-      if (entry.type === 'expense') {
-        await deleteExpense(entry.originalId);
-        showToast(`Expense "${entry.title}" removed.`, 'info');
-        setSuccessToast(`Expense "${entry.title}" removed.`);
-      } else {
-        await deleteSale(entry.originalId);
-        showToast(`Sale record "${entry.title}" removed.`, 'info');
-        setSuccessToast(`Sale record "${entry.title}" removed.`);
-      }
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to remove transaction', 'error');
-    }
-    setTimeout(() => setSuccessToast(null), 3000);
+  const handleDeleteItem = (entry: LedgerEntry) => {
+    confirmDelete({
+      title: 'Delete Record?',
+      itemName: `${entry.type === 'expense' ? 'Expense' : 'Sale'}: "${entry.title}" (${formatCurrency(entry.amount)})`,
+      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: async () => {
+        try {
+          if (entry.type === 'expense') {
+            await deleteExpense(entry.originalId);
+            showToast(`Expense "${entry.title}" removed.`, 'info');
+            setSuccessToast(`Expense "${entry.title}" removed.`);
+          } else {
+            await deleteSale(entry.originalId);
+            showToast(`Sale record "${entry.title}" removed.`, 'info');
+            setSuccessToast(`Sale record "${entry.title}" removed.`);
+          }
+        } catch (err: any) {
+          showToast(err?.message || 'Failed to remove transaction', 'error');
+        }
+        setTimeout(() => setSuccessToast(null), 3000);
+      },
+    });
   };
 
   const handleExportFinancialCsv = () => {

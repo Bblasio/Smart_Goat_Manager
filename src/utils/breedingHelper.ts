@@ -207,3 +207,47 @@ export function getActiveConfirmedPregnancies(
   return list;
 }
 
+export type GoatGroup = 'A' | 'B' | 'C' | 'D';
+
+/**
+ * Returns the permitted mating partner group for a given group.
+ * Rule: Group A can only mate with Group D (and D with A).
+ *       Group B can only mate with Group C (and C with B).
+ */
+export function getCompatibleMatingGroup(group?: string | null): GoatGroup | null {
+  if (!group) return null;
+  const g = group.trim().toUpperCase();
+  if (g === 'A') return 'D';
+  if (g === 'D') return 'A';
+  if (g === 'B') return 'C';
+  if (g === 'C') return 'B';
+  return null;
+}
+
+/**
+ * Validates whether two goats can mate based on their genetic lineage groups.
+ */
+export function checkGroupMatingCompatibility(
+  groupFemale?: string | null,
+  groupMale?: string | null
+): { compatible: boolean; message?: string } {
+  if (!groupFemale || !groupMale) {
+    return { compatible: true };
+  }
+  const f = groupFemale.trim().toUpperCase();
+  const m = groupMale.trim().toUpperCase();
+
+  const isAD = (f === 'A' && m === 'D') || (f === 'D' && m === 'A');
+  const isBC = (f === 'B' && m === 'C') || (f === 'C' && m === 'B');
+
+  if (isAD || isBC) {
+    return { compatible: true };
+  }
+
+  const expectedPartner = getCompatibleMatingGroup(f);
+  return {
+    compatible: false,
+    message: `Incompatible Mating Groups: Doe is in Group ${f} and Buck is in Group ${m}. Group ${f} is restricted to mating only with Group ${expectedPartner || 'D'}.`,
+  };
+}
+

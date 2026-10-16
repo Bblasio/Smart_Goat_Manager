@@ -6559,6 +6559,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteActivity,
         isolateGoatToQuarantine,
         releaseGoatFromQuarantine,
+        updateQuarantineRoutine,
         farmTasks,
         addFarmTask,
         toggleTaskDone,

@@ -22,8 +22,10 @@ import {
   ExternalLink,
   ShieldCheck,
   ShieldAlert,
-  Plus
+  Plus,
+  DollarSign
 } from 'lucide-react';
+import { getCompatibleMatingGroup } from '../utils/breedingHelper';
 
 interface AnimalRecordDetailModalProps {
   isOpen: boolean;
@@ -445,6 +447,35 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         </span>
                       )}
                     </span>
+                  </div>
+                  {/* Genetic Lineage Group & Mating Rules */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2 bg-purple-50/40 dark:bg-purple-950/20">
+                    <span className="text-purple-800 dark:text-purple-300 font-medium">Genetic Lineage</span>
+                    <div className="sm:col-span-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mr-2">
+                        Group {goat.group || 'A'}
+                      </span>
+                      <span className="text-xs text-stone-600 dark:text-stone-300">
+                        Permitted mating partner: <strong className="font-bold text-purple-900 dark:text-purple-200">Group {getCompatibleMatingGroup(goat.group || 'A') || 'D'}</strong> (Rule: A↔D, B↔C)
+                      </span>
+                    </div>
+                  </div>
+                  {/* Acquisition, Seller & Mortality Outflow Protection */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2 bg-amber-50/40 dark:bg-amber-950/20">
+                    <span className="text-amber-800 dark:text-amber-300 font-medium">Acquisition &amp; Asset Value</span>
+                    <div className="sm:col-span-2 text-xs text-stone-800 dark:text-stone-200">
+                      <span className="font-bold font-mono text-stone-900 dark:text-white">
+                        {goat.purchase_price ? formatCurrency(goat.purchase_price) : 'No purchase price recorded'}
+                      </span>
+                      {goat.seller_name && (
+                        <span className="ml-2 text-stone-600 dark:text-stone-400">
+                          • Vendor: <strong className="font-semibold text-stone-900 dark:text-stone-200">{goat.seller_name}</strong>
+                        </span>
+                      )}
+                      <p className="text-[11px] text-amber-700/80 dark:text-amber-400 mt-0.5">
+                        Attached asset value: written off as farm loss outflow upon mortality.
+                      </p>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Parentage</span>

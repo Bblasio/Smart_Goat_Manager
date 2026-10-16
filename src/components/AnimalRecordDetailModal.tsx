@@ -448,15 +448,12 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       )}
                     </span>
                   </div>
-                  {/* Genetic Lineage Group & Mating Rules */}
+                  {/* Herd Group */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2 bg-purple-50/40 dark:bg-purple-950/20">
-                    <span className="text-purple-800 dark:text-purple-300 font-medium">Genetic Lineage</span>
+                    <span className="text-purple-800 dark:text-purple-300 font-medium">Group</span>
                     <div className="sm:col-span-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mr-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                         Group {goat.group || 'A'}
-                      </span>
-                      <span className="text-xs text-stone-600 dark:text-stone-300">
-                        Permitted mating partner: <strong className="font-bold text-purple-900 dark:text-purple-200">Group {getCompatibleMatingGroup(goat.group || 'A') || 'D'}</strong> (Rule: A↔D, B↔C)
                       </span>
                     </div>
                   </div>

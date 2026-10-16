@@ -173,7 +173,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           quarantine_days: 30,
           photo_url: goatPhoto || undefined,
         });
-        setSuccessMsg(`Goat #${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} added to Group ${goatGroup}! Placed in 30-day biosecurity quarantine with intake medical routines.`);
+        setSuccessMsg(`Goat #${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} added successfully.`);
         setGoatTag('');
         setGoatName('');
         setSellerName('');
@@ -606,14 +606,11 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 </div>
               </div>
 
-              {/* Genetic Lineage Group & Herd Status */}
+              {/* Herd Group & Herd Status */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1 flex items-center justify-between">
-                    <span>Genetic Lineage Group *</span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">
-                      Mating rule: A↔D, B↔C
-                    </span>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Group *
                   </label>
                   <select
                     id="select-goat-group"
@@ -621,10 +618,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     onChange={e => setGoatGroup(e.target.value as any)}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
-                    <option value="A">Group A (Can only mate with Group D)</option>
-                    <option value="B">Group B (Can only mate with Group C)</option>
-                    <option value="C">Group C (Can only mate with Group B)</option>
-                    <option value="D">Group D (Can only mate with Group A)</option>
+                    <option value="A">Group A</option>
+                    <option value="B">Group B</option>
+                    <option value="C">Group C</option>
+                    <option value="D">Group D</option>
                   </select>
                 </div>
 
@@ -638,8 +635,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     onChange={e => setGoatStatus(e.target.value as any)}
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-medium"
                   >
-                    <option value="Quarantine">Quarantine (Recommended: 30-Day Intake)</option>
-                    <option value="Active">Active (General Herd)</option>
+                    <option value="Quarantine">Quarantine</option>
+                    <option value="Active">Active</option>
                     <option value="Pregnant">Pregnant</option>
                     <option value="Sold">Sold</option>
                     <option value="Dead">Dead (Deceased)</option>
@@ -647,7 +644,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 </div>
               </div>
 
-              {/* Seller Name and Purchase Price (Attached to Mortality Outflow) */}
+              {/* Seller Name and Purchase Price */}
               <div className="grid grid-cols-2 gap-3 p-3.5 bg-amber-50/60 dark:bg-amber-950/20 rounded-2xl border border-amber-200/80 dark:border-amber-900/40">
                 <div>
                   <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1 flex items-center gap-1">
@@ -661,9 +658,6 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     onChange={e => setSellerName(e.target.value)}
                     className="w-full px-3 py-2 border border-amber-300 dark:border-amber-800 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                   />
-                  <span className="text-[10px] text-amber-700/80 dark:text-amber-400 mt-1 block">
-                    Origin breeder or commercial vendor
-                  </span>
                 </div>
 
                 <div>
@@ -680,24 +674,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     onChange={e => setPurchasePrice(e.target.value)}
                     className="w-full px-3 py-2 border border-amber-300 dark:border-amber-800 dark:bg-stone-800 dark:text-white rounded-xl text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                   />
-                  <span className="text-[10px] text-amber-700/80 dark:text-amber-400 mt-1 block">
-                    Loss outflow on mortality
-                  </span>
                 </div>
               </div>
-
-              {/* Automatic 30-day Quarantine Biosecurity Banner */}
-              {goatStatus === 'Quarantine' && (
-                <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-emerald-950 dark:text-emerald-200">
-                    <p className="font-bold">Automatic 30-Day Biosecurity Quarantine Protocol</p>
-                    <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5">
-                      New arrival will be isolated for 30 days. Standard intake medical routines (Day 1 Intake Exam, Day 3 Deworming, Day 7 CDT Booster Vaccine, Day 14 Hoof Dip) will be automatically embedded in the Quarantine Bay.
-                    </p>
-                  </div>
-                </div>
-              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

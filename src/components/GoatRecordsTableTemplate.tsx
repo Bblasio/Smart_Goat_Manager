@@ -431,7 +431,6 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   // Group Badge Styling Helper
   const getGroupBadge = (group?: string) => {
     const g = (group || 'A').toUpperCase();
-    const partner = getCompatibleMatingGroup(g) || 'D';
 
     switch (g) {
       case 'A':
@@ -439,21 +438,18 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
           pill: 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border-purple-300 dark:border-purple-800',
           dot: 'bg-purple-600',
           label: 'Group A',
-          partnerLabel: 'Mates with D',
         };
       case 'B':
         return {
           pill: 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-800',
           dot: 'bg-indigo-600',
           label: 'Group B',
-          partnerLabel: 'Mates with C',
         };
       case 'C':
         return {
           pill: 'bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-800',
           dot: 'bg-sky-600',
           label: 'Group C',
-          partnerLabel: 'Mates with B',
         };
       case 'D':
       default:
@@ -461,7 +457,6 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
           pill: 'bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
           dot: 'bg-amber-600',
           label: 'Group D',
-          partnerLabel: 'Mates with A',
         };
     }
   };
@@ -491,7 +486,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
           </div>
         </button>
 
-        {/* Group A (Mates with D) */}
+        {/* Group A */}
         <button
           type="button"
           onClick={() => setFilterGroup(filterGroup === 'A' ? 'all' : 'A')}
@@ -501,25 +496,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
               : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 hover:border-purple-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-            <span className={filterGroup === 'A' ? 'text-purple-100' : 'text-purple-700 dark:text-purple-400'}>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+            <span className={filterGroup === 'A' ? 'text-purple-100' : ''}>
               Group A
-            </span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
-              filterGroup === 'A' ? 'bg-white/20 text-white' : 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300'
-            }`}>
-              ↔ D
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-black mt-1 font-mono">
             {groupStats.groupA}
           </div>
           <div className={`text-[10px] mt-0.5 ${filterGroup === 'A' ? 'text-purple-100' : 'text-stone-500'}`}>
-            Mates with Group D
+            Livestock
           </div>
         </button>
 
-        {/* Group B (Mates with C) */}
+        {/* Group B */}
         <button
           type="button"
           onClick={() => setFilterGroup(filterGroup === 'B' ? 'all' : 'B')}
@@ -529,25 +519,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
               : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 hover:border-indigo-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-            <span className={filterGroup === 'B' ? 'text-indigo-100' : 'text-indigo-700 dark:text-indigo-400'}>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+            <span className={filterGroup === 'B' ? 'text-indigo-100' : ''}>
               Group B
-            </span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
-              filterGroup === 'B' ? 'bg-white/20 text-white' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'
-            }`}>
-              ↔ C
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-black mt-1 font-mono">
             {groupStats.groupB}
           </div>
           <div className={`text-[10px] mt-0.5 ${filterGroup === 'B' ? 'text-indigo-100' : 'text-stone-500'}`}>
-            Mates with Group C
+            Livestock
           </div>
         </button>
 
-        {/* Group C (Mates with B) */}
+        {/* Group C */}
         <button
           type="button"
           onClick={() => setFilterGroup(filterGroup === 'C' ? 'all' : 'C')}
@@ -557,25 +542,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
               : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 hover:border-sky-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-            <span className={filterGroup === 'C' ? 'text-sky-100' : 'text-sky-700 dark:text-sky-400'}>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+            <span className={filterGroup === 'C' ? 'text-sky-100' : ''}>
               Group C
-            </span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
-              filterGroup === 'C' ? 'bg-white/20 text-white' : 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
-            }`}>
-              ↔ B
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-black mt-1 font-mono">
             {groupStats.groupC}
           </div>
           <div className={`text-[10px] mt-0.5 ${filterGroup === 'C' ? 'text-sky-100' : 'text-stone-500'}`}>
-            Mates with Group B
+            Livestock
           </div>
         </button>
 
-        {/* Group D (Mates with A) */}
+        {/* Group D */}
         <button
           type="button"
           onClick={() => setFilterGroup(filterGroup === 'D' ? 'all' : 'D')}
@@ -585,25 +565,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
               : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 hover:border-amber-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-            <span className={filterGroup === 'D' ? 'text-amber-100' : 'text-amber-700 dark:text-amber-400'}>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <span className={filterGroup === 'D' ? 'text-amber-100' : ''}>
               Group D
-            </span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
-              filterGroup === 'D' ? 'bg-white/20 text-white' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
-            }`}>
-              ↔ A
             </span>
           </div>
           <div className="text-xl sm:text-2xl font-black mt-1 font-mono">
             {groupStats.groupD}
           </div>
           <div className={`text-[10px] mt-0.5 ${filterGroup === 'D' ? 'text-amber-100' : 'text-stone-500'}`}>
-            Mates with Group A
+            Livestock
           </div>
         </button>
 
-        {/* 30-Day Quarantine Bay */}
+        {/* Quarantine */}
         <button
           type="button"
           onClick={() => setFilterStatus(filterStatus === 'Quarantine' ? 'all' : 'Quarantine')}
@@ -617,17 +592,12 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
             <span className={filterStatus === 'Quarantine' ? 'text-yellow-100' : 'text-yellow-700 dark:text-yellow-400 flex items-center gap-1'}>
               <ShieldAlert className="w-3.5 h-3.5" /> Quarantine
             </span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
-              filterStatus === 'Quarantine' ? 'bg-white/20 text-white' : 'bg-yellow-100 dark:bg-yellow-950 text-yellow-800 dark:text-yellow-300'
-            }`}>
-              30d
-            </span>
           </div>
           <div className="text-xl sm:text-2xl font-black mt-1 font-mono">
             {groupStats.inQuarantine}
           </div>
           <div className={`text-[10px] mt-0.5 ${filterStatus === 'Quarantine' ? 'text-yellow-100' : 'text-stone-500'}`}>
-            Intake Protocols Active
+            Isolated
           </div>
         </button>
 
@@ -681,10 +651,10 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
               className="bg-transparent font-bold text-stone-800 dark:text-white focus:outline-none cursor-pointer"
             >
               <option value="all">All Groups</option>
-              <option value="A">Group A (Mates with D)</option>
-              <option value="B">Group B (Mates with C)</option>
-              <option value="C">Group C (Mates with B)</option>
-              <option value="D">Group D (Mates with A)</option>
+              <option value="A">Group A</option>
+              <option value="B">Group B</option>
+              <option value="C">Group C</option>
+              <option value="D">Group D</option>
             </select>
           </div>
 
@@ -699,7 +669,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
             >
               <option value="all">All Statuses</option>
               <option value="Active">Active</option>
-              <option value="Quarantine">Quarantine (30d)</option>
+              <option value="Quarantine">Quarantine</option>
               <option value="Pregnant">Pregnant</option>
               <option value="Sold">Sold</option>
               <option value="Dead">Dead (Deceased)</option>
@@ -774,7 +744,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         <span>#{goat.tag_number}</span>
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${groupBadge.pill}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${groupBadge.dot}`} />
-                          {groupBadge.label} ({groupBadge.partnerLabel})
+                          {groupBadge.label}
                         </span>
                       </div>
                       <div className="mt-0.5">
@@ -961,7 +931,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   className="px-5 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span>GENETIC GROUP &amp; MATING</span>
+                    <span>GROUP</span>
                     <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
@@ -971,7 +941,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   className="px-5 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span>HERD STATUS &amp; ISOLATION</span>
+                    <span>STATUS</span>
                     <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
@@ -1061,17 +1031,12 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         </div>
                       </td>
 
-                      {/* Genetic Lineage Group & Mating Compatibility */}
+                      {/* Herd Group */}
                       <td className="px-5 py-3">
-                        <div className="flex flex-col gap-1 items-start">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${groupBadge.pill}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${groupBadge.dot}`} />
-                            {groupBadge.label}
-                          </span>
-                          <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium">
-                            Permitted: <strong>{groupBadge.partnerLabel}</strong>
-                          </span>
-                        </div>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${groupBadge.pill}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${groupBadge.dot}`} />
+                          {groupBadge.label}
+                        </span>
                       </td>
 
                       {/* Herd Status & Isolation */}
@@ -1489,20 +1454,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                 </select>
               </div>
 
-              {/* Genetic Lineage Group (A, B, C, D) */}
+              {/* Herd Group (A, B, C, D) */}
               <div>
                 <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">
-                  Genetic Group (Mating)
+                  Group
                 </label>
                 <select
                   value={editGroup}
                   onChange={e => setEditGroup(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="A">Group A (Mates with D)</option>
-                  <option value="B">Group B (Mates with C)</option>
-                  <option value="C">Group C (Mates with B)</option>
-                  <option value="D">Group D (Mates with A)</option>
+                  <option value="A">Group A</option>
+                  <option value="B">Group B</option>
+                  <option value="C">Group C</option>
+                  <option value="D">Group D</option>
                 </select>
               </div>
 
@@ -1515,7 +1480,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="Active">Active</option>
-                  <option value="Quarantine">Quarantine (30-day)</option>
+                  <option value="Quarantine">Quarantine</option>
                   <option value="Pregnant">Pregnant</option>
                   <option value="Sold">Sold</option>
                   <option value="Dead">Dead (Deceased)</option>

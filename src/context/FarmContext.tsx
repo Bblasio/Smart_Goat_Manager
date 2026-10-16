@@ -21,8 +21,7 @@ import {
   FarmInputRecord,
   StockMovementRecord,
   DoeFlushingRecord,
-  BuckConditioningRecord,
-  QuarantineActivityLog
+  BuckConditioningRecord
 } from '../types';
 import {
   initialFarmUser,
@@ -235,10 +234,6 @@ interface FarmContextType {
     administeredBy?: string,
     notes?: string
   ) => Promise<void>;
-  quarantineActivities: QuarantineActivityLog[];
-  addQuarantineActivity: (activity: Omit<QuarantineActivityLog, 'id' | 'created_at'>) => Promise<QuarantineActivityLog>;
-  deleteQuarantineActivity: (id: string) => Promise<void>;
-  updateQuarantineActivity: (id: string, updates: Partial<QuarantineActivityLog>) => Promise<void>;
   farmTasks: FarmTaskItem[];
   addFarmTask: (task: Omit<FarmTaskItem, 'id' | 'created_at'>) => Promise<void>;
   toggleTaskDone: (taskId: string, isDone: boolean, title?: string) => Promise<void>;
@@ -6564,7 +6559,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteActivity,
         isolateGoatToQuarantine,
         releaseGoatFromQuarantine,
-        updateQuarantineRoutine,
         farmTasks,
         addFarmTask,
         toggleTaskDone,

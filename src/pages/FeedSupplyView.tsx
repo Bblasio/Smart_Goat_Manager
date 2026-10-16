@@ -559,53 +559,9 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Inventory Navigation Module Tabs */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-1.5 shadow-2xs overflow-x-auto">
-        <nav className="flex items-center gap-1 min-w-max" aria-label="Inventory Modules">
-          {[
-            { id: 'overview', label: 'Stock Overview', icon: Layers },
-            { id: 'feeds', label: 'Feeds & Supplements', icon: Wheat, count: feeds.length },
-            { id: 'machinery', label: 'Machinery & Equipment', icon: Wrench, count: machinery.length },
-            { id: 'farm_inputs', label: 'Farm Inputs', icon: Package, count: farmInputs.length },
-            { id: 'movements', label: 'Stock Movements', icon: Truck, count: stockMovements.length },
-            { id: 'fodder', label: 'Fodder Management', icon: Sprout, count: fodder.length },
-            { id: 'meds', label: 'Medication Inventory', icon: Pill, count: medications.length },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                id={`tab-inventory-${item.id}`}
-                onClick={() => handleTabChange(item.id as InventoryTabType)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-stone-400 dark:text-stone-500'}`} />
-                <span>{item.label}</span>
-                {item.count !== undefined && (
-                  <span
-                    className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
-                    }`}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Back to Stock Overview shortcut when viewing a specific module */}
+      {/* Back to Stock Overview button when viewing a specific module */}
       {activeTab !== 'overview' && (
-        <div className="flex items-center justify-between pb-1 -mt-2">
+        <div className="flex items-center justify-between pb-1">
           <button
             type="button"
             id="btn-back-to-stock-overview"
@@ -617,7 +573,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           </button>
         </div>
       )}
-
 
       {/* 1. STOCK OVERVIEW TAB */}
       {activeTab === 'overview' && (

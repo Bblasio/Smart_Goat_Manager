@@ -4,14 +4,12 @@ import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
 import { RecordType, ExpenseCategory, UserRole } from '../types';
-import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck, ShieldAlert, DollarSign, Tag } from 'lucide-react';
+import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
 import {
   isGoatKid,
   formatGoatAgeShort,
-  MIN_BREEDING_AGE_MONTHS,
-  checkGroupMatingCompatibility,
-  getCompatibleMatingGroup
+  MIN_BREEDING_AGE_MONTHS
 } from '../utils/breedingHelper';
 
 interface AddRecordModalProps {
@@ -77,10 +75,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [goatGender, setGoatGender] = useState<'Male' | 'Female'>('Female');
   const [goatDob, setGoatDob] = useState(todayStr);
   const [goatWeight, setGoatWeight] = useState('45');
-  const [goatStatus, setGoatStatus] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold'>('Quarantine');
-  const [goatGroup, setGoatGroup] = useState<'A' | 'B' | 'C' | 'D'>('A');
-  const [sellerName, setSellerName] = useState('');
-  const [purchasePrice, setPurchasePrice] = useState('250');
+  const [goatStatus, setGoatStatus] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold'>('Active');
   const [goatPhoto, setGoatPhoto] = useState<string | undefined>(undefined);
 
   // Kid form state
@@ -167,17 +162,11 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           dob: goatDob,
           weight_kg: parseFloat(goatWeight) || 45,
           status: goatStatus,
-          group: goatGroup,
-          seller_name: sellerName.trim() || undefined,
-          purchase_price: purchasePrice ? parseFloat(purchasePrice) : undefined,
-          quarantine_days: 30,
           photo_url: goatPhoto || undefined,
         });
-        setSuccessMsg(`Goat #${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} added successfully.`);
+        setSuccessMsg(`Goat ${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} added successfully!`);
         setGoatTag('');
         setGoatName('');
-        setSellerName('');
-        setPurchasePrice('250');
         setGoatPhoto(undefined);
       } else if (recordType === 'kid_growth') {
         if (!kidTag.trim() || !kidBreed.trim()) {
@@ -274,15 +263,6 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             `Underage Sire: Buck ${cleanMale} is an immature kid (${ageLabel}). Goats must be at least 8 months old for breeding.`
           );
           return;
-        }
-
-        // Lineage Group Mating Restriction (A mates with D, B mates with C)
-        if (femaleGoat?.group && maleGoat?.group) {
-          const groupCheck = checkGroupMatingCompatibility(femaleGoat.group, maleGoat.group);
-          if (!groupCheck.compatible) {
-            setErrorMsg(groupCheck.message || `Incompatible Lineage Groups: Group ${femaleGoat.group} cannot mate with Group ${maleGoat.group}.`);
-            return;
-          }
         }
 
         const activeExisting = breeding.find(
@@ -574,9 +554,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Breed *
                   </label>
                   <input
@@ -585,101 +565,48 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Boer, Galla, Saanen..."
                     value={goatBreed}
                     onChange={e => setGoatBreed(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Gender *
                   </label>
                   <select
                     id="select-goat-gender"
                     value={goatGender}
                     onChange={e => setGoatGender(e.target.value as 'Male' | 'Female')}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
                     <option value="Female">Female (Doe)</option>
                     <option value="Male">Male (Buck)</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Herd Group & Herd Status */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Group *
-                  </label>
-                  <select
-                    id="select-goat-group"
-                    value={goatGroup}
-                    onChange={e => setGoatGroup(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                  >
-                    <option value="A">Group A</option>
-                    <option value="B">Group B</option>
-                    <option value="C">Group C</option>
-                    <option value="D">Group D</option>
-                  </select>
-                </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Herd Status *
                   </label>
                   <select
                     id="select-goat-status"
                     value={goatStatus}
                     onChange={e => setGoatStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-medium"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
-                    <option value="Quarantine">Quarantine</option>
                     <option value="Active">Active</option>
                     <option value="Pregnant">Pregnant</option>
+                    <option value="Quarantine">Quarantine</option>
                     <option value="Sold">Sold</option>
                     <option value="Dead">Dead (Deceased)</option>
                   </select>
                 </div>
               </div>
 
-              {/* Seller Name and Purchase Price */}
-              <div className="grid grid-cols-2 gap-3 p-3.5 bg-amber-50/60 dark:bg-amber-950/20 rounded-2xl border border-amber-200/80 dark:border-amber-900/40">
-                <div>
-                  <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1 flex items-center gap-1">
-                    <Tag className="w-3 h-3 text-amber-600" /> Seller / Vendor Name
-                  </label>
-                  <input
-                    id="input-seller-name"
-                    type="text"
-                    placeholder="e.g. Nairobi Livestock Market"
-                    value={sellerName}
-                    onChange={e => setSellerName(e.target.value)}
-                    className="w-full px-3 py-2 border border-amber-300 dark:border-amber-800 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1 flex items-center gap-1">
-                    <DollarSign className="w-3 h-3 text-amber-600" /> Purchase Price ({currency})
-                  </label>
-                  <input
-                    id="input-purchase-price"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="250"
-                    value={purchasePrice}
-                    onChange={e => setPurchasePrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-amber-300 dark:border-amber-800 dark:bg-stone-800 dark:text-white rounded-xl text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                  />
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Date of Birth
                   </label>
                   <input
@@ -687,11 +614,11 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={goatDob}
                     onChange={e => setGoatDob(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Current Weight ({weightUnit})
                   </label>
                   <input
@@ -699,7 +626,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="number"
                     value={goatWeight}
                     onChange={e => setGoatWeight(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>

@@ -191,32 +191,6 @@ export interface QuarantineRecord {
   created_at: string;
 }
 
-export type QuarantineActivityType =
-  | 'deworming'
-  | 'tick_control'
-  | 'vaccination'
-  | 'hoof_care'
-  | 'vitamins_minerals'
-  | 'clinical_checkup'
-  | 'parasite_screening'
-  | 'other';
-
-export interface QuarantineActivityLog {
-  id: string;
-  goat_id: string; // goat tag number or ID
-  goat_name?: string;
-  activity_type: QuarantineActivityType;
-  title: string;
-  date: string; // YYYY-MM-DD
-  medication_or_product?: string;
-  dosage?: string;
-  batch_number?: string;
-  performed_by: string;
-  notes?: string;
-  status: 'Completed' | 'Scheduled';
-  created_at: string;
-}
-
 export interface FarmTaskItem {
   id: string;
   title: string;

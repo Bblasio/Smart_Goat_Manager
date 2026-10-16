@@ -1120,21 +1120,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               type="button"
-              id="btn-nav-financial-reports"
-              onClick={onNavigateToReports}
-              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border border-stone-200/90 hover:border-emerald-300 dark:border-stone-800 dark:hover:border-emerald-800 text-left transition-all cursor-pointer group shadow-2xs"
+              onClick={() => setIsQuarantineModalOpen(true)}
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 border border-stone-200/90 hover:border-rose-300 dark:border-stone-800 dark:hover:border-rose-800 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
-                <span className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs">
-                  <TrendingUp className="w-5 h-5" />
+                <span className="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 shadow-2xs">
+                  <ShieldAlert className="w-5 h-5" />
                 </span>
-                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-rose-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                Financial Reports &amp; Cash Flow
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-400 transition-colors">
+                Quarantine &amp; Biosecurity
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
-                Sales income, operating expenses, and herd mortality loss outflows.
+                Isolate clinical cases or incoming stock into monitored isolation.
               </p>
             </button>
           </div>

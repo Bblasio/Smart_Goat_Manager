@@ -37,7 +37,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   initialView = 'all',
   mode = 'full',
 }) => {
-  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, farmName, activeRole } = useFarm();
+  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, mortalities = [], farmName, activeRole } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -51,7 +51,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
   // Filter & Search state
   const defaultFilter = mode === 'sales_only' ? 'revenue' : mode === 'expenses_only' ? 'expense' : initialView;
-  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment'>(defaultFilter);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment' | 'mortality'>(defaultFilter as any);
 
   // Sync activeFilter with initialView or mode
   React.useEffect(() => {
@@ -60,7 +60,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     } else if (mode === 'expenses_only') {
       setActiveFilter('expense');
     } else if (initialView) {
-      setActiveFilter(initialView);
+      setActiveFilter(initialView as any);
     }
   }, [initialView, mode]);
 
@@ -83,32 +83,70 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const [revError, setRevError] = useState<string | null>(null);
 
   // Financial aggregates
-  const totalRevenue = useMemo(() => {
+  const grossSalesRevenue = useMemo(() => {
     return sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
   }, [sales]);
 
-  const totalExpenses = useMemo(() => {
-    return expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const totalSalesBuyingCost = useMemo(() => {
+    return sales.reduce((sum, s) => {
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').toUpperCase() === (s.goat_id || '').toUpperCase() || g.id === s.goat_id
+      );
+      return sum + Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    }, 0);
+  }, [sales, goats]);
+
+  // Total revenue when calculating report is net profit from sales (farm earnings)
+  const netSalesProfitLoss = grossSalesRevenue - totalSalesBuyingCost;
+  const totalRevenue = netSalesProfitLoss;
+
+  const totalOperatingExpenses = useMemo(() => {
+    return expenses
+      .filter(e => !e.id.startsWith('exp-mort-') && !e.title?.toLowerCase().includes('mortality outflow loss'))
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   }, [expenses]);
 
+  const totalMortalityLoss = useMemo(() => {
+    const handledTags = new Set<string>();
+    let sum = 0;
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      handledTags.add(cleanTag);
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id
+      );
+      sum += Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    });
+    goats
+      .filter(g => g.status === 'Dead' && !handledTags.has((g.tag_number || '').trim().toUpperCase()))
+      .forEach(dg => {
+        sum += Number(dg.purchase_price || 0);
+      });
+    return sum;
+  }, [mortalities, goats]);
+
+  const totalExpenses = totalOperatingExpenses + totalMortalityLoss;
   const netProfit = totalRevenue - totalExpenses;
-  const profitMargin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : '0';
+  const profitMargin = grossSalesRevenue > 0 ? ((netProfit / grossSalesRevenue) * 100).toFixed(1) : '0';
 
   // Category breakdowns
   const categoryTotals = useMemo(() => {
-    const totals: Record<ExpenseCategory, number> = {
+    const totals: Record<string, number> = {
       Feed: 0,
       Vet: 0,
       Equipment: 0,
       Labor: 0,
       Other: 0,
+      'Mortality Loss': totalMortalityLoss,
     };
-    expenses.forEach(e => {
-      const cat = e.category || 'Other';
-      totals[cat] = (totals[cat] || 0) + (Number(e.amount) || 0);
-    });
+    expenses
+      .filter(e => !e.id.startsWith('exp-mort-') && !e.title?.toLowerCase().includes('mortality outflow loss'))
+      .forEach(e => {
+        const cat = e.category || 'Other';
+        totals[cat] = (totals[cat] || 0) + (Number(e.amount) || 0);
+      });
     return totals;
-  }, [expenses]);
+  }, [expenses, totalMortalityLoss]);
 
   // Unified financial ledger entries
   interface LedgerEntry {
@@ -121,14 +159,27 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     date: string;
     amount: number;
     rawDate: number;
+    purchasePrice?: number;
+    purchase_price?: number;
+    profitLoss?: number;
+    profit_loss?: number;
+    goatId?: string;
+    buyerName?: string;
   }
 
   const unifiedLedger = useMemo(() => {
     const entries: LedgerEntry[] = [];
 
-    // Sales -> Revenue entries
+    // Sales -> Revenue entries (with buying cost & profit/loss)
     sales.forEach(s => {
       const dateVal = s.sale_date || '';
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').toUpperCase() === (s.goat_id || '').toUpperCase() || g.id === s.goat_id
+      );
+      const purchaseCost = Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      const salePrice = Number(s.price) || 0;
+      const profitLoss = s.profit_loss != null ? Number(s.profit_loss) : (salePrice - purchaseCost);
+
       entries.push({
         id: `sale-${s.id}`,
         originalId: s.id,
@@ -137,31 +188,83 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         title: `Goat Sale (${s.goat_id || 'Herd Stock'})`,
         reference: s.buyer_name ? `Buyer: ${s.buyer_name}` : 'Commercial Sale',
         date: dateVal,
-        amount: Number(s.price) || 0,
+        amount: salePrice,
+        rawDate: dateVal ? new Date(dateVal).getTime() : 0,
+        purchasePrice: purchaseCost,
+        purchase_price: purchaseCost,
+        profitLoss: profitLoss,
+        profit_loss: profitLoss,
+        goatId: s.goat_id,
+        buyerName: s.buyer_name,
+      });
+    });
+
+    // Expenses -> Cost entries (exclude any exp-mort- to prevent duplicate mortality entry)
+    expenses
+      .filter(e => !e.id.startsWith('exp-mort-') && !e.title?.toLowerCase().includes('mortality outflow loss'))
+      .forEach(e => {
+        const dateVal = e.date || '';
+        entries.push({
+          id: `exp-${e.id}`,
+          originalId: e.id,
+          type: 'expense',
+          category: e.category,
+          title: e.title || `${e.category} Expense`,
+          reference: e.receipt_number ? `Ref #${e.receipt_number}` : (e.notes || '—'),
+          date: dateVal,
+          amount: Number(e.amount) || 0,
+          rawDate: dateVal ? new Date(dateVal).getTime() : 0,
+        });
+      });
+
+    // Mortalities -> Livestock Asset Loss entries
+    const handledMortalityTags = new Set<string>();
+
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      handledMortalityTags.add(cleanTag);
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id
+      );
+      const lossAmount = Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      const dateVal = m.death_date || '';
+
+      entries.push({
+        id: `mort-${m.id}`,
+        originalId: m.id,
+        type: 'expense',
+        category: 'Mortality Loss',
+        title: `Mortality Loss: #${m.goat_id || 'Goat'}`,
+        reference: `Asset Loss (${m.death_cause || 'Deceased'})${lossAmount > 0 ? ` • Bought at ${formatCurrency(lossAmount)}` : ''}`,
+        date: dateVal,
+        amount: lossAmount,
         rawDate: dateVal ? new Date(dateVal).getTime() : 0,
       });
     });
 
-    // Expenses -> Cost entries
-    expenses.forEach(e => {
-      const dateVal = e.date || '';
-      entries.push({
-        id: `exp-${e.id}`,
-        originalId: e.id,
-        type: 'expense',
-        category: e.category,
-        title: e.title || `${e.category} Expense`,
-        reference: e.receipt_number ? `Ref #${e.receipt_number}` : (e.notes || '—'),
-        date: dateVal,
-        amount: Number(e.amount) || 0,
-        rawDate: dateVal ? new Date(dateVal).getTime() : 0,
+    // Also include any dead goats in herd not yet in mortalities that carry purchase_price
+    goats
+      .filter(g => g.status === 'Dead' && !handledMortalityTags.has((g.tag_number || '').trim().toUpperCase()))
+      .forEach(dg => {
+        const lossAmount = Number(dg.purchase_price || 0);
+        const dateVal = dg.death_date || dg.created_at || '';
+        entries.push({
+          id: `mort-goat-${dg.id}`,
+          originalId: dg.id,
+          type: 'expense',
+          category: 'Mortality Loss',
+          title: `Mortality Loss: #${dg.tag_number}`,
+          reference: `Asset Loss (${dg.death_cause || 'Deceased'})${lossAmount > 0 ? ` • Bought at ${formatCurrency(lossAmount)}` : ''}`,
+          date: dateVal,
+          amount: lossAmount,
+          rawDate: dateVal ? new Date(dateVal).getTime() : 0,
+        });
       });
-    });
 
     // Sort newest to oldest
     entries.sort((a, b) => b.rawDate - a.rawDate);
     return entries;
-  }, [sales, expenses]);
+  }, [sales, expenses, mortalities, goats, formatCurrency]);
 
   // Filtered ledger
   const filteredLedger = useMemo(() => {
@@ -301,6 +404,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   };
 
   const handleDeleteItem = (entry: LedgerEntry) => {
+    if (entry.category === 'Mortality Loss') {
+      showToast('Mortality losses are managed directly in the livestock mortality register.', 'info');
+      return;
+    }
     confirmDelete({
       title: 'Delete Record?',
       itemName: `${entry.type === 'expense' ? 'Expense' : 'Sale'}: "${entry.title}" (${formatCurrency(entry.amount)})`,
@@ -373,6 +480,13 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       );
     }
     switch (category) {
+      case 'Mortality Loss':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <AlertCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+            Mortality Loss
+          </span>
+        );
       case 'Feed':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
@@ -423,23 +537,81 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
       {/* Top Action Bar styled per active mode */}
       {mode === 'sales_only' ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-              Sales Records
-            </h2>
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                Sales Records
+              </h2>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Goat sales tracking with purchase cost recognition and net profit/loss calculations.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                id="btn-log-revenue-trigger"
+                onClick={() => setShowAddRevenueModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Record Sale</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              id="btn-log-revenue-trigger"
-              onClick={() => setShowAddRevenueModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>Record Sale</span>
-            </button>
+          {/* Sales Specific KPI Cards: Buying Price vs Sale Price = Net Profit/Loss */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">
+            <StatCard
+              label="Gross Sales Receipts"
+              value={formatCurrency(grossSalesRevenue)}
+              variant="emerald"
+              icon={<TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />}
+              subtext={
+                <div className="text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-1">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>{sales.length} goat sale transaction(s)</span>
+                </div>
+              }
+            />
+
+            <StatCard
+              label="Total Buying Cost (Goats Sold)"
+              value={formatCurrency(totalSalesBuyingCost)}
+              variant="default"
+              icon={<Tag className="w-4 h-4 text-stone-600 dark:text-stone-300" />}
+              subtext="Acquisition cost carried by sold goats (KES 0 for kids)"
+            />
+
+            <StatCard
+              label="Total Revenue (Net Sales Profit / Loss)"
+              value={`${netSalesProfitLoss >= 0 ? '+' : ''}${formatCurrency(netSalesProfitLoss)}`}
+              variant={netSalesProfitLoss >= 0 ? 'emerald' : 'rose'}
+              icon={
+                netSalesProfitLoss >= 0 ? (
+                  <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+                ) : (
+                  <TrendingDown className="w-4 h-4 text-rose-700 dark:text-rose-300" />
+                )
+              }
+              badge={
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    netSalesProfitLoss >= 0
+                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700'
+                      : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
+                  }`}
+                >
+                  {netSalesProfitLoss >= 0 ? 'Net Sales Profit' : 'Net Sales Loss'}
+                </span>
+              }
+              subtext={
+                totalSalesBuyingCost > 0
+                  ? `${Math.round((netSalesProfitLoss / totalSalesBuyingCost) * 100)}% return on acquisition cost`
+                  : 'Pure profit on farm-born kids / stock'
+              }
+            />
           </div>
         </div>
       ) : mode === 'expenses_only' ? (
@@ -470,7 +642,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <span>Financial Inflow, Cash Flow & Operational Ledger</span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              Monitor commercial cash flow, operating disbursements, and audited revenue transactions.
+              Monitor commercial cash flow, operating disbursements, mortality asset losses, and revenue transactions.
             </p>
           </div>
 
@@ -515,35 +687,55 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
             {/* Total Revenue */}
             <StatCard
-              label="Total Revenue (Sales)"
-              value={formatCurrency(totalRevenue)}
+              label="Total Revenue (Net Profit from Sales)"
+              value={`${totalRevenue >= 0 ? '+' : ''}${formatCurrency(totalRevenue)}`}
               variant="emerald"
               icon={<TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />}
               subtext={
                 <div className="text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-1">
                   <ArrowUpRight className="w-3.5 h-3.5" />
-                  <span>{sales.length} commercial sale transaction(s)</span>
+                  <span>Gross: {formatCurrency(grossSalesRevenue)} • Buying Cost: -{formatCurrency(totalSalesBuyingCost)}</span>
                 </div>
               }
             />
 
-            {/* Total Expenses */}
+            {/* Total Expenses (Operating + Mortality) */}
             <StatCard
-              label="Total Operating Expenses"
+              label="Total Operating Expenses & Outflows"
               value={formatCurrency(totalExpenses)}
               icon={<TrendingDown className="w-4 h-4 text-rose-700 dark:text-rose-300" />}
               variant="rose"
               subtext={
                 <div className="text-rose-800 dark:text-rose-300 font-medium flex items-center gap-1">
                   <ArrowDownRight className="w-3.5 h-3.5" />
-                  <span>{expenses.length} expense log(s) across operations</span>
+                  <span>{expenses.length} expense log(s){totalMortalityLoss > 0 ? ` + ${formatCurrency(totalMortalityLoss)} mortality loss` : ''}</span>
                 </div>
               }
             />
 
+            {/* Livestock Mortality Loss */}
+            {totalMortalityLoss > 0 && (
+              <StatCard
+                label="Livestock Mortality Losses"
+                value={formatCurrency(totalMortalityLoss)}
+                icon={<AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-300" />}
+                variant="rose"
+                badge={
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                    Loss Record
+                  </span>
+                }
+                subtext={
+                  <div className="text-rose-700 dark:text-rose-400 font-medium flex items-center gap-1">
+                    <span>{mortalities.length} deceased goat(s) original purchase value</span>
+                  </div>
+                }
+              />
+            )}
+
             {/* Net Profit / Margin */}
             <StatCard
-              label="Net Farm Cash Flow"
+              label="Net Farm Operating Profit"
               value={`${netProfit >= 0 ? '+' : ''}${formatCurrency(netProfit)}`}
               variant={netProfit >= 0 ? 'blue' : 'amber'}
               badge={
@@ -557,7 +749,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   {profitMargin}% Margin
                 </span>
               }
-              subtext={netProfit >= 0 ? 'Profitable commercial return' : 'Operating investment deficit'}
+              subtext={netProfit >= 0 ? 'Total revenue minus expenses & mortalities' : 'Operating investment deficit'}
             />
           </div>
 
@@ -759,38 +951,82 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   </div>
                   {entry.reference && (
                     <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                      Ref: <span className="font-medium text-stone-700 dark:text-stone-300">{entry.reference}</span>
+                      {mode === 'sales_only' ? 'Buyer: ' : 'Ref: '}
+                      <span className="font-medium text-stone-700 dark:text-stone-300">{entry.reference}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Bottom line: Single colored amount (green for inflow, red for outflow) & action */}
-                <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
-                  <div className="text-[11px] font-medium text-stone-400 uppercase tracking-wider">
-                    {entry.type === 'revenue' ? 'Inflow' : 'Outflow'}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {entry.type === 'revenue' ? (
-                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400 font-mono">
+                {/* Sales with purchase price & profit/loss calculation */}
+                {entry.type === 'revenue' && entry.purchase_price !== undefined ? (
+                  <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-1">
+                    <div className="flex items-center justify-between text-xs text-stone-500">
+                      <span>Buying Price:</span>
+                      <span className="font-mono font-medium text-stone-700 dark:text-stone-300">
+                        {entry.purchase_price === 0 ? 'KES 0 (Kid)' : formatCurrency(entry.purchase_price)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-stone-500">
+                      <span>Sale Price:</span>
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         +{formatCurrency(entry.amount)}
                       </span>
-                    ) : (
-                      <span className="font-bold text-sm text-rose-700 dark:text-rose-400 font-mono">
-                        -{formatCurrency(entry.amount)}
-                      </span>
-                    )}
-                    {isOwner && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteItem(entry)}
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ml-1"
-                        title="Delete record"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-dashed border-stone-100 dark:border-stone-800">
+                      <span className="text-[11px] font-semibold uppercase text-stone-400">Profit / Loss:</span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`font-bold text-xs font-mono px-2 py-0.5 rounded-full ${
+                            (entry.profit_loss ?? 0) >= 0
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                          }`}
+                        >
+                          {(entry.profit_loss ?? 0) >= 0 ? '+' : ''}
+                          {formatCurrency(entry.profit_loss ?? 0)}
+                        </span>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteItem(entry)}
+                            className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                            title="Delete record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  /* Standard Bottom line: Single colored amount & action */
+                  <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+                    <div className="text-[11px] font-medium text-stone-400 uppercase tracking-wider">
+                      {entry.type === 'revenue' ? 'Inflow' : 'Outflow'}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {entry.type === 'revenue' ? (
+                        <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400 font-mono">
+                          +{formatCurrency(entry.amount)}
+                        </span>
+                      ) : (
+                        <span className="font-bold text-sm text-rose-700 dark:text-rose-400 font-mono">
+                          -{formatCurrency(entry.amount)}
+                        </span>
+                      )}
+                      {isOwner && entry.category !== 'Mortality Loss' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteItem(entry)}
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ml-1"
+                          title="Delete record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ))
           ) : (
@@ -826,20 +1062,26 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   }`}>Category</th>
                 )}
                 <th className="px-4 py-3 min-w-[180px]">
-                  {mode === 'sales_only' ? 'Goat / Transaction' : 'Description / Item'}
+                  {mode === 'sales_only' ? 'Goat / Tag' : 'Description / Item'}
                 </th>
                 <th className="px-4 py-3 min-w-[150px]">
                   {mode === 'sales_only' ? 'Buyer Name' : 'Reference / Notes'}
                 </th>
-                {mode !== 'expenses_only' && (
-                  <th className="px-4 py-3 text-right min-w-[120px]">
-                    {mode === 'sales_only' ? 'Sale Price' : 'Inflow (Revenue)'}
-                  </th>
-                )}
-                {mode !== 'sales_only' && (
-                  <th className="px-4 py-3 text-right min-w-[120px]">
-                    {mode === 'expenses_only' ? 'Amount' : 'Outflow (Expense)'}
-                  </th>
+                {mode === 'sales_only' ? (
+                  <>
+                    <th className="px-4 py-3 text-right min-w-[120px]">Buying Price</th>
+                    <th className="px-4 py-3 text-right min-w-[120px]">Sale Price</th>
+                    <th className="px-4 py-3 text-right min-w-[130px]">Profit / Loss</th>
+                  </>
+                ) : (
+                  <>
+                    {mode !== 'expenses_only' && (
+                      <th className="px-4 py-3 text-right min-w-[120px]">Inflow (Revenue)</th>
+                    )}
+                    <th className="px-4 py-3 text-right min-w-[120px]">
+                      {mode === 'expenses_only' ? 'Amount' : 'Outflow (Expense)'}
+                    </th>
+                  </>
                 )}
                 <th className="px-4 py-3 text-center min-w-[70px]">Actions</th>
               </tr>
@@ -864,30 +1106,57 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400">
                       {entry.reference || '—'}
                     </td>
-                    {mode !== 'expenses_only' && (
-                      <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                        {entry.type === 'revenue' ? (
-                          <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                            +{formatCurrency(entry.amount)}
-                          </span>
-                        ) : (
-                          <span className="text-stone-300 dark:text-stone-600">—</span>
+                    {mode === 'sales_only' ? (
+                      <>
+                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap text-stone-600 dark:text-stone-300">
+                          {entry.purchase_price !== undefined ? (entry.purchase_price === 0 ? 'KES 0 (Kid)' : formatCurrency(entry.purchase_price)) : '—'}
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-400">
+                          +{formatCurrency(entry.amount)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                          {entry.profit_loss !== undefined ? (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-xs ${
+                                entry.profit_loss >= 0
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                              }`}
+                            >
+                              {entry.profit_loss >= 0 ? '+' : ''}
+                              {formatCurrency(entry.profit_loss)}
+                            </span>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600">—</span>
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        {mode !== 'expenses_only' && (
+                          <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                            {entry.type === 'revenue' ? (
+                              <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                +{formatCurrency(entry.amount)}
+                              </span>
+                            ) : (
+                              <span className="text-stone-300 dark:text-stone-600">—</span>
+                            )}
+                          </td>
                         )}
-                      </td>
-                    )}
-                    {mode !== 'sales_only' && (
-                      <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                        {entry.type === 'expense' ? (
-                          <span className="font-bold text-rose-700 dark:text-rose-400">
-                            -{formatCurrency(entry.amount)}
-                          </span>
-                        ) : (
-                          <span className="text-stone-300 dark:text-stone-600">—</span>
-                        )}
-                      </td>
+                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
+                          {entry.type === 'expense' ? (
+                            <span className="font-bold text-rose-700 dark:text-rose-400">
+                              -{formatCurrency(entry.amount)}
+                            </span>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600">—</span>
+                          )}
+                        </td>
+                      </>
                     )}
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      {isOwner ? (
+                      {isOwner && entry.category !== 'Mortality Loss' ? (
                         <button
                           type="button"
                           onClick={() => handleDeleteItem(entry)}
@@ -904,7 +1173,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-stone-400 text-sm">
+                  <td colSpan={mode === 'sales_only' ? 7 : 7} className="px-5 py-8 text-center text-stone-400 text-sm">
                     No financial records match the filter criteria.
                   </td>
                 </tr>
@@ -913,26 +1182,49 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             {/* Table Footer Totals */}
             {filteredLedger.length > 0 && (
               <tfoot className="bg-stone-50 dark:bg-stone-850 font-semibold text-xs border-t border-stone-200 dark:border-stone-800">
-                <tr>
-                  <td colSpan={mode === 'sales_only' ? 3 : 4} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
-                    Total Filtered ({filteredLedger.length} items)
-                  </td>
-                  {mode !== 'expenses_only' && (
-                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                      +{formatCurrency(filteredLedger
-                        .filter(e => e.type === 'revenue')
-                        .reduce((sum, e) => sum + e.amount, 0))}
+                {mode === 'sales_only' ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+                      Total Filtered ({filteredLedger.length} sales)
                     </td>
-                  )}
-                  {mode !== 'sales_only' && (
+                    <td className="px-4 py-3 text-right font-mono font-bold text-stone-700 dark:text-stone-300">
+                      {formatCurrency(filteredLedger.reduce((sum, e) => sum + (e.purchase_price || 0), 0))}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      +{formatCurrency(filteredLedger.reduce((sum, e) => sum + e.amount, 0))}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-bold">
+                      {(() => {
+                        const netP = filteredLedger.reduce((sum, e) => sum + (e.profit_loss || 0), 0);
+                        return (
+                          <span className={netP >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                            {netP >= 0 ? '+' : ''}{formatCurrency(netP)}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td></td>
+                  </tr>
+                ) : (
+                  <tr>
+                    <td colSpan={mode === 'expenses_only' ? 3 : 4} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+                      Total Filtered ({filteredLedger.length} items)
+                    </td>
+                    {mode !== 'expenses_only' && (
+                      <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                        +{formatCurrency(filteredLedger
+                          .filter(e => e.type === 'revenue')
+                          .reduce((sum, e) => sum + e.amount, 0))}
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-right font-mono font-bold text-rose-700 dark:text-rose-400">
                       -{formatCurrency(filteredLedger
                         .filter(e => e.type === 'expense')
                         .reduce((sum, e) => sum + e.amount, 0))}
                     </td>
-                  )}
-                  <td></td>
-                </tr>
+                    <td></td>
+                  </tr>
+                )}
               </tfoot>
             )}
           </table>

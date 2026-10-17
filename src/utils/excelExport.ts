@@ -148,12 +148,42 @@ export const formatMilkForExcel = (milk: MilkRecord[], allGoats?: GoatRecord[]):
 export const formatSalesForExcel = (sales: SaleRecord[], allGoats?: GoatRecord[]): Record<string, any>[] => {
   return sales.map(s => {
     const goat = resolveGoatIdentifier(s.goat_id, allGoats);
+    const matchedGoat = allGoats?.find(
+      g => (g.tag_number || '').toUpperCase() === (s.goat_id || '').toUpperCase() || g.id === s.goat_id
+    );
+    const purchaseCost = Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    const salePrice = Number(s.price || 0);
+    const profitLoss = s.profit_loss != null ? Number(s.profit_loss) : (salePrice - purchaseCost);
     return {
       'Ear Tag': goat.tag,
       'Animal Name': goat.name,
       'Sale Date': formatDate(s.sale_date),
       'Buyer Full Name': s.buyer_name || '—',
-      'Sale Price (KES)': Number(s.price || 0),
+      'Buying Price (KES)': purchaseCost,
+      'Sale Price (KES)': salePrice,
+      'Profit / Loss (KES)': profitLoss,
+    };
+  });
+};
+
+/**
+ * Transform Mortality records into defined Excel rows with purchase price recorded as loss
+ */
+export const formatMortalitiesForExcel = (mortalities: any[], allGoats?: GoatRecord[]): Record<string, any>[] => {
+  return mortalities.map(m => {
+    const goat = resolveGoatIdentifier(m.goat_id, allGoats);
+    const matchedGoat = allGoats?.find(
+      g => (g.tag_number || '').toUpperCase() === (m.goat_id || '').toUpperCase() || g.id === m.goat_id
+    );
+    const purchaseCost = Number(m.purchase_price ?? m.financial_loss ?? matchedGoat?.purchase_price ?? 0);
+    return {
+      'Ear Tag': goat.tag,
+      'Animal Name': goat.name || m.goat_name || '—',
+      'Date of Death': formatDate(m.death_date),
+      'Cause of Death': m.death_cause || '—',
+      'Buying Price (Loss) (KES)': purchaseCost,
+      'Financial Loss (KES)': -purchaseCost,
+      'Examiner / Vet': m.death_examiner || '—',
     };
   });
 };

@@ -39,7 +39,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   initialPreset = 'today',
   initialCategory = 'summary',
 }) => {
-  const { farmName, user, goats, breeding, sales, expenses, health, milk } = useFarm();
+  const { farmName, user, goats, breeding, sales, expenses, health, milk, mortalities = [], kidGrowthRecords = [] } = useFarm();
 
   const [preset, setPreset] = useState<DurationPreset>(initialPreset);
   const [reportCategory, setReportCategory] = useState<ReportCategory>(initialCategory);
@@ -149,6 +149,10 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     () => breeding.filter(b => isWithinRange(b.mating_date) || isWithinRange(b.actual_birth_date)),
     [breeding, startDate, endDate]
   );
+  const filteredMortalities = useMemo(
+    () => mortalities.filter(m => isWithinRange(m.death_date)),
+    [mortalities, startDate, endDate]
+  );
 
   // Aggregates
   const totalMilkLiters = useMemo(
@@ -156,17 +160,46 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     [filteredMilk]
   );
 
-  const totalSalesRevenue = useMemo(
+  const grossSalesReceipts = useMemo(
     () => filteredSales.reduce((sum, s) => sum + (Number(s.price) || 0), 0),
     [filteredSales]
   );
 
+  const totalSalesBuyingCost = useMemo(() => {
+    return filteredSales.reduce((sum, s) => {
+      const cleanTag = (s.goat_id || '').trim().toUpperCase();
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === s.goat_id
+      );
+      // Kids born on farm or goats with no purchase price carry buying price of 0
+      const buyingPrice = Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      return sum + buyingPrice;
+    }, 0);
+  }, [filteredSales, goats]);
+
+  // Total revenue when calculating report should be net profit from the sales (farm earnings)
+  const netSalesProfitLoss = grossSalesReceipts - totalSalesBuyingCost;
+  const totalRevenue = netSalesProfitLoss;
+  const totalSalesRevenue = grossSalesReceipts; // Gross sales receipts
+
   const totalExpenditure = useMemo(
-    () => filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+    () => filteredExpenses.filter(e => !e.id.startsWith('exp-mort-')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
     [filteredExpenses]
   );
 
-  const netOperatingProfit = totalSalesRevenue - totalExpenditure;
+  const totalMortalityLosses = useMemo(() => {
+    return filteredMortalities.reduce((sum, m) => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id
+      );
+      const loss = Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      return sum + loss;
+    }, 0);
+  }, [filteredMortalities, goats]);
+
+  // Net Operating Profit = Total Revenue (Net profit from sales) minus Operating Expenditures minus Mortality Losses
+  const netOperatingProfit = totalRevenue - (totalExpenditure + totalMortalityLosses);
 
   // Expenses category totals
   const expensesByCategory = useMemo(() => {
@@ -250,10 +283,22 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
           </thead>
           <tbody>
             <tr>
-              <td style="padding:6px 10px;font-weight:bold;">Goat Sales & Commercial Offtake</td>
+              <td style="padding:6px 10px;font-weight:bold;">Gross Goat Sales Receipts</td>
               <td style="padding:6px 10px;text-align:center;">${filteredSales.length} Goats Sold</td>
-              <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#15803d;">+KES ${totalSalesRevenue.toLocaleString()}</td>
-              <td style="padding:6px 10px;color:#475569;">Avg KES ${filteredSales.length > 0 ? Math.round(totalSalesRevenue / filteredSales.length).toLocaleString() : '0'} per goat</td>
+              <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#15803d;">+KES ${grossSalesReceipts.toLocaleString()}</td>
+              <td style="padding:6px 10px;color:#475569;">Avg KES ${filteredSales.length > 0 ? Math.round(grossSalesReceipts / filteredSales.length).toLocaleString() : '0'} per goat</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;font-weight:bold;">Cost of Sold Goats (Acquisition)</td>
+              <td style="padding:6px 10px;text-align:center;">Original Purchase Price</td>
+              <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#475569;">-KES ${totalSalesBuyingCost.toLocaleString()}</td>
+              <td style="padding:6px 10px;color:#475569;">Purchase price carried (KES 0 for farm-born kids)</td>
+            </tr>
+            <tr style="background:#f0fdf4;">
+              <td style="padding:6px 10px;font-weight:bold;">Total Revenue (Net Profit from Sales)</td>
+              <td style="padding:6px 10px;text-align:center;">Net Sales Farm Income</td>
+              <td style="padding:6px 10px;text-align:right;font-weight:bold;color:${totalRevenue >= 0 ? '#15803d' : '#b91c1c'};">${totalRevenue >= 0 ? '+' : ''}KES ${totalRevenue.toLocaleString()}</td>
+              <td style="padding:6px 10px;color:#166534;font-weight:600;">Net sales profit recognized by farm</td>
             </tr>
             <tr>
               <td style="padding:6px 10px;font-weight:bold;">Farm Operating Expenditures</td>
@@ -261,11 +306,17 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#b91c1c;">-KES ${totalExpenditure.toLocaleString()}</td>
               <td style="padding:6px 10px;color:#475569;">Feed, veterinary care & supplies</td>
             </tr>
+            <tr>
+              <td style="padding:6px 10px;font-weight:bold;color:#b91c1c;">Livestock Mortality Losses</td>
+              <td style="padding:6px 10px;text-align:center;color:#b91c1c;font-weight:bold;">${filteredMortalities.length} Deceased Goats</td>
+              <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#b91c1c;">-KES ${totalMortalityLosses.toLocaleString()}</td>
+              <td style="padding:6px 10px;color:#b91c1c;">Asset loss based on original purchase price</td>
+            </tr>
             <tr style="background:#f8fafc;font-weight:bold;border-top:1.5px solid #cbd5e1;">
-              <td style="padding:6px 10px;">Net Farm Operating Cash Position</td>
+              <td style="padding:6px 10px;">Net Farm Operating Profit</td>
               <td style="padding:6px 10px;text-align:center;">—</td>
               <td style="padding:6px 10px;text-align:right;color:${netOperatingProfit >= 0 ? '#15803d' : '#b91c1c'};">${netOperatingProfit >= 0 ? '+' : ''}KES ${netOperatingProfit.toLocaleString()}</td>
-              <td style="padding:6px 10px;">${netOperatingProfit >= 0 ? 'Operating Surplus / Profitable' : 'Operating Deficit'}</td>
+              <td style="padding:6px 10px;">${netOperatingProfit >= 0 ? 'Operating Surplus / Profitable' : 'Operating Deficit (Deducting expenses & mortality losses)'}</td>
             </tr>
             <tr>
               <td style="padding:6px 10px;font-weight:bold;">Dairy Milk Production</td>
@@ -297,20 +348,33 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <th style="padding:6px 8px;">Goat Tag ID</th>
               <th style="padding:6px 8px;">Goat Name & Breed</th>
               <th style="padding:6px 8px;">Buyer / Customer</th>
+              <th style="padding:6px 8px;text-align:right;">Buying Price (KES)</th>
               <th style="padding:6px 8px;text-align:right;">Sale Price (KES)</th>
+              <th style="padding:6px 8px;text-align:right;">Profit / Loss (KES)</th>
             </tr>
           </thead>
           <tbody>
-            ${filteredSales.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No goat sales recorded in this duration.</td></tr>` :
+            ${filteredSales.length === 0 ? `<tr><td colspan="7" style="padding:10px;text-align:center;color:#64748b;">No goat sales recorded in this duration.</td></tr>` :
               filteredSales.map(s => {
-                const g = goatMap.get(s.goat_id.toUpperCase());
+                const g = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+                const matchedKid = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === s.goat_id.toUpperCase() || k.id === s.goat_id);
+                const isKid = Boolean(matchedKid || g?.dam_tag || g?.sire_tag || (g && !g.seller_name && (!g.purchase_price || g.purchase_price === 0)));
+                const bPrice = Number(s.purchase_price ?? g?.purchase_price ?? 0);
+                const sPrice = Number(s.price || 0);
+                const pLoss = sPrice - bPrice;
                 return `
                   <tr style="border-bottom:1px solid #cbd5e1;">
                     <td style="padding:6px 8px;font-family:monospace;">${s.sale_date}</td>
                     <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${s.goat_id}</td>
-                    <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || 'Herd Stock')}</td>
+                    <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || (isKid ? 'Kid' : 'Herd Stock'))}</td>
                     <td style="padding:6px 8px;">${s.buyer_name || 'Commercial Buyer'}</td>
-                    <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#15803d;">KES ${Number(s.price).toLocaleString()}</td>
+                    <td style="padding:6px 8px;text-align:right;font-family:monospace;color:#475569;">
+                      ${bPrice > 0 ? `KES ${bPrice.toLocaleString()}` : isKid ? 'KES 0 (Kid)' : 'KES 0'}
+                    </td>
+                    <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#15803d;font-family:monospace;">KES ${sPrice.toLocaleString()}</td>
+                    <td style="padding:6px 8px;text-align:right;font-weight:bold;font-family:monospace;color:${pLoss >= 0 ? '#15803d' : '#b91c1c'};">
+                      ${pLoss >= 0 ? '+' : ''}KES ${pLoss.toLocaleString()}
+                    </td>
                   </tr>
                 `;
               }).join('')
@@ -319,19 +383,21 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
           <tfoot>
             <tr style="background:#f8fafc;font-weight:bold;">
               <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Total Animals Sold:</td>
-              <td style="padding:6px 8px;text-align:right;color:#0f172a;">${filteredSales.length} Goats</td>
+              <td colspan="3" style="padding:6px 8px;text-align:right;color:#0f172a;">${filteredSales.length} Goats</td>
             </tr>
             <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Average Price per Goat:</td>
-              <td style="padding:6px 8px;text-align:right;color:#0f172a;">KES ${filteredSales.length > 0 ? Math.round(totalSalesRevenue / filteredSales.length).toLocaleString() : '0'}</td>
+              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Gross Sales Receipts:</td>
+              <td colspan="3" style="padding:6px 8px;text-align:right;color:#15803d;font-weight:bold;">KES ${grossSalesReceipts.toLocaleString()}</td>
             </tr>
             <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Active Herd Stock Remaining:</td>
-              <td style="padding:6px 8px;text-align:right;color:#15803d;">${statusCounts.active} Head</td>
+              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Total Acquisition Cost (Goats Sold):</td>
+              <td colspan="3" style="padding:6px 8px;text-align:right;color:#475569;">KES ${totalSalesBuyingCost.toLocaleString()}</td>
             </tr>
             <tr style="background:#f0fdf4;font-weight:bold;font-size:11px;border-top:2px solid #15803d;">
-              <td colspan="4" style="padding:7px 8px;text-align:right;color:#14532d;text-transform:uppercase;">Total Period Sales Revenue:</td>
-              <td style="padding:7px 8px;text-align:right;color:#15803d;font-weight:900;">KES ${totalSalesRevenue.toLocaleString()}</td>
+              <td colspan="4" style="padding:7px 8px;text-align:right;color:#14532d;text-transform:uppercase;">Total Revenue (Net Profit from Sales):</td>
+              <td colspan="3" style="padding:7px 8px;text-align:right;color:${totalRevenue >= 0 ? '#15803d' : '#b91c1c'};font-weight:900;">
+                ${totalRevenue >= 0 ? '+' : ''}KES ${totalRevenue.toLocaleString()}
+              </td>
             </tr>
           </tfoot>
         </table>
@@ -375,6 +441,47 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             <tr style="background:#fef2f2;font-weight:bold;font-size:11px;border-top:2px solid #b91c1c;">
               <td colspan="4" style="padding:7px 8px;text-align:right;color:#991b1b;text-transform:uppercase;">Total Operating Costs:</td>
               <td style="padding:7px 8px;text-align:right;color:#b91c1c;font-weight:900;">KES ${totalExpenditure.toLocaleString()}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #b91c1c;padding-bottom:4px;color:#b91c1c;font-weight:800;letter-spacing:0.3px;">
+          Livestock Mortality & Asset Losses (${filteredMortalities.length} Deceased Records)
+        </h3>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+          <thead>
+            <tr style="background:#fef2f2;text-align:left;border-bottom:1.5px solid #fecaca;">
+              <th style="padding:6px 8px;">Death Date</th>
+              <th style="padding:6px 8px;">Goat Tag ID</th>
+              <th style="padding:6px 8px;">Goat Details</th>
+              <th style="padding:6px 8px;">Cause of Death</th>
+              <th style="padding:6px 8px;text-align:right;">Buying Price (KES)</th>
+              <th style="padding:6px 8px;text-align:right;">Recorded Financial Loss (KES)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredMortalities.length === 0 ? `<tr><td colspan="6" style="padding:10px;text-align:center;color:#64748b;">No livestock mortality recorded in this duration.</td></tr>` :
+              filteredMortalities.map(m => {
+                const g = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
+                const bPrice = Number(m.purchase_price ?? g?.purchase_price ?? 0);
+                const recordedLoss = Number(m.financial_loss ?? bPrice);
+                return `
+                  <tr style="border-bottom:1px solid #cbd5e1;">
+                    <td style="padding:6px 8px;font-family:monospace;">${m.death_date || '—'}</td>
+                    <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${m.goat_id || '—'}</td>
+                    <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || 'Herd Stock')}</td>
+                    <td style="padding:6px 8px;color:#b91c1c;">${m.death_cause || 'Deceased'}</td>
+                    <td style="padding:6px 8px;text-align:right;font-family:monospace;color:#475569;">KES ${bPrice.toLocaleString()}</td>
+                    <td style="padding:6px 8px;text-align:right;font-weight:bold;font-family:monospace;color:#b91c1c;">-KES ${recordedLoss.toLocaleString()}</td>
+                  </tr>
+                `;
+              }).join('')
+            }
+          </tbody>
+          <tfoot>
+            <tr style="background:#fef2f2;font-weight:bold;font-size:11px;border-top:2px solid #b91c1c;">
+              <td colspan="5" style="padding:7px 8px;text-align:right;color:#991b1b;text-transform:uppercase;">Total Period Mortality Asset Loss:</td>
+              <td style="padding:7px 8px;text-align:right;color:#b91c1c;font-weight:900;">-KES ${totalMortalityLosses.toLocaleString()}</td>
             </tr>
           </tfoot>
         </table>
@@ -1173,53 +1280,59 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               <>
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Sales Revenue</span>
+                    <span>Gross Sales Receipts</span>
                     <DollarSign className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
-                    KES {totalSalesRevenue.toLocaleString()}
+                    KES {grossSalesReceipts.toLocaleString()}
                   </div>
                   <div className="text-[11px] text-stone-500 mt-1">{filteredSales.length} sale transactions</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Average Price / Goat</span>
-                    <TrendingUp className="w-4 h-4 text-emerald-600" />
+                    <span>Total Buying Cost</span>
+                    <Tag className="w-4 h-4 text-stone-500" />
                   </div>
                   <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    KES {filteredSales.length > 0 ? Math.round(totalSalesRevenue / filteredSales.length).toLocaleString() : '0'}
+                    KES {totalSalesBuyingCost.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Per commercial transaction</div>
+                  <div className="text-[11px] text-stone-500 mt-1">Carried acquisition price (KES 0 for kids)</div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
+                    <span>Total Revenue (Net Profit)</span>
+                    <TrendingUp className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className={`text-2xl font-black ${totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
+                  </div>
+                  <div className="text-[11px] font-semibold mt-1">
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] ${
+                      totalRevenue >= 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                    }`}>
+                      {totalRevenue >= 0 ? 'Net Sales Profit' : 'Net Sales Loss'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
                     <span>Animals Sold</span>
-                    <Tag className="w-4 h-4 text-stone-500" />
+                    <Tag className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
                     {filteredSales.length} Goats
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Status updated to Sold</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Herd Left</span>
-                    <Tag className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {statusCounts.active} Active
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Available in herd inventory</div>
+                  <div className="text-[11px] text-stone-500 mt-1">Avg KES {filteredSales.length > 0 ? Math.round(grossSalesReceipts / filteredSales.length).toLocaleString() : '0'}/head</div>
                 </div>
               </>
             ) : reportCategory === 'expenditure' ? (
               <>
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Expenditures</span>
+                    <span>Operating Outflows</span>
                     <Receipt className="w-4 h-4 text-rose-600" />
                   </div>
                   <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
@@ -1252,26 +1365,28 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Equipment & Labor</span>
-                    <Receipt className="w-4 h-4 text-stone-500" />
+                    <span>Mortality Losses</span>
+                    <AlertCircle className="w-4 h-4 text-rose-600" />
                   </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    KES {((expensesByCategory['Labor'] || 0) + (expensesByCategory['Equipment'] || 0)).toLocaleString()}
+                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+                    KES {totalMortalityLosses.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Operational overhead</div>
+                  <div className="text-[11px] text-stone-500 mt-1">{filteredMortalities.length} deceased goat loss</div>
                 </div>
               </>
             ) : (
               <>
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Sales Revenue</span>
+                    <span>Total Revenue (Sales Profit)</span>
                     <DollarSign className="w-4 h-4 text-emerald-600" />
                   </div>
-                  <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
-                    KES {totalSalesRevenue.toLocaleString()}
+                  <div className={`text-2xl font-black ${totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredSales.length} transactions</div>
+                  <div className="text-[11px] text-stone-500 mt-1">
+                    Gross: KES {grossSalesReceipts.toLocaleString()} • Cost: -KES {totalSalesBuyingCost.toLocaleString()}
+                  </div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
@@ -1287,24 +1402,24 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Milk Production</span>
-                    <Milk className="w-4 h-4 text-emerald-600" />
+                    <span>Mortality Losses</span>
+                    <AlertCircle className="w-4 h-4 text-rose-600" />
                   </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {totalMilkLiters} <span className="text-xs font-normal text-stone-500">Liters</span>
+                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+                    KES {totalMortalityLosses.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredMilk.length} harvests</div>
+                  <div className="text-[11px] text-stone-500 mt-1">{filteredMortalities.length} deceased goat asset loss</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
                   <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Net Farm Balance</span>
+                    <span>Net Farm Operating Profit</span>
                     <TrendingUp className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className={`text-2xl font-black ${netOperatingProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                     {netOperatingProfit >= 0 ? '+' : ''}KES {netOperatingProfit.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Revenue minus Expenses</div>
+                  <div className="text-[11px] text-stone-500 mt-1">Total revenue minus expenses &amp; mortalities</div>
                 </div>
               </>
             )}
@@ -1319,7 +1434,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                   <span>Goat Sales & Livestock Transactions ({filteredSales.length} Records)</span>
                 </h3>
                 <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                  Total: KES {totalSalesRevenue.toLocaleString()}
+                  Total Revenue: KES {totalRevenue.toLocaleString()}
                 </span>
               </div>
 
@@ -1332,12 +1447,19 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         <th className="px-3 py-2.5">Goat Tag</th>
                         <th className="px-3 py-2.5">Goat Name & Details</th>
                         <th className="px-3 py-2.5">Buyer Name</th>
-                        <th className="px-3 py-2.5 font-bold text-right">Sale Price (KES)</th>
+                        <th className="px-3 py-2.5 text-right">Buying Price</th>
+                        <th className="px-3 py-2.5 font-bold text-right">Sale Price</th>
+                        <th className="px-3 py-2.5 font-bold text-right">Profit / Loss</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
                       {filteredSales.map(s => {
-                        const goat = goatMap.get(s.goat_id.toUpperCase());
+                        const goat = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+                        const matchedKid = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === s.goat_id.toUpperCase() || k.id === s.goat_id);
+                        const isKid = Boolean(matchedKid || goat?.dam_tag || goat?.sire_tag || (goat && !goat.seller_name && (!goat.purchase_price || goat.purchase_price === 0)));
+                        const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
+                        const sPrice = Number(s.price || 0);
+                        const pLoss = sPrice - bPrice;
                         return (
                           <tr key={s.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
                             <td className="px-3 py-2.5 font-mono">{s.sale_date}</td>
@@ -1347,12 +1469,26 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                               </span>
                             </td>
                             <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
-                              {goat?.name ? <strong>{goat.name}</strong> : 'Herd Stock'}
+                              {goat?.name ? <strong>{goat.name}</strong> : (goat?.breed || (isKid ? 'Kid' : 'Herd Stock'))}
                               {goat?.breed && <span className="text-stone-500 text-[11px] ml-1">({goat.breed})</span>}
                             </td>
                             <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200">{s.buyer_name}</td>
+                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400 text-right">
+                              {bPrice > 0 ? `KES ${bPrice.toLocaleString()}` : isKid ? 'KES 0 (Kid)' : 'KES 0'}
+                            </td>
                             <td className="px-3 py-2.5 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-right">
-                              KES {Number(s.price).toLocaleString()}
+                              KES {sPrice.toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-bold text-right">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full font-bold text-xs ${
+                                  pLoss >= 0
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                }`}
+                              >
+                                {pLoss >= 0 ? '+' : ''}KES {pLoss.toLocaleString()}
+                              </span>
                             </td>
                           </tr>
                         );
@@ -1363,32 +1499,34 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
                           Animals Sold:
                         </td>
-                        <td className="px-3 py-1.5 text-right text-stone-900 dark:text-stone-100 font-mono">
+                        <td colSpan={3} className="px-3 py-1.5 text-right text-stone-900 dark:text-stone-100 font-mono">
                           {filteredSales.length} Goats
                         </td>
                       </tr>
                       <tr>
                         <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
-                          Average Price per Goat:
+                          Gross Sales Receipts:
                         </td>
-                        <td className="px-3 py-1.5 text-right text-stone-900 dark:text-stone-100 font-mono">
-                          KES {filteredSales.length > 0 ? Math.round(totalSalesRevenue / filteredSales.length).toLocaleString() : '0'}
+                        <td colSpan={3} className="px-3 py-1.5 text-right text-emerald-700 dark:text-emerald-400 font-mono font-bold">
+                          KES {grossSalesReceipts.toLocaleString()}
                         </td>
                       </tr>
                       <tr>
                         <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
-                          Active Herd Stock Remaining:
+                          Total Buying Cost:
                         </td>
-                        <td className="px-3 py-1.5 text-right text-emerald-700 dark:text-emerald-400 font-mono">
-                          {statusCounts.active} Head
+                        <td colSpan={3} className="px-3 py-1.5 text-right text-stone-700 dark:text-stone-300 font-mono">
+                          KES {totalSalesBuyingCost.toLocaleString()}
                         </td>
                       </tr>
                       <tr className="border-t border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/50 dark:bg-emerald-950/20">
-                        <td colSpan={4} className="px-3 py-2 text-right text-emerald-950 dark:text-emerald-200 uppercase text-[11px]">
-                          Total Sales Revenue:
+                        <td colSpan={4} className="px-3 py-2 text-right text-emerald-950 dark:text-emerald-200 uppercase text-[11px] font-bold">
+                          Total Revenue (Net Profit from Sales):
                         </td>
-                        <td className="px-3 py-2 text-right text-emerald-700 dark:text-emerald-400 font-mono text-sm font-black">
-                          KES {totalSalesRevenue.toLocaleString()}
+                        <td colSpan={3} className={`px-3 py-2 text-right font-mono text-sm font-black ${
+                          totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                        }`}>
+                          {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
                         </td>
                       </tr>
                     </tfoot>
@@ -1464,6 +1602,84 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No operating expenditures recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Section: LIVESTOCK MORTALITY LOSSES (Rendered if category is 'expenditure' or 'summary') */}
+          {(reportCategory === 'expenditure' || reportCategory === 'summary') && (
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs">
+              <div className="flex items-center justify-between mb-3 border-b border-stone-100 dark:border-stone-800 pb-2">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600" />
+                  <span>Livestock Mortality & Asset Losses ({filteredMortalities.length} Deceased Goats)</span>
+                </h3>
+                <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                  Total Loss: -KES {totalMortalityLosses.toLocaleString()}
+                </span>
+              </div>
+
+              {filteredMortalities.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs record-table-grid">
+                    <thead className="bg-rose-50/50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="px-3 py-2.5">Death Date</th>
+                        <th className="px-3 py-2.5">Goat Tag</th>
+                        <th className="px-3 py-2.5">Goat Details</th>
+                        <th className="px-3 py-2.5">Cause of Death</th>
+                        <th className="px-3 py-2.5 text-right">Buying Price (KES)</th>
+                        <th className="px-3 py-2.5 font-bold text-right">Recorded Loss (KES)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                      {filteredMortalities.map(m => {
+                        const goat = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
+                        const bPrice = Number(m.purchase_price ?? goat?.purchase_price ?? 0);
+                        const recordedLoss = Number(m.financial_loss ?? bPrice);
+                        return (
+                          <tr key={m.id} className="hover:bg-rose-50/20 dark:hover:bg-rose-950/20">
+                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">
+                              {m.death_date || '—'}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
+                              <span className="bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                {m.goat_id || '—'}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
+                              {goat?.name ? <strong>{goat.name}</strong> : 'Herd Stock'}
+                              {goat?.breed && <span className="text-stone-500 text-[11px] ml-1">({goat.breed})</span>}
+                            </td>
+                            <td className="px-3 py-2.5 text-rose-700 dark:text-rose-400 font-medium">
+                              {m.death_cause || 'Deceased'}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400 text-right">
+                              KES {bPrice.toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400 text-right">
+                              -KES {recordedLoss.toLocaleString()}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot className="bg-rose-50/50 dark:bg-rose-950/40 font-bold border-t border-rose-200 dark:border-rose-800">
+                      <tr>
+                        <td colSpan={5} className="px-3 py-2 text-right text-rose-950 dark:text-rose-200 uppercase text-[11px]">
+                          Total Mortality Asset Loss:
+                        </td>
+                        <td className="px-3 py-2 text-right text-rose-700 dark:text-rose-300 font-mono text-sm font-black">
+                          -KES {totalMortalityLosses.toLocaleString()}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-xs text-stone-500 italic py-2">
+                  No livestock mortality recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
                 </p>
               )}
             </div>

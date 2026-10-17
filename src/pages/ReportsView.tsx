@@ -104,8 +104,27 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
     let csv = '';
 
-    const totalRev = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-    const totalExp = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const totalGrossSales = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const totalSalesBuyingCost = sales.reduce((sum, s) => {
+      const cleanTag = (s.goat_id || '').trim().toUpperCase();
+      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === s.goat_id);
+      return sum + Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    }, 0);
+    // Total revenue when calculating report is net profit from sales
+    const totalRev = totalGrossSales - totalSalesBuyingCost;
+    const totalOperatingExp = expenses.filter(e => !e.id.startsWith('exp-mort-')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const handledMortTags = new Set<string>();
+    let totalMortalityLoss = 0;
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      handledMortTags.add(cleanTag);
+      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id);
+      totalMortalityLoss += Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    });
+    goats.filter(g => g.status === 'Dead' && !handledMortTags.has((g.tag_number || '').trim().toUpperCase())).forEach(dg => {
+      totalMortalityLoss += Number(dg.purchase_price || 0);
+    });
+    const totalExp = totalOperatingExp + totalMortalityLoss;
     const netProfit = totalRev - totalExp;
 
     if (format === 'all' || format === 'herd_health') {
@@ -116,8 +135,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       csv += `# Total Registered Goats: ${goats.length}\n`;
       csv += `# Total Health Records: ${health.length}\n`;
       if (format === 'all') {
-        csv += `# Total Revenue: ${formatCurrency(totalRev)}\n`;
-        csv += `# Total Operating Expenses: ${formatCurrency(totalExp)}\n`;
+        csv += `# Total Sales Receipts: ${formatCurrency(totalGrossSales)}\n`;
+        csv += `# Total Buying Cost: ${formatCurrency(totalSalesBuyingCost)}\n`;
+        csv += `# Total Revenue (Net Profit from Sales): ${formatCurrency(totalRev)}\n`;
+        csv += `# Total Operating Expenses: ${formatCurrency(totalOperatingExp)}\n`;
+        csv += `# Livestock Mortality Losses: ${formatCurrency(totalMortalityLoss)}\n`;
         csv += `# Net Farm Profit: ${formatCurrency(netProfit)}\n`;
       }
       csv += `\n`;
@@ -197,9 +219,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       if (format === 'financial') {
         csv += `# ${farmName.toUpperCase()} - FINANCIAL LEDGER & OPERATING EXPENSES\n`;
         csv += `# Export Date: ${dateReadable}\n`;
-        csv += `# Total Revenue: ${formatCurrency(totalRev)}\n`;
-        csv += `# Total Expenses: ${formatCurrency(totalExp)}\n`;
-        csv += `# Net Profit: ${formatCurrency(netProfit)}\n\n`;
+        csv += `# Total Sales Receipts: ${formatCurrency(totalGrossSales)}\n`;
+        csv += `# Total Buying Cost: ${formatCurrency(totalSalesBuyingCost)}\n`;
+        csv += `# Total Revenue (Net Profit from Sales): ${formatCurrency(totalRev)}\n`;
+        csv += `# Total Operating Expenses: ${formatCurrency(totalOperatingExp)}\n`;
+        csv += `# Livestock Mortality Losses: ${formatCurrency(totalMortalityLoss)}\n`;
+        csv += `# Net Farm Profit: ${formatCurrency(netProfit)}\n\n`;
       }
       csv += `--- OPERATING EXPENSES (FEED, VET, EQUIPMENT, LABOR) ---\n`;
       csv += ['Expense ID', 'Category', 'Description / Item', `Amount (${currency})`, 'Date', 'Receipt Number', 'Notes'].map(escapeCsv).join(',') + '\n';
@@ -218,7 +243,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       if (format === 'sales') {
         csv += `# ${farmName.toUpperCase()} - SALES TRANSACTIONS\n`;
         csv += `# Export Date: ${dateReadable}\n`;
-        csv += `# Total Sales Revenue: ${formatCurrency(totalRev)}\n\n`;
+        csv += `# Gross Sales Receipts: ${formatCurrency(totalGrossSales)}\n`;
+        csv += `# Total Buying Cost: ${formatCurrency(totalSalesBuyingCost)}\n`;
+        csv += `# Total Revenue (Net Profit from Sales): ${formatCurrency(totalRev)}\n\n`;
       }
       csv += `--- SALES & REVENUE TRANSACTIONS ---\n`;
       csv += ['Sale ID', 'Goat Tag ID', 'Group', 'Seller / Origin', `Purchase Cost (${currency})`, `Sale Price (${currency})`, `Profit / Loss (${currency})`, 'Buyer Name', 'Sale Date'].map(escapeCsv).join(',') + '\n';
@@ -511,11 +538,31 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
   const totalGoats = activeOnFarmGoats.length;
   const activeNurseryKids = kidGrowthRecords.filter(k => k.status !== 'Sold' && (k as any).status !== 'Dead');
-  const totalActiveHerdCount = totalGoats + activeNurseryKids.length;
-  const totalSalesAmount = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-  const totalExpensesAmount = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-  const netCashFlow = totalSalesAmount - totalExpensesAmount;
-  const avgPricePerGoat = sales.length > 0 ? Math.round(totalSalesAmount / sales.length) : 0;
+  const totalGrossSalesAmount = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const totalSalesAcquisitionCost = sales.reduce((sum, s) => {
+    const cleanTag = (s.goat_id || '').trim().toUpperCase();
+    const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === s.goat_id);
+    return sum + Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+  }, 0);
+  // Total revenue is net profit from sales (gross sales minus acquisition price; 0 for kids)
+  const totalSalesAmount = totalGrossSalesAmount - totalSalesAcquisitionCost;
+  const totalExpensesAmount = expenses.filter(e => !e.id.startsWith('exp-mort-')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const totalMortalityLossesAmount = React.useMemo(() => {
+    const handled = new Set<string>();
+    let sum = 0;
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      handled.add(cleanTag);
+      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id);
+      sum += Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    });
+    goats.filter(g => g.status === 'Dead' && !handled.has((g.tag_number || '').trim().toUpperCase())).forEach(dg => {
+      sum += Number(dg.purchase_price || 0);
+    });
+    return sum;
+  }, [mortalities, goats]);
+  const netCashFlow = totalSalesAmount - (totalExpensesAmount + totalMortalityLossesAmount);
+  const avgPricePerGoat = sales.length > 0 ? Math.round(totalGrossSalesAmount / sales.length) : 0;
 
   // Synchronized clinical summary strictly matching HealthCareView & healthMetricsHelper
   const unifiedHealthSummary = React.useMemo(() => {
@@ -752,7 +799,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
   if (sales.length > 0) {
     recs.push({
       id: 'rec-revenue',
-      text: `💰 Commercial performance: ${formatCurrency(totalSalesAmount)} generated across ${sales.length} verified animal sale(s) (average ${formatCurrency(avgPricePerGoat)}/head). Operating expenditures: ${formatCurrency(totalExpensesAmount)} (${expenses.length} logs) with net cash position of ${formatCurrency(netCashFlow)}.`,
+      text: `💰 Commercial performance: ${formatCurrency(totalGrossSalesAmount)} gross sales across ${sales.length} verified animal sale(s) (Total Revenue / Net Sales Profit: ${formatCurrency(totalSalesAmount)}). Operating expenditures: ${formatCurrency(totalExpensesAmount)}${totalMortalityLossesAmount > 0 ? ` + ${formatCurrency(totalMortalityLossesAmount)} mortality loss` : ''} with net farm profit of ${formatCurrency(netCashFlow)}.`,
       type: 'info',
     });
   }

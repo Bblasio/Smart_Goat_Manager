@@ -1904,6 +1904,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanInput = email.trim();
     const cleanEmail = cleanInput.toLowerCase();
     const cleanPassword = password.trim();
+    // Trigger primary loading skeleton upon login while fetching backend data
+    setRecordsLoaded(false);
     const cleanKey = cleanEmail.replace(/[^a-z0-9_-]/g, '_');
 
     const isAdminIdentifier = (

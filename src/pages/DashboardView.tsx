@@ -48,6 +48,7 @@ import {
 import { DashboardSummaryCard } from '../components/DashboardSummaryCard';
 import { DashboardBanner } from '../components/DashboardBanner';
 import { DashboardInsightsRow } from '../components/DashboardInsightsRow';
+import { OneWeekWeatherForecast } from '../components/OneWeekWeatherForecast';
 import { WeightTrendsChart } from '../components/WeightTrendsChart';
 import { RecentActivities } from '../components/RecentActivities';
 import { LocalFarmWeatherWidget } from '../components/LocalFarmWeatherWidget';
@@ -558,6 +559,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToTasks={onNavigateToTasks}
         />
 
+        {/* 7-Day Weather Forecast Heading & Card */}
+        <OneWeekWeatherForecast />
+
         {/* 3 Shift Priority Panels */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
@@ -993,6 +997,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToFeedSupply={onNavigateToFeedSupply}
           onNavigateToTasks={onNavigateToTasks}
         />
+
+        {/* 7-Day Weather Forecast Heading & Card */}
+        <OneWeekWeatherForecast />
 
         {/* 3 Manager Oversight KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -1433,6 +1440,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNavigateToFeedSupply={onNavigateToFeedSupply}
         onNavigateToTasks={onNavigateToTasks}
       />
+
+      {/* 7-Day Weather Forecast Heading & Card */}
+      <OneWeekWeatherForecast />
 
       {/* Secondary Alerts & Profile Prompt if needed */}
       <div>

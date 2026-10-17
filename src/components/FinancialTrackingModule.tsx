@@ -409,11 +409,22 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       return;
     }
     confirmDelete({
-      title: 'Delete Record?',
+      title: entry.type === 'revenue' ? 'Delete Sale Record?' : 'Delete Record?',
       itemName: `${entry.type === 'expense' ? 'Expense' : 'Sale'}: "${entry.title}" (${formatCurrency(entry.amount)})`,
-      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      message: entry.type === 'revenue'
+        ? 'Do you want to return this animal back to the farm herd, or delete only the transaction record?'
+        : 'Are you sure you want to delete this record? This action cannot be undone.',
       confirmText: 'Delete',
-      cancelText: 'Cancel',
+      cancelText: entry.type === 'revenue' ? 'Back to the farm' : 'Cancel',
+      onCancel: entry.type === 'revenue' ? async () => {
+        try {
+          await deleteSale(entry.originalId, true);
+          showToast(`Animal returned back to the farm herd and sale record removed.`, 'success');
+          setSuccessToast(`Animal returned back to the farm herd.`);
+        } catch (err: any) {
+          showToast(err?.message || 'Failed to return animal to herd', 'error');
+        }
+      } : undefined,
       onConfirm: async () => {
         try {
           if (entry.type === 'expense') {
@@ -421,7 +432,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             showToast(`Expense "${entry.title}" removed.`, 'info');
             setSuccessToast(`Expense "${entry.title}" removed.`);
           } else {
-            await deleteSale(entry.originalId);
+            await deleteSale(entry.originalId, false);
             showToast(`Sale record "${entry.title}" removed.`, 'info');
             setSuccessToast(`Sale record "${entry.title}" removed.`);
           }

@@ -307,6 +307,16 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Goat Tag ID is required.');
           return;
         }
+        const cleanTag = healthGoatId.trim().toUpperCase();
+        const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === cleanTag || (g.name && g.name.trim().toUpperCase() === cleanTag));
+        if (matchedGoat && matchedGoat.status === 'Sold') {
+          setErrorMsg(`Goat ${matchedGoat.tag_number || cleanTag} has already been sold and is no longer on the farm.`);
+          return;
+        }
+        if (matchedGoat && matchedGoat.status === 'Dead') {
+          setErrorMsg(`Goat ${matchedGoat.tag_number || cleanTag} is registered as deceased.`);
+          return;
+        }
         await addHealth({
           goat_id: healthGoatId.trim().toUpperCase(),
           condition: healthCondition.trim() || 'General Health Check',
@@ -949,18 +959,38 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Goat Tag ID *
-                  </label>
-                  <input
-                    id="input-health-goat-id"
-                    type="text"
-                    placeholder="e.g. GT-103"
-                    value={healthGoatId}
-                    onChange={e => setHealthGoatId(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                    required
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-stone-700">
+                      Goat Tag ID *
+                    </label>
+                    <span className="text-[11px] text-stone-500 font-medium">
+                      {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length} on farm
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <select
+                      id="select-health-goat-id"
+                      value={healthGoatId}
+                      onChange={e => setHealthGoatId(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
+                    >
+                      <option value="">-- Choose Goat on Farm or Type Below --</option>
+                      {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').map(g => (
+                        <option key={g.id} value={g.tag_number}>
+                          {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} ({g.gender})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      id="input-health-goat-id"
+                      type="text"
+                      placeholder="Or type Goat Tag ID (e.g. GT-103)..."
+                      value={healthGoatId}
+                      onChange={e => setHealthGoatId(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div>

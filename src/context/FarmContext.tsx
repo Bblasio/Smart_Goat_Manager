@@ -143,7 +143,7 @@ interface FarmContextType {
   deleteHealth: (id: string) => Promise<void>;
   bulkDeleteHealth: (ids: string[]) => Promise<void>;
   addSale: (sale: Omit<SaleRecord, 'id'>) => Promise<void>;
-  deleteSale: (id: string) => Promise<void>;
+  deleteSale: (id: string, returnToFarm?: boolean) => Promise<void>;
   bulkDeleteSales: (ids: string[]) => Promise<void>;
   addExpense: (expense: Omit<ExpenseRecord, 'id'>) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
@@ -4592,19 +4592,49 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const deleteSale = async (id: string) => {
+  const deleteSale = async (id: string, returnToFarm: boolean = false) => {
     if (activeRole !== 'Owner') {
       throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const targetSale = sales.find(s => s.id === id);
+
     setSales(prev => {
       const updated = prev.filter(s => s.id !== id);
       persistRecordsLocally(activeUid, { sales: updated });
       return updated;
     });
-
     await syncRemoveFromRtdb('sales', id);
-    await logActivity(`Deleted sale record #${id}`, 'General');
+
+    if (returnToFarm && targetSale) {
+      const cleanGoatInput = (targetSale.goat_id || '').trim().toUpperCase();
+      let restoredGoatId: string | null = null;
+      setGoats(prev => {
+        const updated = prev.map(g => {
+          if (
+            (g.tag_number && g.tag_number.trim().toUpperCase() === cleanGoatInput) ||
+            g.id === targetSale.goat_id.trim() ||
+            (g.name && g.name.trim().toUpperCase() === cleanGoatInput)
+          ) {
+            restoredGoatId = g.id;
+            return { ...g, status: 'Active' as const };
+          }
+          return g;
+        });
+        persistRecordsLocally(activeUid, { goats: updated });
+        return updated;
+      });
+
+      if (restoredGoatId) {
+        await syncWriteToRtdb('goats', restoredGoatId, { status: 'Active' });
+      }
+      await logActivity(
+        `Deleted sale record #${id} and returned Goat #${targetSale.goat_id} back to farm herd`,
+        'General'
+      );
+    } else {
+      await logActivity(`Deleted sale record #${id}`, 'General');
+    }
   };
 
   const bulkDeleteSales = async (ids: string[]) => {

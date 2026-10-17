@@ -88,30 +88,22 @@ export const AppLaunchLoader: React.FC<AppLaunchLoaderProps> = ({
       <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 translate-y-1/2 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 max-w-sm w-full flex flex-col items-center text-center space-y-6">
-        {/* Multi-Ring Rotating Loading Animation matching the user photo */}
+        {/* Clean Segmented Radial Spinner (Matching Reference, No Farm Icon, in Brand Emerald) */}
         <div className="relative flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28">
-          {/* Ambient Glow */}
-          <div className="absolute -inset-3 rounded-full bg-emerald-500/25 blur-xl pointer-events-none" />
-
-          {/* Outer Rotating Dashed Ring */}
-          <div
-            className="absolute inset-0 rounded-full border-2 border-dashed border-emerald-400/50 animate-spin"
-            style={{ animationDuration: '4s' }}
-          />
-
-          {/* Middle Rotating Gradient Ring (Reverse direction) */}
-          <div
-            className="absolute inset-2 rounded-full border-2 border-t-emerald-400 border-r-teal-400 border-b-transparent border-l-transparent shadow-lg animate-spin"
-            style={{ animationDirection: 'reverse', animationDuration: '2s' }}
-          />
-
-          {/* Inner Glowing Core with Farm Emblem */}
-          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-emerald-400/80 flex items-center justify-center shadow-lg bg-stone-900 p-0.5">
-            <img
-              src={logoUrl || "/app.png"}
-              alt={farmName || "Smart Goat Management"}
-              className="w-full h-full object-cover rounded-full"
-            />
+          <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
+          <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+            {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, i) => (
+              <div
+                key={deg}
+                className="absolute w-2 sm:w-2.5 h-5 sm:h-6 rounded-full bg-emerald-400"
+                style={{
+                  transform: `rotate(${deg}deg) translate(0, -28px)`,
+                  opacity: Math.max(0.12, 1 - (i * 0.075)),
+                  animation: 'spin 1.2s linear infinite',
+                  animationDelay: `-${(12 - i) * 0.1}s`,
+                }}
+              />
+            ))}
           </div>
         </div>
 

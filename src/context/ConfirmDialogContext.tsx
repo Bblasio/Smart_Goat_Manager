@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Trash2, X, RotateCcw } from 'lucide-react';
 
 export interface ConfirmDialogOptions {
   title?: string;
@@ -10,7 +10,7 @@ export interface ConfirmDialogOptions {
   danger?: boolean;
   isUser?: boolean;
   onConfirm: () => void | Promise<void>;
-  onCancel?: () => void;
+  onCancel?: () => void | Promise<void>;
 }
 
 interface ConfirmDialogContextType {
@@ -32,14 +32,27 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsProcessing(false);
   }, []);
 
-  const closeConfirm = useCallback(() => {
+  const closeConfirm = useCallback(async () => {
+    if (isProcessing) return;
+    setIsOpen(false);
+    setDialogOptions(null);
+  }, [isProcessing]);
+
+  const handleCancelClick = async () => {
     if (isProcessing) return;
     if (dialogOptions?.onCancel) {
-      dialogOptions.onCancel();
+      try {
+        setIsProcessing(true);
+        await dialogOptions.onCancel();
+      } catch (err) {
+        console.error('Error in dialog onCancel handler:', err);
+      } finally {
+        setIsProcessing(false);
+      }
     }
     setIsOpen(false);
     setDialogOptions(null);
-  }, [isProcessing, dialogOptions]);
+  };
 
   // Focus cancel button on open so accidental Enter won't delete
   useEffect(() => {
@@ -85,7 +98,6 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
   return (
     <ConfirmDialogContext.Provider value={{ confirmDelete, closeConfirm }}>
       {children}
-
       {isOpen && dialogOptions && (
         <div
           role="dialog"
@@ -102,7 +114,6 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
               <div className="shrink-0 w-11 h-11 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200 dark:border-rose-900/40">
                 <AlertTriangle className="w-5 h-5 animate-pulse" />
               </div>
-
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <h3
@@ -121,7 +132,6 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-
                 {dialogOptions.itemName && (
                   <div className="mt-2 px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700/60 inline-flex items-center gap-1.5 max-w-full">
                     <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -140,16 +150,22 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
               </p>
             </div>
 
-            {/* Action Buttons: Cancel and Delete */}
+            {/* Action Buttons: Cancel / Back to Farm and Confirm Delete */}
             <div className="mt-6 flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-stone-100 dark:border-stone-800">
               <button
                 ref={cancelButtonRef}
                 type="button"
-                onClick={closeConfirm}
+                id="btn-cancel-or-back-to-farm"
+                onClick={handleCancelClick}
                 disabled={isProcessing}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl text-sm font-medium text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer border border-stone-200/60 dark:border-stone-700/60 disabled:opacity-50 text-center"
+                className={`w-full sm:w-auto px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer border text-center flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+                  (dialogOptions.cancelText && dialogOptions.cancelText.toLowerCase().includes('back to'))
+                    ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800/80 font-semibold'
+                    : 'text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 border-stone-200/60 dark:border-stone-700/60'
+                }`}
               >
-                {dialogOptions.cancelText || 'Cancel'}
+                {(dialogOptions.cancelText && dialogOptions.cancelText.toLowerCase().includes('back to')) && <RotateCcw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
+                <span>{dialogOptions.cancelText || 'Cancel'}</span>
               </button>
 
               <button
@@ -162,7 +178,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 {isProcessing ? (
                   <>
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Deleting...</span>
+                    <span>Processing...</span>
                   </>
                 ) : (
                   <>

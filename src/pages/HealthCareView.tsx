@@ -1617,7 +1617,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono"
                   >
                     <option value="">-- Choose Goat --</option>
-                    {goats.filter(g => g.status !== 'Dead').map(g => (
+                    {goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold').map(g => (
                       <option key={g.id} value={g.tag_number}>
                         {g.tag_number} ({g.breed} · {g.gender})
                       </option>

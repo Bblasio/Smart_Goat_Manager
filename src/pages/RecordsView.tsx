@@ -2204,15 +2204,27 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               id={`btn-del-sale-${item.id}`}
                               onClick={() => {
                                 confirmDelete({
-                                  title: 'Delete Record?',
+                                  title: 'Delete Sale Record?',
                                   itemName: `Sale Record: Goat #${item.goat_id} (${formatCurrency(item.price)})`,
-                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
-                                  confirmText: 'Delete',
-                                  cancelText: 'Cancel',
+                                  message: 'Do you want to return this animal back to the farm herd, or delete only the transaction record?',
+                                  confirmText: 'Delete Record',
+                                  cancelText: 'Back to the farm',
+                                  onCancel: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteSale(item.id, true),
+                                        `Returning Goat #${item.goat_id} back to the farm herd...`,
+                                        'Reintegrating animal into active herd records and removing sale entry'
+                                      );
+                                      showToast(`Goat #${item.goat_id} returned back to the farm herd.`, 'success');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to return animal to herd', 'error');
+                                    }
+                                  },
                                   onConfirm: async () => {
                                     try {
                                       await runWithLoading(
-                                        () => deleteSale(item.id),
+                                        () => deleteSale(item.id, false),
                                         'Deleting sale record...',
                                         'Updating revenue and transaction records'
                                       );

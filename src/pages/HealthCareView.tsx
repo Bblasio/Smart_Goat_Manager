@@ -691,80 +691,70 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
-      {/* Page Header with Tab-Specific Action Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            {activeSubTab === 'checkups' && 'Health Check ups'}
-            {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
-            {activeSubTab === 'treatments' && 'Medical Treatment'}
-            {activeSubTab === 'quarantine' && 'Quarantine & Isolation Bay'}
-            {activeSubTab === 'mortality' && 'Mortality Records'}
-          </h2>
-          <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
-            {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
-            {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
-            {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}
-            {activeSubTab === 'quarantine' && 'Mandatory biosecurity isolation protocols, quarantine recovery countdowns, and clearance.'}
-            {activeSubTab === 'mortality' && 'Herd mortality tracking against the <8.0% annual benchmark and cause-of-death audits.'}
-          </p>
-        </div>
+      {/* Page Header with Tab-Specific Action Button (Hidden on quarantine tab to allow Biosecurity & Quarantine Hub header to match design) */}
+      {activeSubTab !== 'quarantine' && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+              {activeSubTab === 'checkups' && 'Health Check ups'}
+              {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
+              {activeSubTab === 'treatments' && 'Medical Treatment'}
+              {activeSubTab === 'mortality' && 'Mortality Records'}
+            </h2>
+            <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
+              {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
+              {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
+              {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}
+              {activeSubTab === 'mortality' && 'Herd mortality tracking against the <8.0% annual benchmark and cause-of-death audits.'}
+            </p>
+          </div>
 
-        {/* Tab-Specific Action Button */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {activeSubTab === 'mortality' ? (
-            <button
-              type="button"
-              id="btn-log-mortality-event"
-              onClick={handleOpenAddMortality}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-white" />
-              <span>Record Mortality</span>
-            </button>
-          ) : activeSubTab === 'quarantine' ? (
-            <button
-              type="button"
-              id="btn-isolate-animal-health"
-              onClick={() => setIsQuarantineActionModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-white" />
-              <span>Isolate Animal</span>
-            </button>
-          ) : activeSubTab === 'vaccinations' ? (
-            <button
-              type="button"
-              id="btn-log-vaccination-event"
-              onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-white" />
-              <span>Schedule Vaccination</span>
-            </button>
-          ) : activeSubTab === 'treatments' ? (
-            <button
-              type="button"
-              id="btn-log-treatment-event"
-              onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-white" />
-              <span>Log Medical Treatment</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              id="btn-log-checkup-event"
-              onClick={handleOpenActiveActionModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-white" />
-              <span>Log Health Checkup</span>
-            </button>
-          )}
+          {/* Tab-Specific Action Button */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {activeSubTab === 'mortality' ? (
+              <button
+                type="button"
+                id="btn-log-mortality-event"
+                onClick={handleOpenAddMortality}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                <span>Record Mortality</span>
+              </button>
+            ) : activeSubTab === 'vaccinations' ? (
+              <button
+                type="button"
+                id="btn-log-vaccination-event"
+                onClick={handleOpenActiveActionModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-white" />
+                <span>Schedule Vaccination</span>
+              </button>
+            ) : activeSubTab === 'treatments' ? (
+              <button
+                type="button"
+                id="btn-log-treatment-event"
+                onClick={handleOpenActiveActionModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-white" />
+                <span>Log Medical Treatment</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                id="btn-log-checkup-event"
+                onClick={handleOpenActiveActionModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-white" />
+                <span>Log Health Checkup</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ========================================================================= */}
       {/* SUB-VIEW 1: MORTALITY REGISTRY & PREVENTATIVE MANAGEMENT                 */}

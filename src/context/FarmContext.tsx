@@ -16,6 +16,7 @@ import {
   UserRole,
   FarmActivity,
   QuarantineRecord,
+  QuarantineRoutineItem,
   FarmTaskItem,
   MachineryRecord,
   FarmInputRecord,
@@ -181,6 +182,7 @@ interface FarmContextType {
   clearAllMachinery: () => Promise<void>;
   addFarmInput: (item: Omit<FarmInputRecord, 'id' | 'created_at'>) => Promise<void>;
   updateFarmInput: (id: string, updates: Partial<FarmInputRecord>) => Promise<void>;
+  restockFarmInput: (id: string, amount: number, cost?: number, notes?: string) => Promise<void>;
   deleteFarmInput: (id: string) => Promise<void>;
   bulkDeleteFarmInput: (ids: string[]) => Promise<void>;
   clearAllFarmInputs: () => Promise<void>;
@@ -226,7 +228,7 @@ interface FarmContextType {
     durationDays: number,
     notes?: string
   ) => Promise<void>;
-  releaseGoatFromQuarantine: (quarantineId: string, goatTag: string) => Promise<void>;
+  releaseGoatFromQuarantine: (quarantineId: string, goatTag: string, targetGroup?: string) => Promise<void>;
   updateQuarantineRoutine: (
     goatTagOrId: string,
     routineId: string,
@@ -3066,6 +3068,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const expectedEndStr = endDate.toISOString().split('T')[0];
     const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
 
+    const initialRoutines = createInitialQuarantineRoutines(startDateStr);
+
     const qRecord: QuarantineRecord = {
       id: 'qr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
       goat_id: goatTag,
@@ -3080,13 +3084,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       notes: notes || '',
       status: 'Active',
       created_at: now.toISOString(),
+      routines: initialRoutines,
     };
 
-    // 1. Update goat status to Quarantine
+    // 1. Update goat status to Quarantine with 30-day routines
     if (targetGoat) {
       await updateGoat(targetGoat.id, {
         status: 'Quarantine',
         quarantine_start_date: now.toISOString(),
+        quarantine_routines: initialRoutines,
       });
     }
 
@@ -3143,7 +3149,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const releaseGoatFromQuarantine = async (quarantineId: string, goatTag: string) => {
+  const releaseGoatFromQuarantine = async (quarantineId: string, goatTag: string, targetGroup?: string) => {
     const now = new Date().toISOString();
     setQuarantineRecords(prev => {
       const updated = prev.map(q => {
@@ -3159,18 +3165,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (quarantineId && !quarantineId.startsWith('temp-')) {
-      await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now });
+      await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now }).catch(() => {});
     }
 
     const matched = goats.find(g => (g.tag_number || '').toLowerCase() === (goatTag || '').toLowerCase() || g.id === goatTag);
     if (matched) {
-      await updateGoat(matched.id, { status: 'Active', quarantine_start_date: undefined });
+      await updateGoat(matched.id, {
+        status: 'Active',
+        quarantine_start_date: undefined,
+        group: targetGroup || matched.group || 'A',
+      });
     }
 
     await logActivity(
-      `Released Goat #${goatTag} from Quarantine to main herd`,
+      `Released Goat #${goatTag} from Quarantine to main herd (Group ${targetGroup || matched?.group || 'A'})`,
       'Quarantine',
-      `Completed isolation protocol and returned to standard pens`
+      `Completed all biosecurity routines & clinical clearance; assigned to general herd`
     );
   };
 
@@ -3189,6 +3199,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let matchedGoatId: string | null = null;
     let routineItemName = '';
     let routineCategory: any = 'checkup';
+    let freshlyUpdatedRoutines: QuarantineRoutineItem[] | null = null;
 
     // 1. Update goat's quarantine_routines
     setGoats(prev => {
@@ -3210,6 +3221,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             return r;
           });
+          freshlyUpdatedRoutines = updatedRoutines;
           return { ...g, quarantine_routines: updatedRoutines };
         }
         return g;
@@ -3246,13 +3258,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
-    if (matchedGoatId) {
-      const goatTarget = goats.find(g => g.id === matchedGoatId);
-      if (goatTarget?.quarantine_routines) {
-        await syncWriteToRtdb('goats', matchedGoatId, {
-          quarantine_routines: goatTarget.quarantine_routines
-        }).catch(() => {});
-      }
+    if (matchedGoatId && freshlyUpdatedRoutines) {
+      await syncWriteToRtdb('goats', matchedGoatId, {
+        quarantine_routines: freshlyUpdatedRoutines
+      }).catch(() => {});
     }
 
     // 3. If marked complete, automatically register a corresponding health record
@@ -3264,7 +3273,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         treatment: `Administered ${routineItemName} as part of 30-day biosecurity quarantine protocol. ${notes || ''}`,
         checkup_date: todayStr,
         checkup_type: checkupType,
-        status: 'Healthy',
+        status: 'Observation',
         vet_name: currentUserName,
       }).catch(() => {});
 
@@ -4086,20 +4095,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     // Automatically update goat status based on health record
-    // Critical / Under Treatment -> Quarantine; Healthy / Recovered -> Active (if was Quarantine)
-    // Note: NEVER change Dead or Sold goats, and never automate status for Mortality records!
+    // Critical / Under Treatment -> Quarantine
+    // Note: NEVER change Dead or Sold goats, and NEVER automatically clear Quarantine goats to Active in health checks!
+    // Quarantine clearance requires completing the 30-day protocol and approving herd clearance.
     let matchedHealthGoatId: string | null = null;
-    let nextGoatStatus: 'Quarantine' | 'Active' | null = null;
+    let nextGoatStatus: 'Quarantine' | null = null;
 
     if (newRecord.checkup_type !== 'Mortality' && newRecord.status !== 'Deceased') {
       if (newRecord.status === 'Under Treatment' || newRecord.status === 'Critical') {
         nextGoatStatus = 'Quarantine';
-      } else if (newRecord.status === 'Healthy' || newRecord.status === 'Recovered') {
-        nextGoatStatus = 'Active';
       }
     }
 
-    if (nextGoatStatus) {
+    if (nextGoatStatus === 'Quarantine') {
       setGoats(prev => {
         const updated = prev.map(g => {
           if (
@@ -4109,9 +4117,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Never overwrite Dead or Sold status
             if (g.status === 'Sold' || g.status === 'Dead') return g;
             matchedHealthGoatId = g.id;
-            // Only set to Active if goat was in Quarantine (preserve Pregnant status!)
-            if (nextGoatStatus === 'Active' && g.status !== 'Quarantine') return g;
-            return { ...g, status: nextGoatStatus! };
+            return { ...g, status: 'Quarantine' as const };
           }
           return g;
         });
@@ -5591,7 +5597,40 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistRecordsLocally(activeUid, { farm_inputs: updated });
       return updated;
     });
-    await syncWriteToRtdb('farm_inputs', id, updates);
+  };
+
+  const restockFarmInput = async (id: string, amount: number, cost?: number, notes?: string) => {
+    const target = farmInputs.find(i => i.id === id);
+    if (!target) return;
+    const newQty = target.quantity + amount;
+    const now = new Date().toISOString().split('T')[0];
+    const updatePayload: Partial<FarmInputRecord> = {
+      quantity: newQty,
+      notes: notes ? notes : target.notes,
+    };
+    if (cost !== undefined && cost !== null && !isNaN(cost) && cost > 0) {
+      updatePayload.cost_per_unit = cost;
+    }
+    await updateFarmInput(id, updatePayload);
+    await logActivity(`Restocked farm input: ${target.name} (+${amount} ${target.unit})`, 'General', cost ? `Cost per unit: $${cost}` : undefined);
+
+    // Automatically record an expense if cost was provided or if item has a unit cost (like Feeds & supplements)
+    const effectiveCost =
+      cost !== undefined && cost !== null && !isNaN(cost) && cost > 0
+        ? cost
+        : target.cost_per_unit && target.cost_per_unit > 0
+        ? target.cost_per_unit
+        : 0;
+
+    if (effectiveCost > 0 && amount > 0) {
+      await addExpense({
+        category: 'Other',
+        title: `Restock Farm Input: ${target.name} (${amount} ${target.unit})`,
+        amount: Math.round(amount * effectiveCost),
+        date: now,
+        notes: `Automated inventory restock ledger. Category: ${target.category}. Supplier: ${target.supplier || 'N/A'}${notes ? ` • ${notes}` : ''}`,
+      });
+    }
   };
 
   const deleteFarmInput = async (id: string) => {
@@ -6648,6 +6687,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearAllMachinery,
         addFarmInput,
         updateFarmInput,
+        restockFarmInput,
         deleteFarmInput,
         bulkDeleteFarmInput,
         clearAllFarmInputs,

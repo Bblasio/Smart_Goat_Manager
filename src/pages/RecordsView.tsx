@@ -1187,7 +1187,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </div>
                         <div className="text-lg font-black font-mono mt-0.5">{stats.count}</div>
                         <div className={`text-[10px] truncate ${isSelected ? 'text-white/80' : 'text-stone-500 dark:text-stone-400'}`}>
-                          {stats.active} active • {formatCurrency(stats.totalValue)}
+                          {stats.active} active
                         </div>
                       </button>
                     );

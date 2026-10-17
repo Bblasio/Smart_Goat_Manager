@@ -1,4 +1,4 @@
-import { QuarantineRoutineItem } from '../types';
+import { GoatRecord, QuarantineRecord, QuarantineRoutineItem } from '../types';
 
 export const DEFAULT_QUARANTINE_ROUTINES: QuarantineRoutineItem[] = [
   {
@@ -38,7 +38,7 @@ export const DEFAULT_QUARANTINE_ROUTINES: QuarantineRoutineItem[] = [
   },
   {
     id: 'q-clear-30',
-    name: 'Day 30: Final Biosecurity Clearance to Herd',
+    name: 'Day 30: Final Clinical Biosecurity Assessment',
     dayOffset: 30,
     category: 'clearance',
     completed: false,
@@ -55,4 +55,34 @@ export const createInitialQuarantineRoutines = (startDateStr: string): Quarantin
       notes: `Scheduled for Day ${r.dayOffset} (${routineDate.toISOString().split('T')[0]})`,
     };
   });
+};
+
+export const getQuarantineProgressPercentage = (completedCount: number, totalCount: number = 6): number => {
+  if (completedCount <= 0) return 0;
+  if (completedCount >= totalCount) return 100;
+  if (totalCount === 6) {
+    const table: Record<number, number> = {
+      1: 15,
+      2: 25,
+      3: 45,
+      4: 60,
+      5: 85,
+      6: 100,
+    };
+    return table[completedCount] ?? Math.round((completedCount / totalCount) * 100);
+  }
+  return Math.min(100, Math.round((completedCount / totalCount) * 100));
+};
+
+export const getQuarantineStatus = (
+  completedCount: number,
+  totalCount: number = 6
+): 'In progress' | 'Under review' | 'Ready for clearance' => {
+  if (completedCount >= totalCount) {
+    return 'Ready for clearance';
+  }
+  if (completedCount === totalCount - 1) {
+    return 'Under review';
+  }
+  return 'In progress';
 };

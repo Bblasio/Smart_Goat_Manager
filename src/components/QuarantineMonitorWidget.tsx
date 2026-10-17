@@ -1,29 +1,35 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { useUnits } from '../context/UnitsContext';
+import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { GoatRecord, QuarantineRecord, QuarantineRoutineItem } from '../types';
-import { createInitialQuarantineRoutines } from '../utils/quarantineHelper';
+import { GoatRecord, QuarantineRoutineItem } from '../types';
 import {
-  ShieldAlert,
-  ShieldCheck,
-  Clock,
+  DEFAULT_QUARANTINE_ROUTINES,
+  createInitialQuarantineRoutines,
+  getQuarantineProgressPercentage,
+  getQuarantineStatus,
+} from '../utils/quarantineHelper';
+import { QuarantineActionModal } from './QuarantineActionModal';
+import {
+  MapPin,
+  Calendar,
   CheckCircle2,
   AlertTriangle,
+  ChevronRight,
+  Search,
+  X,
+  ShieldCheck,
+  ShieldAlert,
+  Plus,
   UserCheck,
-  ArrowRight,
-  Info,
-  Calendar,
-  MapPin,
-  FileText,
-  Activity,
-  History,
-  Layers,
   CheckSquare,
   Square,
-  Syringe,
   Stethoscope,
-  Pill,
+  Syringe,
+  Activity,
+  BookOpen,
+  Clock,
+  Layers,
 } from 'lucide-react';
 
 interface QuarantineMonitorWidgetProps {
@@ -37,546 +43,1137 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   onNavigateToHealth,
   onNavigateToRecords,
 }) => {
-  const { goats, health, quarantineRecords, releaseGoatFromQuarantine, updateQuarantineRoutine, updateGoat } = useFarm();
-  const { formatCurrency } = useUnits();
+  const {
+    goats,
+    quarantineRecords,
+    releaseGoatFromQuarantine,
+    updateQuarantineRoutine,
+    updateGoat,
+    user,
+    activeStaffUser,
+    activeRole,
+  } = useFarm();
+  const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
-  const [activeViewTab, setActiveViewTab] = useState<'active' | 'history'>('active');
-  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
-  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
-  const [updatingRoutineKey, setUpdatingRoutineKey] = useState<string | null>(null);
+  // Primary Subtab: 'tasks' (Quarantine Tasks table) vs 'routines' (SOP Protocol reference)
+  const [activeTab, setActiveTab] = useState<'tasks' | 'routines'>('tasks');
 
-  // Find active goats in quarantine
-  const quarantinedGoats = useMemo(() => {
+  // Filters State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'under_review' | 'ready'>('all');
+  const [penFilter, setPenFilter] = useState<string>('all');
+  const [dateRangeFilter, setDateRangeFilter] = useState<string>('30');
+
+  // Modals State
+  const [isIsolateModalOpen, setIsIsolateModalOpen] = useState(false);
+  const [selectedGoatForTasks, setSelectedGoatForTasks] = useState<GoatRecord | null>(null);
+  const [selectedGoatForClearance, setSelectedGoatForClearance] = useState<GoatRecord | null>(null);
+
+  // Clearance confirmation form state
+  const [clearanceTargetGroup, setClearanceTargetGroup] = useState<string>('A');
+  const [clearanceTargetPen, setClearanceTargetPen] = useState<string>('Main General Herd Pen');
+  const [clearanceExaminer, setClearanceExaminer] = useState<string>('');
+  const [clearanceNotes, setClearanceNotes] = useState<string>('');
+  const [isSubmittingClearance, setIsSubmittingClearance] = useState(false);
+
+  // Active user display name
+  const currentUserName =
+    user?.owner_name ||
+    activeStaffUser?.full_name ||
+    (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+
+  // Strictly real quarantined goats from farm database (NO PREPOPULATED DUMMY DATA)
+  const activeQuarantineGoats = useMemo(() => {
     return goats.filter(g => g.status === 'Quarantine');
   }, [goats]);
 
-  // Released / past quarantine records
-  const releasedRecords = useMemo(() => {
-    return quarantineRecords.filter(q => q.status === 'Released');
-  }, [quarantineRecords]);
-
-  // Helper to calculate days in quarantine and find matching record
-  const getQuarantineDetails = (goat: GoatRecord) => {
-    const activeRecord = quarantineRecords.find(
-      q => q.status === 'Active' && ((q.goat_id || '').toUpperCase() === (goat.tag_number || '').toUpperCase() || q.goat_id === goat.id)
+  // Helper to extract quarantine details, pen, 30-day timeline, routines and progress for a goat
+  const getGoatQuarantineInfo = (goat: GoatRecord) => {
+    const matchingRecord = quarantineRecords.find(
+      q =>
+        q.status === 'Active' &&
+        ((q.goat_id || '').toUpperCase() === (goat.tag_number || '').toUpperCase() || q.goat_id === goat.id)
     );
 
-    const goatHealth = health
-      .filter(h => h.goat_id.toUpperCase() === goat.tag_number.toUpperCase() || h.goat_id === goat.id)
-      .sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
-    
-    const latestHealth = goatHealth[0];
-    const today = new Date();
-    
-    // Accurate start date:
-    // 1. Explicit activeRecord start_date
-    // 2. Or goat.quarantine_start_date
-    // 3. Or latest health record checkup_date
-    // 4. Default to today
-    let startDate: Date;
-    if (activeRecord?.start_date) {
-      const parsed = new Date(activeRecord.start_date);
-      startDate = isNaN(parsed.getTime()) ? today : parsed;
-    } else if (goat.quarantine_start_date) {
-      const parsed = new Date(goat.quarantine_start_date);
-      startDate = isNaN(parsed.getTime()) ? today : parsed;
-    } else if (latestHealth?.checkup_date) {
-      const parsed = new Date(latestHealth.checkup_date);
-      startDate = isNaN(parsed.getTime()) ? today : parsed;
-    } else {
-      startDate = today;
-    }
+    const penLocation = matchingRecord?.pen_location || 'Isolation Pen 1';
+    const startDateStr =
+      goat.quarantine_start_date?.split('T')[0] ||
+      matchingRecord?.start_date ||
+      new Date().toISOString().split('T')[0];
 
-    // Determine target total duration (default 30 days for intake protocol)
-    let totalDays = goat.quarantine_days || activeRecord?.quarantine_days || 30;
-    if (activeRecord?.expected_end_date && activeRecord.start_date) {
-      const startT = new Date(activeRecord.start_date).getTime();
-      const endT = new Date(activeRecord.expected_end_date).getTime();
-      const diff = Math.round((endT - startT) / (1000 * 60 * 60 * 24));
-      if (diff > 0) totalDays = diff;
-    }
+    // Calculate current day in the 30-day quarantine period
+    const startMidnight = new Date(startDateStr).getTime();
+    const todayMidnight = new Date(new Date().toISOString().split('T')[0]).getTime();
+    const daysDiff = Math.floor((todayMidnight - startMidnight) / (1000 * 60 * 60 * 24));
+    const daysElapsed = Math.max(1, Math.min(30, daysDiff + 1));
+    const daysRemaining = Math.max(0, 30 - daysElapsed);
 
-    const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const diffTime = todayMidnight.getTime() - startMidnight.getTime();
-    const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+    // Routines array: goat's routines or record's routines or generated 30-day baseline routines
+    const routines: QuarantineRoutineItem[] =
+      goat.quarantine_routines && goat.quarantine_routines.length > 0
+        ? goat.quarantine_routines
+        : matchingRecord?.routines && matchingRecord.routines.length > 0
+        ? matchingRecord.routines
+        : createInitialQuarantineRoutines(startDateStr);
 
-    const currentDay = Math.min(totalDays, diffDays + 1);
-    const daysRemaining = Math.max(0, totalDays - currentDay);
-    const progressPercent = Math.min(100, Math.round((currentDay / totalDays) * 100));
-
-    const day7Passed = currentDay >= 7;
-    const isReadyForRelease = diffDays >= (totalDays - 1);
-    const startDateStr = startDate.toISOString().split('T')[0];
-    const routines: QuarantineRoutineItem[] = goat.quarantine_routines || activeRecord?.routines || createInitialQuarantineRoutines(startDateStr);
+    const completedCount = routines.filter(r => r.completed).length;
+    const totalCount = routines.length;
+    const progressPercent = getQuarantineProgressPercentage(completedCount, totalCount);
+    const status = getQuarantineStatus(completedCount, totalCount);
+    const isAllCompleted = completedCount >= totalCount;
 
     return {
-      activeRecord,
-      totalDays,
-      currentDay,
-      daysElapsed: diffDays,
-      daysRemaining,
-      progressPercent,
-      day7Passed,
-      isReadyForRelease,
-      routines,
-      group: goat.group || activeRecord?.group || 'A',
-      sellerName: goat.seller_name || activeRecord?.seller_name || '',
-      purchasePrice: goat.purchase_price ?? activeRecord?.purchase_price,
-      penLocation: activeRecord?.pen_location || 'Biosecurity Intake Isolation Bay',
-      reason: activeRecord?.reason || latestHealth?.condition || 'New Herd Introduction & Intake Protocol (30-day Quarantine)',
-      loggedBy: activeRecord?.logged_by || 'Veterinary Staff',
+      matchingRecord,
+      penLocation,
       startDateStr,
-      expectedEndDateStr: activeRecord?.expected_end_date || new Date(startDate.getTime() + totalDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      notes: activeRecord?.notes || latestHealth?.treatment,
+      daysElapsed,
+      daysRemaining,
+      routines,
+      completedCount,
+      totalCount,
+      progressPercent,
+      status,
+      isAllCompleted,
+      group: goat.group || matchingRecord?.group || 'A',
+      reason: matchingRecord?.reason || goat.quarantine_reason || 'Biosecurity Intake Protocol',
     };
   };
 
+  // Distinct pens dynamically extracted from real active quarantine records
+  const availablePens = useMemo(() => {
+    const pens = new Set<string>();
+    activeQuarantineGoats.forEach(g => {
+      const info = getGoatQuarantineInfo(g);
+      if (info.penLocation) pens.add(info.penLocation);
+    });
+    return Array.from(pens);
+  }, [activeQuarantineGoats, quarantineRecords]);
+
+  // Filtered goats for table display
+  const filteredGoats = useMemo(() => {
+    return activeQuarantineGoats.filter(goat => {
+      const info = getGoatQuarantineInfo(goat);
+
+      // Search Filter
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase().trim();
+        const matchesTag = (goat.tag_number || '').toLowerCase().includes(query);
+        const matchesName = (goat.name || '').toLowerCase().includes(query);
+        const matchesBreed = (goat.breed || '').toLowerCase().includes(query);
+        const matchesPen = info.penLocation.toLowerCase().includes(query);
+        if (!matchesTag && !matchesName && !matchesBreed && !matchesPen) {
+          return false;
+        }
+      }
+
+      // Status Filter
+      if (statusFilter !== 'all') {
+        if (statusFilter === 'in_progress' && info.status !== 'In progress') return false;
+        if (statusFilter === 'under_review' && info.status !== 'Under review') return false;
+        if (statusFilter === 'ready' && info.status !== 'Ready for clearance') return false;
+      }
+
+      // Pen Filter
+      if (penFilter !== 'all') {
+        if (info.penLocation.toLowerCase() !== penFilter.toLowerCase()) return false;
+      }
+
+      return true;
+    });
+  }, [activeQuarantineGoats, searchQuery, statusFilter, penFilter]);
+
+  // Strictly Real Stat Card Counts
+  const totalInQuarantine = activeQuarantineGoats.length;
+  const readyForClearanceCount = activeQuarantineGoats.filter(g => getGoatQuarantineInfo(g).isAllCompleted).length;
+
+  // Real Routines Statistics (Total routines scheduled across 30-day work)
+  const { totalRoutinesCount, completedRoutinesCount, pendingRoutinesCount } = useMemo(() => {
+    let total = 0;
+    let completed = 0;
+    activeQuarantineGoats.forEach(g => {
+      const info = getGoatQuarantineInfo(g);
+      total += info.totalCount;
+      completed += info.completedCount;
+    });
+    return {
+      totalRoutinesCount: total,
+      completedRoutinesCount: completed,
+      pendingRoutinesCount: Math.max(0, total - completed),
+    };
+  }, [activeQuarantineGoats]);
+
+  // Handler: Tap routine checkbox to toggle completion
+  // CRITICAL REQUIREMENT: DOES NOT MOVE THE ANIMAL TO HERD!
   const handleToggleRoutine = async (goatTag: string, routineId: string, currentCompleted: boolean) => {
-    const key = `${goatTag}-${routineId}`;
-    setUpdatingRoutineKey(key);
     try {
       await updateQuarantineRoutine(goatTag, routineId, !currentCompleted);
-      setActionSuccessMsg(`Quarantine routine updated for #${goatTag}`);
-      setTimeout(() => setActionSuccessMsg(null), 3000);
+
+      // If viewing in modal, update modal state immediately
+      if (selectedGoatForTasks && selectedGoatForTasks.tag_number.toUpperCase() === goatTag.toUpperCase()) {
+        const updatedRoutines = (selectedGoatForTasks.quarantine_routines || []).map(r => {
+          if (r.id === routineId) {
+            return {
+              ...r,
+              completed: !currentCompleted,
+              completed_date: !currentCompleted ? new Date().toISOString().split('T')[0] : undefined,
+              administered_by: !currentCompleted ? currentUserName : undefined,
+            };
+          }
+          return r;
+        });
+        setSelectedGoatForTasks({
+          ...selectedGoatForTasks,
+          status: 'Quarantine', // Strictly maintain Quarantine status
+          quarantine_routines: updatedRoutines,
+        });
+      }
+
+      showToast(
+        !currentCompleted
+          ? `Routine marked complete for #${goatTag} (Quarantine status maintained)`
+          : `Routine marked pending for #${goatTag}`,
+        'info'
+      );
     } catch (err: any) {
-      setActionErrorMsg(err?.message || 'Failed to update routine');
-      setTimeout(() => setActionErrorMsg(null), 4000);
-    } finally {
-      setUpdatingRoutineKey(null);
+      showToast(err?.message || 'Failed to update routine', 'error');
     }
   };
 
-  const handleReleaseToHerd = async (goat: GoatRecord, groupTarget: string = goat.group || 'A') => {
-    setActionErrorMsg(null);
-    try {
-      const activeRecord = quarantineRecords.find(
-        q => q.status === 'Active' && ((q.goat_id || '').toUpperCase() === (goat.tag_number || '').toUpperCase() || q.goat_id === goat.id)
-      );
+  // Open clearance modal
+  const handleOpenClearance = (goat: GoatRecord) => {
+    const info = getGoatQuarantineInfo(goat);
+    if (!info.isAllCompleted) {
+      showToast('All 6 quarantine activities across the 30-day protocol must be completed before herd clearance.', 'warning');
+      return;
+    }
+    setSelectedGoatForClearance(goat);
+    setClearanceTargetGroup(goat.group || 'A');
+    setClearanceTargetPen('Main General Herd Pen');
+    setClearanceExaminer(currentUserName);
+    setClearanceNotes('All 6 quarantine intake protocols completed across 30 days without clinical symptoms.');
+  };
 
+  // Submit Herd Clearance (Releases animal back into general herd)
+  const handleConfirmClearance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedGoatForClearance) return;
+
+    const info = getGoatQuarantineInfo(selectedGoatForClearance);
+    const tag = selectedGoatForClearance.tag_number;
+
+    setIsSubmittingClearance(true);
+    try {
       await runWithLoading(
         async () => {
-          if (activeRecord) {
-            await releaseGoatFromQuarantine(activeRecord.id, goat.tag_number);
-          } else {
-            await releaseGoatFromQuarantine('temp-' + goat.id, goat.tag_number);
-          }
-          await updateGoat(goat.id, {
+          const recId = info.matchingRecord?.id || 'temp-' + selectedGoatForClearance.id;
+          await releaseGoatFromQuarantine(recId, tag, clearanceTargetGroup);
+
+          // Ensure goat record is updated to Active status in herd registry
+          await updateGoat(selectedGoatForClearance.id, {
             status: 'Active',
             quarantine_start_date: undefined,
-            group: groupTarget || goat.group || 'A',
+            group: clearanceTargetGroup || 'A',
           });
         },
-        `Releasing ${goat.tag_number} to Group ${groupTarget}...`,
-        'Clearing biosecurity quarantine protocol and assigning to production group'
+        `Clearing Goat #${tag} to General Herd...`,
+        `Biosecurity 30-day isolation completed; assigning to Group ${clearanceTargetGroup}`
       );
-      setActionSuccessMsg(`Goat #${goat.tag_number} cleared and re-integrated into Group ${groupTarget} in General Herd!`);
-      setTimeout(() => setActionSuccessMsg(null), 4000);
-    } catch (err: any) {
-      console.error('Failed to release goat from quarantine', err);
-      setActionErrorMsg(err?.message || 'Failed to release goat from quarantine.');
-      setTimeout(() => setActionErrorMsg(null), 6000);
-    }
-  };
 
-  const getGroupBadgeWidget = (grp?: string) => {
-    const raw = (grp || 'A').toUpperCase();
-    const g = (raw === 'B' || raw === 'C' || raw === 'D') ? raw : 'A';
-    const styles: Record<string, string> = {
-      A: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border-purple-300 dark:border-purple-800',
-      B: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300 dark:border-blue-800',
-      C: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800',
-      D: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
-    };
-    return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g]}`}>
-        <Layers className="w-3 h-3" />
-        Group {g}
-      </span>
-    );
+      showToast(
+        `Goat #${tag} cleared all biosecurity protocols and has been moved to General Herd (Group ${clearanceTargetGroup})!`,
+        'success'
+      );
+
+      setSelectedGoatForClearance(null);
+      if (selectedGoatForTasks?.tag_number.toUpperCase() === tag.toUpperCase()) {
+        setSelectedGoatForTasks(null);
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to clear goat to herd.', 'error');
+    } finally {
+      setIsSubmittingClearance(false);
+    }
   };
 
   return (
-    <div
-      id="widget-quarantine-monitor"
-      className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
-    >
-      {/* Header with Navigation and Single Tab State */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-stone-900 dark:text-white">
-                Biosecurity &amp; Quarantine Hub
-              </h4>
-              {quarantinedGoats.length > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white shadow-2xs animate-pulse">
-                  {quarantinedGoats.length} in Isolation
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-                  Herd Clear
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Active isolation bays, recovery countdowns, and clinical clearance logs
-            </p>
-          </div>
+    <div id="biosecurity-quarantine-hub" className="space-y-6 animate-in fade-in duration-200">
+      {/* ========================================================================= */}
+      {/* 1. TOP HEADER & TABS (MATCHING PICTURE STRUCTURE)                        */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C3A] dark:text-emerald-400 font-sans">
+            Biosecurity &amp; Quarantine Hub
+          </h1>
+          <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 font-normal">
+            Track quarantine routines, clinical checks and herd clearance.
+          </p>
         </div>
 
-        {/* View Switcher & Action Navigation */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="inline-flex p-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setActiveViewTab('active')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                activeViewTab === 'active'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs font-bold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              Active ({quarantinedGoats.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveViewTab('history')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                activeViewTab === 'history'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs font-bold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              Clearance History ({releasedRecords.length})
-            </button>
-          </div>
-
-          {onNavigateToTasks && (
-            <button
-              type="button"
-              id="btn-quarantine-tasks"
-              onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <span>Quarantine Tasks</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
+        {/* Quick Action to Isolate Animal */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-isolate-animal-hub"
+            onClick={() => setIsIsolateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+          >
+            <ShieldAlert className="w-4 h-4 text-white" />
+            <span>+ Isolate Animal</span>
+          </button>
         </div>
       </div>
 
-      {/* Success Notification */}
-      {actionSuccessMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{actionSuccessMsg}</span>
-        </div>
-      )}
+      {/* Pill Subtabs: Quarantine Tasks (Active) / Routines (Reference) */}
+      <div className="flex items-center gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab('tasks')}
+          className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'tasks'
+              ? 'bg-[#0F4C3A] text-white shadow-xs'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+          }`}
+        >
+          Quarantine Tasks
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('routines')}
+          className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'routines'
+              ? 'bg-[#0F4C3A] text-white shadow-xs'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+          }`}
+        >
+          Routines
+        </button>
+      </div>
 
-      {/* Error Notification */}
-      {actionErrorMsg && (
-        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{actionErrorMsg}</span>
-        </div>
-      )}
-
-      {/* VIEW 1: ACTIVE QUARANTINE CASES */}
-      {activeViewTab === 'active' && (
-        <>
-          {quarantinedGoats.length > 0 ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {quarantinedGoats.map(goat => {
-                  const details = getQuarantineDetails(goat);
-
-                  return (
-                    <div
-                      key={goat.id}
-                      id={`quarantine-card-${goat.id}`}
-                      className="p-4 sm:p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/25 border border-amber-200/90 dark:border-amber-800/60 space-y-4 shadow-2xs"
-                    >
-                      {/* Top Bar: Goat identity & current status badge */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 flex items-center justify-center font-bold text-sm">
-                            {goat.gender === 'Male' ? '♂' : '♀'}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-extrabold text-stone-900 dark:text-white text-base">
-                                #{goat.tag_number}
-                              </span>
-                              {goat.name && (
-                                <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                                  &ldquo;{goat.name}&rdquo;
-                                </span>
-                              )}
-                              <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium">
-                                {goat.breed}
-                              </span>
-                              {getGroupBadgeWidget(details.group)}
-                              {details.sellerName && (
-                                <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 font-medium">
-                                  Seller: {details.sellerName}
-                                </span>
-                              )}
-                              {details.purchasePrice !== undefined && details.purchasePrice !== null && (
-                                <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 font-mono font-medium">
-                                  Cost: {formatCurrency(details.purchasePrice)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-amber-800 dark:text-amber-300 font-medium mt-0.5 flex items-center gap-1.5">
-                              <Activity className="w-3.5 h-3.5 shrink-0" />
-                              <span>{details.reason}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <span
-                          className={`px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono shrink-0 ${
-                            details.isReadyForRelease
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300'
-                              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300'
-                          }`}
-                        >
-                          {details.isReadyForRelease ? 'Clearance Due' : `Day ${details.currentDay} of ${details.totalDays}`}
-                        </span>
-                      </div>
-
-                      {/* Pen Location & Timeline Details */}
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-white/70 dark:bg-stone-850/70 p-3 rounded-xl border border-amber-100 dark:border-amber-900/40">
-                        <div className="flex items-center gap-1.5 text-stone-700 dark:text-stone-300">
-                          <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                          <span className="truncate"><strong>Pen:</strong> {details.penLocation}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-stone-700 dark:text-stone-300">
-                          <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                          <span className="truncate"><strong>Isolated:</strong> {details.startDateStr}</span>
-                        </div>
-                      </div>
-
-                      {/* Countdown & Progress Bar */}
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-                          <span>Protocol Progress</span>
-                          <span>{details.progressPercent}% ({details.daysRemaining} days remaining)</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              details.isReadyForRelease
-                                ? 'bg-emerald-500'
-                                : details.day7Passed
-                                ? 'bg-amber-500'
-                                : 'bg-amber-400'
-                            }`}
-                            style={{ width: `${details.progressPercent}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Milestones and Clinical Checkpoints */}
-                      <div className="grid grid-cols-2 gap-2 text-[11px]">
-                        <div
-                          className={`p-2 rounded-lg border flex items-center gap-1.5 ${
-                            details.day7Passed
-                              ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 font-medium'
-                              : 'bg-stone-50 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400'
-                          }`}
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Day 7 Review: {details.day7Passed ? 'Passed' : 'Pending'}</span>
-                        </div>
-
-                        <div
-                          className={`p-2 rounded-lg border flex items-center gap-1.5 ${
-                            details.isReadyForRelease
-                              ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 font-medium'
-                              : 'bg-stone-50 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400'
-                          }`}
-                        >
-                          <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Clearance: {details.isReadyForRelease ? 'Authorized' : `${details.daysRemaining}d wait`}</span>
-                        </div>
-                      </div>
-
-                      {/* Clinical Notes if available */}
-                      {details.notes && (
-                        <div className="text-[11px] text-stone-600 dark:text-stone-400 bg-white/60 dark:bg-stone-850/50 p-2.5 rounded-lg border border-stone-200/60 dark:border-stone-800 flex items-start gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
-                          <span><strong>Notes:</strong> {details.notes}</span>
-                        </div>
-                      )}
-
-                      {/* Quarantine Medical Checkups & Normal Intake Routines (Deworming, Vaccine, Health Screening) */}
-                      <div className="space-y-2 pt-1 border-t border-amber-200/50 dark:border-amber-800/40">
-                        <div className="flex items-center justify-between text-xs font-bold text-stone-700 dark:text-stone-300">
-                          <span className="flex items-center gap-1.5">
-                            <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
-                            Quarantine Medical Checkups &amp; Routines:
-                          </span>
-                          <span className="text-[11px] font-mono text-stone-500">
-                            {details.routines.filter(r => r.completed).length} / {details.routines.length} completed
-                          </span>
-                        </div>
-                        <div className="space-y-1.5 bg-white/70 dark:bg-stone-850/80 p-2.5 rounded-xl border border-amber-200/70 dark:border-amber-900/40">
-                          {details.routines.map(routine => {
-                            const isUpdating = updatingRoutineKey === `${goat.tag_number}-${routine.id}`;
-                            return (
-                              <button
-                                key={routine.id}
-                                type="button"
-                                disabled={isUpdating}
-                                onClick={() => handleToggleRoutine(goat.tag_number, routine.id, routine.completed)}
-                                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
-                                  routine.completed
-                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60'
-                                    : 'bg-stone-50/80 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-750 border border-stone-200/60 dark:border-stone-700/60'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  {routine.completed ? (
-                                    <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
-                                  ) : (
-                                    <Square className="w-4 h-4 text-stone-400 shrink-0" />
-                                  )}
-                                  <span className={routine.completed ? 'line-through text-stone-500 dark:text-stone-400' : 'font-medium'}>
-                                    {routine.name}
-                                  </span>
-                                </div>
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded capitalize ${
-                                  routine.completed
-                                    ? 'bg-emerald-200/60 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-300'
-                                    : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                                }`}>
-                                  {routine.completed ? 'Completed' : routine.category}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Action Bar with Single Release Action */}
-                      <div className="pt-2 border-t border-amber-200/60 dark:border-amber-800/50 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                          Assigned to: <strong>Group {details.group}</strong> • Logged by: {details.loggedBy}
-                        </span>
-                        <button
-                          type="button"
-                          id={`btn-release-${goat.id}`}
-                          onClick={() => handleReleaseToHerd(goat, details.group)}
-                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>Clear into Group {details.group}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Informative biosecurity protocol guideline */}
-              <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 text-xs text-stone-600 dark:text-stone-300 flex items-center gap-2">
-                <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  <strong>Standard Biosecurity Protocol:</strong> Isolate all newly arriving stock or clinical cases for 14 continuous days. To isolate additional animals, use the <strong>Isolate Animal</strong> button in the page header above.
-                </span>
-              </div>
+      {/* ========================================================================= */}
+      {/* 2. THREE STAT CARDS ROW (FUNCTIONAL ROUTINES METRIC)                     */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        {/* Card 1: In Quarantine */}
+        <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <svg
+              className="w-8 h-8 fill-current"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle cx="12" cy="12" r="10" fill="none" />
+              <path d="M12 4c-3.5 0-6 2.5-6 6 0 1.8.8 3.5 2 4.6V17c0 .6.4 1 1 1h6c.6 0 1-.4 1-1v-2.4c1.2-1.1 2-2.8 2-4.6 0-3.5-2.5-6-6-6zm-3.5 1.5c.3-.8 1-1.5 2-1.8-.2.8-.5 1.5-1 2.2-.4-.1-.7-.2-1-.4zm7 0c-.3-.2-.6-.3-1-.4-.5-.7-.8-1.4-1-2.2 1 .3 1.7 1 2 1.8zM9 11c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1zm6 0c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1z" />
+            </svg>
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+              In Quarantine
+            </span>
+            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+              {totalInQuarantine}
             </div>
-          ) : (
-            <div className="p-6 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 text-center sm:text-left">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <h5 className="text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
-                    0 Animals in Isolation — General Herd Bio-Security Clear
-                  </h5>
-                  <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-                    All herd livestock are currently authorized in general paddocks with zero contagious cases. To isolate an animal, use the <strong>Isolate Animal</strong> button in the page header.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+          </div>
+        </div>
 
-      {/* VIEW 2: QUARANTINE CLEARANCE HISTORY & AUDIT LOG */}
-      {activeViewTab === 'history' && (
+        {/* Card 2: Routines (Functional: tracks all 30-day routines & toggles routines view on click) */}
+        <div
+          onClick={() => setActiveTab(activeTab === 'routines' ? 'tasks' : 'routines')}
+          title="Click to view full 30-Day Biosecurity Protocol & Routines Reference"
+          className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-600 rounded-2xl p-5 shadow-2xs flex items-center gap-4 transition-all cursor-pointer group"
+        >
+          <div className="w-14 h-14 rounded-full bg-amber-100/90 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <Stethoscope className="w-7 h-7" />
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+                Routines
+              </span>
+              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
+                30-Day Work
+              </span>
+            </div>
+            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+              {totalRoutinesCount}
+            </div>
+            <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
+              {totalRoutinesCount > 0
+                ? `${completedRoutinesCount} completed · ${pendingRoutinesCount} scheduled`
+                : '6 routines per 30-day quarantine'}
+            </span>
+          </div>
+        </div>
+
+        {/* Card 3: Ready for Clearance */}
+        <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-7 h-7" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+              Ready for Clearance
+            </span>
+            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+              {readyForClearanceCount}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 3. MAIN CONTENT: TASKS VIEW VS ROUTINES SOP VIEW                         */}
+      {/* ========================================================================= */}
+      {activeTab === 'tasks' ? (
         <div className="space-y-4">
-          {releasedRecords.length === 0 ? (
-            <div className="p-8 text-center rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
-              <History className="w-8 h-8 text-stone-400 mx-auto" />
-              <h5 className="text-sm font-bold text-stone-700 dark:text-stone-300">
-                No past quarantine clearance records yet
-              </h5>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                When quarantined animals complete their isolation protocol and are cleared into the general herd, their biosecurity history will be audited here.
-              </p>
+          {/* FILTER & SEARCH BAR */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-3 sm:p-3.5 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+            {/* Search Input */}
+            <div className="flex-1 relative flex items-center">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search by tag number, breed or pen..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-transparent rounded-xl text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-xs cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-              <table className="w-full text-left text-xs border-collapse">
+
+            {/* Filter: Status */}
+            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
+              <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
+                Status
+              </span>
+              <select
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value as any)}
+                className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
+              >
+                <option value="all">All</option>
+                <option value="in_progress">In progress</option>
+                <option value="under_review">Under review</option>
+                <option value="ready">Ready for clearance</option>
+              </select>
+            </div>
+
+            {/* Filter: Pen */}
+            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
+              <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
+                Pen
+              </span>
+              <select
+                value={penFilter}
+                onChange={e => setPenFilter(e.target.value)}
+                className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
+              >
+                <option value="all">All</option>
+                {availablePens.map(pen => (
+                  <option key={pen} value={pen}>
+                    {pen}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Filter: Date Range */}
+            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex items-center gap-2 min-w-[150px]">
+              <Calendar className="w-4 h-4 text-stone-400 shrink-0" />
+              <div className="flex-1">
+                <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase block">
+                  Date range
+                </span>
+                <select
+                  value={dateRangeFilter}
+                  onChange={e => setDateRangeFilter(e.target.value)}
+                  className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer w-full"
+                >
+                  <option value="30">Last 30 days</option>
+                  <option value="14">Last 14 days</option>
+                  <option value="7">Last 7 days</option>
+                  <option value="all">All time</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* MAIN TABLE (EXACT VISUAL STRUCTURE AS IMAGE) */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
-                    <th className="py-2.5 px-3">Goat Tag</th>
-                    <th className="py-2.5 px-3">Isolation Bay</th>
-                    <th className="py-2.5 px-3">Isolation Reason</th>
-                    <th className="py-2.5 px-3">Start Date</th>
-                    <th className="py-2.5 px-3">Cleared Date</th>
-                    <th className="py-2.5 px-3">Authorized By</th>
-                    <th className="py-2.5 px-3 text-right">Biosecurity Status</th>
+                  <tr className="bg-stone-50/80 dark:bg-stone-850/80 text-stone-600 dark:text-stone-400 font-bold border-b border-stone-200/90 dark:border-stone-800">
+                    <th className="py-3.5 px-5">Animal</th>
+                    <th className="py-3.5 px-5">Details</th>
+                    <th className="py-3.5 px-5">Routines Progress</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right sm:text-left">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                  {releasedRecords.map(record => (
-                    <tr
-                      key={record.id}
-                      className="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors"
-                    >
-                      <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100">
-                        #{record.goat_id} {record.goat_name ? `(${record.goat_name})` : ''}
-                      </td>
-                      <td className="py-2.5 px-3 text-stone-600 dark:text-stone-400">
-                        {record.pen_location}
-                      </td>
-                      <td className="py-2.5 px-3 text-stone-700 dark:text-stone-300 font-medium">
-                        {record.reason}
-                      </td>
-                      <td className="py-2.5 px-3 text-stone-500 font-mono">
-                        {record.start_date}
-                      </td>
-                      <td className="py-2.5 px-3 text-emerald-700 dark:text-emerald-400 font-mono font-semibold">
-                        {record.released_date ? record.released_date.split('T')[0] : 'Cleared'}
-                      </td>
-                      <td className="py-2.5 px-3 text-stone-600 dark:text-stone-400">
-                        {record.logged_by}
-                      </td>
-                      <td className="py-2.5 px-3 text-right">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Cleared to Herd</span>
-                        </span>
+                <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800">
+                  {activeQuarantineGoats.length === 0 ? (
+                    /* CLEAN EMPTY STATE: Prompting user to input data themselves */
+                    <tr>
+                      <td colSpan={5} className="py-14 text-center">
+                        <div className="max-w-md mx-auto space-y-3 px-4">
+                          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-[#0F4C3A] dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
+                            <ShieldCheck className="w-7 h-7" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-base text-stone-900 dark:text-white">
+                              No Animals in Quarantine
+                            </h3>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                              All herd animals are currently in general production or pens. When new stock arrives or an animal requires clinical isolation, click below to isolate and track their 30-day biosecurity routines.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsIsolateModalOpen(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4 text-white" />
+                            <span>Isolate Animal to Quarantine</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : filteredGoats.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-stone-500">
+                        <Search className="w-8 h-8 text-stone-400 mx-auto mb-2" />
+                        <span className="font-bold block text-stone-800 dark:text-stone-200">
+                          No matching quarantine animals found
+                        </span>
+                        <span className="text-xs text-stone-400">
+                          Clear search or filter parameters to display all isolated livestock.
+                        </span>
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setStatusFilter('all');
+                              setPenFilter('all');
+                            }}
+                            className="text-xs font-bold text-[#0F4C3A] hover:underline cursor-pointer"
+                          >
+                            Reset filters
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredGoats.map(goat => {
+                      const info = getGoatQuarantineInfo(goat);
+
+                      // Thumbnail Image
+                      const photoSrc =
+                        goat.photo_url ||
+                        (goat.gender === 'Male'
+                          ? 'https://images.unsplash.com/photo-1535083783855-76ae62b2914e?auto=format&fit=crop&w=160&q=80'
+                          : 'https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=160&q=80');
+
+                      return (
+                        <tr
+                          key={goat.id}
+                          className="hover:bg-stone-50/70 dark:hover:bg-stone-850/50 transition-colors"
+                        >
+                          {/* Column 1: Animal */}
+                          <td className="py-4 px-5">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={photoSrc}
+                                alt={goat.tag_number}
+                                className="w-11 h-11 rounded-full object-cover border border-stone-200 dark:border-stone-700 shadow-2xs shrink-0"
+                                onError={e => {
+                                  (e.target as HTMLElement).style.display = 'none';
+                                }}
+                              />
+                              <div>
+                                <span className="font-bold text-sm text-stone-900 dark:text-white block font-sans">
+                                  {goat.tag_number}
+                                </span>
+                                <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
+                                  {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 2: Details */}
+                          <td className="py-4 px-5">
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 text-xs text-stone-700 dark:text-stone-300 font-medium">
+                                <MapPin className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" />
+                                <span>{info.penLocation}</span>
+                              </div>
+                              <span className="text-[11px] text-stone-400 font-mono block pl-5">
+                                Day {info.daysElapsed} of 30 days
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Column 3: Routines Progress */}
+                          <td className="py-4 px-5">
+                            <div className="space-y-1.5 max-w-xs">
+                              <div className="flex items-center gap-3">
+                                <div className="w-36 sm:w-48 h-2.5 bg-stone-200 dark:bg-stone-750 rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-300 ${
+                                      info.isAllCompleted
+                                        ? 'bg-[#0F5A47]'
+                                        : info.progressPercent < 50
+                                        ? 'bg-amber-500'
+                                        : 'bg-[#0F5A47]'
+                                    }`}
+                                    style={{ width: `${info.progressPercent}%` }}
+                                  />
+                                </div>
+                                <span className="text-xs font-bold text-stone-900 dark:text-white font-mono shrink-0">
+                                  {info.progressPercent}%
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-stone-500 dark:text-stone-400 block font-normal">
+                                {info.isAllCompleted
+                                  ? 'All routines complete'
+                                  : `${info.completedCount} of ${info.totalCount} routines complete (30-day work)`}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Column 4: Status */}
+                          <td className="py-4 px-5">
+                            {info.status === 'Ready for clearance' ? (
+                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                Ready for clearance
+                              </span>
+                            ) : info.status === 'Under review' ? (
+                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                                Under review
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                In progress
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Column 5: Actions */}
+                          <td className="py-4 px-5 text-right sm:text-left">
+                            {info.isAllCompleted ? (
+                              <button
+                                type="button"
+                                id={`btn-review-clearance-${goat.id}`}
+                                onClick={() => handleOpenClearance(goat)}
+                                className="inline-flex items-center gap-1 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                              >
+                                <span>Review clearance</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                id={`btn-view-tasks-${goat.id}`}
+                                onClick={() => setSelectedGoatForTasks(goat)}
+                                className="inline-flex items-center gap-1 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                              >
+                                <span>View tasks</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
-          )}
+          </div>
+
+          {/* STATUS LEGEND (MATCHING IMAGE) */}
+          <div className="flex flex-wrap items-center gap-6 text-xs text-stone-600 dark:text-stone-400 pt-2 px-1">
+            <span className="font-bold text-stone-700 dark:text-stone-300">Status legend:</span>
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+              <span>Ready for clearance</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+              <span>In progress</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+              <span>Under review</span>
+            </div>
+          </div>
+
+          {/* INFORMATION BANNER (MATCHING IMAGE) */}
+          <div className="p-3.5 rounded-xl bg-stone-100/90 dark:bg-stone-850/80 border border-stone-200/80 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 flex items-center gap-2.5">
+            <div className="w-5 h-5 rounded-full bg-stone-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+              i
+            </div>
+            <span>
+              Animals are eligible for herd clearance only after all required routines are completed across the 30-day isolation period and a final clinical review is approved.
+            </span>
+          </div>
+        </div>
+      ) : (
+        /* ========================================================================= */
+        /* ROUTINES TAB: STANDARD 30-DAY BIOSECURITY PROTOCOLS & SOP REFERENCE      */
+        /* ========================================================================= */
+        <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-stone-800">
+            <div>
+              <h3 className="text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#0F4C3A] dark:text-emerald-400" />
+                <span>Standard 30-Day Biosecurity Quarantine Protocol</span>
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                Quarantine activities are conducted across a full 30-day clinical observation timeline before releasing livestock to the general herd.
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+              30-Day Protocol Work
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+            {DEFAULT_QUARANTINE_ROUTINES.map((routine, idx) => {
+              const icons = [
+                <Syringe key="1" className="w-4 h-4 text-emerald-600" />,
+                <Stethoscope key="2" className="w-4 h-4 text-blue-600" />,
+                <ShieldCheck key="3" className="w-4 h-4 text-amber-600" />,
+                <Activity key="4" className="w-4 h-4 text-purple-600" />,
+                <CheckSquare key="5" className="w-4 h-4 text-teal-600" />,
+                <UserCheck key="6" className="w-4 h-4 text-rose-600" />,
+              ];
+
+              return (
+                <div
+                  key={routine.id}
+                  className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-850/60 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                      {icons[idx % icons.length]}
+                      <span>Routine {idx + 1}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                      Day {routine.dayOffset} of 30
+                    </span>
+                  </div>
+                  <h4 className="font-semibold text-stone-800 dark:text-stone-200 text-xs">
+                    {routine.name}
+                  </h4>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
+                    {routine.category === 'deworming' &&
+                      'Broad-spectrum anthelmintic drench (e.g., Albendazole or Levamisole) to eliminate internal nematodes and barber pole worms.'}
+                    {routine.category === 'checkup' &&
+                      'Physical vitals audit: rectal temp (38.5–39.7°C), eye conjunctiva mucous membranes, pulse rate, and rumen motility inspection.'}
+                    {routine.category === 'vaccine' &&
+                      'Primary or booster CD&T immunization (Clostridium perfringens Types C & D and Tetanus toxoid vaccine).'}
+                    {routine.category === 'hoof' &&
+                      'Foot rot disinfection with 10% zinc sulfate footbath, hoof wall trimming, and ectoparasite / mange mite skin screening.'}
+                    {routine.category === 'clearance' &&
+                      'Final veterinary review and clinical health confirmation. Must be completed before release to General Herd.'}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Facility Biosecurity Rules */}
+          <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800 text-xs text-stone-700 dark:text-stone-300 space-y-2">
+            <h4 className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-emerald-600" />
+              <span>30-Day Biosecurity Standard Operating Procedure:</span>
+            </h4>
+            <ul className="list-disc list-inside space-y-1 text-stone-600 dark:text-stone-400">
+              <li>The 30-day quarantine isolation is strictly sequential and cannot be accelerated into a single day.</li>
+              <li>Tapping an activity logs its clinical administration for that specific scheduled checkpoint.</li>
+              <li>The animal remains under quarantine isolation throughout the 30 days.</li>
+              <li>Only after all 6 routines across the 30-day timeline are completed does herd clearance unlock.</li>
+            </ul>
+          </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODAL: QUARANTINE TASKS / ACTIVITIES DRAWER (30-DAY TIMELINE)          */}
+      {/* ========================================================================= */}
+      {selectedGoatForTasks && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in select-none">
+          <div
+            className="w-full max-w-xl bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-5 bg-gradient-to-r from-[#0F4C3A] to-[#146B52] text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center font-bold text-lg">
+                  {selectedGoatForTasks.gender === 'Male' ? '♂' : '♀'}
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <span>30-Day Quarantine Protocol: #{selectedGoatForTasks.tag_number}</span>
+                    {selectedGoatForTasks.name && (
+                      <span className="text-xs font-normal text-white/80">
+                        (&ldquo;{selectedGoatForTasks.name}&rdquo;)
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-xs text-white/80">
+                    {selectedGoatForTasks.breed} · {getGoatQuarantineInfo(selectedGoatForTasks).penLocation} · Day {getGoatQuarantineInfo(selectedGoatForTasks).daysElapsed} of 30
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedGoatForTasks(null)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              {/* Progress Summary Card */}
+              {(() => {
+                const info = getGoatQuarantineInfo(selectedGoatForTasks);
+                return (
+                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800 space-y-3">
+                    <div className="flex items-center justify-between font-bold">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#0F4C3A] dark:text-emerald-400" />
+                        <span className="text-stone-800 dark:text-stone-200">
+                          30-Day Protocol Progress:
+                        </span>
+                      </div>
+                      <span className="font-mono text-sm text-[#0F4C3A] dark:text-emerald-400">
+                        {info.completedCount} of {info.totalCount} completed ({info.progressPercent}%)
+                      </span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="w-full h-3 bg-stone-200 dark:bg-stone-750 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          info.isAllCompleted
+                            ? 'bg-[#0F4C3A]'
+                            : info.progressPercent < 50
+                            ? 'bg-amber-500'
+                            : 'bg-[#0F4C3A]'
+                        }`}
+                        style={{ width: `${info.progressPercent}%` }}
+                      />
+                    </div>
+
+                    {/* Explanatory Notice */}
+                    {info.isAllCompleted ? (
+                      <div className="p-2.5 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span>
+                          <strong>All 30-day activities performed!</strong> This animal is now authorized to be released into the general herd.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>
+                          <strong>Quarantine Active ({info.daysElapsed}/30 Days):</strong> Tapping an activity records that step. The animal stays in quarantine until all {info.totalCount} routines are completed.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* List of 6 Interactive Activities Scheduled Across 30 Days */}
+              <div className="space-y-2">
+                <span className="font-bold text-stone-800 dark:text-stone-200 block text-xs">
+                  Quarantine Activities Across 30 Days (Tap to check / uncheck):
+                </span>
+                {(() => {
+                  const info = getGoatQuarantineInfo(selectedGoatForTasks);
+                  const intakeDate = new Date(info.startDateStr);
+
+                  return (
+                    <div className="space-y-2">
+                      {info.routines.map((routine) => {
+                        const targetDate = new Date(intakeDate);
+                        targetDate.setDate(targetDate.getDate() + routine.dayOffset);
+                        const targetDateStr = targetDate.toISOString().split('T')[0];
+
+                        return (
+                          <div
+                            key={routine.id}
+                            onClick={() =>
+                              handleToggleRoutine(
+                                selectedGoatForTasks.tag_number,
+                                routine.id,
+                                routine.completed
+                              )
+                            }
+                            className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                              routine.completed
+                                ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200'
+                                : 'bg-white dark:bg-stone-850 border-stone-200 dark:border-stone-750 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              {routine.completed ? (
+                                <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0" />
+                              ) : (
+                                <Square className="w-5 h-5 text-stone-400 shrink-0" />
+                              )}
+                              <div>
+                                <span
+                                  className={`font-semibold block ${
+                                    routine.completed
+                                      ? 'line-through text-stone-500 dark:text-stone-400'
+                                      : 'text-stone-900 dark:text-white'
+                                  }`}
+                                >
+                                  {routine.name}
+                                </span>
+                                <span className="text-[11px] text-stone-500 dark:text-stone-400 font-mono">
+                                  {routine.completed
+                                    ? `Administered on ${routine.completed_date || targetDateStr} by ${
+                                        routine.administered_by || currentUserName
+                                      }`
+                                    : `Scheduled: Day ${routine.dayOffset} of 30 (${targetDateStr})`}
+                                </span>
+                              </div>
+                            </div>
+
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded capitalize shrink-0 ${
+                                routine.completed
+                                  ? 'bg-emerald-200/80 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200'
+                                  : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
+                              }`}
+                            >
+                              {routine.completed ? 'Done' : `Day ${routine.dayOffset}`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Modal Footer: Move to Herd button (ONLY active when ALL activities complete) */}
+            <div className="p-4 bg-stone-50 dark:bg-stone-850/80 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedGoatForTasks(null)}
+                className="px-4 py-2 text-stone-600 dark:text-stone-400 hover:text-stone-900 font-semibold text-xs cursor-pointer"
+              >
+                Close
+              </button>
+
+              {(() => {
+                const info = getGoatQuarantineInfo(selectedGoatForTasks);
+                if (info.isAllCompleted) {
+                  return (
+                    <button
+                      type="button"
+                      id="btn-move-to-herd-active"
+                      onClick={() => {
+                        handleOpenClearance(selectedGoatForTasks);
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer animate-bounce"
+                    >
+                      <UserCheck className="w-4 h-4 text-white" />
+                      <span>Review Clearance &amp; Move to Herd &rarr;</span>
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    disabled
+                    id="btn-move-to-herd-disabled"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-stone-200 dark:bg-stone-800 text-stone-400 dark:text-stone-500 font-bold text-xs rounded-xl cursor-not-allowed opacity-60"
+                    title="All 6 quarantine activities across the 30-day work must be completed to move animal to herd"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>Move to Herd ({info.completedCount}/{info.totalCount} Complete)</span>
+                  </button>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5. MODAL: HERD CLEARANCE & RE-INTEGRATION CONFIRMATION                     */}
+      {/* ========================================================================= */}
+      {selectedGoatForClearance && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in select-none">
+          <div
+            className="w-full max-w-lg bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-5 bg-gradient-to-r from-emerald-700 to-teal-700 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center font-bold">
+                  <ShieldCheck className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">
+                    Herd Clearance Approval
+                  </h3>
+                  <p className="text-xs text-white/80">
+                    Re-integrate Goat #{selectedGoatForClearance.tag_number} into General Herd
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedGoatForClearance(null)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <form onSubmit={handleConfirmClearance} className="p-5 overflow-y-auto space-y-4 text-xs">
+              {/* Goat Identity Summary */}
+              <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-sm text-stone-900 dark:text-white block font-mono">
+                    #{selectedGoatForClearance.tag_number}
+                    {selectedGoatForClearance.name && (
+                      <span className="font-sans font-normal text-xs text-stone-600 dark:text-stone-300 ml-1.5">
+                        (&ldquo;{selectedGoatForClearance.name}&rdquo;)
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] text-stone-500">
+                    {selectedGoatForClearance.breed} · {selectedGoatForClearance.gender} · Completed 30-Day Protocol
+                  </span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                  All 6 Routines Verified
+                </span>
+              </div>
+
+              {/* Destination Group Selection */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Destination Herd Group *
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['A', 'B', 'C', 'D'] as const).map(grp => (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => setClearanceTargetGroup(grp)}
+                      className={`py-2 px-3 rounded-xl border text-center font-bold text-xs transition-all cursor-pointer ${
+                        clearanceTargetGroup === grp
+                          ? 'bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-xs'
+                          : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                      }`}
+                    >
+                      Group {grp}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] text-stone-400 mt-1 block">
+                  Assign to production group (A: Breeding Does, B: Replacements, C: Growers/Kids, D: Bucks).
+                </span>
+              </div>
+
+              {/* Destination Pen */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Target Barn / General Pen *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={clearanceTargetPen}
+                  onChange={e => setClearanceTargetPen(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              {/* Attending Examiner */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Attending Veterinary Examiner / Staff *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={clearanceExaminer}
+                  onChange={e => setClearanceExaminer(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              {/* Clearance Notes */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Clinical Clearance Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={clearanceNotes}
+                  onChange={e => setClearanceNotes(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              {/* Submit Buttons */}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setSelectedGoatForClearance(null)}
+                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingClearance}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <UserCheck className="w-4 h-4 text-white" />
+                  <span>{isSubmittingClearance ? 'Releasing...' : 'Confirm Clearance & Move to Herd'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 6. MODAL: QUICK QUARANTINE ACTION MODAL (+ ISOLATE ANIMAL)                */}
+      {/* ========================================================================= */}
+      <QuarantineActionModal
+        isOpen={isIsolateModalOpen}
+        onClose={() => setIsIsolateModalOpen(false)}
+      />
     </div>
   );
 };

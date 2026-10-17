@@ -15,6 +15,7 @@ import {
   FarmInputUnit,
   StockMovementType,
 } from '../../types';
+import { useUnits } from '../../context/UnitsContext';
 
 // ==========================================
 // 1. ADD / EDIT MACHINERY MODAL
@@ -591,7 +592,7 @@ interface UseRestockModalProps {
   onClose: () => void;
   item: FarmInputRecord | null;
   mode: 'use' | 'restock';
-  onConfirm: (amount: number, notes?: string) => Promise<void>;
+  onConfirm: (amount: number, notes?: string, cost?: number) => Promise<void>;
 }
 
 export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
@@ -601,9 +602,19 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
   mode,
   onConfirm,
 }) => {
+  const { formatCurrency, currency } = useUnits();
   const [amount, setAmount] = useState('5');
+  const [cost, setCost] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (item && mode === 'restock') {
+      setCost(item.cost_per_unit && item.cost_per_unit > 0 ? String(item.cost_per_unit) : '');
+    } else {
+      setCost('');
+    }
+  }, [item, mode]);
 
   if (!isOpen || !item) return null;
 
@@ -611,9 +622,10 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
     e.preventDefault();
     const val = parseFloat(amount);
     if (isNaN(val) || val <= 0) return;
+    const costVal = cost && !isNaN(Number(cost)) && Number(cost) > 0 ? Number(cost) : undefined;
     setIsSubmitting(true);
     try {
-      await onConfirm(val, notes.trim() || undefined);
+      await onConfirm(val, notes.trim() || undefined, costVal);
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -639,13 +651,44 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               type="number"
               required
               min="0.01"
-              step="0.01"
+              step="any"
               max={mode === 'use' ? item.quantity : undefined}
               value={amount}
               onChange={e => setAmount(e.target.value)}
               className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
             />
           </div>
+
+          {mode === 'restock' && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                Cost per Unit ({currency}) — Auto-records Farm Expense
+              </label>
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={cost}
+                onChange={e => setCost(e.target.value)}
+                placeholder={item.cost_per_unit ? String(item.cost_per_unit) : 'e.g. 1200'}
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
+              />
+              {(() => {
+                const qtyVal = parseFloat(amount) || 0;
+                const effectiveCost =
+                  cost && !isNaN(Number(cost)) && Number(cost) > 0
+                    ? Number(cost)
+                    : item.cost_per_unit && Number(item.cost_per_unit) > 0
+                    ? Number(item.cost_per_unit)
+                    : 0;
+                return effectiveCost > 0 && qtyVal > 0 ? (
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                    Will add {formatCurrency(Math.round(qtyVal * effectiveCost))} to farm expenses (Farm Inputs).
+                  </p>
+                ) : null;
+              })()}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
@@ -674,7 +717,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               disabled={isSubmitting}
               className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? 'Processing...' : mode === 'use' ? 'Deduct Stock' : 'Add Stock'}
+              {isSubmitting ? 'Processing...' : mode === 'use' ? 'Deduct Stock' : 'Confirm Restock'}
             </button>
           </div>
         </form>

@@ -29,7 +29,7 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
   const [selectedTag, setSelectedTag] = useState<string>(defaultGoatTag);
   const [reason, setReason] = useState<string>('Clinical Illness / Symptoms');
   const [penLocation, setPenLocation] = useState<string>('Isolation Pen 1 (Sick Bay)');
-  const [durationDays, setDurationDays] = useState<number>(14);
+  const [durationDays, setDurationDays] = useState<number>(30);
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -173,10 +173,10 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
                 onChange={e => setDurationDays(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-hidden"
               >
-                <option value={7}>7 Days (Short observation)</option>
-                <option value={14}>14 Days (Standard veterinary protocol)</option>
-                <option value={21}>21 Days (Biosecurity new arrivals)</option>
-                <option value={30}>30 Days (Extended quarantine)</option>
+                <option value={30}>30 Days (Standard 30-day biosecurity protocol)</option>
+                <option value={21}>21 Days (Extended observation)</option>
+                <option value={14}>14 Days (Standard clinical observation)</option>
+                <option value={7}>7 Days (Short checkup isolation)</option>
               </select>
             </div>
           </div>

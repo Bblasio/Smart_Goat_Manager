@@ -116,6 +116,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     clearAllMachinery,
     addFarmInput,
     updateFarmInput,
+    restockFarmInput,
     deleteFarmInput,
     bulkDeleteFarmInput,
     clearAllFarmInputs,
@@ -3417,26 +3418,43 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         item={farmInputUsageModal?.item || null}
         mode={farmInputUsageModal?.mode || 'use'}
         onClose={() => setFarmInputUsageModal(null)}
-        onConfirm={async (amount, notes) => {
+        onConfirm={async (amount, notes, cost) => {
           if (!farmInputUsageModal) return;
           const { item, mode } = farmInputUsageModal;
-          const newQty = mode === 'use' ? Math.max(0, item.quantity - amount) : item.quantity + amount;
-          await runWithLoading(
-            () => updateFarmInput(item.id, {
-              quantity: newQty,
-              notes: notes ? `${notes}` : item.notes,
-            }),
-            mode === 'use'
-              ? `Recording usage of ${item.name}...`
-              : `Restocking ${item.name}...`,
-            'Updating farm supplies and inventory ledger'
-          );
-          showToast(
-            mode === 'use'
-              ? `Deducted ${amount} ${item.unit} from ${item.name}`
-              : `Added ${amount} ${item.unit} to ${item.name}`,
-            'success'
-          );
+          if (mode === 'use') {
+            const newQty = Math.max(0, item.quantity - amount);
+            await runWithLoading(
+              () => updateFarmInput(item.id, {
+                quantity: newQty,
+                notes: notes ? `${notes}` : item.notes,
+              }),
+              `Recording usage of ${item.name}...`,
+              'Updating farm supplies and inventory ledger'
+            );
+            showToast(`Deducted ${amount} ${item.unit} from ${item.name}`, 'success');
+          } else {
+            const effectiveCost =
+              cost !== undefined && cost !== null && !isNaN(cost) && cost > 0
+                ? cost
+                : item.cost_per_unit && item.cost_per_unit > 0
+                ? item.cost_per_unit
+                : 0;
+
+            await runWithLoading(
+              () => restockFarmInput(item.id, amount, cost, notes),
+              `Restocking ${item.name}...`,
+              'Updating stock levels and automatically recording farm input expense'
+            );
+
+            showToast(
+              `Restocked ${amount} ${item.unit} of ${item.name}${
+                effectiveCost > 0
+                  ? ` (Added ${formatCurrency(Math.round(amount * effectiveCost))} to Farm Expenses)`
+                  : ''
+              }`,
+              'success'
+            );
+          }
         }}
       />
 

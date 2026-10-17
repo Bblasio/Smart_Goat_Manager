@@ -16,12 +16,14 @@ interface AddRecordModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultType?: RecordType;
+  defaultGroup?: 'A' | 'B' | 'C' | 'D';
 }
 
 export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   isOpen,
   onClose,
   defaultType = 'goat',
+  defaultGroup,
 }) => {
   const {
     addGoat,
@@ -75,7 +77,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [goatGender, setGoatGender] = useState<'Male' | 'Female'>('Female');
   const [goatDob, setGoatDob] = useState(todayStr);
   const [goatWeight, setGoatWeight] = useState('45');
-  const [goatStatus, setGoatStatus] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold'>('Active');
+  const [goatStatus, setGoatStatus] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold'>('Quarantine');
+  const [goatGroup, setGoatGroup] = useState<'A' | 'B' | 'C' | 'D'>('A');
+  const [goatSeller, setGoatSeller] = useState('');
+  const [goatPrice, setGoatPrice] = useState('');
   const [goatPhoto, setGoatPhoto] = useState<string | undefined>(undefined);
 
   // Kid form state
@@ -112,6 +117,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [saleGoatId, setSaleGoatId] = useState('');
   const [saleBuyer, setSaleBuyer] = useState('');
   const [salePrice, setSalePrice] = useState('');
+  const [saleBuyingPrice, setSaleBuyingPrice] = useState('');
   const [saleDate, setSaleDate] = useState(todayStr);
 
   // Worker form state
@@ -150,25 +156,32 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     try {
       await runWithLoading(async () => {
         if (recordType === 'goat') {
-        if (!goatTag.trim() || !goatBreed.trim()) {
-          setErrorMsg('Tag Number and Breed are required.');
-          return;
-        }
-        await addGoat({
-          tag_number: goatTag.trim().toUpperCase(),
-          name: goatName.trim() || undefined,
-          breed: goatBreed.trim(),
-          gender: goatGender,
-          dob: goatDob,
-          weight_kg: parseFloat(goatWeight) || 45,
-          status: goatStatus,
-          photo_url: goatPhoto || undefined,
-        });
-        setSuccessMsg(`Goat ${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} added successfully!`);
-        setGoatTag('');
-        setGoatName('');
-        setGoatPhoto(undefined);
-      } else if (recordType === 'kid_growth') {
+          if (!goatTag.trim() || !goatBreed.trim()) {
+            setErrorMsg('Tag Number and Breed are required.');
+            return;
+          }
+          const priceNum = goatPrice ? parseFloat(goatPrice) : undefined;
+          await addGoat({
+            tag_number: goatTag.trim().toUpperCase(),
+            name: goatName.trim() || undefined,
+            breed: goatBreed.trim(),
+            gender: goatGender,
+            dob: goatDob,
+            weight_kg: parseFloat(goatWeight) || 45,
+            status: 'Quarantine', // Automatically 30 days quarantine as requested
+            group: goatGroup,
+            seller_name: goatSeller.trim() || undefined,
+            purchase_price: priceNum,
+            quarantine_days: 30,
+            photo_url: goatPhoto || undefined,
+          });
+          setSuccessMsg(`Goat #${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} and placed into 30-day Quarantine!`);
+          setGoatTag('');
+          setGoatName('');
+          setGoatSeller('');
+          setGoatPrice('');
+          setGoatPhoto(undefined);
+        } else if (recordType === 'kid_growth') {
         if (!kidTag.trim() || !kidBreed.trim()) {
           setErrorMsg('Kid Ear Tag and Breed are required.');
           return;
@@ -339,16 +352,26 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Please enter a valid sale price.');
           return;
         }
+        const purchaseCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : Number(existingGoat.purchase_price || 0);
         await addSale({
           goat_id: existingGoat.tag_number,
           buyer_name: saleBuyer.trim() || 'Private Buyer',
           price: numericPrice,
           sale_date: saleDate,
+          purchase_price: purchaseCost,
+          profit_loss: numericPrice - purchaseCost,
+          seller_name: existingGoat.seller_name,
+          group: existingGoat.group,
         });
-        setSuccessMsg(`Sale of ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} for ${formatCurrency(numericPrice)} recorded! Status updated to Sold.`);
+        if (saleBuyingPrice !== '' && existingGoat.purchase_price !== purchaseCost) {
+          await updateGoat(existingGoat.id, { purchase_price: purchaseCost }).catch(() => {});
+        }
+        const profitLossVal = numericPrice - purchaseCost;
+        setSuccessMsg(`Sale of #${existingGoat.tag_number} recorded! Sale Price: ${formatCurrency(numericPrice)} • Buying Price: ${formatCurrency(purchaseCost)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}.`);
         setSaleGoatId('');
         setSaleBuyer('');
         setSalePrice('');
+        setSaleBuyingPrice('');
       } else if (recordType === 'expense') {
         if (!expTitle.trim()) {
           setErrorMsg('Expense description is required.');
@@ -587,20 +610,78 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Herd Status *
+                    Initial Status *
                   </label>
-                  <select
-                    id="select-goat-status"
-                    value={goatStatus}
-                    onChange={e => setGoatStatus(e.target.value as any)}
+                  <div className="px-3 py-2 border border-amber-300 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    <span>30-Day Quarantine Intake</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Herd Group Selector */}
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Assign Herd Group *
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['A', 'B', 'C', 'D'] as const).map(grp => (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => setGoatGroup(grp)}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 cursor-pointer ${
+                        goatGroup === grp
+                          ? grp === 'A'
+                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                            : grp === 'B'
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : grp === 'C'
+                            ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                            : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                          : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
+                      }`}
+                    >
+                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                        goatGroup === grp ? 'bg-white/20 text-white' : 'bg-stone-200 text-stone-700'
+                      }`}>
+                        {grp}
+                      </span>
+                      <span>Group {grp}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Acquisition: Seller Name and Buying Price */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Seller / Breeder Name
+                  </label>
+                  <input
+                    id="input-goat-seller"
+                    type="text"
+                    placeholder="e.g. Samuel Kiprop"
+                    value={goatSeller}
+                    onChange={e => setGoatSeller(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Pregnant">Pregnant</option>
-                    <option value="Quarantine">Quarantine</option>
-                    <option value="Sold">Sold</option>
-                    <option value="Dead">Dead (Deceased)</option>
-                  </select>
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Buying Price ({currency})
+                  </label>
+                  <input
+                    id="input-goat-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={goatPrice}
+                    onChange={e => setGoatPrice(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-mono"
+                  />
                 </div>
               </div>
 
@@ -1107,7 +1188,21 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       <select
                         id="select-sale-goat-id"
                         value={saleGoatId}
-                        onChange={e => setSaleGoatId(e.target.value)}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setSaleGoatId(val);
+                          const trimmed = val.trim().toUpperCase();
+                          const sel = goats.find(
+                            g => g.tag_number.toUpperCase() === trimmed ||
+                                 (g.name && g.name.trim().toUpperCase() === trimmed) ||
+                                 g.id === val.trim()
+                          );
+                          if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
+                            setSaleBuyingPrice(String(sel.purchase_price));
+                          } else {
+                            setSaleBuyingPrice('');
+                          }
+                        }}
                         className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
                       >
                         <option value="">-- Choose Goat from Herd or Type Below --</option>
@@ -1117,7 +1212,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                             value={g.tag_number}
                             disabled={g.status === 'Sold' || g.status === 'Dead'}
                           >
-                            {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Already Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
+                            {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Already Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
                           </option>
                         ))}
                       </select>
@@ -1126,18 +1221,27 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                         <input
                           id="input-sale-goat-id-or-name"
                           type="text"
-                          placeholder="Or type Goat ID (e.g. GT-101) or Goat Name (e.g. Bella)..."
+                          placeholder="Or type Goat ID (e.g. GT-101) or Goat Name..."
                           value={saleGoatId}
-                          onChange={e => setSaleGoatId(e.target.value)}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setSaleGoatId(val);
+                            const trimmed = val.trim().toUpperCase();
+                            const sel = goats.find(
+                              g => g.tag_number.toUpperCase() === trimmed ||
+                                   (g.name && g.name.trim().toUpperCase() === trimmed) ||
+                                   g.id === val.trim()
+                            );
+                            if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
+                              setSaleBuyingPrice(String(sel.purchase_price));
+                            }
+                          }}
                           className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                         />
-                        <span className="text-[10px] text-stone-400 mt-1 block">
-                          Tip: Entering Goat ID or Name will automatically update that goat's status to <strong>Sold</strong>.
-                        </span>
                       </div>
                     </div>
 
-                    {/* Quick helper feedback when a goat is selected */}
+                    {/* Buying Price and Live Profit/Loss feedback when goat is selected */}
                     {saleGoatId && (() => {
                       const trimmed = saleGoatId.trim().toUpperCase();
                       const sel = goats.find(
@@ -1146,14 +1250,56 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                              g.id === saleGoatId.trim()
                       );
                       if (!sel) return null;
+                      const initialCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : Number(sel.purchase_price || 0);
+                      const salePriceNum = parseFloat(salePrice) || 0;
+                      const profitLoss = salePriceNum - initialCost;
+
                       return (
-                        <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-                          <span className="font-semibold">
-                            {sel.tag_number} {sel.name ? `• ${sel.name}` : ''} • {sel.breed} ({sel.gender})
-                          </span>
-                          <span className="text-[11px] font-mono bg-emerald-100 px-2 py-0.5 rounded-md text-emerald-800">
-                            Status: {sel.status || 'Active'}
-                          </span>
+                        <div className="mt-2.5 p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2 text-xs">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <span className="font-bold text-stone-900 text-sm">
+                              #{sel.tag_number} {sel.name ? `• ${sel.name}` : ''} ({sel.breed})
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {sel.group && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                                  Group {sel.group}
+                                </span>
+                              )}
+                              <span className="text-[11px] font-mono bg-stone-200 px-2 py-0.5 rounded-md text-stone-700">
+                                {sel.status || 'Active'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-stone-200 text-xs">
+                            <div className="p-2 rounded-lg bg-white border border-stone-200">
+                              <span className="text-stone-500 block text-[11px]">Buying Price (Cost):</span>
+                              <span className="font-bold font-mono text-sm text-stone-900">
+                                {initialCost > 0 ? formatCurrency(initialCost) : '0.00 (Unspecified)'}
+                              </span>
+                              {sel.seller_name && (
+                                <span className="text-[10px] text-stone-500 block truncate mt-0.5">Seller: {sel.seller_name}</span>
+                              )}
+                            </div>
+
+                            <div className={`p-2 rounded-lg border ${
+                              salePriceNum > 0
+                                ? profitLoss >= 0
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                  : 'bg-rose-50 border-rose-200 text-rose-900'
+                                : 'bg-stone-100 border-stone-200 text-stone-600'
+                            }`}>
+                              <span className="block text-[11px] font-medium">Profit / Loss:</span>
+                              <span className="font-bold font-mono text-sm">
+                                {salePriceNum > 0
+                                  ? profitLoss >= 0
+                                    ? `+${formatCurrency(profitLoss)} (Profit)`
+                                    : `${formatCurrency(profitLoss)} (Loss)`
+                                  : 'Enter Sale Price'}
+                              </span>
+                            </div>
+                          </div>
                         </div>
                       );
                     })()}
@@ -1161,10 +1307,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Buyer Name
+                    Buyer Name *
                   </label>
                   <input
                     id="input-sale-buyer"
@@ -1173,20 +1319,39 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     value={saleBuyer}
                     onChange={e => setSaleBuyer(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    required
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Sale Price (Ksh) *
+                    Buying Price ({currency})
+                  </label>
+                  <input
+                    id="input-sale-buying-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={saleBuyingPrice}
+                    onChange={e => setSaleBuyingPrice(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-stone-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Sale Price ({currency}) *
                   </label>
                   <input
                     id="input-sale-price"
                     type="number"
+                    step="0.01"
+                    min="1"
                     placeholder="25000"
                     value={salePrice}
                     onChange={e => setSalePrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                     required
                   />
                 </div>

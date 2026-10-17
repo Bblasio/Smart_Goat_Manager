@@ -4,6 +4,7 @@ import {
   HealthRecord,
   BreedingRecord,
   SaleRecord,
+  GoatGroup,
 } from '../types';
 import { useUnits } from '../context/UnitsContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
@@ -69,7 +70,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   onViewGoatRecord,
   isOwner = true,
 }) => {
-  const { formatWeight, weightUnit, formatCurrency } = useUnits();
+  const { formatWeight, weightUnit, formatCurrency, currency } = useUnits();
   const { confirmDelete } = useConfirmDialog();
   const [activeMenuGoatId, setActiveMenuGoatId] = useState<string | null>(null);
   const [expandedMobileGoatIds, setExpandedMobileGoatIds] = useState<Record<string, boolean>>({});
@@ -105,7 +106,39 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   const [editWeight, setEditWeight] = useState<number | ''>('');
   const [editDob, setEditDob] = useState('');
   const [editStatus, setEditStatus] = useState<GoatRecord['status']>('Active');
+  const [editGroup, setEditGroup] = useState<GoatGroup>('A');
+  const [editSeller, setEditSeller] = useState('');
+  const [editPrice, setEditPrice] = useState<number | ''>('');
   const [editPhotoUrl, setEditPhotoUrl] = useState<string | undefined>(undefined);
+
+  const getGroupBadge = (grp?: string) => {
+    const raw = (grp || 'A').toUpperCase();
+    const g = (raw === 'B' || raw === 'C' || raw === 'D') ? raw : 'A';
+    const styles: Record<string, string> = {
+      A: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border-purple-300 dark:border-purple-800',
+      B: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300 dark:border-blue-800',
+      C: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800',
+      D: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+    };
+    return (
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g]}`}>
+        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+        Group {g}
+      </span>
+    );
+  };
+
+  const getQuarantineProgress = (goat: GoatRecord) => {
+    const start = goat.quarantine_start_date ? new Date(goat.quarantine_start_date) : new Date(goat.created_at || Date.now());
+    const now = new Date();
+    const diffDays = Math.max(0, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+    const totalDays = goat.quarantine_days || 30;
+    const currentDay = Math.min(totalDays, diffDays + 1);
+    const daysLeft = Math.max(0, totalDays - currentDay);
+    const routines = goat.quarantine_routines || [];
+    const completedRoutines = routines.filter(r => r.completed).length;
+    return { currentDay, totalDays, daysLeft, routinesCount: routines.length, completedRoutines };
+  };
 
   const handleOpenEdit = (goat: GoatRecord) => {
     setQuickEditGoat(goat);
@@ -116,6 +149,10 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
     setEditWeight(goat.weight_kg || '');
     setEditDob(goat.dob || '');
     setEditStatus(goat.status);
+    const rawGrp = (goat.group || 'A').toUpperCase();
+    setEditGroup((rawGrp === 'B' || rawGrp === 'C' || rawGrp === 'D') ? (rawGrp as GoatGroup) : 'A');
+    setEditSeller(goat.seller_name || '');
+    setEditPrice(goat.purchase_price !== undefined ? goat.purchase_price : '');
     setEditPhotoUrl(goat.photo_url);
     setActiveMenuGoatId(null);
   };
@@ -132,6 +169,9 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       weight_kg: editWeight === '' ? undefined : Number(editWeight),
       dob: editDob,
       status: editStatus,
+      group: editGroup,
+      seller_name: editSeller.trim() || undefined,
+      purchase_price: editPrice === '' ? undefined : Number(editPrice),
       photo_url: editPhotoUrl,
     });
     setQuickEditGoat(null);
@@ -370,8 +410,9 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                       />
                     )}
                     <div>
-                      <div className="font-extrabold text-stone-900 dark:text-stone-100 font-mono text-sm tracking-tight">
-                        {goat.tag_number}
+                      <div className="font-extrabold text-stone-900 dark:text-stone-100 font-mono text-sm tracking-tight flex items-center gap-1.5 flex-wrap">
+                        <span>{goat.tag_number}</span>
+                        {getGroupBadge(goat.group)}
                       </div>
                       <div className="mt-0.5">
                         {goat.name && goat.name !== 'Unnamed Goat' ? (
@@ -407,7 +448,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   </div>
                 </div>
 
-                {/* Primary Field: Breed */}
+                {/* Primary Field: Breed & Origin */}
                 <div className="mt-2.5 flex items-center justify-between text-xs text-stone-600 dark:text-stone-300 pt-2 border-t border-stone-100 dark:border-stone-800">
                   <div className="flex items-center gap-1.5">
                     <span className="text-stone-400 text-[11px] uppercase tracking-wide">Breed:</span>
@@ -443,17 +484,35 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                                 : effectiveStatus === 'Sold'
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300'
                                 : effectiveStatus === 'Quarantine'
-                                ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/80 dark:text-yellow-300 border border-yellow-300'
+                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300'
                                 : 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300'
                             }`}
                           >
                             {effectiveStatus}
                           </span>
+                          {effectiveStatus === 'Quarantine' && (() => {
+                            const qInfo = getQuarantineProgress(goat);
+                            return (
+                              <div className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 mt-1">
+                                Day {qInfo.currentDay} of {qInfo.totalDays} ({qInfo.daysLeft}d left)
+                              </div>
+                            );
+                          })()}
                           {salePrice !== null && (
                             <span className="block text-[11px] font-mono text-amber-700 dark:text-amber-400 font-bold mt-0.5">
                               {salePrice}
                             </span>
                           )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="text-stone-400 text-[10px] uppercase block">Seller &amp; Cost</span>
+                        <div className="font-semibold text-stone-800 dark:text-stone-200 mt-0.5 truncate">
+                          {goat.seller_name || 'Vendor —'}
+                        </div>
+                        <div className="font-mono text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
+                          {goat.purchase_price ? formatCurrency(goat.purchase_price) : '—'}
                         </div>
                       </div>
 
@@ -574,6 +633,13 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   </div>
                 </th>
 
+                <th className="px-5 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                  <div className="flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-stone-400" />
+                    <span>GROUP</span>
+                  </div>
+                </th>
+
                 <th
                   onClick={() => toggleSort('status')}
                   className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
@@ -592,6 +658,10 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                     <span>BREED</span>
                     <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                   </div>
+                </th>
+
+                <th className="px-5 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                  <span>ORIGIN &amp; PRICE</span>
                 </th>
 
                 <th
@@ -678,7 +748,12 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         </div>
                       </td>
 
-                      {/* Column: Herd Status (Static Badge + Price if Sold) */}
+                      {/* Column 3: Group Badge (A, B, C, D) */}
+                      <td className="px-5 py-[15px]">
+                        {getGroupBadge(goat.group)}
+                      </td>
+
+                      {/* Column 4: Herd Status (Static Badge + 30-Day Quarantine Protocol Countdown if in Quarantine) */}
                       <td className="px-6 py-[15px]">
                         <div className="flex flex-col gap-1 items-start">
                           {effectiveStatus === 'Active' && (
@@ -699,12 +774,25 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                               Sold
                             </span>
                           )}
-                          {effectiveStatus === 'Quarantine' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 dark:bg-yellow-950/80 dark:text-yellow-300 border border-yellow-300 dark:border-yellow-800 shadow-2xs">
-                              <span className="w-2 h-2 rounded-full bg-yellow-500" />
-                              Quarantine
-                            </span>
-                          )}
+                          {effectiveStatus === 'Quarantine' && (() => {
+                            const qInfo = getQuarantineProgress(goat);
+                            return (
+                              <div className="flex flex-col gap-1 items-start">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-2xs">
+                                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                                  30-Day Quarantine
+                                </span>
+                                <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                                  Day {qInfo.currentDay} of {qInfo.totalDays} ({qInfo.daysLeft}d left)
+                                </span>
+                                {qInfo.routinesCount > 0 && (
+                                  <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium">
+                                    ✓ {qInfo.completedRoutines}/{qInfo.routinesCount} routines done
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                           {effectiveStatus === 'Dead' && (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shadow-2xs">
                               <span className="w-2 h-2 rounded-full bg-rose-500" />
@@ -726,7 +814,23 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         {goat.breed || <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
                       </td>
 
-                      {/* Column 6: Gender */}
+                      {/* Column 6: Origin (Seller) & Price */}
+                      <td className="px-5 py-[15px] text-xs">
+                        <div className="font-semibold text-stone-800 dark:text-stone-200 truncate max-w-[130px]" title={goat.seller_name || 'Vendor'}>
+                          {goat.seller_name || <span className="text-stone-400 font-normal italic">Vendor —</span>}
+                        </div>
+                        <div className="font-mono text-stone-600 dark:text-stone-400 mt-0.5">
+                          {goat.purchase_price != null ? (
+                            <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                              {formatCurrency(goat.purchase_price)}
+                            </span>
+                          ) : (
+                            <span className="text-stone-400 italic text-[11px]">—</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Column 7: Gender */}
                       <td className="px-6 py-[15px]">
                         {goat.gender === 'Female' ? (
                           <span className="text-fuchsia-600 dark:text-fuchsia-400 font-semibold text-xs flex items-center gap-1">
@@ -741,17 +845,17 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         )}
                       </td>
 
-                      {/* Column 7: Weight */}
+                      {/* Column 8: Weight */}
                       <td className="px-6 py-[15px] font-extrabold text-stone-900 dark:text-stone-100 font-mono text-xs">
                         {goat.weight_kg ? formatWeight(goat.weight_kg) : <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
                       </td>
 
-                      {/* Column 8: Date of Birth */}
+                      {/* Column 9: Date of Birth */}
                       <td className="px-6 py-[15px] text-stone-600 dark:text-stone-400 font-mono text-xs whitespace-nowrap">
                         {goat.dob ? formatDateDisplay(goat.dob) : <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
                       </td>
 
-                      {/* Column 9: 4 Action Buttons with Clear Plain-Word Tooltips */}
+                      {/* Column 10: 4 Action Buttons with Clear Plain-Word Tooltips */}
                       <td className="px-6 py-[15px] text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           {/* 1. Eye Button: Complete Animal Records */}
@@ -1070,7 +1174,45 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
+              <div>
+                <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">Herd Group</label>
+                <select
+                  value={editGroup}
+                  onChange={e => setEditGroup(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
+                >
+                  <option value="A">Group A</option>
+                  <option value="B">Group B</option>
+                  <option value="C">Group C</option>
+                  <option value="D">Group D</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">Seller / Vendor</label>
+                <input
+                  type="text"
+                  value={editSeller}
+                  onChange={e => setEditSeller(e.target.value)}
+                  placeholder="e.g. Samuel Kiprop"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">Purchase Price ({currency})</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={editPrice}
+                  onChange={e => setEditPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  placeholder="0.00"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                />
+              </div>
+
+              <div>
                 <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">Date of Birth</label>
                 <input
                   type="date"

@@ -165,6 +165,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     }
   }, [initialSearchQuery]);
   const [goatStatusFilter, setGoatStatusFilter] = useState<'all' | 'remaining' | 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead'>('all');
+  const [goatGroupFilter, setGoatGroupFilter] = useState<'all' | 'A' | 'B' | 'C' | 'D'>('all');
   const [goatHealthFilter, setGoatHealthFilter] = useState<'all' | 'Healthy' | 'Under Treatment' | 'Critical' | 'Observation' | 'Pregnant'>('all');
   const [goatBreedFilter, setGoatBreedFilter] = useState<string>('all');
   const [healthStatusFilter, setHealthStatusFilter] = useState<'all' | 'Healthy' | 'Under Treatment' | 'Critical' | 'Pregnancy Check'>('all');
@@ -614,6 +615,28 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   const availableBreeds = goatCalculations.availableBreeds;
 
+  // Herd Group Performance & Statistics (Groups A, B, C, D)
+  const groupStats = useMemo(() => {
+    const stats: Record<'A' | 'B' | 'C' | 'D', { count: number; active: number; quarantine: number; totalValue: number }> = {
+      A: { count: 0, active: 0, quarantine: 0, totalValue: 0 },
+      B: { count: 0, active: 0, quarantine: 0, totalValue: 0 },
+      C: { count: 0, active: 0, quarantine: 0, totalValue: 0 },
+      D: { count: 0, active: 0, quarantine: 0, totalValue: 0 },
+    };
+    goats.forEach(g => {
+      const raw = (g.group || 'A').toUpperCase();
+      const grp = (raw === 'B' || raw === 'C' || raw === 'D') ? (raw as 'B' | 'C' | 'D') : 'A';
+      stats[grp].count += 1;
+      if (g.status === 'Quarantine') {
+        stats[grp].quarantine += 1;
+      } else if (g.status !== 'Sold' && g.status !== 'Dead') {
+        stats[grp].active += 1;
+      }
+      stats[grp].totalValue += Number(g.purchase_price) || 0;
+    });
+    return stats;
+  }, [goats]);
+
   // Search & Status filters
   const filteredGoats = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -633,6 +656,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         (g.name && g.name.toLowerCase().includes(q)) ||
         g.breed.toLowerCase().includes(q) ||
         g.gender.toLowerCase().includes(q) ||
+        (g.seller_name && g.seller_name.toLowerCase().includes(q)) ||
         healthInfo.status.toLowerCase().includes(q) ||
         (healthInfo.condition && healthInfo.condition.toLowerCase().includes(q)) ||
         (healthInfo.treatment && healthInfo.treatment.toLowerCase().includes(q)) ||
@@ -644,6 +668,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         (goatStatusFilter === 'remaining'
           ? effectiveStatus !== 'Sold' && effectiveStatus !== 'Dead' && effectiveStatus !== 'Quarantine'
           : effectiveStatus.toLowerCase() === goatStatusFilter.toLowerCase());
+
+      // Herd Group Filter (Groups A, B, C, D)
+      const rawGrp = (g.group || 'A').toUpperCase();
+      const effectiveGrp = (rawGrp === 'B' || rawGrp === 'C' || rawGrp === 'D') ? rawGrp : 'A';
+      const matchesGroup =
+        goatGroupFilter === 'all' || effectiveGrp === goatGroupFilter;
 
       // Health Status Filter
       const matchesHealthStatus =
@@ -659,14 +689,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         goatBreedFilter === 'all' ||
         g.breed.toLowerCase() === goatBreedFilter.toLowerCase();
 
-      const isMatch = matchesSearch && matchesHerdStatus && matchesHealthStatus && matchesBreed;
+      const isMatch = matchesSearch && matchesHerdStatus && matchesGroup && matchesHealthStatus && matchesBreed;
       if (isMatch) {
         seen.add(g.id);
         return true;
       }
       return false;
     });
-  }, [goats, goatCalculations.metaMap, searchQuery, goatStatusFilter, goatHealthFilter, goatBreedFilter]);
+  }, [goats, goatCalculations.metaMap, searchQuery, goatStatusFilter, goatGroupFilter, goatHealthFilter, goatBreedFilter]);
 
   const handleOpenKiddingModal = (b: BreedingRecord) => {
     setSelectedBreedingForDelivery(b);
@@ -1080,6 +1110,92 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               </div>
             </div>
 
+            {/* HERD GROUPS HUB: Automated Group Distribution (Groups A, B, C, D) */}
+            {activeTab === 'goats' && (
+              <div className="pt-2.5 pb-2 border-t border-stone-200/70 dark:border-stone-800">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-stone-500" />
+                    <span className="text-xs font-bold text-stone-800 dark:text-stone-200 uppercase tracking-wider">
+                      Herd Groups
+                    </span>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                      (4 Production Groups: A, B, C, D)
+                    </span>
+                  </div>
+                  {goatGroupFilter !== 'all' && (
+                    <button
+                      type="button"
+                      id="btn-show-all-groups"
+                      onClick={() => setGoatGroupFilter('all')}
+                      className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      View All Groups
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <button
+                    type="button"
+                    id="btn-group-filter-all"
+                    onClick={() => setGoatGroupFilter('all')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      goatGroupFilter === 'all'
+                        ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 border-transparent shadow-xs'
+                        : 'bg-white dark:bg-stone-850 hover:bg-stone-50 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">All Stock</div>
+                    <div className="text-lg font-black font-mono mt-0.5">{goats.length}</div>
+                    <div className="text-[10px] opacity-75">All 4 groups combined</div>
+                  </button>
+
+                  {(['A', 'B', 'C', 'D'] as const).map(grp => {
+                    const stats = groupStats[grp];
+                    const isSelected = goatGroupFilter === grp;
+                    const colorScheme =
+                      grp === 'A'
+                        ? { border: 'border-purple-200 dark:border-purple-800', selected: 'bg-purple-700 text-white border-transparent', text: 'text-purple-700 dark:text-purple-300', bg: 'bg-purple-50/50 dark:bg-purple-950/20' }
+                        : grp === 'B'
+                        ? { border: 'border-blue-200 dark:border-blue-800', selected: 'bg-blue-700 text-white border-transparent', text: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-50/50 dark:bg-blue-950/20' }
+                        : grp === 'C'
+                        ? { border: 'border-amber-200 dark:border-amber-800', selected: 'bg-amber-600 text-white border-transparent', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50/50 dark:bg-amber-950/20' }
+                        : { border: 'border-emerald-200 dark:border-emerald-800', selected: 'bg-emerald-700 text-white border-transparent', text: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50/50 dark:bg-emerald-950/20' };
+
+                    return (
+                      <button
+                        key={grp}
+                        type="button"
+                        id={`btn-group-filter-${grp}`}
+                        onClick={() => setGoatGroupFilter(grp)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? `${colorScheme.selected} shadow-xs font-bold`
+                            : `${colorScheme.bg} hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 ${colorScheme.border}`
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider">Group {grp}</span>
+                          {stats.quarantine > 0 && (
+                            <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                              isSelected ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            }`}>
+                              {stats.quarantine} in 30d Q
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-lg font-black font-mono mt-0.5">{stats.count}</div>
+                        <div className={`text-[10px] truncate ${isSelected ? 'text-white/80' : 'text-stone-500 dark:text-stone-400'}`}>
+                          {stats.active} active • {formatCurrency(stats.totalValue)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Merged Single Filter Bar for Goats: Herd Status + Health Status + Breed + Clear All */}
             {activeTab === 'goats' && (
               <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-3 pt-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs">
@@ -1203,12 +1319,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     Showing <strong className="text-stone-800 dark:text-stone-200">{filteredGoats.length}</strong> of{' '}
                     <strong className="text-stone-800 dark:text-stone-200">{goats.length}</strong> goats
                   </span>
-                  {(searchQuery || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
+                  {(searchQuery || goatGroupFilter !== 'all' || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
                     <button
                       id="btn-reset-goat-filters"
                       type="button"
                       onClick={() => {
                         setSearchQuery('');
+                        setGoatGroupFilter('all');
                         setGoatStatusFilter('all');
                         setGoatHealthFilter('all');
                         setGoatBreedFilter('all');
@@ -1224,11 +1341,19 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             )}
 
             {/* Active Filter Tags */}
-            {activeTab === 'goats' && (searchQuery || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
+            {activeTab === 'goats' && (searchQuery || goatGroupFilter !== 'all' || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400 dark:text-stone-500">
                   Active Filters:
                 </span>
+                {goatGroupFilter !== 'all' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                    <span>Group: {goatGroupFilter}</span>
+                    <button type="button" onClick={() => setGoatGroupFilter('all')} className="hover:text-purple-950 dark:hover:text-white">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
                 {searchQuery && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                     <span>Keyword: &ldquo;{searchQuery}&rdquo;</span>

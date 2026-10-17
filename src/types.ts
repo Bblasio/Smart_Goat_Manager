@@ -124,6 +124,10 @@ export interface SaleRecord {
   buyer_name: string;
   price: number;
   sale_date: string;
+  purchase_price?: number;
+  profit_loss?: number;
+  seller_name?: string;
+  group?: string;
 }
 
 export type ExpenseCategory = 'Feed' | 'Vet' | 'Equipment' | 'Labor' | 'Other';

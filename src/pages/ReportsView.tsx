@@ -221,12 +221,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         csv += `# Total Sales Revenue: ${formatCurrency(totalRev)}\n\n`;
       }
       csv += `--- SALES & REVENUE TRANSACTIONS ---\n`;
-      csv += ['Sale ID', 'Goat Tag ID', `Price (${currency})`, 'Buyer Name', 'Sale Date'].map(escapeCsv).join(',') + '\n';
+      csv += ['Sale ID', 'Goat Tag ID', 'Group', 'Seller / Origin', `Purchase Cost (${currency})`, `Sale Price (${currency})`, `Profit / Loss (${currency})`, 'Buyer Name', 'Sale Date'].map(escapeCsv).join(',') + '\n';
       if (sales.length === 0) {
-        csv += ['No sales recorded', '', '', '', ''].map(escapeCsv).join(',') + '\n';
+        csv += ['No sales recorded', '', '', '', '', '', '', '', ''].map(escapeCsv).join(',') + '\n';
       } else {
         sales.forEach(s => {
-          csv += [s.id, s.goat_id, s.price, s.buyer_name || '—', s.sale_date || '—'].map(escapeCsv).join(',') + '\n';
+          const matchedGoat = goats.find(g => (g.tag_number || '').toUpperCase() === (s.goat_id || '').toUpperCase() || g.id === s.goat_id);
+          const pCost = s.purchase_price ?? matchedGoat?.purchase_price ?? 0;
+          const pLoss = s.profit_loss ?? (s.price - pCost);
+          const seller = s.seller_name || matchedGoat?.seller_name || '—';
+          const group = s.group || matchedGoat?.group || '—';
+          csv += [s.id, s.goat_id, group, seller, pCost, s.price, pLoss, s.buyer_name || '—', s.sale_date || '—'].map(escapeCsv).join(',') + '\n';
         });
       }
       csv += '\n';
@@ -285,10 +290,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       }
 
       if (mortalities.length > 0) {
-        csv += `--- MORTALITY RECORDS ---\n`;
-        csv += ['Record ID', 'Goat Tag', 'Date of Death', 'Cause of Death', 'Breed', 'Age at Death', 'Examiner / Vet'].map(escapeCsv).join(',') + '\n';
+        csv += `--- MORTALITY & LIVESTOCK ASSET LOSS RECORDS ---\n`;
+        csv += ['Record ID', 'Goat Tag', 'Group', 'Seller / Origin', `Purchase Price / Loss (${currency})`, 'Date of Death', 'Cause of Death', 'Breed', 'Age at Death', 'Examiner / Vet'].map(escapeCsv).join(',') + '\n';
         mortalities.forEach(m => {
-          csv += [m.id, m.goat_id, m.death_date, m.death_cause, m.breed || '—', m.death_age || '—', m.death_examiner || '—'].map(escapeCsv).join(',') + '\n';
+          const matchedGoat = goats.find(g => (g.tag_number || '').toUpperCase() === (m.goat_id || '').toUpperCase() || g.id === m.goat_id);
+          const loss = m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0;
+          const seller = m.seller_name || matchedGoat?.seller_name || '—';
+          const grp = m.group || matchedGoat?.group || '—';
+          csv += [m.id, m.goat_id, grp, seller, loss, m.death_date, m.death_cause, m.breed || '—', m.death_age || '—', m.death_examiner || '—'].map(escapeCsv).join(',') + '\n';
         });
         csv += '\n';
       }

@@ -1084,6 +1084,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .map(([key, val]: [string, any]) => {
           const id = val.id || key;
+          const rawGroup = val.group || val.herd_group || val.herdGroup || val.group_name || val.groupName;
+          const groupClean: 'A' | 'B' | 'C' | 'D' | undefined = (rawGroup && ['A', 'B', 'C', 'D'].includes(String(rawGroup).toUpperCase()))
+            ? (String(rawGroup).toUpperCase() as 'A' | 'B' | 'C' | 'D')
+            : (rawGroup ? String(rawGroup) as any : undefined);
+
+          const rawPurchasePrice = val.purchase_price != null 
+            ? val.purchase_price 
+            : (val.purchasePrice != null 
+              ? val.purchasePrice 
+              : (val.buying_price != null 
+                ? val.buying_price 
+                : (val.buyingPrice != null 
+                  ? val.buyingPrice 
+                  : (val.cost != null 
+                    ? val.cost 
+                    : (val.price != null && (val.status === 'Quarantine' || val.seller_name) ? val.price : undefined)))));
+
           return {
             id,
             tag_number: val.tag_number || val.tagNumber || val.tag || val.tag_no || key,
@@ -1094,10 +1111,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             created_at: val.created_at || val.createdAt || new Date().toISOString(),
             weight_kg: val.weight_kg != null ? Number(val.weight_kg) : (val.weight != null ? Number(val.weight) : 45),
             status: val.status || 'Active',
+            group: groupClean,
+            seller_name: val.seller_name || val.seller || val.vendor || undefined,
+            purchase_price: rawPurchasePrice != null && !isNaN(Number(rawPurchasePrice)) ? Number(rawPurchasePrice) : undefined,
+            quarantine_days: val.quarantine_days != null ? Number(val.quarantine_days) : undefined,
+            quarantine_start_date: val.quarantine_start_date || (val.status === 'Quarantine' ? (val.created_at || new Date().toISOString()) : undefined),
+            quarantine_end_date: val.quarantine_end_date || undefined,
+            quarantine_reason: val.quarantine_reason || undefined,
+            quarantine_routines: val.quarantine_routines || undefined,
             dam_tag: val.dam_tag || undefined,
             sire_tag: val.sire_tag || undefined,
             photo_url: val.photo_url || val.photoUrl || undefined,
-            quarantine_start_date: val.status === 'Quarantine' ? (val.quarantine_start_date || new Date().toISOString()) : undefined,
             death_date: val.death_date || val.deathDate || undefined,
             death_cause: val.death_cause || val.deathCause || undefined,
             death_notes: val.death_notes || val.deathNotes || undefined,
@@ -1183,13 +1207,37 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawSales) {
       parsedSales = Object.entries(rawSales)
         .filter(([key]) => !isRecordDeleted('sales', key))
-        .map(([key, val]: [string, any]) => ({
-        id: key,
-        goat_id: val.goat_id || val.goatId || '',
-        buyer_name: val.buyer_name || val.buyer || '',
-        price: Number(val.price) || 0,
-        sale_date: val.sale_date || val.date || '',
-      }));
+        .map(([key, val]: [string, any]) => {
+          const sGoatId = (val.goat_id || val.goatId || '').trim();
+          const matchedGoat = parsedGoats.find(g => 
+            (g.tag_number && g.tag_number.toUpperCase() === sGoatId.toUpperCase()) || 
+            g.id === sGoatId || 
+            (g.name && g.name.trim().toUpperCase() === sGoatId.toUpperCase())
+          );
+
+          const rawPurchasePrice = val.purchase_price != null 
+            ? Number(val.purchase_price) 
+            : (val.buying_price != null 
+              ? Number(val.buying_price) 
+              : (matchedGoat?.purchase_price != null ? Number(matchedGoat.purchase_price) : undefined));
+
+          const salePrice = Number(val.price) || 0;
+          const profitLoss = val.profit_loss != null 
+            ? Number(val.profit_loss) 
+            : (rawPurchasePrice != null ? salePrice - rawPurchasePrice : undefined);
+
+          return {
+            id: key,
+            goat_id: sGoatId,
+            buyer_name: val.buyer_name || val.buyer || '',
+            price: salePrice,
+            sale_date: val.sale_date || val.date || '',
+            purchase_price: rawPurchasePrice,
+            profit_loss: profitLoss,
+            seller_name: val.seller_name || val.seller || matchedGoat?.seller_name || undefined,
+            group: val.group || matchedGoat?.group || undefined,
+          };
+        });
       setSales(parsedSales);
     } else {
       setSales([]);
@@ -1557,6 +1605,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           death_weight_kg: val.death_weight_kg != null ? Number(val.death_weight_kg) : undefined,
           death_examiner: val.death_examiner || val.deathExaminer || val.examiner || undefined,
           death_notes: val.death_notes || val.deathNotes || val.notes || undefined,
+          purchase_price: val.purchase_price != null ? Number(val.purchase_price) : (val.buying_price != null ? Number(val.buying_price) : undefined),
+          financial_loss: val.financial_loss != null ? Number(val.financial_loss) : (val.purchase_price != null ? Number(val.purchase_price) : (val.buying_price != null ? Number(val.buying_price) : undefined)),
+          seller_name: val.seller_name || val.seller || undefined,
+          group: val.group || undefined,
           created_at: val.created_at || new Date().toISOString(),
         }));
       setMortalities(parsedMortalities);
@@ -1576,6 +1628,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           death_weight_kg: g.death_weight_kg,
           death_examiner: g.death_examiner,
           death_notes: g.death_notes,
+          purchase_price: g.purchase_price,
+          financial_loss: g.purchase_price,
+          seller_name: g.seller_name,
+          group: g.group,
           created_at: g.created_at || new Date().toISOString(),
         }));
       setMortalities(parsedMortalities);
@@ -3533,6 +3589,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const goatPayload: Record<string, any> = {
+      id,
       tag_number: newGoat.tag_number,
       name: newGoat.name || '',
       breed: newGoat.breed,
@@ -3589,16 +3646,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
+      const assignedGrp = (data as any).group || 'A';
       const newGoat: GoatRecord = {
         ...data,
         name: data.name || '',
         id,
         created_at: createdAt,
+        group: assignedGrp,
+        seller_name: data.seller_name || '',
+        purchase_price: data.purchase_price != null ? Number(data.purchase_price) : undefined,
         quarantine_start_date: data.status === 'Quarantine' ? (data.quarantine_start_date || createdAt) : undefined,
       };
       createdGoats.push(newGoat);
 
       const payload: Record<string, any> = {
+        id,
         tag_number: newGoat.tag_number,
         name: newGoat.name || '',
         breed: newGoat.breed,
@@ -3607,7 +3669,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: createdAt,
         weight_kg: newGoat.weight_kg || 45,
         status: newGoat.status || 'Active',
+        group: assignedGrp,
       };
+      if (newGoat.seller_name) payload.seller_name = newGoat.seller_name;
+      if (newGoat.purchase_price != null) payload.purchase_price = newGoat.purchase_price;
+      if (newGoat.quarantine_start_date) payload.quarantine_start_date = newGoat.quarantine_start_date;
+      if (newGoat.photo_url) payload.photo_url = newGoat.photo_url;
+      if (newGoat.dam_tag) payload.dam_tag = newGoat.dam_tag;
+      if (newGoat.sire_tag) payload.sire_tag = newGoat.sire_tag;
       if (newGoat.quarantine_start_date) payload.quarantine_start_date = newGoat.quarantine_start_date;
       if (newGoat.photo_url) payload.photo_url = newGoat.photo_url;
       if (newGoat.dam_tag) payload.dam_tag = newGoat.dam_tag;
@@ -4454,9 +4523,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Could not generate sale key:', err);
     }
 
+    const cleanGoatInput = (data.goat_id || '').trim().toUpperCase();
+    const matchedGoat = goats.find(
+      g => g.tag_number.toUpperCase() === cleanGoatInput ||
+           g.id === data.goat_id.trim() ||
+           (g.name && g.name.trim().toUpperCase() === cleanGoatInput)
+    );
+
+    const purchasePrice = Number(data.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    const salePrice = Number(data.price) || 0;
+    const profitLoss = salePrice - purchasePrice;
+    const sellerName = data.seller_name || matchedGoat?.seller_name || '';
+    const goatGroup = data.group || matchedGoat?.group || '';
+
     const newRecord: SaleRecord = {
       ...data,
       id,
+      purchase_price: purchasePrice,
+      profit_loss: profitLoss,
+      seller_name: sellerName,
+      group: goatGroup,
     };
 
     setSales(prev => {
@@ -4466,13 +4552,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     // Automatically update goat status to 'Sold' when a sale record has been made
-    let matchedSaleGoatId: string | null = null;
-    const cleanGoatInput = newRecord.goat_id.trim().toUpperCase();
+    let matchedSaleGoatId: string | null = matchedGoat?.id || null;
     setGoats(prev => {
       const updated = prev.map(g => {
         if (
           g.tag_number.toUpperCase() === cleanGoatInput ||
-          g.id === newRecord.goat_id.trim() ||
+          g.id === data.goat_id.trim() ||
           (g.name && g.name.trim().toUpperCase() === cleanGoatInput)
         ) {
           matchedSaleGoatId = g.id;
@@ -4490,6 +4575,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       buyer_name: newRecord.buyer_name,
       price: newRecord.price,
       sale_date: newRecord.sale_date,
+      purchase_price: purchasePrice,
+      profit_loss: profitLoss,
+      seller_name: sellerName,
+      group: goatGroup,
     });
 
     if (matchedSaleGoatId) {
@@ -6559,6 +6648,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteActivity,
         isolateGoatToQuarantine,
         releaseGoatFromQuarantine,
+        updateQuarantineRoutine,
         farmTasks,
         addFarmTask,
         toggleTaskDone,

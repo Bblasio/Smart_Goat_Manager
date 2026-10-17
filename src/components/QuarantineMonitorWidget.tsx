@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
+import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { GoatRecord, QuarantineRecord } from '../types';
+import { GoatRecord, QuarantineRecord, QuarantineRoutineItem } from '../types';
+import { createInitialQuarantineRoutines } from '../utils/quarantineHelper';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -16,6 +18,12 @@ import {
   FileText,
   Activity,
   History,
+  Layers,
+  CheckSquare,
+  Square,
+  Syringe,
+  Stethoscope,
+  Pill,
 } from 'lucide-react';
 
 interface QuarantineMonitorWidgetProps {
@@ -29,12 +37,14 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   onNavigateToHealth,
   onNavigateToRecords,
 }) => {
-  const { goats, health, quarantineRecords, releaseGoatFromQuarantine, updateGoat } = useFarm();
+  const { goats, health, quarantineRecords, releaseGoatFromQuarantine, updateQuarantineRoutine, updateGoat } = useFarm();
+  const { formatCurrency } = useUnits();
   const { runWithLoading } = useActionLoading();
 
   const [activeViewTab, setActiveViewTab] = useState<'active' | 'history'>('active');
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+  const [updatingRoutineKey, setUpdatingRoutineKey] = useState<string | null>(null);
 
   // Find active goats in quarantine
   const quarantinedGoats = useMemo(() => {
@@ -78,8 +88,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       startDate = today;
     }
 
-    // Determine target total duration (default 14 days)
-    let totalDays = 14;
+    // Determine target total duration (default 30 days for intake protocol)
+    let totalDays = goat.quarantine_days || activeRecord?.quarantine_days || 30;
     if (activeRecord?.expected_end_date && activeRecord.start_date) {
       const startT = new Date(activeRecord.start_date).getTime();
       const endT = new Date(activeRecord.expected_end_date).getTime();
@@ -98,6 +108,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
     const day7Passed = currentDay >= 7;
     const isReadyForRelease = diffDays >= (totalDays - 1);
+    const startDateStr = startDate.toISOString().split('T')[0];
+    const routines: QuarantineRoutineItem[] = goat.quarantine_routines || activeRecord?.routines || createInitialQuarantineRoutines(startDateStr);
 
     return {
       activeRecord,
@@ -108,16 +120,35 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       progressPercent,
       day7Passed,
       isReadyForRelease,
-      penLocation: activeRecord?.pen_location || 'Isolation Pen 1 (Sick Bay)',
-      reason: activeRecord?.reason || latestHealth?.condition || 'Biosecurity Protocol & Observation',
+      routines,
+      group: goat.group || activeRecord?.group || 'A',
+      sellerName: goat.seller_name || activeRecord?.seller_name || '',
+      purchasePrice: goat.purchase_price ?? activeRecord?.purchase_price,
+      penLocation: activeRecord?.pen_location || 'Biosecurity Intake Isolation Bay',
+      reason: activeRecord?.reason || latestHealth?.condition || 'New Herd Introduction & Intake Protocol (30-day Quarantine)',
       loggedBy: activeRecord?.logged_by || 'Veterinary Staff',
-      startDateStr: startDate.toISOString().split('T')[0],
+      startDateStr,
       expectedEndDateStr: activeRecord?.expected_end_date || new Date(startDate.getTime() + totalDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       notes: activeRecord?.notes || latestHealth?.treatment,
     };
   };
 
-  const handleReleaseToHerd = async (goat: GoatRecord) => {
+  const handleToggleRoutine = async (goatTag: string, routineId: string, currentCompleted: boolean) => {
+    const key = `${goatTag}-${routineId}`;
+    setUpdatingRoutineKey(key);
+    try {
+      await updateQuarantineRoutine(goatTag, routineId, !currentCompleted);
+      setActionSuccessMsg(`Quarantine routine updated for #${goatTag}`);
+      setTimeout(() => setActionSuccessMsg(null), 3000);
+    } catch (err: any) {
+      setActionErrorMsg(err?.message || 'Failed to update routine');
+      setTimeout(() => setActionErrorMsg(null), 4000);
+    } finally {
+      setUpdatingRoutineKey(null);
+    }
+  };
+
+  const handleReleaseToHerd = async (goat: GoatRecord, groupTarget: string = goat.group || 'A') => {
     setActionErrorMsg(null);
     try {
       const activeRecord = quarantineRecords.find(
@@ -131,18 +162,39 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           } else {
             await releaseGoatFromQuarantine('temp-' + goat.id, goat.tag_number);
           }
-          await updateGoat(goat.id, { status: 'Active', quarantine_start_date: undefined });
+          await updateGoat(goat.id, {
+            status: 'Active',
+            quarantine_start_date: undefined,
+            group: groupTarget || goat.group || 'A',
+          });
         },
-        `Releasing ${goat.tag_number} to herd...`,
-        'Clearing biosecurity quarantine protocol'
+        `Releasing ${goat.tag_number} to Group ${groupTarget}...`,
+        'Clearing biosecurity quarantine protocol and assigning to production group'
       );
-      setActionSuccessMsg(`Goat #${goat.tag_number} cleared and re-integrated into General Herd!`);
+      setActionSuccessMsg(`Goat #${goat.tag_number} cleared and re-integrated into Group ${groupTarget} in General Herd!`);
       setTimeout(() => setActionSuccessMsg(null), 4000);
     } catch (err: any) {
       console.error('Failed to release goat from quarantine', err);
       setActionErrorMsg(err?.message || 'Failed to release goat from quarantine.');
       setTimeout(() => setActionErrorMsg(null), 6000);
     }
+  };
+
+  const getGroupBadgeWidget = (grp?: string) => {
+    const raw = (grp || 'A').toUpperCase();
+    const g = (raw === 'B' || raw === 'C' || raw === 'D') ? raw : 'A';
+    const styles: Record<string, string> = {
+      A: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border-purple-300 dark:border-purple-800',
+      B: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300 dark:border-blue-800',
+      C: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800',
+      D: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+    };
+    return (
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g]}`}>
+        <Layers className="w-3 h-3" />
+        Group {g}
+      </span>
+    );
   };
 
   return (
@@ -268,9 +320,20 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                               <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium">
                                 {goat.breed}
                               </span>
+                              {getGroupBadgeWidget(details.group)}
+                              {details.sellerName && (
+                                <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 font-medium">
+                                  Seller: {details.sellerName}
+                                </span>
+                              )}
+                              {details.purchasePrice !== undefined && details.purchasePrice !== null && (
+                                <span className="text-[11px] px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 font-mono font-medium">
+                                  Cost: {formatCurrency(details.purchasePrice)}
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs text-amber-800 dark:text-amber-300 font-medium mt-0.5 flex items-center gap-1.5">
-                              <Activity className="w-3.5 h-3.5" />
+                              <Activity className="w-3.5 h-3.5 shrink-0" />
                               <span>{details.reason}</span>
                             </div>
                           </div>
@@ -352,19 +415,68 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                         </div>
                       )}
 
+                      {/* Quarantine Medical Checkups & Normal Intake Routines (Deworming, Vaccine, Health Screening) */}
+                      <div className="space-y-2 pt-1 border-t border-amber-200/50 dark:border-amber-800/40">
+                        <div className="flex items-center justify-between text-xs font-bold text-stone-700 dark:text-stone-300">
+                          <span className="flex items-center gap-1.5">
+                            <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
+                            Quarantine Medical Checkups &amp; Routines:
+                          </span>
+                          <span className="text-[11px] font-mono text-stone-500">
+                            {details.routines.filter(r => r.completed).length} / {details.routines.length} completed
+                          </span>
+                        </div>
+                        <div className="space-y-1.5 bg-white/70 dark:bg-stone-850/80 p-2.5 rounded-xl border border-amber-200/70 dark:border-amber-900/40">
+                          {details.routines.map(routine => {
+                            const isUpdating = updatingRoutineKey === `${goat.tag_number}-${routine.id}`;
+                            return (
+                              <button
+                                key={routine.id}
+                                type="button"
+                                disabled={isUpdating}
+                                onClick={() => handleToggleRoutine(goat.tag_number, routine.id, routine.completed)}
+                                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                                  routine.completed
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60'
+                                    : 'bg-stone-50/80 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-750 border border-stone-200/60 dark:border-stone-700/60'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  {routine.completed ? (
+                                    <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                                  ) : (
+                                    <Square className="w-4 h-4 text-stone-400 shrink-0" />
+                                  )}
+                                  <span className={routine.completed ? 'line-through text-stone-500 dark:text-stone-400' : 'font-medium'}>
+                                    {routine.name}
+                                  </span>
+                                </div>
+                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded capitalize ${
+                                  routine.completed
+                                    ? 'bg-emerald-200/60 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-300'
+                                    : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                }`}>
+                                  {routine.completed ? 'Completed' : routine.category}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       {/* Action Bar with Single Release Action */}
                       <div className="pt-2 border-t border-amber-200/60 dark:border-amber-800/50 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                          Logged by: {details.loggedBy}
+                          Assigned to: <strong>Group {details.group}</strong> • Logged by: {details.loggedBy}
                         </span>
                         <button
                           type="button"
                           id={`btn-release-${goat.id}`}
-                          onClick={() => handleReleaseToHerd(goat)}
+                          onClick={() => handleReleaseToHerd(goat, details.group)}
                           className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                         >
                           <UserCheck className="w-3.5 h-3.5" />
-                          <span>Clear into General Herd</span>
+                          <span>Clear into Group {details.group}</span>
                         </button>
                       </div>
                     </div>

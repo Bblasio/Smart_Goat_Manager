@@ -71,7 +71,7 @@ import {
   cleanStorageQuota
 } from '../utils/safeStorage';
 import { createQuarantineBiosecurityTasks } from '../utils/taskHelper';
-import { createInitialQuarantineRoutines } from '../utils/quarantineHelper';
+import { createInitialQuarantineRoutines, ensureArray } from '../utils/quarantineHelper';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
 
@@ -1120,7 +1120,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             quarantine_start_date: val.quarantine_start_date || (val.status === 'Quarantine' ? (val.created_at || new Date().toISOString()) : undefined),
             quarantine_end_date: val.quarantine_end_date || undefined,
             quarantine_reason: val.quarantine_reason || undefined,
-            quarantine_routines: val.quarantine_routines || undefined,
+            quarantine_routines: val.quarantine_routines ? ensureArray<QuarantineRoutineItem>(val.quarantine_routines) : undefined,
             dam_tag: val.dam_tag || undefined,
             sire_tag: val.sire_tag || undefined,
             photo_url: val.photo_url || val.photoUrl || undefined,
@@ -1810,6 +1810,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         status: val.status === 'Released' ? 'Released' : 'Active',
         released_date: val.released_date || val.actual_release_date || undefined,
         created_at: val.created_at || val.createdAt || new Date().toISOString(),
+        routines: val.routines ? ensureArray<QuarantineRoutineItem>(val.routines) : undefined,
       }));
       setQuarantineRecords(parsedQuar);
     }
@@ -2730,34 +2731,49 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sanitize payload to strip all undefined properties so Firebase RTDB never errors
   const cleanRTDB = (val: any): any => {
-    return JSON.parse(
-      JSON.stringify(val, (_, v) => (v === undefined ? null : v))
-    );
+    if (!val || typeof val !== 'object') return val;
+    if (Array.isArray(val)) {
+      return val.map(item => cleanRTDB(item));
+    }
+    const clean: Record<string, any> = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v !== undefined) {
+        clean[k] = v && typeof v === 'object' ? cleanRTDB(v) : v;
+      }
+    }
+    return clean;
   };
 
-  // High-performance direct sync helper: writes to database via a single atomic multi-path update
+  // High-performance direct sync helper: writes to database via atomic parallel item updates
   const syncWriteToRtdb = async (entity: string, id: string, payload: any) => {
     try {
       const sanitized = cleanRTDB(payload);
       const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
       const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
 
-      const multiUpdate: Record<string, any> = {
-        [`${entity}/${id}`]: sanitized,
-        [`records/${entity}/${id}`]: sanitized,
-        [`farm/records/${entity}/${id}`]: sanitized,
-      };
+      const targetPaths = [
+        `${entity}/${id}`,
+        `records/${entity}/${id}`,
+        `farm/records/${entity}/${id}`,
+      ];
 
       if (uid) {
-        multiUpdate[`users/${uid}/records/${entity}/${id}`] = sanitized;
+        targetPaths.push(`users/${uid}/records/${entity}/${id}`);
       }
-      multiUpdate[`users/${canonicalOwnerUid}/records/${entity}/${id}`] = sanitized;
-      multiUpdate[`users/one_farm/records/${entity}/${id}`] = sanitized;
+      targetPaths.push(`users/${canonicalOwnerUid}/records/${entity}/${id}`);
+      targetPaths.push(`users/one_farm/records/${entity}/${id}`);
 
-      // Execute in a single fast network call
+      const multiUpdate: Record<string, any> = {};
+      targetPaths.forEach(p => {
+        multiUpdate[p] = sanitized;
+      });
+
+      // Perform atomic single-roundtrip write across all paths for maximum speed and instant responsiveness
       await update(ref(rtdb), multiUpdate).catch(async () => {
-        // Fallback to direct root path if multi-path is blocked
-        await set(ref(rtdb, `${entity}/${id}`), sanitized).catch(() => {});
+        // Fallback if atomic root multi-update has permission constraint
+        await Promise.allSettled(
+          targetPaths.map(p => update(ref(rtdb, p), sanitized))
+        );
       });
 
       setSyncStatus('connected');
@@ -3191,7 +3207,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     administeredBy?: string,
     notes?: string
   ) => {
-    const cleanTag = goatTagOrId.trim().toUpperCase();
+    const rawInput = (goatTagOrId || '').trim();
+    const cleanTag = rawInput.toUpperCase().replace(/^#/, '');
     const nowIso = new Date().toISOString();
     const todayStr = nowIso.split('T')[0];
     const currentUserName = administeredBy || user?.owner_name || activeStaffUser?.full_name || 'Farm Staff';
@@ -3201,13 +3218,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let routineCategory: any = 'checkup';
     let freshlyUpdatedRoutines: QuarantineRoutineItem[] | null = null;
 
-    // 1. Update goat's quarantine_routines
+    // 1. Update goat's quarantine_routines (strictly preserve Quarantine status)
     setGoats(prev => {
       const updated = prev.map(g => {
-        if (g.tag_number.toUpperCase() === cleanTag || g.id === goatTagOrId) {
+        const gTagClean = (g.tag_number || '').trim().toUpperCase().replace(/^#/, '');
+        const isMatch =
+          gTagClean === cleanTag ||
+          g.id === goatTagOrId ||
+          g.id === rawInput ||
+          (g.tag_number || '').trim().toUpperCase() === rawInput.toUpperCase();
+
+        if (isMatch) {
           matchedGoatId = g.id;
-          const currentRoutines = g.quarantine_routines || createInitialQuarantineRoutines(g.quarantine_start_date?.split('T')[0] || todayStr);
-          const updatedRoutines = currentRoutines.map(r => {
+          const currentRoutines = ensureArray<QuarantineRoutineItem>(g.quarantine_routines);
+          const baseRoutines = currentRoutines.length > 0
+            ? currentRoutines
+            : createInitialQuarantineRoutines(g.quarantine_start_date?.split('T')[0] || todayStr);
+
+          const updatedRoutines = baseRoutines.map(r => {
             if (r.id === routineId) {
               routineItemName = r.name;
               routineCategory = r.category;
@@ -3222,7 +3250,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return r;
           });
           freshlyUpdatedRoutines = updatedRoutines;
-          return { ...g, quarantine_routines: updatedRoutines };
+          return {
+            ...g,
+            status: 'Quarantine' as const, // CRITICAL: strictly maintain Quarantine status
+            quarantine_routines: updatedRoutines,
+          };
         }
         return g;
       });
@@ -3234,9 +3266,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 2. Update quarantineRecord
     setQuarantineRecords(prev => {
       const updated = prev.map(q => {
-        if ((q.goat_id || '').toUpperCase() === cleanTag && q.status === 'Active') {
-          const currentR = q.routines || createInitialQuarantineRoutines(q.start_date || todayStr);
-          const updatedR = currentR.map(r => {
+        const qGoatClean = (q.goat_id || '').trim().toUpperCase().replace(/^#/, '');
+        const isMatch =
+          (qGoatClean === cleanTag ||
+            (matchedGoatId && q.goat_id === matchedGoatId) ||
+            (q.goat_id || '').trim().toUpperCase() === rawInput.toUpperCase()) &&
+          q.status === 'Active';
+
+        if (isMatch) {
+          const currentR = ensureArray<QuarantineRoutineItem>(q.routines);
+          const baseR = currentR.length > 0
+            ? currentR
+            : createInitialQuarantineRoutines(q.start_date || todayStr);
+
+          const updatedR = baseR.map(r => {
             if (r.id === routineId) {
               return {
                 ...r,
@@ -3258,9 +3301,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
+    // Write routines update safely to RTDB using updateGoat so other goat fields are never lost
     if (matchedGoatId && freshlyUpdatedRoutines) {
-      await syncWriteToRtdb('goats', matchedGoatId, {
-        quarantine_routines: freshlyUpdatedRoutines
+      await updateGoat(matchedGoatId, {
+        status: 'Quarantine',
+        quarantine_routines: freshlyUpdatedRoutines,
+      }).catch(() => {});
+    }
+
+    // Also update quarantine record in RTDB
+    const matchingQ = quarantineRecords.find(
+      q => (q.goat_id || '').toUpperCase() === cleanTag && q.status === 'Active'
+    );
+    if (matchingQ && freshlyUpdatedRoutines) {
+      await syncWriteToRtdb('quarantine', matchingQ.id, {
+        routines: freshlyUpdatedRoutines,
       }).catch(() => {});
     }
 
@@ -3727,6 +3782,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isQuarantineOrOperationalUpdate = Object.keys(updates).every(k =>
       k === 'status' ||
       k === 'quarantine_start_date' ||
+      k === 'quarantine_end_date' ||
+      k === 'quarantine_reason' ||
+      k === 'quarantine_routines' ||
       k === 'pen_id' ||
       k === 'pen_name' ||
       k === 'weight_kg' ||
@@ -5586,56 +5644,94 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFarmInput = async (id: string, updates: Partial<FarmInputRecord>) => {
-    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
-    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
-      throw new Error('Permission denied: Only the Farm Owner can edit farm input item details.');
+    const isOnlyQtyOrNotes = Object.keys(updates).every(
+      k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked'
+    );
+    if (activeRole === 'Staff' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only Farm Managers and Owners can edit farm input item details.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {
-      const updated = prev.map(i => (i.id === id ? { ...i, ...updates } : i));
+      const updated = prev.map(i =>
+        i.id === id || String(i.id).toLowerCase() === String(id).toLowerCase()
+          ? { ...i, ...updates }
+          : i
+      );
       safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { farm_inputs: updated });
       return updated;
     });
+
+    const cleanUpdates: Record<string, any> = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (v !== undefined) {
+        cleanUpdates[k] = v;
+      }
+    }
+    await syncWriteToRtdb('farm_inputs', id, cleanUpdates);
   };
 
   const restockFarmInput = async (id: string, amount: number, cost?: number, notes?: string) => {
-    const target = farmInputs.find(i => i.id === id);
+    const target = farmInputs.find(
+      i => i.id === id || String(i.id).toLowerCase() === String(id).toLowerCase()
+    );
     if (!target) return;
-    const newQty = target.quantity + amount;
+    const currentQty = Number(target.quantity) || 0;
+    const addedQty = Number(amount) || 0;
+    const newQty = currentQty + addedQty;
     const now = new Date().toISOString().split('T')[0];
     const updatePayload: Partial<FarmInputRecord> = {
       quantity: newQty,
       notes: notes ? notes : target.notes,
+      last_restocked: now,
     };
     if (cost !== undefined && cost !== null && !isNaN(cost) && cost > 0) {
-      updatePayload.cost_per_unit = cost;
+      updatePayload.cost_per_unit = Number(cost);
     }
-    await updateFarmInput(id, updatePayload);
-    await logActivity(`Restocked farm input: ${target.name} (+${amount} ${target.unit})`, 'General', cost ? `Cost per unit: $${cost}` : undefined);
+    await updateFarmInput(target.id, updatePayload);
+    await logActivity(
+      `Restocked farm input: ${target.name} (+${addedQty} ${target.unit})`,
+      'General',
+      cost ? `Cost per unit: $${cost}` : undefined
+    );
 
-    // Automatically record an expense if cost was provided or if item has a unit cost (like Feeds & supplements)
+    // Automatically record an expense if cost was provided or if item has a unit cost
     const effectiveCost =
       cost !== undefined && cost !== null && !isNaN(cost) && cost > 0
-        ? cost
+        ? Number(cost)
         : target.cost_per_unit && target.cost_per_unit > 0
-        ? target.cost_per_unit
+        ? Number(target.cost_per_unit)
         : 0;
 
-    if (effectiveCost > 0 && amount > 0) {
+    if (effectiveCost > 0 && addedQty > 0) {
       await addExpense({
         category: 'Other',
-        title: `Restock Farm Input: ${target.name} (${amount} ${target.unit})`,
-        amount: Math.round(amount * effectiveCost),
+        title: `Restock Farm Input: ${target.name} (${addedQty} ${target.unit})`,
+        amount: Math.round(addedQty * effectiveCost),
         date: now,
         notes: `Automated inventory restock ledger. Category: ${target.category}. Supplier: ${target.supplier || 'N/A'}${notes ? ` • ${notes}` : ''}`,
-      });
+      }).catch(() => {});
     }
+
+    // Automatically record a stock movement
+    await addStockMovement({
+      item_id: target.id,
+      item_name: target.name,
+      inventory_category: 'Farm Inputs',
+      movement_type: 'Stock Received',
+      quantity: addedQty,
+      unit: target.unit,
+      date: now,
+      batch_number: target.batch_number,
+      from_location: target.supplier || 'Supplier',
+      to_location: target.storage_location || 'Storage',
+      notes: notes || 'Restocked farm input supply',
+    }).catch(() => {});
   };
 
   const deleteFarmInput = async (id: string) => {
-    if (activeRole !== 'Owner') {
-      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    if (activeRole !== 'Owner' && activeRole !== 'Manager') {
+      throw new Error('Permission denied: Only Farm Managers and Owners can delete farm input records.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {
@@ -5650,6 +5746,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const bulkDeleteFarmInput = async (ids: string[]) => {
     if (!ids || ids.length === 0) return;
+    if (activeRole !== 'Owner' && activeRole !== 'Manager') {
+      throw new Error('Permission denied: Only Farm Managers and Owners can delete farm input records.');
+    }
     const idSet = new Set(ids);
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {

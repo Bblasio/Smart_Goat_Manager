@@ -459,6 +459,7 @@ export interface FarmInputRecord {
   cost_per_unit?: number;
   storage_location?: string;
   notes?: string;
+  last_restocked?: string;
   created_at?: string;
 }
 

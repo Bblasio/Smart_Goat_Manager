@@ -8,6 +8,7 @@ import {
   createInitialQuarantineRoutines,
   getQuarantineProgressPercentage,
   getQuarantineStatus,
+  ensureArray,
 } from '../utils/quarantineHelper';
 import { QuarantineActionModal } from './QuarantineActionModal';
 import {
@@ -83,17 +84,62 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     activeStaffUser?.full_name ||
     (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
 
+  // Keep selectedGoatForTasks in sync with live goats updates from context
+  React.useEffect(() => {
+    if (selectedGoatForTasks) {
+      const selClean = (selectedGoatForTasks.tag_number || '').toUpperCase().trim().replace(/^#/, '');
+      const refreshed = goats.find(
+        g =>
+          g.id === selectedGoatForTasks.id ||
+          (g.tag_number || '').toUpperCase().trim().replace(/^#/, '') === selClean
+      );
+      if (refreshed) {
+        setSelectedGoatForTasks(prev => {
+          if (!prev) return refreshed;
+          return {
+            ...refreshed,
+            status: 'Quarantine',
+            quarantine_routines:
+              ensureArray(refreshed.quarantine_routines).length > 0
+                ? refreshed.quarantine_routines
+                : prev.quarantine_routines,
+          };
+        });
+      }
+    }
+  }, [goats]);
+
   // Strictly real quarantined goats from farm database (NO PREPOPULATED DUMMY DATA)
   const activeQuarantineGoats = useMemo(() => {
-    return goats.filter(g => g.status === 'Quarantine');
-  }, [goats]);
+    const activeQuarantineKeys = new Set(
+      quarantineRecords
+        .filter(q => q.status === 'Active')
+        .flatMap(q => [
+          (q.goat_id || '').toUpperCase().trim(),
+          (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
+        ])
+    );
+    return goats.filter(g => {
+      const gTag = (g.tag_number || '').toUpperCase().trim();
+      const gTagClean = gTag.replace(/^#/, '');
+      const gId = (g.id || '').toUpperCase().trim();
+      return (
+        g.status === 'Quarantine' ||
+        activeQuarantineKeys.has(gTag) ||
+        activeQuarantineKeys.has(gTagClean) ||
+        activeQuarantineKeys.has(gId)
+      );
+    });
+  }, [goats, quarantineRecords]);
 
   // Helper to extract quarantine details, pen, 30-day timeline, routines and progress for a goat
   const getGoatQuarantineInfo = (goat: GoatRecord) => {
+    const goatTagClean = (goat.tag_number || '').toUpperCase().trim().replace(/^#/, '');
     const matchingRecord = quarantineRecords.find(
       q =>
         q.status === 'Active' &&
-        ((q.goat_id || '').toUpperCase() === (goat.tag_number || '').toUpperCase() || q.goat_id === goat.id)
+        ((q.goat_id || '').toUpperCase().trim().replace(/^#/, '') === goatTagClean ||
+          q.goat_id === goat.id)
     );
 
     const penLocation = matchingRecord?.pen_location || 'Isolation Pen 1';
@@ -110,11 +156,14 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     const daysRemaining = Math.max(0, 30 - daysElapsed);
 
     // Routines array: goat's routines or record's routines or generated 30-day baseline routines
+    const rawGoatRoutines = ensureArray<QuarantineRoutineItem>(goat.quarantine_routines);
+    const rawRecordRoutines = ensureArray<QuarantineRoutineItem>(matchingRecord?.routines);
+
     const routines: QuarantineRoutineItem[] =
-      goat.quarantine_routines && goat.quarantine_routines.length > 0
-        ? goat.quarantine_routines
-        : matchingRecord?.routines && matchingRecord.routines.length > 0
-        ? matchingRecord.routines
+      rawGoatRoutines.length > 0
+        ? rawGoatRoutines
+        : rawRecordRoutines.length > 0
+        ? rawRecordRoutines
         : createInitialQuarantineRoutines(startDateStr);
 
     const completedCount = routines.filter(r => r.completed).length;
@@ -207,32 +256,41 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   // CRITICAL REQUIREMENT: DOES NOT MOVE THE ANIMAL TO HERD!
   const handleToggleRoutine = async (goatTag: string, routineId: string, currentCompleted: boolean) => {
     try {
-      await updateQuarantineRoutine(goatTag, routineId, !currentCompleted);
+      const cleanTarget = (goatTag || '').trim().toUpperCase().replace(/^#/, '');
+      await runWithLoading(
+        () => updateQuarantineRoutine(goatTag, routineId, !currentCompleted),
+        !currentCompleted ? `Recording Routine for #${cleanTarget}...` : `Updating Routine for #${cleanTarget}...`,
+        'Updating 30-day quarantine biosecurity ledger'
+      );
 
-      // If viewing in modal, update modal state immediately
-      if (selectedGoatForTasks && selectedGoatForTasks.tag_number.toUpperCase() === goatTag.toUpperCase()) {
-        const updatedRoutines = (selectedGoatForTasks.quarantine_routines || []).map(r => {
-          if (r.id === routineId) {
-            return {
-              ...r,
-              completed: !currentCompleted,
-              completed_date: !currentCompleted ? new Date().toISOString().split('T')[0] : undefined,
-              administered_by: !currentCompleted ? currentUserName : undefined,
-            };
-          }
-          return r;
-        });
-        setSelectedGoatForTasks({
-          ...selectedGoatForTasks,
-          status: 'Quarantine', // Strictly maintain Quarantine status
-          quarantine_routines: updatedRoutines,
-        });
+      // If viewing in modal, update modal state immediately using full routine list
+      if (selectedGoatForTasks) {
+        const selClean = (selectedGoatForTasks.tag_number || '').trim().toUpperCase().replace(/^#/, '');
+        if (selClean === cleanTarget || selectedGoatForTasks.id === goatTag) {
+          const info = getGoatQuarantineInfo(selectedGoatForTasks);
+          const updatedRoutines = info.routines.map(r => {
+            if (r.id === routineId) {
+              return {
+                ...r,
+                completed: !currentCompleted,
+                completed_date: !currentCompleted ? new Date().toISOString().split('T')[0] : undefined,
+                administered_by: !currentCompleted ? currentUserName : undefined,
+              };
+            }
+            return r;
+          });
+          setSelectedGoatForTasks({
+            ...selectedGoatForTasks,
+            status: 'Quarantine', // Strictly maintain Quarantine status
+            quarantine_routines: updatedRoutines,
+          });
+        }
       }
 
       showToast(
         !currentCompleted
-          ? `Routine marked complete for #${goatTag} (Quarantine status maintained)`
-          : `Routine marked pending for #${goatTag}`,
+          ? `Routine marked complete for #${cleanTarget} (Quarantine status maintained)`
+          : `Routine marked pending for #${cleanTarget}`,
         'info'
       );
     } catch (err: any) {

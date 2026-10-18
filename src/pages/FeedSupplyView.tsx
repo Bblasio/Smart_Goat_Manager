@@ -128,7 +128,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     activeRole,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
-  const isOwnerOrManager = activeRole === 'Owner';
+  const isOwnerOrManager = activeRole === 'Owner' || activeRole === 'Manager';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { currency, formatCurrency } = useUnits();

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { AlertTriangle, Trash2, X, RotateCcw } from 'lucide-react';
+import { useActionLoading } from './ActionLoadingContext';
 
 export interface ConfirmDialogOptions {
   title?: string;
@@ -75,12 +76,23 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isProcessing, closeConfirm]);
 
+  const { runWithLoading } = useActionLoading();
+
   const handleConfirmAction = async () => {
     if (!dialogOptions || isProcessing) return;
+    const targetOptions = dialogOptions;
+    const itemName = targetOptions.itemName ? ` "${targetOptions.itemName}"` : '';
+    const label = targetOptions.title || 'Deleting record...';
     try {
       setIsProcessing(true);
-      await dialogOptions.onConfirm();
       setIsOpen(false);
+      await runWithLoading(
+        async () => {
+          await targetOptions.onConfirm();
+        },
+        label.replace(/\?$/, '...'),
+        `Removing${itemName} from farm database`
+      );
       setDialogOptions(null);
     } catch (error) {
       console.error('Error during confirmed deletion:', error);

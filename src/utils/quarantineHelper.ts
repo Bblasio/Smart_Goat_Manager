@@ -1,5 +1,12 @@
 import { GoatRecord, QuarantineRecord, QuarantineRoutineItem } from '../types';
 
+export const ensureArray = <T>(val: any): T[] => {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (typeof val === 'object') return Object.values(val).filter(Boolean) as T[];
+  return [];
+};
+
 export const DEFAULT_QUARANTINE_ROUTINES: QuarantineRoutineItem[] = [
   {
     id: 'q-deworm-1',

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import {
   ShieldAlert,
   X,
@@ -25,6 +26,7 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
 }) => {
   const { goats, isolateGoatToQuarantine, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
+  const { runWithLoading } = useActionLoading();
 
   const [selectedTag, setSelectedTag] = useState<string>(defaultGoatTag);
   const [reason, setReason] = useState<string>('Clinical Illness / Symptoms');
@@ -47,12 +49,17 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await isolateGoatToQuarantine(
-        selectedTag.trim(),
-        reason,
-        penLocation,
-        durationDays,
-        notes.trim()
+      await runWithLoading(
+        () =>
+          isolateGoatToQuarantine(
+            selectedTag.trim(),
+            reason,
+            penLocation,
+            durationDays,
+            notes.trim()
+          ),
+        `Isolating Goat #${selectedTag} to Quarantine...`,
+        `Assigned to ${penLocation} • 30-day biosecurity protocol`
       );
 
       showToast(`Goat #${selectedTag} has been placed into Quarantine (${penLocation}).`, 'success');

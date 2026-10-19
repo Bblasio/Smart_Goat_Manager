@@ -928,9 +928,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                     {mortalityList.length} recorded
                   </span>
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                  Documented deceased livestock with post-mortem records. Editable records to maintain annual loss under 8.0%.
-                </p>
+                
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
@@ -1118,45 +1116,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                 className="mt-4"
               />
             )}
-          </div>
-
-          {/* Protocols to Maintain < 8% Annual Mortality Rate */}
-          <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 dark:from-emerald-950/20 dark:to-stone-900 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 shadow-xs space-y-4">
-            <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Veterinary Protocols to Keep Mortality Below 8.0% Annually</span>
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div className="bg-white/80 dark:bg-stone-850/80 p-4 rounded-xl border border-emerald-100 dark:border-stone-800 space-y-1.5">
-                <span className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  1. Pre-Kidding CD/T Vaccine
-                </span>
-                <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
-                  Administer CD/T booster to pregnant does 3–4 weeks prior to kidding. This passes high titers of colostral antibodies to newborns, preventing Enterotoxemia (pulpy kidney) and Tetanus.
-                </p>
-              </div>
-
-              <div className="bg-white/80 dark:bg-stone-850/80 p-4 rounded-xl border border-emerald-100 dark:border-stone-800 space-y-1.5">
-                <span className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  2. Colostrum Within 2 Hours
-                </span>
-                <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
-                  Ensure all newborn kids receive 10% of their body weight in high-grade colostrum within the first 12 hours (minimum 50ml per kg in first 2 hours) to avoid neonatal hypoglycemia and septicemia.
-                </p>
-              </div>
-
-              <div className="bg-white/80 dark:bg-stone-850/80 p-4 rounded-xl border border-emerald-100 dark:border-stone-800 space-y-1.5">
-                <span className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  3. FAMACHA© &amp; Dry Pens
-                </span>
-                <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
-                  Conduct bi-weekly FAMACHA eye scoring for Haemonchus contortus (barber pole worm). Maintain deep, dry straw bedding with optimal ventilation to prevent Pasteurella respiratory pneumonia.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       )}

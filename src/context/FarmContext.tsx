@@ -22,7 +22,8 @@ import {
   FarmInputRecord,
   StockMovementRecord,
   DoeFlushingRecord,
-  BuckConditioningRecord
+  BuckConditioningRecord,
+  VaccinationEvent
 } from '../types';
 import {
   initialFarmUser,
@@ -248,6 +249,10 @@ interface FarmContextType {
   addBuckConditioningRecord: (record: Omit<BuckConditioningRecord, 'id' | 'created_at'>) => Promise<void>;
   updateBuckConditioningRecord: (id: string, updates: Partial<BuckConditioningRecord>) => Promise<void>;
   deleteBuckConditioningRecord: (id: string) => Promise<void>;
+  vaccinationEvents: VaccinationEvent[];
+  addVaccinationEvent: (data: Omit<VaccinationEvent, 'id' | 'created_at'>) => Promise<VaccinationEvent>;
+  updateVaccinationEvent: (id: string, updates: Partial<VaccinationEvent>) => Promise<void>;
+  deleteVaccinationEvent: (id: string) => Promise<void>;
 }
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
@@ -461,6 +466,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const saved = localStorage.getItem('sgm_buck_conditioning_records');
       if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+  const [vaccinationEvents, setVaccinationEvents] = useState<VaccinationEvent[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_vaccination_events_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.filter((e: any) => !String(e.id || '').startsWith('vac-evt-00'));
+      }
     } catch {}
     return [];
   });
@@ -1714,6 +1729,46 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {}
     }
 
+    // Herd Vaccination Schedule & Immunization Events (Connected to RTDB, strictly empty by default)
+    const rawVaccinations = mergeRawEntity('vaccination_events', [
+      'vaccinations',
+      'vaccination_schedule',
+      'vaccine_events'
+    ]);
+    let parsedVaccinations: VaccinationEvent[] = [];
+    if (rawVaccinations) {
+      parsedVaccinations = Object.entries(rawVaccinations)
+        .filter(([key]) => !isRecordDeleted('vaccination_events', key) && !key.startsWith('vac-evt-00'))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          date: val.date || val.scheduled_date || new Date().toISOString().split('T')[0],
+          vaccine_name: val.vaccine_name || val.name || 'Vaccination Protocol',
+          protocol: val.protocol || '',
+          scope: val.scope || 'all',
+          target_label: val.target_label || (val.scope === 'all' ? 'Entire Herd' : 'Group'),
+          target_group: val.target_group || undefined,
+          animal_count: Number(val.animal_count) || 0,
+          goat_ids: Array.isArray(val.goat_ids) ? val.goat_ids : [],
+          status: (val.status === 'Completed' || val.status === 'Overdue' || val.status === 'Scheduled') ? val.status : 'Scheduled',
+          notes: val.notes || undefined,
+          manufacturer: val.manufacturer || undefined,
+          batch_number: val.batch_number || undefined,
+          expiry_date: val.expiry_date || undefined,
+          dose: val.dose || '2 ml SQ',
+          route: val.route || 'Subcutaneous (SQ)',
+          administrator: val.administrator || 'Farm Veterinarian',
+          administration_date: val.administration_date || undefined,
+          created_at: val.created_at || new Date().toISOString(),
+          individual_statuses: val.individual_statuses || {},
+        }))
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      setVaccinationEvents(parsedVaccinations);
+      safeSetItem('sgm_vaccination_events_v2', JSON.stringify(parsedVaccinations));
+    } else {
+      setVaccinationEvents([]);
+      safeSetItem('sgm_vaccination_events_v2', JSON.stringify([]));
+    }
+
     // Pre-Breeding Buck Conditioning Records
     const rawBuckConditioning = mergeRawEntity('buck_conditioning', [
       'buck_conditioning_records',
@@ -2718,6 +2773,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       stock_movements?: StockMovementRecord[];
       doe_flushing?: DoeFlushingRecord[];
       buck_conditioning?: BuckConditioningRecord[];
+      vaccination_events?: VaccinationEvent[];
     }
   ) => {
     try {
@@ -2751,6 +2807,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         stock_movements: overrides?.stock_movements !== undefined ? overrides.stock_movements : (existing.stock_movements || stockMovements || []),
         doe_flushing: overrides?.doe_flushing !== undefined ? overrides.doe_flushing : (existing.doe_flushing || doeFlushingRecords || []),
         buck_conditioning: overrides?.buck_conditioning !== undefined ? overrides.buck_conditioning : (existing.buck_conditioning || buckConditioningRecords || []),
+        vaccination_events: overrides?.vaccination_events !== undefined ? overrides.vaccination_events : (existing.vaccination_events || vaccinationEvents || []),
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
@@ -6725,6 +6782,88 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isAuthenticated = !authLoading && (!!firebaseUser || !!user || isDemoMode);
 
+
+  // VACCINATION SCHEDULE & IMMUNIZATION ACTIONS (Connected directly to RTDB)
+  const addVaccinationEvent = async (data: Omit<VaccinationEvent, 'id' | 'created_at'>): Promise<VaccinationEvent> => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const createdAt = new Date().toISOString();
+    let id = 'vac-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    const newEvent: VaccinationEvent = {
+      ...data,
+      id,
+      created_at: createdAt,
+    };
+
+    setVaccinationEvents(prev => {
+      const updated = [newEvent, ...prev];
+      safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { vaccination_events: updated });
+      return updated;
+    });
+
+    // Write to Realtime Database
+    await syncWriteToRtdb('vaccination_events', id, newEvent);
+    await logActivity(
+      `Scheduled vaccination: ${newEvent.vaccine_name} for ${newEvent.target_label}`,
+      'Health',
+      `Date: ${newEvent.date} • Animals: ${newEvent.animal_count} • Status: ${newEvent.status}`
+    );
+
+    return newEvent;
+  };
+
+  const updateVaccinationEvent = async (id: string, updates: Partial<VaccinationEvent>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    let targetUpdatedEvent: VaccinationEvent | null = null;
+
+    setVaccinationEvents(prev => {
+      const updated = prev.map(evt => {
+        if (evt.id === id) {
+          const merged = { ...evt, ...updates };
+          targetUpdatedEvent = merged;
+          return merged;
+        }
+        return evt;
+      });
+      safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { vaccination_events: updated });
+      return updated;
+    });
+
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) sanitizedUpdates[k] = v;
+    });
+
+    await syncWriteToRtdb('vaccination_events', id, sanitizedUpdates);
+
+    if (updates.status === 'Completed') {
+      await logActivity(
+        `Completed vaccination protocol: ${(targetUpdatedEvent as any)?.vaccine_name || id}`,
+        'Health',
+        `Administered by: ${(targetUpdatedEvent as any)?.administrator || 'Veterinarian'}`
+      );
+    }
+  };
+
+  const deleteVaccinationEvent = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    }
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+
+    setVaccinationEvents(prev => {
+      const updated = prev.filter(evt => evt.id !== id);
+      safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { vaccination_events: updated });
+      return updated;
+    });
+
+    await syncRemoveFromRtdb('vaccination_events', id);
+    await logActivity(`Deleted vaccination event #${id}`, 'Health');
+  };
+
   return (
     <FarmContext.Provider
       value={{
@@ -6865,6 +7004,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addBuckConditioningRecord,
         updateBuckConditioningRecord,
         deleteBuckConditioningRecord,
+        vaccinationEvents,
+        addVaccinationEvent,
+        updateVaccinationEvent,
+        deleteVaccinationEvent,
       }}
     >
       {children}

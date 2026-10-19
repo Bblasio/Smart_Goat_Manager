@@ -11,7 +11,6 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  Info,
   Tag,
   Clock,
   Trash2,
@@ -27,75 +26,30 @@ interface VaccinationScheduleModuleProps {
   onNavigateToRecords?: () => void;
 }
 
-const STORAGE_KEY = 'sgm_vaccination_events_v2';
-
 export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps> = () => {
-  const { goats, health, addHealth, user } = useFarm();
+  const {
+    goats,
+    user,
+    vaccinationEvents,
+    addVaccinationEvent,
+    updateVaccinationEvent,
+    deleteVaccinationEvent,
+    activeRole,
+  } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
-  // Load persistent vaccination events with ZERO pre-populated mock data
-  const [events, setEvents] = useState<VaccinationEvent[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: VaccinationEvent[] = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          // Strictly filter out any old demo/mock records
-          return parsed.filter(e => !e.id.startsWith('vac-evt-00'));
-        }
-      }
-    } catch {}
-    return [];
-  });
-
-  // Also bridge any real vaccinations from health records if not already represented
-  useEffect(() => {
-    const realHealthVaccines = health.filter(
-      h => h.checkup_type === 'Vaccination' || (h.treatment && h.treatment.toLowerCase().includes('vaccin'))
-    );
-
-    if (realHealthVaccines.length > 0) {
-      setEvents(prev => {
-        const existingIds = new Set(prev.map(e => e.id));
-        const newBridged: VaccinationEvent[] = [];
-
-        for (const h of realHealthVaccines) {
-          const bridgedId = `vac-health-${h.id}`;
-          if (!existingIds.has(bridgedId)) {
-            newBridged.push({
-              id: bridgedId,
-              date: h.checkup_date,
-              vaccine_name: h.treatment || 'Vaccination Protocol',
-              protocol: h.condition || 'Routine Immunization',
-              scope: 'individual',
-              target_label: 'Individual',
-              animal_count: 1,
-              goat_ids: [h.goat_id],
-              status: 'Completed',
-              notes: h.notes,
-              administrator: h.vet_name || 'Veterinarian',
-              administration_date: h.checkup_date,
-              created_at: new Date().toISOString(),
-              individual_statuses: { [h.goat_id]: 'Administered' },
-            });
-          }
-        }
-
-        if (newBridged.length > 0) {
-          return [...newBridged, ...prev];
-        }
-        return prev;
-      });
-    }
-  }, [health]);
-
-  // Save to localStorage whenever events change
+  // Clean local storage of any obsolete mock or bridged records
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+      localStorage.removeItem('sgm_vaccination_events_v2');
+      localStorage.removeItem('sgm_vaccination_events');
     } catch {}
-  }, [events]);
+  }, []);
+
+  // Events come directly from Firebase Realtime Database via FarmContext
+  // Zero mock data, zero prepopulated entries, zero artificial health bridge!
+  const events = vaccinationEvents;
 
   // Filtering & Pagination State
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,11 +63,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [selectedEventForView, setSelectedEventForView] = useState<VaccinationEvent | null>(null);
 
-  // Form State (matching the 5 steps in the layout)
+  // Form State
   const [formVaccine, setFormVaccine] = useState('CD/T Booster');
   const [formCustomVaccine, setFormCustomVaccine] = useState('');
   const [formScope, setFormScope] = useState<'all' | 'breeding_does' | 'kids' | 'bucks' | 'group' | 'individual'>('all');
   const [formScheduledDate, setFormScheduledDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [formInitialStatus, setFormInitialStatus] = useState<'Scheduled' | 'Completed'>('Scheduled');
   const [formNotes, setFormNotes] = useState('');
   const [formManufacturer, setFormManufacturer] = useState('Boehringer Ingelheim');
   const [formBatchNumber, setFormBatchNumber] = useState('');
@@ -125,44 +80,39 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [formSelectedGoats, setFormSelectedGoats] = useState<string[]>([]);
   const [formTargetGroup, setFormTargetGroup] = useState('');
 
-  // Real herd counts (strictly from real goats in database, zero fake numbers)
-  const totalHerdCount = goats.length;
+  // Real herd counts (strictly from real goats on farm)
+  const activeGoatsOnFarm = useMemo(() => {
+    return goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold');
+  }, [goats]);
 
-  // Real flagged goats (sick, in quarantine, or under active clinical treatment)
+  const totalHerdCount = activeGoatsOnFarm.length;
+
   const flaggedGoats = useMemo(() => {
-    return goats.filter(g =>
-      g.status === 'Quarantine' ||
-      health.some(
-        h =>
-          (h.goat_id.toUpperCase() === g.tag_number.toUpperCase() || h.goat_id.toUpperCase() === g.id.toUpperCase()) &&
-          (h.status === 'Under Treatment' || h.status === 'Critical')
-      )
-    );
-  }, [goats, health]);
+    return activeGoatsOnFarm.filter(g => g.status === 'Quarantine');
+  }, [activeGoatsOnFarm]);
 
   const flaggedCount = flaggedGoats.length;
 
   // Real eligible count dynamically calculated based on selected scope
-  const eligibleCount = useMemo(() => {
+  const eligibleGoats = useMemo(() => {
     if (formScope === 'breeding_does') {
-      const does = goats.filter(g => g.gender === 'Female' && g.status !== 'Quarantine');
-      return does.length;
+      return activeGoatsOnFarm.filter(g => g.gender === 'Female' && g.status !== 'Quarantine');
     }
     if (formScope === 'kids') {
-      const kids = goats.filter(
+      return activeGoatsOnFarm.filter(
         g => g.group === 'Kids' || g.group === 'Nursery' || (g.dob && Date.now() - new Date(g.dob).getTime() < 180 * 86400000)
       );
-      return kids.length;
     }
     if (formScope === 'bucks') {
-      const bucks = goats.filter(g => g.gender === 'Male' && g.status !== 'Quarantine');
-      return bucks.length;
+      return activeGoatsOnFarm.filter(g => g.gender === 'Male' && g.status !== 'Quarantine');
     }
     if (formScope === 'individual') {
-      return formSelectedGoats.length;
+      return activeGoatsOnFarm.filter(g => formSelectedGoats.includes(g.tag_number));
     }
-    return Math.max(0, totalHerdCount - flaggedCount);
-  }, [formScope, goats, totalHerdCount, flaggedCount, formSelectedGoats]);
+    return activeGoatsOnFarm.filter(g => g.status !== 'Quarantine');
+  }, [formScope, activeGoatsOnFarm, formSelectedGoats]);
+
+  const eligibleCount = eligibleGoats.length;
 
   // Real Metric 1: Upcoming (Scheduled and date >= today)
   const upcomingCount = useMemo(() => {
@@ -173,7 +123,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   // Real Metric 2: Due Today
   const dueTodayCount = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
-    return events.filter(e => e.date === today && e.status !== 'Completed').length;
+    return events.filter(e => e.date === today && e.status === 'Scheduled').length;
   }, [events]);
 
   // Real Metric 3: Completed This Month
@@ -232,12 +182,14 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       setFormScope('all');
       setFormScheduledDate(today);
       setFormAdministrationDate(today);
+      setFormInitialStatus('Scheduled');
       setFormNotes('');
     } else {
       setFormVaccine('CD/T Booster');
       setFormScope('all');
       setFormScheduledDate(today);
       setFormAdministrationDate(today);
+      setFormInitialStatus('Scheduled');
       setFormNotes('');
     }
     setFormBatchNumber('');
@@ -247,9 +199,10 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     setIsScheduleModalOpen(true);
   };
 
-  // Submit and save vaccination event
+  // Submit and save vaccination event directly to Realtime Database
   const handleSaveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
+
     const finalVaccine = formVaccine === 'Custom' ? formCustomVaccine.trim() : formVaccine;
     if (!finalVaccine) {
       showToast('Please specify a vaccine or protocol name.', 'error');
@@ -257,8 +210,11 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     }
 
     const today = new Date().toISOString().split('T')[0];
-    const isPastOrToday = formAdministrationDate <= today;
-    const initialStatus = isPastOrToday ? 'Completed' : 'Scheduled';
+    const isCompleted = formInitialStatus === 'Completed';
+    // If user chose Scheduled, the status is strictly Scheduled (or Overdue if scheduled in the past)
+    const eventStatus: 'Scheduled' | 'Completed' | 'Overdue' = isCompleted
+      ? 'Completed'
+      : (formScheduledDate < today ? 'Overdue' : 'Scheduled');
 
     let targetLabel = 'Herd';
     if (formScope === 'group') targetLabel = formTargetGroup ? `Group (${formTargetGroup})` : 'Herd (Group)';
@@ -267,65 +223,41 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     else if (formScope === 'kids') targetLabel = 'Kids & Weaners';
     else if (formScope === 'bucks') targetLabel = 'Bucks & Sires';
 
-    const newId = `vac-evt-${Date.now()}`;
-    const newEvent: VaccinationEvent = {
-      id: newId,
-      date: formScheduledDate,
-      vaccine_name: finalVaccine,
-      protocol: `${finalVaccine} Immunization Protocol`,
-      scope: formScope,
-      target_label: targetLabel,
-      target_group: formTargetGroup || undefined,
-      animal_count: eligibleCount,
-      goat_ids: formSelectedGoats,
-      status: initialStatus,
-      notes: formNotes.trim() || undefined,
-      manufacturer: formManufacturer,
-      batch_number: formBatchNumber.trim() || undefined,
-      expiry_date: formExpiryDate || undefined,
-      dose: formDose,
-      route: formRoute,
-      administrator: formAdministrator,
-      administration_date: formAdministrationDate,
-      created_at: new Date().toISOString(),
-      individual_statuses: {},
-    };
+    const enrolledTags = eligibleGoats.map(g => g.tag_number);
+    const indStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
+    enrolledTags.forEach(tag => {
+      indStatuses[tag] = isCompleted ? 'Administered' : 'Pending';
+    });
 
     try {
       await runWithLoading(
         async () => {
-          // Pre-populate individual goat status
-          const indStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
-          const targetedGoats = goats.slice(0, Math.min(goats.length, eligibleCount));
-
-          targetedGoats.forEach(g => {
-            indStatuses[g.tag_number] = isPastOrToday ? 'Administered' : 'Pending';
+          await addVaccinationEvent({
+            date: formScheduledDate,
+            vaccine_name: finalVaccine,
+            protocol: `${finalVaccine} Immunization Protocol`,
+            scope: formScope,
+            target_label: targetLabel,
+            target_group: formTargetGroup || undefined,
+            animal_count: eligibleGoats.length,
+            goat_ids: enrolledTags,
+            status: eventStatus,
+            notes: formNotes.trim() || undefined,
+            manufacturer: formManufacturer,
+            batch_number: formBatchNumber.trim() || undefined,
+            expiry_date: formExpiryDate || undefined,
+            dose: formDose,
+            route: formRoute,
+            administrator: formAdministrator,
+            administration_date: isCompleted ? formAdministrationDate : undefined,
+            individual_statuses: indStatuses,
           });
-          newEvent.individual_statuses = indStatuses;
-
-          // Also generate health records in FarmContext for linked history
-          if (isPastOrToday && targetedGoats.length > 0) {
-            for (const goat of targetedGoats) {
-              await addHealth({
-                goat_id: goat.tag_number,
-                checkup_type: 'Vaccination',
-                condition: 'Routine Herd Immunization',
-                treatment: `${finalVaccine} (${formDose}, ${formRoute})${newEvent.batch_number ? ` - Batch: ${newEvent.batch_number}` : ''}`,
-                checkup_date: formAdministrationDate,
-                status: 'Healthy',
-                vet_name: formAdministrator,
-                notes: formNotes || `Vaccination event ${finalVaccine}`,
-              }).catch(() => {});
-            }
-          }
-
-          setEvents(prev => [newEvent, ...prev]);
         },
-        `Saving vaccination event "${finalVaccine}"...`,
-        'Enrolling animals and generating immunization ledger'
+        `Saving ${eventStatus.toLowerCase()} vaccination "${finalVaccine}"...`,
+        'Syncing schedule to Realtime Database'
       );
 
-      showToast(`Vaccination event "${finalVaccine}" saved successfully!`, 'success');
+      showToast(`Vaccination event "${finalVaccine}" saved with status: ${eventStatus}!`, 'success');
       setIsScheduleModalOpen(false);
     } catch (err: any) {
       showToast(err?.message || 'Failed to save vaccination event.', 'error');
@@ -333,166 +265,173 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   };
 
   // Toggle single goat administration in view modal
-  const handleToggleIndividualStatus = (goatTag: string) => {
+  const handleToggleIndividualStatus = async (goatTag: string) => {
     if (!selectedEventForView) return;
     const current = selectedEventForView.individual_statuses?.[goatTag] || 'Pending';
     const nextStatus = current === 'Administered' ? 'Pending' : 'Administered';
 
+    const nextStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {
+      ...(selectedEventForView.individual_statuses || {}),
+      [goatTag]: nextStatus as 'Administered' | 'Pending',
+    };
+
+    const totalCount = Object.keys(nextStatuses).length;
+    const administeredCount = Object.values(nextStatuses).filter(s => s === 'Administered').length;
+    const allAdministered = totalCount > 0 && administeredCount === totalCount;
+    const newStatus = allAdministered ? 'Completed' : (selectedEventForView.status === 'Completed' ? 'Scheduled' : selectedEventForView.status);
+
     const updatedEvent: VaccinationEvent = {
       ...selectedEventForView,
-      individual_statuses: {
-        ...(selectedEventForView.individual_statuses || {}),
-        [goatTag]: nextStatus,
-      },
+      status: newStatus,
+      individual_statuses: nextStatuses,
     };
 
     setSelectedEventForView(updatedEvent);
-    setEvents(prev => prev.map(e => (e.id === updatedEvent.id ? updatedEvent : e)));
+    await updateVaccinationEvent(selectedEventForView.id, {
+      status: newStatus,
+      individual_statuses: nextStatuses,
+    });
     showToast(`Updated status for ${goatTag} to ${nextStatus}.`, 'success');
   };
 
   // Mark full event completed
-  const handleMarkEventCompleted = (evtId: string) => {
-    setEvents(prev =>
-      prev.map(e => {
-        if (e.id === evtId) {
-          const updatedStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
-          if (e.individual_statuses) {
-            Object.keys(e.individual_statuses).forEach(k => {
-              updatedStatuses[k] = 'Administered';
-            });
-          }
-          return {
-            ...e,
-            status: 'Completed',
-            administration_date: new Date().toISOString().split('T')[0],
-            individual_statuses: updatedStatuses,
-          };
-        }
-        return e;
-      })
-    );
-    if (selectedEventForView && selectedEventForView.id === evtId) {
-      setSelectedEventForView(prev => (prev ? { ...prev, status: 'Completed' } : null));
+  const handleMarkEventCompleted = async (evtId: string) => {
+    const today = new Date().toISOString().split('T')[0];
+    const targetEvt = events.find(e => e.id === evtId) || selectedEventForView;
+    if (!targetEvt) return;
+
+    const updatedStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
+    if (targetEvt.individual_statuses) {
+      Object.keys(targetEvt.individual_statuses).forEach(k => {
+        updatedStatuses[k] = 'Administered';
+      });
     }
-    showToast('Vaccination event marked as Completed.', 'success');
+
+    try {
+      await runWithLoading(
+        async () => {
+          await updateVaccinationEvent(evtId, {
+            status: 'Completed',
+            administration_date: today,
+            individual_statuses: updatedStatuses,
+          });
+        },
+        'Marking vaccination as completed...',
+        'Updating animal administration statuses in Realtime Database'
+      );
+
+      if (selectedEventForView && selectedEventForView.id === evtId) {
+        setSelectedEventForView({
+          ...selectedEventForView,
+          status: 'Completed',
+          administration_date: today,
+          individual_statuses: updatedStatuses,
+        });
+      }
+
+      showToast('Vaccination event marked as Completed for entire herd!', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to complete vaccination.', 'error');
+    }
   };
 
-  // Delete an event
-  const handleDeleteEvent = (evtId: string) => {
-    setEvents(prev => prev.filter(e => e.id !== evtId));
-    if (selectedEventForView?.id === evtId) {
-      setSelectedEventForView(null);
+  // Delete event
+  const handleDeleteEvent = async (evtId: string) => {
+    try {
+      await runWithLoading(
+        () => deleteVaccinationEvent(evtId),
+        'Deleting vaccination event...',
+        'Removing event from Realtime Database'
+      );
+      if (selectedEventForView?.id === evtId) {
+        setSelectedEventForView(null);
+      }
+      showToast('Vaccination event deleted.', 'info');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete vaccination event.', 'error');
     }
-    showToast('Vaccination record deleted.', 'success');
   };
 
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
-      {/* 1. HEADER SECTION (Theme-aware with Syringe Icon, Title & Description)     */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-[#0F6E56] dark:bg-emerald-600 flex items-center justify-center text-white shadow-xs shrink-0">
-            <Syringe className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-              Vaccination Schedule
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-0.5 font-normal">
-              Manage herd vaccination campaigns, individual vaccinations and booster schedules.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 2. THREE SUMMARY METRIC CARDS (Adaptive Light/Dark Theme)                  */}
+      {/* 1. TOP CARDS: 3 HERO METRICS CARDS                                        */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Upcoming */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 flex items-center gap-4 shadow-xs transition-colors">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/40 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center shrink-0">
+        {/* Card 1: Upcoming Vaccinations */}
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-100 dark:border-sky-800/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
             <Calendar className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">Upcoming</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0F6E56] dark:text-emerald-400 font-mono tracking-tight">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+              Upcoming
+            </span>
+            <span className="text-2xl font-black text-stone-900 dark:text-stone-100 font-mono">
               {upcomingCount}
+            </span>
+            <span className="text-[11px] text-stone-400 dark:text-stone-500 block mt-0.5">
+              Scheduled future events
             </span>
           </div>
         </div>
 
         {/* Card 2: Due Today */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 flex items-center gap-4 shadow-xs transition-colors">
-          <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <Syringe className="w-6 h-6" />
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Clock className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">Due Today</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 font-mono tracking-tight">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+              Due Today
+            </span>
+            <span className="text-2xl font-black text-stone-900 dark:text-stone-100 font-mono">
               {dueTodayCount}
+            </span>
+            <span className="text-[11px] text-stone-400 dark:text-stone-500 block mt-0.5">
+              Requires administration
             </span>
           </div>
         </div>
 
         {/* Card 3: Completed This Month */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 flex items-center gap-4 shadow-xs transition-colors">
-          <div className="w-12 h-12 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-100 dark:border-sky-800/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/40 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">Completed This Month</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 font-mono tracking-tight">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+              Completed (This Month)
+            </span>
+            <span className="text-2xl font-black text-stone-900 dark:text-stone-100 font-mono">
               {completedThisMonthCount}
+            </span>
+            <span className="text-[11px] text-stone-400 dark:text-stone-500 block mt-0.5">
+              Animals immunized
             </span>
           </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. ACTION BUTTONS ROW                                                     */}
+      {/* 2. MAIN CARD: TABLE & ACTIONS HEADER                                     */}
       {/* ========================================================================= */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button
-          type="button"
-          onClick={() => handleOpenScheduleModal('default')}
-          className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Schedule Vaccination</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleOpenScheduleModal('mass_herd')}
-          className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shadow-xs transition-colors cursor-pointer"
-        >
-          <Users className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-          <span>Vaccinate Herd</span>
-        </button>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 4. TABLE SECTION: VACCINATION RECORDS & BOOSTER SCHEDULES                 */}
-      {/* ========================================================================= */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
-        {/* Table Header Controls */}
-        <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 dark:border-stone-800">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+        {/* Table Card Header with Action Buttons on Top Right */}
+        <div className="p-4 sm:p-5 border-b border-stone-200 dark:border-stone-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-              Vaccination Records &amp; Booster Schedules
+            <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight flex items-center gap-2">
+              <Syringe className="w-5 h-5 text-[#0F6E56] dark:text-emerald-400" />
+              <span>Vaccination Records &amp; Booster Schedules</span>
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Showing {filteredEvents.length > 0 ? `${startIndex + 1}–${endIndex}` : '0'} of {filteredEvents.length} records
+              Showing {filteredEvents.length === 0 ? '0' : `${startIndex + 1}–${endIndex}`} of {filteredEvents.length} records
             </p>
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Search Input */}
-            <div className="relative min-w-[200px] sm:min-w-[240px]">
+            <div className="relative min-w-[200px] flex-1 sm:flex-initial">
               <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -537,6 +476,28 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               <option value="Completed">Completed</option>
               <option value="Overdue">Overdue</option>
             </select>
+
+            {/* Action Buttons: Schedule Vaccination */}
+            <button
+              type="button"
+              id="btn-schedule-vaccination"
+              onClick={() => handleOpenScheduleModal('default')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Schedule Vaccination</span>
+            </button>
+
+            {/* Mass Herd Vaccination */}
+            <button
+              type="button"
+              id="btn-vaccinate-herd"
+              onClick={() => handleOpenScheduleModal('mass_herd')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
+              <span>Vaccinate Herd</span>
+            </button>
           </div>
         </div>
 
@@ -558,6 +519,15 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 {sc === 'all' ? 'All Targets' : sc.replace('_', ' ')}
               </button>
             ))}
+            {scopeFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setScopeFilter('all')}
+                className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 underline ml-2"
+              >
+                Reset Scope
+              </button>
+            )}
           </div>
         )}
 
@@ -565,23 +535,23 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 text-xs font-semibold bg-stone-50 dark:bg-stone-850/50">
-                <th className="py-3 px-4 font-medium">Date</th>
-                <th className="py-3 px-4 font-medium">Vaccine / Protocol</th>
-                <th className="py-3 px-4 font-medium">Target</th>
-                <th className="py-3 px-4 font-medium">Animals</th>
-                <th className="py-3 px-4 font-medium">Status</th>
-                <th className="py-3 px-4 font-medium text-right">Actions</th>
+              <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/50 text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Vaccine / Protocol</th>
+                <th className="py-3 px-4">Target</th>
+                <th className="py-3 px-4">Animals</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-stone-800/80">
+            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
               {paginatedEvents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-stone-500">
                     <Syringe className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
                     <p className="font-medium text-stone-700 dark:text-stone-300">No vaccination records found</p>
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      Click <strong className="text-[#0F6E56] dark:text-emerald-400">+ Schedule Vaccination</strong> or <strong className="text-stone-700 dark:text-stone-300">Vaccinate Herd</strong> above to record your first immunization event.
+                      Click <strong className="text-[#0F6E56] dark:text-emerald-400">+ Schedule Vaccination</strong> or <strong className="text-stone-700 dark:text-stone-300">Vaccinate Herd</strong> above to schedule your first immunization event.
                     </p>
                   </td>
                 </tr>
@@ -649,82 +619,82 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           </table>
         </div>
 
-        {/* Table Footer with Pagination */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
-          <div className="flex items-center gap-3">
+        {/* Footer with Pagination */}
+        <div className="p-4 border-t border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-600 dark:text-stone-400">
+          <div className="flex items-center gap-4">
             <span>
-              Showing {filteredEvents.length > 0 ? `${startIndex + 1}–${endIndex}` : '0'} of {filteredEvents.length} records
+              Showing {filteredEvents.length === 0 ? '0' : `${startIndex + 1}–${endIndex}`} of {filteredEvents.length} records
             </span>
-            <div className="flex items-center gap-1.5 ml-2">
+            <div className="flex items-center gap-1.5">
               <span>Per page:</span>
               <select
                 value={pageSize}
                 onChange={e => setPageSize(Number(e.target.value))}
-                className="px-2 py-1 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-md text-stone-800 dark:text-stone-200 focus:outline-none cursor-pointer"
+                className="px-2 py-1 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
-                <option value={25}>25</option>
+                <option value={20}>20</option>
                 <option value={50}>50</option>
               </select>
             </div>
           </div>
 
-          {/* Page Buttons */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNo => (
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
               <button
-                key={pageNo}
                 type="button"
-                onClick={() => setCurrentPage(pageNo)}
-                className={`w-7 h-7 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                  currentPage === pageNo
-                    ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white font-bold'
-                    : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-                }`}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
               >
-                {pageNo}
+                <ChevronLeft className="w-4 h-4" />
               </button>
-            ))}
-
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    currentPage === page
+                      ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-2xs'
+                      : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 5. SCHEDULE VACCINATION MODAL (Layout from screenshot in app theme)       */}
+      {/* 5-STEP SCHEDULE MODAL FORM                                                */}
       {/* ========================================================================= */}
       {isScheduleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
-            
-            {/* Modal Header */}
-            <div className="flex items-start justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <div className="flex items-center gap-3.5">
+          <div className="relative w-full max-w-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-[#0F6E56] dark:bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-xs">
                   <Syringe className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">Schedule Vaccination</h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 font-normal">
-                    Create a new vaccination event for your herd.
+                  <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                    Schedule Herd Vaccination
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Configure schedule date, vaccine protocol, herd target &amp; status
                   </p>
                 </div>
               </div>
@@ -737,16 +707,14 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               </button>
             </div>
 
-            <form onSubmit={handleSaveEvent} className="space-y-6">
-              {/* ----------------------------------------------------------------- */}
-              {/* STEP 1: VACCINATION DETAILS                                       */}
-              {/* ----------------------------------------------------------------- */}
+            <form onSubmit={handleSaveEvent} className="space-y-6 text-xs sm:text-sm">
+              {/* STEP 1: SCHEDULE DETAILS */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#0F6E56] dark:bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                     1
                   </span>
-                  <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">Vaccination Details</h4>
+                  <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">Schedule Details</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -810,6 +778,40 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       <Calendar className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
+
+                  {/* Event Status Choice: Scheduled vs Completed */}
+                  <div className="sm:col-span-3 bg-stone-50 dark:bg-stone-850 p-3.5 rounded-2xl border border-stone-200 dark:border-stone-700">
+                    <label className="text-[11px] font-bold text-stone-700 dark:text-stone-300 block mb-1.5">
+                      Status to Assign <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="flex items-center gap-6">
+                      <label className="flex items-center gap-2 cursor-pointer text-xs">
+                        <input
+                          type="radio"
+                          name="eventStatus"
+                          value="Scheduled"
+                          checked={formInitialStatus === 'Scheduled'}
+                          onChange={() => setFormInitialStatus('Scheduled')}
+                          className="text-[#0F6E56] focus:ring-emerald-500"
+                        />
+                        <span className="font-bold text-sky-700 dark:text-sky-400">Scheduled</span>
+                        <span className="text-stone-500 text-[11px]">(Upcoming / Pending administration)</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 cursor-pointer text-xs">
+                        <input
+                          type="radio"
+                          name="eventStatus"
+                          value="Completed"
+                          checked={formInitialStatus === 'Completed'}
+                          onChange={() => setFormInitialStatus('Completed')}
+                          className="text-[#0F6E56] focus:ring-emerald-500"
+                        />
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">Completed</span>
+                        <span className="text-stone-500 text-[11px]">(Already administered to herd)</span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 {formVaccine === 'Custom' && (
@@ -854,7 +856,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
                       <option value="">-- Choose Goat from Herd --</option>
-                      {goats.map(g => (
+                      {activeGoatsOnFarm.map(g => (
                         <option key={g.id} value={g.tag_number}>
                           {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} ({g.gender})
                         </option>
@@ -864,9 +866,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 )}
               </div>
 
-              {/* ----------------------------------------------------------------- */}
-              {/* STEP 2: HERD SUMMARY                                              */}
-              {/* ----------------------------------------------------------------- */}
+              {/* STEP 2: HERD SUMMARY */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#0F6E56] dark:bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -911,9 +911,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 </div>
               </div>
 
-              {/* ----------------------------------------------------------------- */}
-              {/* STEP 3: VACCINE INFORMATION                                       */}
-              {/* ----------------------------------------------------------------- */}
+              {/* STEP 3: VACCINE INFORMATION */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#0F6E56] dark:bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -1017,9 +1015,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 </div>
               </div>
 
-              {/* ----------------------------------------------------------------- */}
-              {/* STEP 4: ADMINISTERED BY                                           */}
-              {/* ----------------------------------------------------------------- */}
+              {/* STEP 4: ADMINISTERED BY */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-full bg-[#0F6E56] dark:bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
@@ -1047,7 +1043,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                   {/* Administration Date */}
                   <div>
                     <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Administration Date <span className="text-rose-500">*</span>
+                      Administration Date {formInitialStatus === 'Completed' && <span className="text-rose-500">*</span>}
                     </label>
                     <div className="relative">
                       <input
@@ -1055,11 +1051,24 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         value={formAdministrationDate}
                         onChange={e => setFormAdministrationDate(e.target.value)}
                         className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                        required
                       />
                       <Calendar className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+                    Clinical Notes / Observations
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Enter any notes on vaccination storage, adverse reactions or booster instructions..."
+                    value={formNotes}
+                    onChange={e => setFormNotes(e.target.value)}
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                  />
                 </div>
               </div>
 
@@ -1072,7 +1081,6 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
@@ -1100,21 +1108,25 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                   <Syringe className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                       {selectedEventForView.vaccine_name}
                     </h3>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        selectedEventForView.status === 'Completed'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60'
-                          : selectedEventForView.status === 'Scheduled'
-                          ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60'
-                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60'
-                      }`}
-                    >
-                      {selectedEventForView.status}
-                    </span>
+                    {selectedEventForView.status === 'Completed' && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                        Completed
+                      </span>
+                    )}
+                    {selectedEventForView.status === 'Scheduled' && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60">
+                        Scheduled
+                      </span>
+                    )}
+                    {selectedEventForView.status === 'Overdue' && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                        Overdue
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                     Target: {selectedEventForView.target_label} • {selectedEventForView.animal_count} Animals
@@ -1173,16 +1185,16 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
                 <span>Enrolled Animals Administration Status:</span>
-                <span className="text-stone-500 font-normal">Tap to toggle status</span>
+                <span className="text-stone-500 font-normal">Tap to toggle individual status</span>
               </div>
 
               <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700">
-                {goats.length === 0 ? (
+                {activeGoatsOnFarm.length === 0 ? (
                   <div className="py-4 text-center text-xs text-stone-400">
                     No individual goat tags mapped. All {selectedEventForView.animal_count} animals managed under group protocol.
                   </div>
                 ) : (
-                  goats.slice(0, Math.min(goats.length, selectedEventForView.animal_count || 10)).map(g => {
+                  activeGoatsOnFarm.slice(0, Math.min(activeGoatsOnFarm.length, selectedEventForView.animal_count || 10)).map(g => {
                     const st = selectedEventForView.individual_statuses?.[g.tag_number] || (selectedEventForView.status === 'Completed' ? 'Administered' : 'Pending');
                     return (
                       <div

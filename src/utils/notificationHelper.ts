@@ -1,4 +1,4 @@
-import { GoatRecord, BreedingRecord, HealthRecord, FeedRecord, MedicationRecord, FodderRecord, AppView } from '../types';
+import { GoatRecord, BreedingRecord, HealthRecord, FeedRecord, MedicationRecord, FodderRecord, AppView, VaccinationEvent } from '../types';
 
 export interface FarmNotification {
   id: string;
@@ -74,7 +74,8 @@ export function getFarmNotifications(
   medications: MedicationRecord[] = [],
   tasks: TaskLikeItem[] = [],
   customToday?: string,
-  fodder: FodderRecord[] = []
+  fodder: FodderRecord[] = [],
+  vaccinationEvents: VaccinationEvent[] = []
 ): {
   all: FarmNotification[];
   todayNotifications: FarmNotification[];
@@ -449,7 +450,63 @@ export function getFarmNotifications(
     }
   });
 
-  // Sort: Overdue/Today items first (urgent -> high -> normal), then upcoming by daysDiff ascending
+  // =========================================================================
+  // VACCINATION SCHEDULE NOTIFICATIONS (Due within 7 days, today, or overdue)
+  // =========================================================================
+  vaccinationEvents.forEach(evt => {
+    // Only notify for scheduled or overdue events that are not completed
+    if (evt.status === 'Completed') return;
+
+    const diff = getDaysDiff(evt.date, todayStr);
+
+    // Overdue or Due Today
+    if (diff <= 0) {
+      const isDueToday = diff === 0;
+      notifications.push({
+        id: `notif-vac-evt-due-${evt.id}`,
+        category: 'health_vet',
+        type: 'vaccination',
+        priority: 'urgent',
+        title: isDueToday
+          ? `Vaccination Due Today: ${evt.vaccine_name}`
+          : `Overdue Vaccination (${Math.abs(diff)}d ago): ${evt.vaccine_name}`,
+        message: isDueToday
+          ? `${evt.vaccine_name} is scheduled for today for ${evt.target_label} (${evt.animal_count} animal${evt.animal_count === 1 ? '' : 's'}). Dose: ${evt.dose || '2 ml SQ'}.`
+          : `${evt.vaccine_name} scheduled for ${evt.date} was not administered yet. Please review and administer to ${evt.target_label}.`,
+        date: evt.date,
+        isToday: isDueToday,
+        daysDiff: diff,
+        details: `Target: ${evt.target_label} • ${evt.animal_count} animal(s) • Admin: ${evt.administrator || 'Farm Vet'}`,
+        badge: isDueToday ? '💉 Vaccination Due Today' : `⚠️ Overdue ${Math.abs(diff)}d`,
+        actionView: 'health_vet',
+        actionSubTab: 'vaccinations',
+        actionLabel: 'Administer Vaccination',
+      });
+    }
+    // Due within 1 week (1 to 7 days ahead)
+    else if (diff > 0 && diff <= 7) {
+      notifications.push({
+        id: `notif-vac-evt-upcoming-${evt.id}`,
+        category: 'health_vet',
+        type: 'vaccination',
+        priority: diff <= 3 ? 'high' : 'normal',
+        title: diff === 1
+          ? `Vaccination Due Tomorrow: ${evt.vaccine_name}`
+          : `Vaccination Due in ${diff} Days: ${evt.vaccine_name}`,
+        message: `${evt.vaccine_name} for ${evt.target_label} (${evt.animal_count} animal${evt.animal_count === 1 ? '' : 's'}) is scheduled for ${evt.date}. Verify vaccine supplies and cold-chain storage.`,
+        date: evt.date,
+        isToday: false,
+        daysDiff: diff,
+        details: `Target: ${evt.target_label} • Dose: ${evt.dose || '2 ml SQ'} • Admin: ${evt.administrator || 'Farm Vet'}`,
+        badge: `💉 Vaccine in ${diff}d`,
+        actionView: 'health_vet',
+        actionSubTab: 'vaccinations',
+        actionLabel: 'View Vaccination Schedule',
+      });
+    }
+  });
+
+    // Sort: Overdue/Today items first (urgent -> high -> normal), then upcoming by daysDiff ascending
   notifications.sort((a, b) => {
     if (a.isToday && !b.isToday) return -1;
     if (!a.isToday && b.isToday) return 1;

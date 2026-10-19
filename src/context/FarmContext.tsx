@@ -1074,6 +1074,33 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     };
 
+    // Recovery map for original ear tag numbers from quarantine/tasks if stripped by partial node updates
+    const recoveredTagMap = new Map<string, string>();
+    const rawTasksForTags = mergeRawEntity('farm_tasks', ['tasks', 'chores']);
+    if (rawTasksForTags && typeof rawTasksForTags === 'object') {
+      const taskList = Array.isArray(rawTasksForTags) ? rawTasksForTags : Object.values(rawTasksForTags);
+      taskList.forEach((t: any) => {
+        if (t && t.goat_id && !String(t.goat_id).startsWith('gt-')) {
+          const cleanTag = String(t.goat_id).trim().replace(/^#/, '');
+          const idMatch = String(t.id || '').match(/tsk-q-(gt-[a-z0-9_-]+)-(q-.*)$/);
+          if (idMatch && idMatch[1]) {
+            recoveredTagMap.set(idMatch[1], cleanTag);
+          }
+        }
+      });
+    }
+
+    const rawQuarForTags = mergeRawEntity('quarantine', ['isolation']);
+    if (rawQuarForTags && typeof rawQuarForTags === 'object') {
+      const qList = Array.isArray(rawQuarForTags) ? rawQuarForTags : Object.values(rawQuarForTags);
+      qList.forEach((q: any) => {
+        if (q && q.goat_id && !String(q.goat_id).startsWith('gt-')) {
+          const cleanTag = String(q.goat_id).trim().replace(/^#/, '');
+          if (q.id) recoveredTagMap.set(q.id, cleanTag);
+        }
+      });
+    }
+
     // Goats
     const rawGoats = mergeRawEntity('goats', ['herd', 'animals']);
     let parsedGoats: GoatRecord[] = [];
@@ -1103,9 +1130,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     ? val.cost 
                     : (val.price != null && (val.status === 'Quarantine' || val.seller_name) ? val.price : undefined)))));
 
+          let cleanTag = val.tag_number || val.tagNumber || val.tag || val.tag_no;
+          if (!cleanTag || String(cleanTag).startsWith('gt-')) {
+            cleanTag = recoveredTagMap.get(id) || cleanTag || key;
+          }
+          cleanTag = String(cleanTag).trim().replace(/^#/, '');
+
           return {
             id,
-            tag_number: val.tag_number || val.tagNumber || val.tag || val.tag_no || key,
+            tag_number: cleanTag,
             name: val.name || '',
             breed: val.breed || 'Boer',
             gender: val.gender || val.sex || 'Female',

@@ -143,18 +143,6 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
           relatedGoatId: record.goat_id,
         });
       });
-    } else {
-      // Default clinical observation check
-      tasks.push({
-        id: 'health-sick-default-monitor',
-        category: 'health',
-        title: 'Post-Treatment Observation: GT-103',
-        subtitle: 'Inspect temperature, hydration, and response to antibiotic/electrolyte booster course',
-        time: '07:45 AM',
-        target: 'GT-103 (Isolation Pen)',
-        priority: 'urgent',
-        relatedGoatId: 'GT-103',
-      });
     }
 
     // B. Expectant does nearing delivery (within 14 days)
@@ -177,99 +165,37 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
           relatedGoatId: exp.female_id,
         });
       });
-    } else {
-      tasks.push({
-        id: 'health-maternity-default',
-        category: 'health',
-        title: 'Pre-Kidding Maternity Stall & Udder Check',
-        subtitle: 'Monitor pelvic ligament tension and colostrum engorgement for expectant breeding does',
-        time: '10:00 AM',
-        target: 'Expectant Does (Pen 3)',
-        priority: 'high',
-      });
     }
 
     // C. Daily Herd Walk-Through FAMACHA & Lameness Check
     tasks.push({
       id: 'health-routine-herd-inspection',
       category: 'health',
-      title: 'Morning Herd Walk-Through & FAMACHA Screening',
-      subtitle: 'Examine lower eyelid mucosa for anemia, observe gait for hoof rot/lameness, and inspect nasal discharge',
+      title: 'Morning Herd Walk-Through & Health Check',
+      subtitle: 'Examine herd mucosa, observe gait, and inspect herd pens',
       time: '08:15 AM',
-      target: 'Entire Herd (All Pens)',
+      target: 'Herd Pens',
       priority: 'normal',
     });
 
     // --- 2. FEEDING SCHEDULES ---
     tasks.push({
-      id: 'feed-morning-dairy-ration',
+      id: 'feed-morning-ration',
       category: 'feeding',
-      title: 'Morning Lactation Feed & Dairy Concentrate',
-      subtitle: 'Dispense 1.5kg high-protein Lucerne hay + 400g dairy meal concentrate per doe prior to morning milking',
+      title: 'Morning Herd Feeding & Clean Water',
+      subtitle: 'Distribute morning forage and ensure clean fresh water across all troughs',
       time: '06:30 AM',
-      target: 'Lactating Does (Pens 1 & 2)',
+      target: 'Feeding Bays',
       priority: 'high',
     });
 
     tasks.push({
-      id: 'feed-kid-nursery-creep',
+      id: 'feed-evening-roughage',
       category: 'feeding',
-      title: 'Kid Creep Feed & Probiotic Electrolyte Refresh',
-      subtitle: 'Refill creep feeders with fresh 18% crude protein starter pellets & clean, lukewarm electrolyte drinking water',
-      time: '09:00 AM',
-      target: 'Kid Nursery (Pen 4)',
-      priority: 'normal',
-    });
-
-    tasks.push({
-      id: 'feed-pasture-mineral-turnout',
-      category: 'feeding',
-      title: 'Midday Pasture Turnout & Mineral Salt Lick Inspection',
-      subtitle: 'Rotate herd to paddock B for controlled foraging; inspect cobalt/selenium mineral blocks and float valves',
-      time: '01:00 PM',
-      target: 'Pasture Herd (Paddock B)',
-      priority: 'normal',
-    });
-
-    tasks.push({
-      id: 'feed-evening-roughage-water',
-      category: 'feeding',
-      title: 'Evening Rhodes Grass Hay & Water Trough Sanitization',
-      subtitle: 'Fill overhead hay racks with dry Rhodes grass forage; scrub clean and refill all night water basins',
+      title: 'Evening Forage & Barn Sanitation',
+      subtitle: 'Replenish evening dry roughage and sanitize water troughs',
       time: '05:00 PM',
-      target: 'All Pens & Stalls',
-      priority: 'routine',
-    });
-
-    // --- 3. VACCINATION REMINDERS ---
-    tasks.push({
-      id: 'vac-cdt-pre-kidding-booster',
-      category: 'vaccination',
-      title: 'CD/T Pre-Kidding Toxoid Booster Vaccination',
-      subtitle: 'Administer 2ml subcutaneous Clostridium Perfringens Types C&D + Tetanus toxoid booster to pregnant does for maternal colostrum transfer',
-      time: '11:00 AM',
-      target: 'GT-102 & Expectant Does',
-      priority: 'high',
-      relatedGoatId: 'GT-102',
-    });
-
-    tasks.push({
-      id: 'vac-prophylactic-deworming-drench',
-      category: 'vaccination',
-      title: 'Selective Anthelmintic / Deworming Drench',
-      subtitle: 'Administer weight-calibrated Albendazole drench to goats scoring FAMACHA 3-4 (parasite mitigation)',
-      time: '02:30 PM',
-      target: 'Targeted Does & Weaners',
-      priority: 'normal',
-    });
-
-    tasks.push({
-      id: 'vac-cold-chain-inventory-check',
-      category: 'vaccination',
-      title: 'Cold-Chain Vaccine Inventory & Temperature Log',
-      subtitle: 'Verify veterinary refrigerator thermometer reads between 2°C to 8°C for CCPP & PPR vaccine potency',
-      time: '04:15 PM',
-      target: 'Farm Veterinary Clinic',
+      target: 'Barn & Stalls',
       priority: 'routine',
     });
 

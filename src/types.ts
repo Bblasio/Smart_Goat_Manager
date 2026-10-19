@@ -98,6 +98,29 @@ export interface HealthRecord {
   notes?: string;
 }
 
+export interface VaccinationEvent {
+  id: string;
+  date: string;
+  vaccine_name: string;
+  protocol?: string;
+  scope: 'all' | 'breeding_does' | 'kids' | 'bucks' | 'group' | 'individual';
+  target_label: string;
+  target_group?: string;
+  animal_count: number;
+  goat_ids: string[];
+  status: 'Scheduled' | 'Completed' | 'Overdue';
+  notes?: string;
+  manufacturer?: string;
+  batch_number?: string;
+  expiry_date?: string;
+  dose?: string;
+  route?: string;
+  administrator?: string;
+  administration_date?: string;
+  created_at: string;
+  individual_statuses?: Record<string, 'Administered' | 'Pending' | 'Flagged'>;
+}
+
 export interface MortalityRecord {
   id: string;
   goat_id: string; // Tag number or Goat ID
@@ -248,7 +271,18 @@ export interface FarmUser {
 }
 
 export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth' | 'machinery' | 'farm_input' | 'stock_movement';
-export type AppView = 'dashboard' | 'tasks' | 'breeding_estimator' | 'records' | 'health_vet' | 'feed_supply' | 'reports' | 'users' | 'profile' | 'settings';
+export type AppView =
+  | 'dashboard'
+  | 'tasks'
+  | 'breeding_estimator'
+  | 'records'
+  | 'health_vet'
+  | 'feed_supply'
+  | 'reports'
+  | 'users'
+  | 'activity_logs'
+  | 'profile'
+  | 'settings';
 
 export type FodderType =
   | 'Napier'

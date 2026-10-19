@@ -353,20 +353,6 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
         </div>
       </div>
 
-      {/* Creep Feeding Intervention Alert Banner if any */}
-      {stats.creepAlerts.length > 0 && (
-        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <div className="font-bold">
-              Creep Feeding Intervention Recommended ({stats.creepAlerts.map(k => k.kid_tag).join(', ')})
-            </div>
-            <p className="text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
-              These nursing kids are registering an ADG below 140 g/day. Provide separate creep pens with 18% crude protein starter pellets, legume fodder, and check doe lactation yield.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

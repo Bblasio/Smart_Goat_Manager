@@ -309,7 +309,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     setClearanceTargetGroup(goat.group || 'A');
     setClearanceTargetPen('Main General Herd Pen');
     setClearanceExaminer(currentUserName);
-    setClearanceNotes('All 6 quarantine intake protocols completed across 30 days without clinical symptoms.');
+    setClearanceNotes('');
   };
 
   // Submit Herd Clearance (Releases animal back into general herd)
@@ -850,20 +850,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 </div>
               );
             })}
-          </div>
-
-          {/* Facility Biosecurity Rules */}
-          <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800 text-xs text-stone-700 dark:text-stone-300 space-y-2">
-            <h4 className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-emerald-600" />
-              <span>30-Day Biosecurity Standard Operating Procedure:</span>
-            </h4>
-            <ul className="list-disc list-inside space-y-1 text-stone-600 dark:text-stone-400">
-              <li>The 30-day quarantine isolation is strictly sequential and cannot be accelerated into a single day.</li>
-              <li>Tapping an activity logs its clinical administration for that specific scheduled checkpoint.</li>
-              <li>The animal remains under quarantine isolation throughout the 30 days.</li>
-              <li>Only after all 6 routines across the 30-day timeline are completed does herd clearance unlock.</li>
-            </ul>
           </div>
         </div>
       )}

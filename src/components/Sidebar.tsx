@@ -13,6 +13,7 @@ import {
   Package,
   Settings,
   Users,
+  Activity,
   ChevronRight,
   ChevronDown,
   ChevronLeft,
@@ -306,12 +307,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ...(activeRole === 'Owner'
         ? [
             {
-              title: 'User Management',
+              title: 'Admin Logs & Oversight',
               items: [
                 {
                   id: 'users' as AppView,
                   label: 'User Management',
                   icon: Users,
+                },
+                {
+                  id: 'activity_logs' as AppView,
+                  label: 'Activity Logs',
+                  icon: Activity,
                 },
               ],
             },

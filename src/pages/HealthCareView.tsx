@@ -35,6 +35,7 @@ import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
 import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
+import { VaccinationScheduleModule } from '../components/vaccination/VaccinationScheduleModule';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
 
 interface HealthCareViewProps {
@@ -691,19 +692,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
-      {/* Page Header with Tab-Specific Action Button (Hidden on quarantine tab to allow Biosecurity & Quarantine Hub header to match design) */}
-      {activeSubTab !== 'quarantine' && (
+      {/* Page Header with Tab-Specific Action Button (Hidden on quarantine and vaccination tabs which render their own matching headers) */}
+      {activeSubTab !== 'quarantine' && activeSubTab !== 'vaccinations' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
               {activeSubTab === 'checkups' && 'Health Check ups'}
-              {activeSubTab === 'vaccinations' && 'Vaccination Schedule'}
               {activeSubTab === 'treatments' && 'Medical Treatment'}
               {activeSubTab === 'mortality' && 'Mortality Records'}
             </h2>
             <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
               {activeSubTab === 'checkups' && 'Routine health checkups, vital signs inspection, and clinical wellness monitoring.'}
-              {activeSubTab === 'vaccinations' && 'Vaccination schedules, CD/T boosters, and preventive immunization protocols.'}
               {activeSubTab === 'treatments' && 'Clinical medical treatments, prescriptions, wound dressings, and parasite control.'}
               {activeSubTab === 'mortality' && 'Herd mortality tracking against the <8.0% annual benchmark and cause-of-death audits.'}
             </p>
@@ -720,16 +719,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-white" />
                 <span>Record Mortality</span>
-              </button>
-            ) : activeSubTab === 'vaccinations' ? (
-              <button
-                type="button"
-                id="btn-log-vaccination-event"
-                onClick={handleOpenActiveActionModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-white" />
-                <span>Schedule Vaccination</span>
               </button>
             ) : activeSubTab === 'treatments' ? (
               <button
@@ -1186,15 +1175,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       )}
 
       {/* ========================================================================= */}
+      {/* SUB-VIEW 2.5: HERD VACCINATION SCHEDULE & BOOSTER PROTOCOLS              */}
+      {/* ========================================================================= */}
+      {activeSubTab === 'vaccinations' && (
+        <VaccinationScheduleModule
+          onNavigateToTasks={() => onNavigate('tasks')}
+          onNavigateToRecords={() => onNavigate('records')}
+        />
+      )}
+
+      {/* ========================================================================= */}
       {/* SUB-VIEW 3: CLINICAL TREATMENTS & MEDICAL LOGS                           */}
       {/* ========================================================================= */}
-      {activeSubTab !== 'mortality' && activeSubTab !== 'quarantine' && (
+      {activeSubTab !== 'mortality' && activeSubTab !== 'quarantine' && activeSubTab !== 'vaccinations' && (
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
                 {activeSubTab === 'checkups' && 'Routine Health Checkups & Inspection Logs'}
-                {activeSubTab === 'vaccinations' && 'Vaccination Records & Booster Schedules'}
                 {activeSubTab === 'treatments' && 'Clinical Diagnoses & Treatment Logs'}
               </h3>
               <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">

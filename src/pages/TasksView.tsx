@@ -1292,7 +1292,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   rows={2}
                   value={newDescription}
                   onChange={e => setNewDescription(e.target.value)}
-                  placeholder="Specific dosage, veterinary notes, or instructions..."
+                  placeholder="Enter details..."
                   className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
                 />
               </div>

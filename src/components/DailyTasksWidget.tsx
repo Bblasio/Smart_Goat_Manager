@@ -812,7 +812,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Protocol Details / Instructions
+                  Details / Notes
                 </label>
                 <textarea
                   rows={2}

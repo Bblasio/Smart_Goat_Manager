@@ -36,7 +36,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onNavigate,
   onSelectGoat,
 }) => {
-  const { goats } = useFarm();
+  const { goats, activeRole } = useFarm();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -125,6 +125,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     { id: 'feed_supply', title: 'Feed & Supply Inventory', category: 'Navigation', icon: Package },
     { id: 'reports', title: 'Reports & Forecasts', category: 'Navigation', icon: TrendingUp },
     { id: 'settings', title: 'Settings', category: 'Navigation', icon: Settings },
+    ...(activeRole === 'Owner'
+      ? [
+          { id: 'activity_logs' as AppView, title: 'Activity Logs', category: 'Navigation' as const, icon: History },
+        ]
+      : []),
   ];
 
   // Search results for goats

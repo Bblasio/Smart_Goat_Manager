@@ -31,7 +31,6 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
-import { RecentActivitiesSection } from '../components/RecentActivitiesSection';
 import {
   PieChart,
   Pie,
@@ -50,7 +49,6 @@ import { DashboardBanner } from '../components/DashboardBanner';
 import { DashboardInsightsRow } from '../components/DashboardInsightsRow';
 import { OneWeekWeatherForecast } from '../components/OneWeekWeatherForecast';
 import { WeightTrendsChart } from '../components/WeightTrendsChart';
-import { RecentActivities } from '../components/RecentActivities';
 import { LocalFarmWeatherWidget } from '../components/LocalFarmWeatherWidget';
 import { RecentSalesFeed } from '../components/RecentSalesFeed';
 import { FeedSupplyAlertWidget } from '../components/FeedSupplyAlertWidget';
@@ -457,14 +455,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     switch (id) {
       case 'weight_trends':
         return <WeightTrendsChart goats={goats} healthRecords={health} />;
-      case 'recent_activity':
-        return (
-          <RecentActivities
-            onNavigateToRecords={onNavigateToRecords}
-            onNavigateToHealth={onNavigateToHealth}
-            onNavigateToBreeding={onNavigateToBreedingEstimator}
-          />
-        );
       case 'cash_flow':
         return (
           <FinancialCashFlowWidget
@@ -949,9 +939,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </span>
             </div>
           </div>
-
-          {/* Recent Team Activities Stream */}
-          <RecentActivitiesSection title="Recent Shift Activities" />
         </div>
 
         {/* Quarantine Action Modal */}
@@ -1383,9 +1370,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="text-stone-600 dark:text-stone-400 font-semibold font-mono">{feeds.length + fodder.length} items tracked</span>
             </div>
           </div>
-
-          {/* Recent Team Activities & Audit */}
-          <RecentActivitiesSection title="Recent Team Activities & Audit" />
         </div>
 
         {/* Quarantine Action Modal */}
@@ -1593,7 +1577,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">No widgets pinned to top</h4>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
-                Customize your dashboard by pinning weight graphs, financial cash flow, or recent activity feeds to see them right here first.
+                Customize your dashboard by pinning weight graphs, financial cash flow, or inventory alerts to see them right here first.
               </p>
             </div>
             <button
@@ -1656,9 +1640,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onOpenAddExpenseModal={onOpenAddExpenseModal}
         />
       )}
-
-      {/* Real-time Team Activities Log (Deletable by Admin/Owner) */}
-      <RecentActivitiesSection title="Recent Team Activities" />
 
       {/* Quarantine Action Modal */}
       <QuarantineActionModal

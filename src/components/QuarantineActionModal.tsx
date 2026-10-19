@@ -202,17 +202,6 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
             />
           </div>
 
-          {/* Biosecurity notice */}
-          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Biosecurity Rule</p>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                Isolating this goat will update its herd status to &ldquo;Quarantine&rdquo;, record the isolation protocol in the database, and log the activity in the team audit feed.
-              </p>
-            </div>
-          </div>
-
           {/* Form Actions */}
           <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5">
             <button

@@ -297,7 +297,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           expected_birth: calcBirth,
           gestation_days: gDays,
           status: 'Active',
-          notes: `Gestation: ${gDays} days.`,
+          notes: undefined,
         });
         setSuccessMsg(`Breeding schedule saved! Expected delivery: ${calcBirth}`);
         setBreedFemale('');

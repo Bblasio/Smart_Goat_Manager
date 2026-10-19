@@ -1591,49 +1591,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
         )}
       </div>
 
-      {/* 5. FARM RECOMMENDATIONS */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandFarmRecommendations(!expandFarmRecommendations)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">💡</span>
-            <div>
-              <h3 className="text-base font-bold text-stone-900">Farm Recommendations & Advisory</h3>
-              <p className="text-xs text-stone-500">Heuristic rules for reproductive balance, biosecurity, and commercial scale</p>
-            </div>
-          </div>
-          {expandFarmRecommendations ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
-
-        {expandFarmRecommendations && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-3">
-            {recs.length > 0 ? (
-              recs.map(rec => (
-                <div
-                  key={rec.id}
-                  className={`p-4 rounded-xl border text-sm flex items-start gap-3 ${
-                    rec.type === 'warning'
-                      ? 'bg-amber-50 border-amber-200 text-amber-900'
-                      : rec.type === 'success'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : 'bg-stone-50 border-stone-200 text-stone-800'
-                  }`}
-                >
-                  <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-stone-500" />
-                  <span>{rec.text}</span>
-                </div>
-              ))
-            ) : (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
-                🌿 Your farm is performing optimally!
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* 6. FARM SUMMARY */}
       <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
         <button

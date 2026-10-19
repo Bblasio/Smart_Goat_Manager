@@ -583,12 +583,6 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
 
           {/* Kids List Section */}
           <div className="space-y-3">
-            <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>
-                Mother <strong>({breedingRecord.female_id})</strong> and Father <strong>({breedingRecord.male_id})</strong> are linked automatically. Just confirm or enter the kid's <strong>Ear Tag</strong> below to enroll.
-              </span>
-            </div>
 
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">

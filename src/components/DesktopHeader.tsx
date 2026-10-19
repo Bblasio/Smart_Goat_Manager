@@ -64,6 +64,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
       case 'feed_supply': return 'Inventory Management';
       case 'reports': return 'Finances & Reports';
       case 'users': return 'User Management';
+      case 'activity_logs': return 'Activity Logs';
       case 'settings': return 'Farm Settings';
       case 'profile': return 'Farmer Profile';
       default: return 'Farm Management';

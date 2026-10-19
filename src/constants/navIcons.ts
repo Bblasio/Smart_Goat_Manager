@@ -87,6 +87,20 @@ export const NAV_MENU_ITEMS: NavMenuConfig[] = [
     imageUrl: 'https://images.unsplash.com/photo-1500076656116-558758c991c1?auto=format&fit=crop&w=120&h=120&q=80',
     fallbackIcon: Building2,
   },
+  {
+    id: 'activity_logs',
+    label: 'Activity Logs',
+    subtitle: 'Audit trail & operations ledger',
+    imageUrl: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=120&h=120&q=80',
+    fallbackIcon: LayoutDashboard,
+  },
+  {
+    id: 'users',
+    label: 'User Management',
+    subtitle: 'Personnel, logins & permissions',
+    imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=120&h=120&q=80',
+    fallbackIcon: Building2,
+  },
 ];
 
 export const getNavConfig = (view: AppView): NavMenuConfig => {

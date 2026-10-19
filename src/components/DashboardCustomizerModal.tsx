@@ -22,7 +22,6 @@ import {
 
 export type DashboardWidgetId =
   | 'weight_trends'
-  | 'recent_activity'
   | 'cash_flow'
   | 'recent_sales'
   | 'demographics'
@@ -51,15 +50,6 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
     description: '6-month herd weight velocity, comparing young stock growth against mature herd average.',
     icon: TrendingUp,
     accentColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
-  },
-  {
-    id: 'recent_activity',
-    title: 'Recent Activity Feed',
-    category: 'activity',
-    categoryLabel: 'Activity Feed',
-    description: 'Live operational audit stream tracking recent births, veterinary treatments, sales, and weight logs.',
-    icon: Clock,
-    accentColor: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800'
   },
   {
     id: 'cash_flow',
@@ -248,7 +238,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
-                onClick={() => applyPreset(['weight_trends', 'recent_activity', 'cash_flow'])}
+                onClick={() => applyPreset(['weight_trends', 'cash_flow', 'recent_sales'])}
                 className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] transition-colors text-[11px]"
               >
                 Standard
@@ -262,14 +252,14 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
               </button>
               <button
                 type="button"
-                onClick={() => applyPreset(['recent_activity', 'kid_nursery', 'breeding_trends'])}
+                onClick={() => applyPreset(['kid_nursery', 'breeding_trends', 'demographics'])}
                 className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] transition-colors text-[11px]"
               >
                 Breeding & Nursery
               </button>
               <button
                 type="button"
-                onClick={() => applyPreset(['quarantine_monitor', 'feed_alerts', 'weather_advisory', 'recent_activity'])}
+                onClick={() => applyPreset(['quarantine_monitor', 'feed_alerts', 'weather_advisory'])}
                 className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300 transition-colors text-[11px]"
               >
                 Daily Operations

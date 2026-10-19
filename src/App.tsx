@@ -18,6 +18,7 @@ import { SettingsView } from './pages/SettingsView';
 import { TasksView } from './pages/TasksView';
 import { FeedSupplyView } from './pages/FeedSupplyView';
 import { UserManagementView } from './pages/UserManagementView';
+import { ActivityLogsView } from './pages/ActivityLogsView';
 import { AuthView } from './pages/AuthView';
 import { AddRecordModal } from './components/AddRecordModal';
 import { AnimalRecordDetailModal } from './components/AnimalRecordDetailModal';
@@ -271,6 +272,8 @@ const MainLayout: React.FC = () => {
         return 'finances & farm reports...';
       case 'users':
         return 'user accounts, staff privileges & login credentials...';
+      case 'activity_logs':
+        return 'system audit trail & activity logs...';
       case 'profile':
       case 'settings':
         return 'farm configuration & system settings...';
@@ -494,6 +497,12 @@ const MainLayout: React.FC = () => {
 
             {activeTab === 'users' && activeRole === 'Owner' && (
               <UserManagementView
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {activeTab === 'activity_logs' && activeRole === 'Owner' && (
+              <ActivityLogsView
                 onNavigate={handleNavigate}
               />
             )}

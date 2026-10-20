@@ -16,6 +16,7 @@ import {
   StockMovementType,
 } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
+import { useFarm } from '../../context/FarmContext';
 
 // ==========================================
 // 1. ADD / EDIT MACHINERY MODAL
@@ -319,6 +320,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
   onSave,
   item,
 }) => {
+  const { suppliers } = useFarm();
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FarmInputCategory>('Fertilizer');
   const [quantity, setQuantity] = useState('50');
@@ -546,6 +548,42 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
                 className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+              Supplier (Select from Suppliers Module)
+            </label>
+            {suppliers && suppliers.length > 0 ? (
+              <select
+                value={supplier}
+                onChange={e => setSupplier(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
+              >
+                <option value="">-- Choose Supplier from Suppliers Module --</option>
+                {suppliers.map(s => (
+                  <option key={s.id} value={s.name}>
+                    {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
+                  </option>
+                ))}
+                {supplier && !suppliers.some(s => s.name === supplier) && (
+                  <option value={supplier}>{supplier} (Custom)</option>
+                )}
+              </select>
+            ) : (
+              <div className="space-y-1">
+                <input
+                  type="text"
+                  value={supplier}
+                  onChange={e => setSupplier(e.target.value)}
+                  placeholder="e.g. Kenya Seed Company, Local Siaya Agrovet"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+                />
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  Tip: Register your vendors in the <strong>Suppliers</strong> module to select them from a dropdown here.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">

@@ -17,6 +17,7 @@ import { ProfileView } from './pages/ProfileView';
 import { SettingsView } from './pages/SettingsView';
 import { TasksView } from './pages/TasksView';
 import { FeedSupplyView } from './pages/FeedSupplyView';
+import { SuppliersView } from './pages/SuppliersView';
 import { UserManagementView } from './pages/UserManagementView';
 import { ActivityLogsView } from './pages/ActivityLogsView';
 import { AuthView } from './pages/AuthView';
@@ -262,7 +263,10 @@ const MainLayout: React.FC = () => {
       case 'tasks':
         return 'daily schedules & pending task operations...';
       case 'feed_supply':
-        return 'farm inventory, machinery, feeds & stock movements...';
+        return 'farm inventory, machinery & feed stockpile...';
+      case 'suppliers':
+      case 'supplies':
+        return 'farm suppliers & vendor directory...';
       case 'breeding_estimator':
         return 'breeding cycles & gestation predictor...';
       case 'records':
@@ -286,7 +290,7 @@ const MainLayout: React.FC = () => {
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality'>('checkups');
-  const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'movements' | 'fodder' | 'meds'>('overview');
+  const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'fodder' | 'meds'>('overview');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
@@ -460,6 +464,12 @@ const MainLayout: React.FC = () => {
               <FeedSupplyView
                 initialTab={feedInitialTab}
                 onNavigateTab={(tab) => setFeedInitialTab(tab as any)}
+              />
+            )}
+
+            {(activeTab === 'suppliers' || (activeTab as string) === 'supplies') && (
+              <SuppliersView
+                onNavigate={handleNavigate}
               />
             )}
 

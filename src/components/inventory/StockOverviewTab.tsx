@@ -20,7 +20,6 @@ import {
   FeedRecord,
   MachineryRecord,
   FarmInputRecord,
-  StockMovementRecord,
   FodderRecord,
   MedicationRecord,
 } from '../../types';
@@ -30,10 +29,9 @@ interface StockOverviewTabProps {
   feeds: FeedRecord[];
   machinery: MachineryRecord[];
   farmInputs: FarmInputRecord[];
-  stockMovements: StockMovementRecord[];
   fodder: FodderRecord[];
   medications: MedicationRecord[];
-  onNavigateTab: (tab: 'feeds' | 'machinery' | 'farm_inputs' | 'movements' | 'fodder' | 'meds') => void;
+  onNavigateTab: (tab: 'feeds' | 'machinery' | 'farm_inputs' | 'fodder' | 'meds') => void;
   onOpenAddModal: (defaultCategory?: string) => void;
   isOwnerOrManager: boolean;
 }
@@ -42,7 +40,6 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
   feeds,
   machinery,
   farmInputs,
-  stockMovements,
   fodder,
   medications,
   onNavigateTab,
@@ -75,10 +72,6 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
   const medsValue = medications.reduce((sum, m) => sum + (m.quantity * (m.cost_per_unit || 0)), 0);
   const totalStockValue = feedsValue + inputsValue + machineryValue + fodderValue + medsValue;
 
-  // Recent movements (sorted newest first)
-  const recentMovements = [...stockMovements]
-    .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
-    .slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -315,50 +308,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
             </div>
           </div>
 
-          {/* 4. Stock Movements */}
-          <div
-            onClick={() => onNavigateTab('movements')}
-            className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs hover:border-purple-400 dark:hover:border-purple-600 transition-all cursor-pointer group flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shadow-2xs">
-                    <Truck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                      Stock Movements
-                    </h4>
-                    <span className="text-[11px] text-stone-500 dark:text-stone-400">Purchases, issues &amp; transfers</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:translate-x-1 group-hover:text-purple-600 transition-all" />
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-2.5 my-2 border-y border-stone-100 dark:border-stone-800 text-center">
-                <div>
-                  <span className="text-xs text-stone-400 block">Logged</span>
-                  <span className="text-sm font-bold font-mono text-stone-900 dark:text-stone-100">{stockMovements.length}</span>
-                </div>
-                <div>
-                  <span className="text-xs text-stone-400 block">Received</span>
-                  <span className="text-sm font-bold font-mono text-emerald-600">
-                    {stockMovements.filter(m => m.movement_type === 'Stock Received' || m.movement_type === 'Purchase').length}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-stone-400 block">Issued</span>
-                  <span className="text-sm font-bold font-mono text-purple-600">
-                    {stockMovements.filter(m => m.movement_type === 'Issue' || m.movement_type === 'Consumption').length}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="pt-2 flex items-center justify-between text-xs text-purple-600 dark:text-purple-400 font-semibold">
-              <span>View Audit Trail</span>
-              <span className="text-[11px] text-stone-400 font-normal">Purchases &amp; consumption log</span>
-            </div>
-          </div>
+
 
           {/* 5. Fodder Management */}
           <div
@@ -557,71 +507,111 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           )}
         </div>
 
-        {/* Right: Recent Stock Movements Activity */}
+        {/* Right: Inventory Category Breakdown & Valuation */}
         <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-2xs">
-                <Truck className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-2xs">
+                <TrendingUp className="w-4 h-4" />
               </div>
               <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-                Recent Stock Movements
+                Inventory Asset Valuation
               </h4>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('movements')}
-              className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
-            >
-              View All ({stockMovements.length})
-            </button>
+            <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(totalStockValue)} Total
+            </span>
           </div>
 
-          {recentMovements.length === 0 ? (
-            <div className="p-6 text-center rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-700/60">
-              <Clock className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-              <p className="text-xs font-bold text-stone-700 dark:text-stone-300">
-                No Stock Movements Recorded
-              </p>
-              <p className="text-[11px] text-stone-500 mt-0.5">
-                Purchases, issues, and consumption transfers will be logged here.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-stone-100 dark:divide-stone-800 max-h-72 overflow-y-auto">
-              {recentMovements.map(m => (
-                <div key={m.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                        m.movement_type === 'Purchase' || m.movement_type === 'Stock Received'
-                          ? 'bg-emerald-600 text-white'
-                          : m.movement_type === 'Issue' || m.movement_type === 'Consumption'
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-amber-600 text-white'
-                      }`}>
-                        {m.movement_type}
-                      </span>
-                      <span className="font-bold text-stone-900 dark:text-white truncate">
-                        {m.item_name}
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-stone-500 block mt-0.5">
-                      {m.date} • {m.handled_by || 'Staff'} {m.notes ? `• ${m.notes}` : ''}
-                    </span>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="font-mono font-bold text-stone-800 dark:text-stone-200 block">
-                      {m.quantity} {m.unit}
-                    </span>
-                    <span className="text-[10px] text-stone-400">
-                      {m.inventory_category}
-                    </span>
-                  </div>
+          <div className="space-y-2.5 pt-1">
+            {/* Feeds */}
+            <div
+              onClick={() => onNavigateTab('feeds')}
+              className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center justify-between cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <div>
+                  <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">Feeds & Concentrates</span>
+                  <span className="text-[11px] text-stone-500">{feeds.length} items registered</span>
                 </div>
-              ))}
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100 block">
+                  {formatCurrency(feedsValue)}
+                </span>
+                <span className={`text-[10px] font-medium ${lowStockFeeds.length > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                  {lowStockFeeds.length > 0 ? `${lowStockFeeds.length} low stock` : 'Healthy stock'}
+                </span>
+              </div>
             </div>
-          )}
+
+            {/* Machinery */}
+            <div
+              onClick={() => onNavigateTab('machinery')}
+              className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center justify-between cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                <div>
+                  <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">Machinery & Equipment</span>
+                  <span className="text-[11px] text-stone-500">{machinery.length} machines</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100 block">
+                  {formatCurrency(machineryValue)}
+                </span>
+                <span className="text-[10px] text-stone-500">
+                  {machinery.filter(m => m.status === 'Operational').length} active
+                </span>
+              </div>
+            </div>
+
+            {/* Farm Inputs */}
+            <div
+              onClick={() => onNavigateTab('farm_inputs')}
+              className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center justify-between cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                <div>
+                  <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">Farm Inputs & Seeds</span>
+                  <span className="text-[11px] text-stone-500">{farmInputs.length} items registered</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100 block">
+                  {formatCurrency(inputsValue)}
+                </span>
+                <span className={`text-[10px] font-medium ${lowStockInputs.length > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                  {lowStockInputs.length > 0 ? `${lowStockInputs.length} low stock` : 'Healthy stock'}
+                </span>
+              </div>
+            </div>
+
+            {/* Medications */}
+            <div
+              onClick={() => onNavigateTab('meds')}
+              className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors flex items-center justify-between cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                <div>
+                  <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">Veterinary Medicine</span>
+                  <span className="text-[11px] text-stone-500">{medications.length} medical supplies</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-mono font-bold text-stone-900 dark:text-stone-100 block">
+                  {formatCurrency(medsValue)}
+                </span>
+                <span className={`text-[10px] font-medium ${lowStockMeds.length > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {lowStockMeds.length > 0 ? `${lowStockMeds.length} low stock` : 'Healthy stock'}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

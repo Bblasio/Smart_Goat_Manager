@@ -15,6 +15,8 @@ import {
   MachineryRecord,
   FarmInputRecord,
   StockMovementRecord,
+  SupplierRecord,
+  SupplyTransactionRecord,
 } from '../types';
 
 export const initialFarmUser: FarmUser = {
@@ -51,3 +53,5 @@ export const initialKidGrowthRecords: KidGrowthRecord[] = [];
 export const initialMachinery: MachineryRecord[] = [];
 export const initialFarmInputs: FarmInputRecord[] = [];
 export const initialStockMovements: StockMovementRecord[] = [];
+export const initialSuppliers: SupplierRecord[] = [];
+export const initialSupplyTransactions: SupplyTransactionRecord[] = [];

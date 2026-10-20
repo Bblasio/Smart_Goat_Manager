@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   CheckSquare,
   Package,
+  Building2,
   Baby,
   ClipboardList,
   Stethoscope,
@@ -123,6 +124,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     { id: 'tasks', title: 'Tasks & Daily Schedules', category: 'Navigation', icon: CheckSquare },
     { id: 'breeding_estimator', title: 'Breeding', category: 'Navigation', icon: Baby },
     { id: 'feed_supply', title: 'Feed & Supply Inventory', category: 'Navigation', icon: Package },
+    { id: 'suppliers', title: 'Suppliers Directory', category: 'Navigation', icon: Building2 },
     { id: 'reports', title: 'Reports & Forecasts', category: 'Navigation', icon: TrendingUp },
     { id: 'settings', title: 'Settings', category: 'Navigation', icon: Settings },
     ...(activeRole === 'Owner'

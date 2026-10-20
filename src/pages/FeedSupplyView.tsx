@@ -18,7 +18,6 @@ import {
   FodderProductionSource,
   MachineryRecord,
   FarmInputRecord,
-  StockMovementRecord,
 } from '../types';
 import {
   Package,
@@ -53,12 +52,10 @@ import { StatCard } from '../components/StatCard';
 import { StockOverviewTab } from '../components/inventory/StockOverviewTab';
 import { MachineryTab } from '../components/inventory/MachineryTab';
 import { FarmInputsTab } from '../components/inventory/FarmInputsTab';
-import { StockMovementsTab } from '../components/inventory/StockMovementsTab';
 import {
   AddEditMachineryModal,
   AddEditFarmInputModal,
   UseRestockFarmInputModal,
-  AddStockMovementModal,
   BatchDeleteConfirmModal,
 } from '../components/inventory/InventoryModals';
 
@@ -67,7 +64,6 @@ export type InventoryTabType =
   | 'feeds'
   | 'machinery'
   | 'farm_inputs'
-  | 'movements'
   | 'fodder'
   | 'meds'
   | 'alerts';
@@ -87,7 +83,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     medications,
     machinery,
     farmInputs,
-    stockMovements,
+    suppliers,
     addFeed,
     updateFeed,
     deleteFeed,
@@ -120,10 +116,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     deleteFarmInput,
     bulkDeleteFarmInput,
     clearAllFarmInputs,
-    addStockMovement,
-    deleteStockMovement,
-    bulkDeleteStockMovements,
-    clearAllStockMovements,
     goats,
     activeRole,
   } = useFarm();
@@ -177,8 +169,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     item: FarmInputRecord;
     mode: 'use' | 'restock';
   } | null>(null);
-
-  const [isAddStockMovementOpen, setIsAddStockMovementOpen] = useState(false);
 
   // Delete Confirmation State
   const [deleteConfirmItem, setDeleteConfirmItem] = useState<{
@@ -581,14 +571,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           feeds={feeds}
           machinery={machinery}
           farmInputs={farmInputs}
-          stockMovements={stockMovements}
           fodder={fodder}
           medications={medications}
           onNavigateTab={(tab) => handleTabChange(tab as any)}
           onOpenAddModal={(category) => {
             if (category === 'Machinery') setIsAddMachineryOpen(true);
             else if (category === 'Farm Inputs') setIsAddFarmInputOpen(true);
-            else if (category === 'Stock Movements') setIsAddStockMovementOpen(true);
             else if (category === 'Fodder') setIsAddFodderOpen(true);
             else setIsAddFeedOpen(true);
           }}
@@ -691,46 +679,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           }}
           onRestockInput={(item) => {
             setFarmInputUsageModal({ item, mode: 'restock' });
-          }}
-          isOwnerOrManager={isOwnerOrManager}
-        />
-      )}
-
-      {/* 4. STOCK MOVEMENTS TAB */}
-      {activeTab === 'movements' && (
-        <StockMovementsTab
-          stockMovements={stockMovements}
-          onOpenAddMovementModal={() => setIsAddStockMovementOpen(true)}
-          onDeleteMovement={(id, name) => {
-            confirmDelete({
-              title: 'Delete Record?',
-              itemName: `Stock Movement: ${name}`,
-              message: 'Are you sure you want to delete this record? This action cannot be undone.',
-              confirmText: 'Delete',
-              cancelText: 'Cancel',
-              onConfirm: async () => {
-                await runWithLoading(
-                  () => deleteStockMovement(id),
-                  `Deleting movement record: ${name}...`,
-                  'Updating stock movement ledger'
-                );
-                showToast(`Deleted movement record: ${name}`, 'info');
-              },
-            });
-          }}
-          onBulkDelete={async (ids) => {
-            setBatchDeleteModal({
-              count: ids.length,
-              label: 'Stock Movement Logs',
-              onConfirm: async () => {
-                await runWithLoading(
-                  () => bulkDeleteStockMovements(ids),
-                  `Deleting ${ids.length} stock movement logs...`,
-                  'Purging audit logs from database'
-                );
-                showToast(`Deleted ${ids.length} stock movement logs from database`, 'success');
-              },
-            });
           }}
           isOwnerOrManager={isOwnerOrManager}
         />
@@ -2314,15 +2262,38 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Supplier Name
+                  Supplier (Select from Suppliers Module)
                 </label>
-                <input
-                  type="text"
-                  name="supplier"
-                  defaultValue={editingFeed?.supplier || ''}
-                  placeholder="e.g. Rift Valley Forages Ltd"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                />
+                {suppliers && suppliers.length > 0 ? (
+                  <select
+                    name="supplier"
+                    defaultValue={editingFeed?.supplier || ''}
+                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="">-- Choose Supplier from Suppliers Module --</option>
+                    {suppliers.map(s => (
+                      <option key={s.id} value={s.name}>
+                        {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
+                      </option>
+                    ))}
+                    {editingFeed?.supplier && !suppliers.some(s => s.name === editingFeed.supplier) && (
+                      <option value={editingFeed.supplier}>{editingFeed.supplier} (Custom)</option>
+                    )}
+                  </select>
+                ) : (
+                  <div className="space-y-1">
+                    <input
+                      type="text"
+                      name="supplier"
+                      defaultValue={editingFeed?.supplier || ''}
+                      placeholder="e.g. Unga Farm Care, Kenya Seed"
+                      className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                    />
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                      Tip: Register your vendors in the <strong>Suppliers</strong> module to select them from a dropdown here.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -3458,19 +3429,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         }}
       />
 
-      {/* Stock Movement Modal */}
-      <AddStockMovementModal
-        isOpen={isAddStockMovementOpen}
-        onClose={() => setIsAddStockMovementOpen(false)}
-        onSave={async (data) => {
-          await runWithLoading(
-            () => addStockMovement(data),
-            `Logging movement: ${data.item_name}...`,
-            'Recording stock transfer and audit trail'
-          );
-          showToast(`Logged stock movement: ${data.item_name}`, 'success');
-        }}
-      />
+
 
       {/* Batch Delete Confirmation Modal */}
       <BatchDeleteConfirmModal

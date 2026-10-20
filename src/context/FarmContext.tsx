@@ -23,7 +23,10 @@ import {
   StockMovementRecord,
   DoeFlushingRecord,
   BuckConditioningRecord,
-  VaccinationEvent
+  VaccinationEvent,
+  SupplierRecord,
+  SupplyTransactionRecord,
+  SupplyItemType
 } from '../types';
 import {
   initialFarmUser,
@@ -41,7 +44,9 @@ import {
   initialMortalities,
   initialMachinery,
   initialFarmInputs,
-  initialStockMovements
+  initialStockMovements,
+  initialSuppliers,
+  initialSupplyTransactions
 } from '../data/mockData';
 import {
   auth,
@@ -253,6 +258,22 @@ interface FarmContextType {
   addVaccinationEvent: (data: Omit<VaccinationEvent, 'id' | 'created_at'>) => Promise<VaccinationEvent>;
   updateVaccinationEvent: (id: string, updates: Partial<VaccinationEvent>) => Promise<void>;
   deleteVaccinationEvent: (id: string) => Promise<void>;
+  suppliers: SupplierRecord[];
+  addSupplier: (supplier: Omit<SupplierRecord, 'id' | 'created_at'>) => Promise<SupplierRecord>;
+  updateSupplier: (id: string, updates: Partial<SupplierRecord>) => Promise<void>;
+  deleteSupplier: (id: string) => Promise<void>;
+  supplyTransactions: SupplyTransactionRecord[];
+  addSupplyTransaction: (
+    tx: Omit<SupplyTransactionRecord, 'id' | 'created_at'>,
+    options?: {
+      recordExpense?: boolean;
+      feedCategory?: string;
+      inputCategory?: string;
+      minThreshold?: number;
+      storageLocation?: string;
+    }
+  ) => Promise<SupplyTransactionRecord>;
+  deleteSupplyTransaction: (id: string) => Promise<void>;
 }
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
@@ -475,6 +496,30 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed.filter((e: any) => !String(e.id || '').startsWith('vac-evt-00'));
+      }
+    } catch {}
+    return [];
+  });
+
+  const [suppliers, setSuppliers] = useState<SupplierRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_farm_suppliers');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(s => !['sup-unga-01', 'sup-kseed-02', 'sup-bimeda-03', 'sup-baraka-04'].includes(s.id));
+        }
+      }
+    } catch {}
+    return [];
+  });
+
+  const [supplyTransactions, setSupplyTransactions] = useState<SupplyTransactionRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_supply_transactions');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {}
     return [];
@@ -1769,6 +1814,89 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeSetItem('sgm_vaccination_events_v2', JSON.stringify([]));
     }
 
+    // Registered Suppliers Directory
+    const rawSuppliers = mergeRawEntity('suppliers', ['farm_suppliers', 'vendors']);
+    let parsedSuppliers: SupplierRecord[] = [];
+    if (rawSuppliers) {
+      parsedSuppliers = Object.entries(rawSuppliers)
+        .filter(([key]) => !isRecordDeleted('suppliers', key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          name: val.name || 'Agrovet Supplier',
+          contact_person: val.contact_person || '',
+          phone: val.phone || '',
+          email: val.email || '',
+          location: val.location || '',
+          category: val.category || 'Feeds & Nutrition',
+          payment_terms: val.payment_terms || 'M-Pesa / Cash',
+          tax_pin: val.tax_pin || '',
+          rating: Number(val.rating) || 5,
+          status: val.status || 'Active',
+          notes: val.notes || '',
+          created_at: val.created_at || new Date().toISOString(),
+        }));
+      setSuppliers(parsedSuppliers);
+      safeSetItem('sgm_farm_suppliers', JSON.stringify(parsedSuppliers));
+    } else {
+      try {
+        const localSaved = localStorage.getItem('sgm_farm_suppliers');
+        if (localSaved) {
+          const localParsed: SupplierRecord[] = JSON.parse(localSaved);
+          if (Array.isArray(localParsed)) {
+            parsedSuppliers = localParsed.filter(s => !['sup-unga-01', 'sup-kseed-02', 'sup-bimeda-03', 'sup-baraka-04'].includes(s.id));
+          }
+        }
+      } catch {}
+      setSuppliers(parsedSuppliers);
+      safeSetItem('sgm_farm_suppliers', JSON.stringify(parsedSuppliers));
+    }
+
+    // Supply Transactions & Inward Restock Ledger
+    const rawSupplyTx = mergeRawEntity('supply_transactions', ['supplies', 'supply_ledger', 'restock_transactions']);
+    let parsedSupplyTx: SupplyTransactionRecord[] = [];
+    if (rawSupplyTx) {
+      parsedSupplyTx = Object.entries(rawSupplyTx)
+        .filter(([key]) => !isRecordDeleted('supply_transactions', key))
+        .map(([key, val]: [string, any]) => ({
+          id: key,
+          date: val.date || new Date().toISOString().split('T')[0],
+          supplier_id: val.supplier_id || '',
+          supplier_name: val.supplier_name || 'Agrovet Supplier',
+          supply_type: (val.supply_type === 'farm_input' ? 'farm_input' : 'feed') as SupplyItemType,
+          item_id: val.item_id || '',
+          item_name: val.item_name || 'Supply Item',
+          is_new_item: Boolean(val.is_new_item),
+          quantity: Number(val.quantity) || 0,
+          unit: val.unit || 'units',
+          unit_cost: val.unit_cost != null ? Number(val.unit_cost) : undefined,
+          total_cost: val.total_cost != null ? Number(val.total_cost) : undefined,
+          invoice_number: val.invoice_number || '',
+          delivery_note: val.delivery_note || '',
+          batch_number: val.batch_number || '',
+          expiry_date: val.expiry_date || '',
+          payment_status: val.payment_status || 'Paid',
+          storage_location: val.storage_location || '',
+          received_by: val.received_by || '',
+          notes: val.notes || '',
+          created_at: val.created_at || new Date().toISOString(),
+        }))
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      setSupplyTransactions(parsedSupplyTx);
+      safeSetItem('sgm_supply_transactions', JSON.stringify(parsedSupplyTx));
+    } else {
+      try {
+        const localSaved = localStorage.getItem('sgm_supply_transactions');
+        if (localSaved) {
+          const localParsed: SupplyTransactionRecord[] = JSON.parse(localSaved);
+          if (Array.isArray(localParsed)) {
+            parsedSupplyTx = localParsed;
+          }
+        }
+      } catch {}
+      setSupplyTransactions(parsedSupplyTx);
+      safeSetItem('sgm_supply_transactions', JSON.stringify(parsedSupplyTx));
+    }
+
     // Pre-Breeding Buck Conditioning Records
     const rawBuckConditioning = mergeRawEntity('buck_conditioning', [
       'buck_conditioning_records',
@@ -2774,6 +2902,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       doe_flushing?: DoeFlushingRecord[];
       buck_conditioning?: BuckConditioningRecord[];
       vaccination_events?: VaccinationEvent[];
+      suppliers?: SupplierRecord[];
+      supply_transactions?: SupplyTransactionRecord[];
     }
   ) => {
     try {
@@ -2808,6 +2938,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         doe_flushing: overrides?.doe_flushing !== undefined ? overrides.doe_flushing : (existing.doe_flushing || doeFlushingRecords || []),
         buck_conditioning: overrides?.buck_conditioning !== undefined ? overrides.buck_conditioning : (existing.buck_conditioning || buckConditioningRecords || []),
         vaccination_events: overrides?.vaccination_events !== undefined ? overrides.vaccination_events : (existing.vaccination_events || vaccinationEvents || []),
+        suppliers: overrides?.suppliers !== undefined ? overrides.suppliers : (existing.suppliers || suppliers || []),
+        supply_transactions: overrides?.supply_transactions !== undefined ? overrides.supply_transactions : (existing.supply_transactions || supplyTransactions || []),
         saved_at: new Date().toISOString(),
       };
       const sanitized = sanitizeRecordsForLocalCache(payload);
@@ -6864,6 +6996,185 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(`Deleted vaccination event #${id}`, 'Health');
   };
 
+  // =========================================================================
+  // SUPPLIERS & INWARD PROCUREMENT / RESTOCKING ACTIONS
+  // =========================================================================
+  const addSupplier = async (supplierData: Omit<SupplierRecord, 'id' | 'created_at'>): Promise<SupplierRecord> => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const createdAt = new Date().toISOString();
+    const id = 'sup-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    const newSupplier: SupplierRecord = {
+      ...supplierData,
+      id,
+      created_at: createdAt,
+    };
+
+    setSuppliers(prev => {
+      const updated = [newSupplier, ...prev];
+      safeSetItem('sgm_farm_suppliers', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { suppliers: updated });
+      return updated;
+    });
+
+    await syncWriteToRtdb('suppliers', id, newSupplier);
+    await logActivity(
+      `Registered new supplier: ${newSupplier.name}`,
+      'General',
+      `Category: ${newSupplier.category} • Location: ${newSupplier.location || 'N/A'}`
+    );
+
+    return newSupplier;
+  };
+
+  const updateSupplier = async (id: string, updates: Partial<SupplierRecord>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+
+    setSuppliers(prev => {
+      const updated = prev.map(s => (s.id === id ? { ...s, ...updates } : s));
+      safeSetItem('sgm_farm_suppliers', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { suppliers: updated });
+      return updated;
+    });
+
+    const sanitizedUpdates: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined) sanitizedUpdates[k] = v;
+    });
+
+    await syncWriteToRtdb('suppliers', id, sanitizedUpdates);
+    await logActivity(`Updated supplier details: #${id}`, 'General');
+  };
+
+  const deleteSupplier = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Only the Farm Owner has delete privileges.');
+    }
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+
+    setSuppliers(prev => {
+      const updated = prev.filter(s => s.id !== id);
+      safeSetItem('sgm_farm_suppliers', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { suppliers: updated });
+      return updated;
+    });
+
+    await syncRemoveFromRtdb('suppliers', id);
+    await logActivity(`Deleted supplier #${id}`, 'General');
+  };
+
+  const addSupplyTransaction = async (
+    txData: Omit<SupplyTransactionRecord, 'id' | 'created_at'>,
+    options?: {
+      recordExpense?: boolean;
+      feedCategory?: string;
+      inputCategory?: string;
+      minThreshold?: number;
+      storageLocation?: string;
+    }
+  ): Promise<SupplyTransactionRecord> => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const createdAt = new Date().toISOString();
+    const id = 'sup-tx-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+    const newTx: SupplyTransactionRecord = {
+      ...txData,
+      id,
+      created_at: createdAt,
+    };
+
+    // 1. Save Transaction to State & RTDB
+    setSupplyTransactions(prev => {
+      const updated = [newTx, ...prev];
+      safeSetItem('sgm_supply_transactions', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { supply_transactions: updated });
+      return updated;
+    });
+    await syncWriteToRtdb('supply_transactions', id, newTx);
+
+    // 2. If it's a feed item:
+    if (newTx.supply_type === 'feed') {
+      if (newTx.is_new_item) {
+        await addFeed({
+          name: newTx.item_name,
+          category: (options?.feedCategory as any) || 'Commercial Concentrate',
+          quantity: newTx.quantity,
+          unit: newTx.unit as any,
+          min_threshold: options?.minThreshold || 10,
+          batch_number: newTx.batch_number,
+          cost_per_unit: newTx.unit_cost,
+          supplier: newTx.supplier_name,
+          storage_location: options?.storageLocation || newTx.storage_location || 'Main Feed Store',
+          last_restocked: newTx.date,
+          expiry_date: newTx.expiry_date,
+          notes: newTx.notes,
+        });
+      } else if (newTx.item_id) {
+        await restockFeed(newTx.item_id, newTx.quantity, newTx.total_cost);
+      }
+    }
+
+    // 3. If it's a farm input item:
+    if (newTx.supply_type === 'farm_input') {
+      if (newTx.is_new_item) {
+        await addFarmInput({
+          name: newTx.item_name,
+          category: (options?.inputCategory as any) || 'Fertilizer',
+          quantity: newTx.quantity,
+          unit: newTx.unit as any,
+          min_threshold: options?.minThreshold || 5,
+          batch_number: newTx.batch_number,
+          cost_per_unit: newTx.unit_cost,
+          supplier: newTx.supplier_name,
+          storage_location: options?.storageLocation || newTx.storage_location || 'Input Depot',
+          last_restocked: newTx.date,
+          expiry_date: newTx.expiry_date,
+          notes: newTx.notes,
+        });
+      } else if (newTx.item_id) {
+        await restockFarmInput(newTx.item_id, newTx.quantity, newTx.total_cost, newTx.notes);
+      }
+    }
+
+    // 4. Record expense in finances if requested
+    if (options?.recordExpense !== false && newTx.total_cost && newTx.total_cost > 0) {
+      await addExpense({
+        category: newTx.supply_type === 'feed' ? 'Feed' : 'Other',
+        title: `${newTx.is_new_item ? 'Purchased' : 'Restocked'} ${newTx.quantity} ${newTx.unit} ${newTx.item_name} from ${newTx.supplier_name}`,
+        amount: newTx.total_cost,
+        date: newTx.date,
+        notes: `Supplier: ${newTx.supplier_name}${newTx.notes ? ` • ${newTx.notes}` : ''}`,
+        receipt_number: newTx.invoice_number ? `INV-${newTx.invoice_number}` : undefined,
+      }).catch(err => console.warn('Expense record notice:', err));
+    }
+
+    // 5. Log Activity
+    await logActivity(
+      `${newTx.is_new_item ? 'Purchased' : 'Restocked'} ${newTx.quantity} ${newTx.unit} ${newTx.item_name} from ${newTx.supplier_name}`,
+      'Feed',
+      `Supplier: ${newTx.supplier_name} • Total Cost: KES ${newTx.total_cost || 0} • Invoice: ${newTx.invoice_number || 'N/A'}`
+    );
+
+    return newTx;
+  };
+
+  const deleteSupplyTransaction = async (id: string) => {
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Only the Farm Owner has delete privileges.');
+    }
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+
+    setSupplyTransactions(prev => {
+      const updated = prev.filter(t => t.id !== id);
+      safeSetItem('sgm_supply_transactions', JSON.stringify(updated));
+      persistRecordsLocally(activeUid, { supply_transactions: updated });
+      return updated;
+    });
+
+    await syncRemoveFromRtdb('supply_transactions', id);
+    await logActivity(`Deleted supply transaction record #${id}`, 'Feed');
+  };
+
   return (
     <FarmContext.Provider
       value={{
@@ -7008,6 +7319,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addVaccinationEvent,
         updateVaccinationEvent,
         deleteVaccinationEvent,
+        suppliers,
+        addSupplier,
+        updateSupplier,
+        deleteSupplier,
+        supplyTransactions,
+        addSupplyTransaction,
+        deleteSupplyTransaction,
       }}
     >
       {children}

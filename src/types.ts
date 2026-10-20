@@ -270,7 +270,7 @@ export interface FarmUser {
   created_at: string;
 }
 
-export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth' | 'machinery' | 'farm_input' | 'stock_movement';
+export type RecordType = 'goat' | 'breeding' | 'health' | 'mortality' | 'sale' | 'expense' | 'worker' | 'milk' | 'feed' | 'fodder' | 'medication' | 'kid_growth' | 'machinery' | 'farm_input' | 'stock_movement' | 'supplier' | 'supply_transaction';
 export type AppView =
   | 'dashboard'
   | 'tasks'
@@ -278,6 +278,8 @@ export type AppView =
   | 'records'
   | 'health_vet'
   | 'feed_supply'
+  | 'suppliers'
+  | 'supplies'
   | 'reports'
   | 'users'
   | 'activity_logs'
@@ -519,6 +521,55 @@ export interface StockMovementRecord {
   from_location?: string;
   to_location?: string;
   handled_by?: string;
+  notes?: string;
+  created_at?: string;
+}
+
+export type SupplierCategory =
+  | 'Feeds & Nutrition'
+  | 'Farm Inputs & Seeds'
+  | 'Veterinary & Medicine'
+  | 'Machinery & Hardware'
+  | 'General Supplies';
+
+export interface SupplierRecord {
+  id: string;
+  name: string;
+  contact_person?: string;
+  phone?: string;
+  email?: string;
+  location?: string;
+  category: SupplierCategory;
+  payment_terms?: string;
+  tax_pin?: string;
+  rating?: number;
+  status: 'Active' | 'Inactive' | 'Preferred';
+  notes?: string;
+  created_at?: string;
+}
+
+export type SupplyItemType = 'feed' | 'farm_input';
+
+export interface SupplyTransactionRecord {
+  id: string;
+  date: string;
+  supplier_id?: string;
+  supplier_name: string;
+  supply_type: SupplyItemType;
+  item_id?: string;
+  item_name: string;
+  is_new_item: boolean;
+  quantity: number;
+  unit: string;
+  unit_cost?: number;
+  total_cost?: number;
+  invoice_number?: string;
+  delivery_note?: string;
+  batch_number?: string;
+  expiry_date?: string;
+  payment_status: 'Paid' | 'Pending' | 'Partial';
+  storage_location?: string;
+  received_by?: string;
   notes?: string;
   created_at?: string;
 }

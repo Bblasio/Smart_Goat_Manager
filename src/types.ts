@@ -78,6 +78,8 @@ export interface BreedingRecord {
   kid_tags?: string[];
   registered_kids?: RegisteredKidSummary[];
   notes?: string;
+  sire_group?: GoatGroup | string;
+  dam_group?: GoatGroup | string;
 }
 
 export interface HealthRecord {
@@ -420,6 +422,7 @@ export interface DoeFlushingRecord {
   status: DoeFlushingStatus;
   notes?: string;
   created_at?: string;
+  group?: GoatGroup | string;
 }
 
 export type BuckBodyCondition = 'Under' | 'Good' | 'Over';
@@ -436,6 +439,8 @@ export interface BuckConditioningRecord {
   breeding_readiness: BuckBreedingReadiness;
   notes?: string;
   created_at?: string;
+  group?: GoatGroup | string;
+  target_groups?: string[];
 }
 
 // -------------------------------------------------------------

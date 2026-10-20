@@ -207,3 +207,117 @@ export function getActiveConfirmedPregnancies(
   return list;
 }
 
+/**
+ * Parses any group string into standard 'A' | 'B' | 'C' | 'D' or null if unassigned.
+ */
+export function parseGoatGroup(raw?: string | null): ('A' | 'B' | 'C' | 'D') | null {
+  if (!raw) return null;
+  const clean = raw.trim().toUpperCase();
+  if (clean === 'A' || clean === 'B' || clean === 'C' || clean === 'D') return clean;
+  return null;
+}
+
+/**
+ * Normalizes any group string into standard 'A' | 'B' | 'C' | 'D'.
+ */
+export function normalizeGoatGroup(raw?: string | null): 'A' | 'B' | 'C' | 'D' {
+  const p = parseGoatGroup(raw);
+  return p || 'A';
+}
+
+/**
+ * Permitted mating groups for a given partner group.
+ * Group A mates with Group B, C, and D.
+ * Same-group mating (e.g. A x A) is strictly prohibited to prevent inbreeding.
+ */
+export function getPermittedMatingGroups(group?: string | null): ('A' | 'B' | 'C' | 'D')[] {
+  const s = parseGoatGroup(group);
+  if (!s) return ['A', 'B', 'C', 'D'];
+  switch (s) {
+    case 'A':
+      return ['B', 'C', 'D'];
+    case 'B':
+      return ['A', 'C', 'D'];
+    case 'C':
+      return ['A', 'B', 'D'];
+    case 'D':
+      return ['A', 'B', 'C'];
+  }
+}
+
+/**
+ * Evaluates compatibility of a Sire and Dam group pairing.
+ */
+export function isMatingPairGroupCompatible(
+  sireGroup?: string | null,
+  damGroup?: string | null
+): { compatible: boolean; reason?: string } {
+  const s = normalizeGoatGroup(sireGroup);
+  const d = normalizeGoatGroup(damGroup);
+
+  if (s === d) {
+    return {
+      compatible: false,
+      reason: `Group ${s} cannot mate with Group ${d}. Inbreeding prevention rule requires Group ${s} to mate with Group ${getPermittedMatingGroups(s).join(', ')}.`,
+    };
+  }
+
+  const permitted = getPermittedMatingGroups(s);
+  if (!permitted.includes(d)) {
+    return {
+      compatible: false,
+      reason: `Sire in Group ${s} is only permitted to mate with Does in Groups ${permitted.join(', ')}.`,
+    };
+  }
+
+  return { compatible: true };
+}
+
+/**
+ * Visual styling classes for herd groups (A, B, C, D).
+ */
+export function getGroupBadgeStyle(group?: string | null): {
+  badge: string;
+  pill: string;
+  border: string;
+  text: string;
+  bgLight: string;
+} {
+  const g = normalizeGoatGroup(group);
+  switch (g) {
+    case 'A':
+      return {
+        badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+        pill: 'bg-indigo-600 text-white',
+        border: 'border-indigo-300 dark:border-indigo-700',
+        text: 'text-indigo-700 dark:text-indigo-300',
+        bgLight: 'bg-indigo-50/70 dark:bg-indigo-950/40',
+      };
+    case 'B':
+      return {
+        badge: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+        pill: 'bg-sky-600 text-white',
+        border: 'border-sky-300 dark:border-sky-700',
+        text: 'text-sky-700 dark:text-sky-300',
+        bgLight: 'bg-sky-50/70 dark:bg-sky-950/40',
+      };
+    case 'C':
+      return {
+        badge: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        pill: 'bg-amber-600 text-white',
+        border: 'border-amber-300 dark:border-amber-700',
+        text: 'text-amber-700 dark:text-amber-300',
+        bgLight: 'bg-amber-50/70 dark:bg-amber-950/40',
+      };
+    case 'D':
+      return {
+        badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        pill: 'bg-emerald-600 text-white',
+        border: 'border-emerald-300 dark:border-emerald-700',
+        text: 'text-emerald-700 dark:text-emerald-300',
+        bgLight: 'bg-emerald-50/70 dark:bg-emerald-950/40',
+      };
+  }
+}
+
+

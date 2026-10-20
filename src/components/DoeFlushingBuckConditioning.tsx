@@ -5,14 +5,11 @@ import {
   Trash2,
   X,
   Calendar,
-  Clock,
   Heart,
   Activity,
   Search,
   Sparkles,
-  Info,
-  LayoutGrid,
-  List
+  CheckCircle2,
 } from 'lucide-react';
 import {
   GoatRecord,
@@ -30,6 +27,10 @@ import {
   MIN_DOE_BREEDING_AGE_MONTHS,
   MIN_BUCK_BREEDING_AGE_MONTHS,
 } from '../utils/dateHelper';
+import {
+  normalizeGoatGroup,
+  getGroupBadgeStyle,
+} from '../utils/breedingHelper';
 import { useToast } from '../context/ToastContext';
 import { useFarm } from '../context/FarmContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
@@ -77,7 +78,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     return map;
   }, [goats]);
 
-  // Only mature breeding-age does (>= 8 months) can be enrolled in flushing
+  // Breeding-age does (>= 8 months)
   const activeDoes = useMemo(() => {
     return goats.filter(
       g =>
@@ -87,7 +88,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     );
   }, [goats]);
 
-  // Only mature breeding-age bucks (>= 8 months) can be enrolled in conditioning
+  // Breeding-age bucks (>= 8 months)
   const activeBucks = useMemo(() => {
     return goats.filter(
       g =>
@@ -97,11 +98,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     );
   }, [goats]);
 
-  // Pre-breeding Doe Flushing & Buck Conditioning records connected directly to database
+  // Database records
   const doeRecords = propDoeRecords ?? farmDoeRecords;
   const buckRecords = propBuckRecords ?? farmBuckRecords;
 
-  // Active flushing does strictly excludes does that have already been moved to mating
+  // Active flushing does (excludes does already moved to mating)
   const activeFlushingDoes = useMemo(() => {
     return (doeRecords || []).filter(r => !matedDoeTags?.has(r.doe_tag.trim().toUpperCase()));
   }, [doeRecords, matedDoeTags]);
@@ -115,12 +116,13 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     }
   }, [activeFlushingDoes, buckRecords, onCountsChange]);
 
-  // Search & Filter State
+  // Filter State: Doe (purely by conditioning status)
   const [doeSearchQuery, setDoeSearchQuery] = useState('');
-  const [doeStatusFilter, setDoeStatusFilter] = useState<'ALL' | 'Ongoing' | 'Complete'>('ALL');
+  const [doeStatusFilter, setDoeStatusFilter] = useState<'ALL' | 'Ongoing' | 'Passed'>('ALL');
 
+  // Filter State: Buck (purely by conditioning readiness)
   const [buckSearchQuery, setBuckSearchQuery] = useState('');
-  const [buckStatusFilter, setBuckStatusFilter] = useState<'ALL' | 'Conditioning' | 'Ready'>('ALL');
+  const [buckStatusFilter, setBuckStatusFilter] = useState<'ALL' | 'Conditioning' | 'Passed'>('ALL');
 
   // Filtered Doe Records
   const filteredDoeRecords = useMemo(() => {
@@ -129,19 +131,33 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
         doeSearchQuery.trim() === '' ||
         r.doe_tag.toLowerCase().includes(doeSearchQuery.toLowerCase()) ||
         r.feeding_program?.toLowerCase().includes(doeSearchQuery.toLowerCase());
-      const matchStatus = doeStatusFilter === 'ALL' || r.status === doeStatusFilter;
+
+      const matchStatus =
+        doeStatusFilter === 'ALL'
+          ? true
+          : doeStatusFilter === 'Passed'
+          ? r.status === 'Complete'
+          : r.status === 'Ongoing';
+
       return matchSearch && matchStatus;
     });
   }, [activeFlushingDoes, doeSearchQuery, doeStatusFilter]);
 
   // Filtered Buck Records
   const filteredBuckRecords = useMemo(() => {
-    return buckRecords.filter(r => {
+    return (buckRecords || []).filter(r => {
       const matchSearch =
         buckSearchQuery.trim() === '' ||
         r.buck_tag.toLowerCase().includes(buckSearchQuery.toLowerCase()) ||
         r.notes?.toLowerCase().includes(buckSearchQuery.toLowerCase());
-      const matchStatus = buckStatusFilter === 'ALL' || r.breeding_readiness === buckStatusFilter;
+
+      const matchStatus =
+        buckStatusFilter === 'ALL'
+          ? true
+          : buckStatusFilter === 'Passed'
+          ? r.breeding_readiness === 'Ready'
+          : r.breeding_readiness === 'Conditioning';
+
       return matchSearch && matchStatus;
     });
   }, [buckRecords, buckSearchQuery, buckStatusFilter]);
@@ -152,7 +168,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   const [doeFormTag, setDoeFormTag] = useState('');
   const [doeFormStartDate, setDoeFormStartDate] = useState('');
   const [doeFormEndDate, setDoeFormEndDate] = useState('');
-  const [doeFormFeeding, setDoeFormFeeding] = useState('High-energy concentrate (0.35kg/day)');
+  const [doeFormFeeding, setDoeFormFeeding] = useState('');
   const [doeFormCondition, setDoeFormCondition] = useState<DoeBodyCondition>('Moderate');
   const [doeFormStatus, setDoeFormStatus] = useState<DoeFlushingStatus>('Ongoing');
   const [doeFormNotes, setDoeFormNotes] = useState('');
@@ -168,16 +184,15 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   const [buckFormReadiness, setBuckFormReadiness] = useState<BuckBreedingReadiness>('Conditioning');
   const [buckFormNotes, setBuckFormNotes] = useState('');
 
-  // Open Doe Add
+  // Open Doe Add (Clean - No Prepopulation)
   const handleOpenAddDoe = () => {
     setEditingDoeRecord(null);
-    const defaultTag = activeDoes[0]?.tag_number || '';
     const today = new Date();
     const end = new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000);
-    setDoeFormTag(defaultTag);
+    setDoeFormTag('');
     setDoeFormStartDate(today.toISOString().split('T')[0]);
     setDoeFormEndDate(end.toISOString().split('T')[0]);
-    setDoeFormFeeding('High-energy concentrate (0.35kg/day)');
+    setDoeFormFeeding('');
     setDoeFormCondition('Moderate');
     setDoeFormStatus('Ongoing');
     setDoeFormNotes('');
@@ -190,23 +205,28 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     setDoeFormTag(record.doe_tag);
     setDoeFormStartDate(record.start_date);
     setDoeFormEndDate(record.end_date);
-    setDoeFormFeeding(record.feeding_program);
+    setDoeFormFeeding(record.feeding_program || '');
     setDoeFormCondition(record.body_condition);
     setDoeFormStatus(record.status);
     setDoeFormNotes(record.notes || '');
     setIsDoeModalOpen(true);
   };
 
-  // Save Doe Record to database
+  // Save Doe Record
   const handleSaveDoe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!doeFormTag.trim()) return;
+    if (!doeFormTag.trim()) {
+      showToast('Please select a doe tag number', 'error');
+      return;
+    }
 
     const matchedGoat = goatMap.get(doeFormTag.trim().toUpperCase());
     if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_DOE_BREEDING_AGE_MONTHS)) {
       showToast(`Doe ${doeFormTag} must be at least 8 months old for breeding.`, 'error');
       return;
     }
+
+    const assignedGroup = matchedGoat?.group ? normalizeGoatGroup(matchedGoat.group) : undefined;
 
     try {
       if (editingDoeRecord) {
@@ -218,6 +238,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           body_condition: doeFormCondition,
           status: doeFormStatus,
           notes: doeFormNotes.trim() || undefined,
+          group: assignedGroup,
         });
         if (propSetDoeRecords) {
           propSetDoeRecords(prev =>
@@ -232,12 +253,13 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     body_condition: doeFormCondition,
                     status: doeFormStatus,
                     notes: doeFormNotes.trim() || undefined,
+                    group: assignedGroup,
                   }
                 : r
             )
           );
         }
-        showToast(`Updated Doe #${doeFormTag} pre-breeding flushing record.`, 'success');
+        showToast(`Updated Doe #${doeFormTag} flushing record.`, 'success');
       } else {
         await addDoeFlushingRecord({
           doe_tag: doeFormTag.trim().toUpperCase(),
@@ -247,16 +269,17 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           body_condition: doeFormCondition,
           status: doeFormStatus,
           notes: doeFormNotes.trim() || undefined,
+          group: assignedGroup,
         });
-        showToast(`Saved Doe #${doeFormTag} to pre-breeding flushing in database.`, 'success');
+        showToast(`Enrolled Doe #${doeFormTag} in pre-breeding flushing.`, 'success');
       }
       setIsDoeModalOpen(false);
     } catch (err: any) {
-      showToast(err?.message || 'Failed to save pre-breeding flushing record', 'error');
+      showToast(err?.message || 'Failed to save flushing record', 'error');
     }
   };
 
-  // Delete Doe Record with confirmation dialogue
+  // Delete Doe Record
   const handleDeleteDoe = (record: DoeFlushingRecord) => {
     confirmDelete({
       title: 'Delete Record?',
@@ -278,13 +301,12 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     });
   };
 
-  // Open Buck Add
+  // Open Buck Add (Clean - No Prepopulation)
   const handleOpenAddBuck = () => {
     setEditingBuckRecord(null);
-    const defaultTag = activeBucks[0]?.tag_number || '';
     const today = new Date();
     const end = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
-    setBuckFormTag(defaultTag);
+    setBuckFormTag('');
     setBuckFormStartDate(today.toISOString().split('T')[0]);
     setBuckFormEndDate(end.toISOString().split('T')[0]);
     setBuckFormCondition('Good');
@@ -307,16 +329,21 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     setIsBuckModalOpen(true);
   };
 
-  // Save Buck Record to database
+  // Save Buck Record
   const handleSaveBuck = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!buckFormTag.trim()) return;
+    if (!buckFormTag.trim()) {
+      showToast('Please select a buck tag number', 'error');
+      return;
+    }
 
     const matchedGoat = goatMap.get(buckFormTag.trim().toUpperCase());
     if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_BUCK_BREEDING_AGE_MONTHS)) {
       showToast(`Buck ${buckFormTag} must be at least 8 months old for breeding.`, 'error');
       return;
     }
+
+    const assignedGroup = matchedGoat?.group ? normalizeGoatGroup(matchedGoat.group) : undefined;
 
     try {
       if (editingBuckRecord) {
@@ -328,6 +355,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           health_status: buckFormHealth,
           breeding_readiness: buckFormReadiness,
           notes: buckFormNotes.trim() || undefined,
+          group: assignedGroup,
         });
         if (propSetBuckRecords) {
           propSetBuckRecords(prev =>
@@ -342,12 +370,13 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     health_status: buckFormHealth,
                     breeding_readiness: buckFormReadiness,
                     notes: buckFormNotes.trim() || undefined,
+                    group: assignedGroup,
                   }
                 : r
             )
           );
         }
-        showToast(`Updated Buck #${buckFormTag} pre-breeding conditioning record.`, 'success');
+        showToast(`Updated Buck #${buckFormTag} conditioning record.`, 'success');
       } else {
         await addBuckConditioningRecord({
           buck_tag: buckFormTag.trim().toUpperCase(),
@@ -357,8 +386,9 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           health_status: buckFormHealth,
           breeding_readiness: buckFormReadiness,
           notes: buckFormNotes.trim() || undefined,
+          group: assignedGroup,
         });
-        showToast(`Saved Buck #${buckFormTag} to pre-breeding conditioning in database.`, 'success');
+        showToast(`Enrolled Buck #${buckFormTag} in conditioning.`, 'success');
       }
       setIsBuckModalOpen(false);
     } catch (err: any) {
@@ -366,7 +396,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     }
   };
 
-  // Delete Buck Record with confirmation dialogue
+  // Delete Buck Record
   const handleDeleteBuck = (record: BuckConditioningRecord) => {
     confirmDelete({
       title: 'Delete Record?',
@@ -388,7 +418,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     });
   };
 
-  // Calculate days progress and remaining
+  // Timeline calculation
   const calculateTimeline = (startDateStr: string, endDateStr: string) => {
     const start = new Date(startDateStr);
     const end = new Date(endDateStr);
@@ -403,6 +433,27 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     return { totalDays, elapsedDays, remainingDays, percent };
   };
 
+  // Lookups for modal selections
+  const selectedDoeGoatForModal = doeFormTag ? goatMap.get(doeFormTag.trim().toUpperCase()) : null;
+  const selectedBuckGoatForModal = buckFormTag ? goatMap.get(buckFormTag.trim().toUpperCase()) : null;
+
+  // Counts for passed conditioning
+  const passedDoesCount = useMemo(() => {
+    return activeFlushingDoes.filter(r => r.status === 'Complete').length;
+  }, [activeFlushingDoes]);
+
+  const ongoingDoesCount = useMemo(() => {
+    return activeFlushingDoes.filter(r => r.status === 'Ongoing').length;
+  }, [activeFlushingDoes]);
+
+  const passedBucksCount = useMemo(() => {
+    return (buckRecords || []).filter(r => r.breeding_readiness === 'Ready').length;
+  }, [buckRecords]);
+
+  const conditioningBucksCount = useMemo(() => {
+    return (buckRecords || []).filter(r => r.breeding_readiness === 'Conditioning').length;
+  }, [buckRecords]);
+
   return (
     <div className="space-y-6 w-full">
       {/* TWO SECTIONS: DOE FLUSHING & BUCK CONDITIONING */}
@@ -414,14 +465,13 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  Doe Flushing
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  {filteredDoeRecords.length}
+              <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <Heart className="w-5 h-5 text-emerald-600" />
+                <span>Doe Flushing</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                  {activeFlushingDoes.length}
                 </span>
-              </div>
+              </h3>
             </div>
 
             <button
@@ -435,7 +485,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             </button>
           </div>
 
-          {/* Search & Filter Toolbar */}
+          {/* Search & Conditioning Status Filters */}
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative flex-1 min-w-[140px]">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -447,25 +497,46 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
-            <div className="flex items-center gap-1">
-              {(['ALL', 'Ongoing', 'Complete'] as const).map(tab => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setDoeStatusFilter(tab)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
-                    doeStatusFilter === tab
-                      ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 font-bold'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                  }`}
-                >
-                  {tab === 'ALL' ? 'All' : tab}
-                </button>
-              ))}
+
+            <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setDoeStatusFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  doeStatusFilter === 'ALL'
+                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                All ({activeFlushingDoes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDoeStatusFilter('Ongoing')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  doeStatusFilter === 'Ongoing'
+                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                Ongoing ({ongoingDoesCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDoeStatusFilter('Passed')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+                  doeStatusFilter === 'Passed'
+                    ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span>Passed Conditioning ({passedDoesCount})</span>
+              </button>
             </div>
           </div>
 
-          {/* Doe Records List (Zero Sideways Scrolling) */}
+          {/* Doe Records List */}
           <div className="space-y-3 w-full min-w-0">
             {filteredDoeRecords.length === 0 ? (
               <div className="py-10 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
@@ -477,21 +548,29 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             ) : (
               filteredDoeRecords.map(record => {
                 const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
+                const grp = goat?.group || record.group;
+                const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
                 const age = formatGoatAge(goat?.dob);
                 const timeline = calculateTimeline(record.start_date, record.end_date);
+                const isPassed = record.status === 'Complete';
 
                 return (
                   <div
                     key={record.id}
                     className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
-                    {/* Top Row: Tag, Age, Status, Actions */}
+                    {/* Top Row: Tag, Group badge, Age, Status, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
                             {record.doe_tag}
                           </span>
+                          {grp && grpStyle && (
+                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                              Group {grp}
+                            </span>
+                          )}
                           {goat?.breed && (
                             <span className="text-xs text-stone-500 dark:text-stone-400">
                               · {goat.breed}
@@ -505,25 +584,18 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                             Age: {age}
                           </span>
 
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                              record.status === 'Ongoing'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                            }`}
-                          >
-                            {record.status}
-                          </span>
+                          {isPassed ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Passed Conditioning
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                              Ongoing Flushing
+                            </span>
+                          )}
 
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                              record.body_condition === 'Good'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                : record.body_condition === 'Moderate'
-                                ? 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
-                                : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                            }`}
-                          >
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
                             BCS: {record.body_condition}
                           </span>
                         </div>
@@ -562,36 +634,39 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           <span className="font-mono">{record.end_date}</span>
                         </span>
                         <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
-                          {timeline.remainingDays > 0
+                          {isPassed
+                            ? 'Completed'
+                            : timeline.remainingDays > 0
                             ? `${timeline.remainingDays}d remaining`
-                            : timeline.remainingDays === 0
-                            ? 'Ends Today'
-                            : 'Completed'}
+                            : 'Ends Today'}
                         </span>
                       </div>
                       <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
                         <div
                           className="bg-emerald-600 h-full rounded-full transition-all"
-                          style={{ width: `${timeline.percent}%` }}
+                          style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
                         />
                       </div>
                     </div>
 
                     {/* Feeding Program */}
-                    <div className="text-xs space-y-1 text-stone-700 dark:text-stone-300">
-                      <div className="flex items-start gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                        <span className="font-medium text-stone-900 dark:text-white">Diet:</span>
-                        <span className="text-stone-600 dark:text-stone-300 break-words flex-1">
-                          {record.feeding_program}
-                        </span>
-                      </div>
-                      {record.notes && (
-                        <div className="flex items-start gap-1.5 text-stone-500 dark:text-stone-400 pl-5 text-[11px] italic">
-                          <span>{record.notes}</span>
+                    {record.feeding_program && (
+                      <div className="text-xs space-y-1 text-stone-700 dark:text-stone-300">
+                        <div className="flex items-start gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                          <span className="font-medium text-stone-900 dark:text-white">Diet:</span>
+                          <span className="text-stone-600 dark:text-stone-300 break-words flex-1">
+                            {record.feeding_program}
+                          </span>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
+
+                    {record.notes && (
+                      <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-5">
+                        {record.notes}
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -606,14 +681,13 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  Buck Conditioning
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                  {filteredBuckRecords.length}
+              <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <Activity className="w-5 h-5 text-teal-600" />
+                <span>Buck Conditioning</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
+                  {(buckRecords || []).length}
                 </span>
-              </div>
+              </h3>
             </div>
 
             <button
@@ -627,7 +701,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             </button>
           </div>
 
-          {/* Search & Filter Toolbar */}
+          {/* Search & Conditioning Readiness Filters */}
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative flex-1 min-w-[140px]">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -635,29 +709,50 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 type="text"
                 value={buckSearchQuery}
                 onChange={e => setBuckSearchQuery(e.target.value)}
-                placeholder="Search buck tag..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                placeholder="Search tag or notes..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
               />
             </div>
-            <div className="flex items-center gap-1">
-              {(['ALL', 'Conditioning', 'Ready'] as const).map(tab => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setBuckStatusFilter(tab)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors cursor-pointer ${
-                    buckStatusFilter === tab
-                      ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 font-bold'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                  }`}
-                >
-                  {tab === 'ALL' ? 'All' : tab}
-                </button>
-              ))}
+
+            <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setBuckStatusFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  buckStatusFilter === 'ALL'
+                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                All ({(buckRecords || []).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setBuckStatusFilter('Conditioning')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  buckStatusFilter === 'Conditioning'
+                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                Conditioning ({conditioningBucksCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setBuckStatusFilter('Passed')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+                  buckStatusFilter === 'Passed'
+                    ? 'bg-white dark:bg-stone-700 text-teal-700 dark:text-teal-400 shadow-2xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400'
+                }`}
+              >
+                <CheckCircle2 className="w-3 h-3 text-teal-600" />
+                <span>Passed Conditioning ({passedBucksCount})</span>
+              </button>
             </div>
           </div>
 
-          {/* Buck Records List (Zero Sideways Scrolling) */}
+          {/* Buck Records List */}
           <div className="space-y-3 w-full min-w-0">
             {filteredBuckRecords.length === 0 ? (
               <div className="py-10 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
@@ -669,22 +764,30 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             ) : (
               filteredBuckRecords.map(record => {
                 const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
+                const grp = goat?.group || record.group;
+                const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
                 const age = formatGoatAge(goat?.dob);
                 const timeline = calculateTimeline(record.start_date, record.end_date);
                 const isMovedToMating = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
+                const isPassed = record.breeding_readiness === 'Ready';
 
                 return (
                   <div
                     key={record.id}
                     className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:border-teal-300 dark:hover:border-teal-700 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
-                    {/* Top Row: Tag, Age, Readiness, Actions */}
+                    {/* Top Row: Tag, Group badge, Age, Readiness, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
                             {record.buck_tag}
                           </span>
+                          {grp && grpStyle && (
+                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                              Group {grp}
+                            </span>
+                          )}
                           {goat?.breed && (
                             <span className="text-xs text-stone-500 dark:text-stone-400">
                               · {goat.breed}
@@ -702,25 +805,18 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300">
                               Moved to Mating
                             </span>
+                          ) : isPassed ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-950 dark:text-teal-300">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Passed Conditioning
+                            </span>
                           ) : (
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                                record.breeding_readiness === 'Conditioning'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                              }`}
-                            >
-                              {record.breeding_readiness}
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                              Conditioning
                             </span>
                           )}
 
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                              record.health_status === 'Healthy'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                            }`}
-                          >
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                             Health: {record.health_status}
                           </span>
 
@@ -763,26 +859,24 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           <span className="font-mono">{record.end_date}</span>
                         </span>
                         <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
-                          {timeline.remainingDays > 0
+                          {isPassed
+                            ? 'Ready'
+                            : timeline.remainingDays > 0
                             ? `${timeline.remainingDays}d remaining`
-                            : timeline.remainingDays === 0
-                            ? 'Ends Today'
-                            : 'Ready'}
+                            : 'Ends Today'}
                         </span>
                       </div>
                       <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
                         <div
                           className="bg-teal-600 h-full rounded-full transition-all"
-                          style={{ width: `${timeline.percent}%` }}
+                          style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
                         />
                       </div>
                     </div>
 
-                    {/* Notes */}
                     {record.notes && (
-                      <div className="text-xs text-stone-600 dark:text-stone-300 flex items-start gap-1.5">
-                        <Info className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
-                        <span className="break-words flex-1 italic">{record.notes}</span>
+                      <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-2">
+                        {record.notes}
                       </div>
                     )}
                   </div>
@@ -817,15 +911,25 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
             <form onSubmit={handleSaveDoe} className="p-5 space-y-4 overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Doe (Tag Number) *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    Doe (Tag Number) *
+                  </label>
+                  {/* Picked automatically once Doe is selected */}
+                  {selectedDoeGoatForModal?.group && (
+                    <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
+                      Herd Group: Group {selectedDoeGoatForModal.group}
+                    </span>
+                  )}
+                </div>
+
                 <select
                   value={doeFormTag}
                   onChange={e => setDoeFormTag(e.target.value)}
                   required
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
                 >
+                  <option value="">-- Select Doe Tag --</option>
                   {activeDoes.map(d => {
                     const age = formatGoatAge(d.dob);
                     return (
@@ -916,7 +1020,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   rows={2}
                   value={doeFormNotes}
                   onChange={e => setDoeFormNotes(e.target.value)}
-                  placeholder="Optional observation notes..."
+                  placeholder="Observation notes..."
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                 />
               </div>
@@ -931,7 +1035,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F6E56] hover:bg-[#085041] shadow-2xs transition-all cursor-pointer"
+                  disabled={!doeFormTag}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F6E56] hover:bg-[#085041] shadow-2xs transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {editingDoeRecord ? 'Update Record' : 'Save Record'}
                 </button>
@@ -965,15 +1070,25 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
             <form onSubmit={handleSaveBuck} className="p-5 space-y-4 overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Buck Tag Number *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    Buck (Tag Number) *
+                  </label>
+                  {/* Picked automatically once Buck is selected */}
+                  {selectedBuckGoatForModal?.group && (
+                    <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+                      Herd Group: Group {selectedBuckGoatForModal.group}
+                    </span>
+                  )}
+                </div>
+
                 <select
                   value={buckFormTag}
                   onChange={e => setBuckFormTag(e.target.value)}
                   required
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
                 >
+                  <option value="">-- Select Buck Tag --</option>
                   {activeBucks.map(b => {
                     const age = formatGoatAge(b.dob);
                     return (
@@ -1065,7 +1180,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   rows={2}
                   value={buckFormNotes}
                   onChange={e => setBuckFormNotes(e.target.value)}
-                  placeholder="Optional observation notes..."
+                  placeholder="Observation notes..."
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                 />
               </div>
@@ -1080,7 +1195,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F6E56] hover:bg-[#085041] shadow-2xs transition-all cursor-pointer"
+                  disabled={!buckFormTag}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F6E56] hover:bg-[#085041] shadow-2xs transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {editingBuckRecord ? 'Update Record' : 'Save Record'}
                 </button>

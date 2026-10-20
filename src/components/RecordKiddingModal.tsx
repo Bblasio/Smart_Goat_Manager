@@ -17,6 +17,7 @@ import {
   Heart
 } from 'lucide-react';
 import { GoatKidIcon } from './GoatKidIcon';
+import { normalizeGoatGroup, getGroupBadgeStyle } from '../utils/breedingHelper';
 
 export interface RecordKiddingModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ interface NewbornKidState {
   birthWeight: string;
   breed: string;
   notes: string;
+  group: 'A' | 'B' | 'C' | 'D';
 }
 
 export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
@@ -117,6 +119,8 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
 
       const femaleTag = breedingRecord.female_id.trim().toUpperCase();
 
+      const defaultGroup = normalizeGoatGroup(damGoat?.group);
+
       // Priority 1: breedingRecord has registered_kids array
       if (breedingRecord.registered_kids && breedingRecord.registered_kids.length > 0) {
         setKids(
@@ -128,6 +132,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             birthWeight: String(k.birthWeight || '3.5'),
             breed: k.breed || defaultBreed,
             notes: k.notes || '',
+            group: (k as any).group ? normalizeGoatGroup((k as any).group) : defaultGroup,
           }))
         );
         return;
@@ -146,6 +151,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             birthWeight: String(matchedNursery?.birth_weight_kg || matchedGoat?.weight_kg || '3.5'),
             breed: matchedNursery?.breed || matchedGoat?.breed || defaultBreed,
             notes: matchedNursery?.notes || '',
+            group: normalizeGoatGroup(matchedGoat?.group || (matchedNursery as any)?.group || defaultGroup),
           };
         });
         setKids(found);
@@ -171,6 +177,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             birthWeight: String(k.birth_weight_kg || '3.5'),
             breed: k.breed || defaultBreed,
             notes: k.notes || '',
+            group: defaultGroup,
           }))
         );
         return;
@@ -186,6 +193,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           birthWeight: '3.5',
           breed: defaultBreed,
           notes: '',
+          group: defaultGroup,
         },
       ]);
     }
@@ -196,6 +204,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
   // Add another kid (twins / triplets)
   const handleAddKid = () => {
     const currentTags = kids.map(k => k.tag);
+    const defaultGroup = normalizeGoatGroup(damGoat?.group);
     setKids(prev => [
       ...prev,
       {
@@ -206,6 +215,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         birthWeight: '3.5',
         breed: defaultBreed,
         notes: '',
+        group: defaultGroup,
       },
     ]);
   };
@@ -385,6 +395,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             weight_kg: weightKg,
             dam_tag: femaleTag,
             sire_tag: maleTag,
+            group: kid.group,
           });
         }
 
@@ -679,10 +690,27 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                       <select
                         value={kid.gender}
                         onChange={e => handleUpdateKid(idx, 'gender', e.target.value as 'Female' | 'Male')}
-                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
                       >
                         <option value="Female">♀ Female (Doeling)</option>
                         <option value="Male">♂ Male (Buckling)</option>
+                      </select>
+                    </div>
+
+                    {/* Herd Group */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                        Herd Group *
+                      </label>
+                      <select
+                        value={kid.group}
+                        onChange={e => handleUpdateKid(idx, 'group', e.target.value)}
+                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                      >
+                        <option value="A">Group A</option>
+                        <option value="B">Group B</option>
+                        <option value="C">Group C</option>
+                        <option value="D">Group D</option>
                       </select>
                     </div>
 
@@ -701,7 +729,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                           value={kid.birthWeight}
                           onChange={e => handleUpdateKid(idx, 'birthWeight', e.target.value)}
                           placeholder="3.5"
-                          className="w-full pl-8 pr-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                          className="w-full pl-8 pr-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
                           required
                         />
                       </div>
@@ -712,26 +740,15 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             </div>
           </div>
 
-          {/* Automated System Actions Notice */}
-          <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/80 text-xs text-emerald-900 dark:text-emerald-200 space-y-1">
-            <div className="font-bold flex items-center gap-1.5">
+          {/* Clean Status Line */}
+          <div className="p-2.5 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/80 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
+            <span className="font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Automatic Record Updates on Confirmation</span>
-            </div>
-            <ul className="text-[11px] text-emerald-800 dark:text-emerald-300 list-disc list-inside space-y-0.5 leading-relaxed">
-              <li>
-                <strong>Dam {breedingRecord.female_id}:</strong> Status updated from <em>Pregnant</em> to <strong>Active</strong> in herd.
-              </li>
-              <li>
-                <strong>Breeding Records:</strong> Female removed from breeding records as birth is confirmed.
-              </li>
-              <li>
-                <strong>Herd Records:</strong> Kid(s) added with <strong>Active</strong> status and Dam &amp; Sire tags recorded.
-              </li>
-              <li>
-                <strong>Dashboard Badges:</strong> Active herd metrics increase with the mother and newborn kid(s).
-              </li>
-            </ul>
+              <span>Registers newborn kids into herd &amp; restores Dam to Active</span>
+            </span>
+            <span className="font-mono font-bold text-[11px] text-emerald-800 dark:text-emerald-300">
+              {kids.length} {kids.length === 1 ? 'Kid' : 'Kids'}
+            </span>
           </div>
 
           {/* Action Buttons */}

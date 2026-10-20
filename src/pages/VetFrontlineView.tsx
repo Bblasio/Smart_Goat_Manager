@@ -138,19 +138,50 @@ export const VetFrontlineView: React.FC = () => {
   // -------------------------------------------------------------
   // 2. GOATS: Search and Clinical History (Price Blind)
   // -------------------------------------------------------------
+  const [clinicalFilter, setClinicalFilter] = useState<"ATTENTION" | "ALL" | "Quarantine" | "Under Treatment" | "Critical" | "Observation" | "Deceased">("ATTENTION");
+
+  const attentionCount = useMemo(() => goats.filter(g => g.status !== "Sold" && (g.status || "Active").toLowerCase() !== "active").length, [goats]);
+  const quarantineCount = useMemo(() => goats.filter(g => g.status === "Quarantine").length, [goats]);
+  const treatmentCount = useMemo(() => goats.filter(g => g.status === "Under Treatment").length, [goats]);
+  const criticalCount = useMemo(() => goats.filter(g => g.status === "Critical").length, [goats]);
+  const observationCount = useMemo(() => goats.filter(g => g.status === "Observation").length, [goats]);
+  const deceasedCount = useMemo(() => goats.filter(g => g.status === "Deceased" || g.status === "Dead" || g.status === "Awaiting Vet").length, [goats]);
+  // Vet Goats: Exclude Sold goats, and prominently highlight clinical cases (Quarantine, Deceased, Observation, Under Treatment, Critical, Awaiting Vet)
   const filteredGoats = useMemo(() => {
     return goats.filter(g => {
-      if (g.status === 'Dead') return false;
+      if (g.status === "Sold") return false;
       const cleanQ = goatSearchQuery.trim().toLowerCase();
       const matchSearch =
         !cleanQ ||
         g.tag_number.toLowerCase().includes(cleanQ) ||
         (g.name && g.name.toLowerCase().includes(cleanQ)) ||
-        (g.breed && g.breed.toLowerCase().includes(cleanQ));
-      const matchGroup = selectedGroupFilter === 'ALL' || (g.group || '').toUpperCase() === selectedGroupFilter;
-      return matchSearch && matchGroup;
+        (g.breed && g.breed.toLowerCase().includes(cleanQ)) ||
+        (g.status && g.status.toLowerCase().includes(cleanQ));
+      const matchGroup = selectedGroupFilter === "ALL" || (g.group || "").toUpperCase() === selectedGroupFilter;
+      if (!matchSearch || !matchGroup) return false;
+
+      const st = (g.status || "Active").toLowerCase();
+      if (clinicalFilter === "ATTENTION") {
+        return st !== "active";
+      }
+      if (clinicalFilter === "ALL") {
+        return true;
+      }
+      if (clinicalFilter === "Deceased") {
+        return st === "deceased" || st === "dead" || st === "awaiting vet";
+      }
+      return st === clinicalFilter.toLowerCase();
+    }).sort((a, b) => {
+      const isPriority = (st?: string) => {
+        if (!st) return 0;
+        const s = st.toLowerCase();
+        if (s.includes("critical") || s.includes("awaiting vet") || s.includes("quarantine")) return 3;
+        if (s.includes("treatment") || s.includes("observation") || s.includes("dead") || s.includes("deceased") || s.includes("sick")) return 2;
+        return 1;
+      };
+      return isPriority(b.status) - isPriority(a.status);
     });
-  }, [goats, goatSearchQuery, selectedGroupFilter]);
+  }, [goats, goatSearchQuery, selectedGroupFilter, clinicalFilter]);
 
   const selectedGoatHealthHistory = useMemo(() => {
     if (!selectedGoatProfile) return [];
@@ -771,6 +802,45 @@ export const VetFrontlineView: React.FC = () => {
 
             {todaySubTab === 'cases' ? (
               <div className="space-y-3">
+                {/* Pending Mortality Certifications reported by Staff */}
+                {goatsAwaitingVetDeath.length > 0 && (
+                  <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
+                        <Skull className="w-4 h-4" />
+                        <span>Pending Mortality Verification & Autopsy ({goatsAwaitingVetDeath.length})</span>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {goatsAwaitingVetDeath.map(g => (
+                        <div key={g.id} className="p-3 bg-white dark:bg-stone-900 rounded-xl border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-sm text-stone-900 dark:text-stone-100">#{g.tag_number}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold">Awaiting Certification</span>
+                            </div>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              Reported by {g.death_reported_by || "Staff"} {g.death_reported_at ? "on " + g.death_reported_at.split("T")[0] : ""}
+                              {g.death_sighting_notes ? " • " + g.death_sighting_notes : ""}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeathTag(g.tag_number);
+                              setActiveRecordAction("confirm_death");
+                              setActiveTab("record");
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                          >
+                            Certify & Autopsy
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between text-xs text-stone-500">
                   <span>{clinicalCases.length} pending clinical cases</span>
                   <span>Urgent sick triage, ultrasounds & vaccines</span>

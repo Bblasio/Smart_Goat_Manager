@@ -20,7 +20,7 @@ export interface GoatRecord {
   dob: string;
   created_at: string;
   weight_kg?: number;
-  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Observation' | 'Awaiting Vet';
+  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet';
   awaiting_vet_confirmation?: boolean;
   death_reported_by?: string;
   death_reported_at?: string;

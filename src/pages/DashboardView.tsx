@@ -953,7 +953,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // -------------------------------------------------------------
   // 2. MANAGER DASHBOARD: Flock supervision & inventory control
   // -------------------------------------------------------------
-  if (activeRole === 'Manager') {
+  if ((activeRole as string) === 'Manager') {
     const lowFeeds = feeds.filter(f => f.quantity <= (f.min_threshold || 10));
     const totalAnimals = presentGoats.length + kidGrowthRecords.length;
     const quarantinedGoatsCount = goats.filter(g => g.status === 'Quarantine').length;
@@ -971,7 +971,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Unified Population, Shift Health Status & Quick Actions */}
         <DashboardInsightsRow
-          role="Manager"
+          role="Staff"
           goats={goats}
           health={health}
           breeding={breeding}

@@ -131,14 +131,14 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
       if (act.user_role === 'Owner') return true;
     }
 
-    // 4. Logged-in Manager match
-    if (activeRole === 'Manager') {
-      const mgrName = (activeStaffUser?.full_name || user?.manager_name || '').toLowerCase().trim();
+    // 4. Logged-in Vet match
+    if (activeRole === 'Vet') {
+      const vetName = (activeStaffUser?.full_name || '').toLowerCase().trim();
       const lowerActName = actName.toLowerCase();
 
-      if (mgrName && lowerActName === mgrName) return true;
-      if (lowerActName === 'farm manager') return true;
-      if (act.user_role === 'Manager') return true;
+      if (vetName && lowerActName === vetName) return true;
+      if (lowerActName.includes('vet')) return true;
+      if (act.user_role === 'Vet') return true;
     }
 
     return false;

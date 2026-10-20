@@ -20,7 +20,16 @@ export interface GoatRecord {
   dob: string;
   created_at: string;
   weight_kg?: number;
-  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead';
+  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Observation' | 'Awaiting Vet';
+  awaiting_vet_confirmation?: boolean;
+  death_reported_by?: string;
+  death_reported_at?: string;
+  death_sighting_notes?: string;
+  death_sighting_photo?: string;
+  cleared_for_sale?: boolean;
+  cleared_for_sale_at?: string;
+  cleared_by_vet?: string;
+  withdrawal_expiry?: string;
   quarantine_start_date?: string;
   quarantine_end_date?: string;
   quarantine_days?: number; // e.g. 30 days
@@ -45,6 +54,7 @@ export interface GoatRecord {
   buck_conditioning_start_date?: string;
   bcs_score?: number;
   scrotal_circumference_cm?: number;
+  notes?: string;
 }
 
 export interface RegisteredKidSummary {
@@ -88,7 +98,7 @@ export interface HealthRecord {
   condition: string;
   treatment: string;
   checkup_date: string;
-  checkup_type?: 'Routine' | 'Pregnancy Check' | 'Vaccination' | 'Deworming' | 'Illness' | 'Mortality';
+  checkup_type?: 'Routine' | 'Pregnancy Check' | 'Vaccination' | 'Deworming' | 'Illness' | 'Mortality' | string;
   status?: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased';
   is_pregnant?: boolean;
   fetal_age_days?: number;
@@ -98,6 +108,11 @@ export interface HealthRecord {
   mortality_examiner?: string;
   mortality_weight_kg?: number;
   notes?: string;
+  date?: string;
+  type?: string;
+  diagnosis?: string;
+  cost?: number;
+  veterinarian?: string;
 }
 
 export interface VaccinationEvent {
@@ -165,9 +180,12 @@ export interface ExpenseRecord {
   date: string;
   notes?: string;
   receipt_number?: string;
+  receipt_photo?: string;
+  submitted_by?: string;
+  approval_status?: 'Pending' | 'Approved' | 'Rejected';
 }
 
-export type UserRole = 'Owner' | 'Manager' | 'Staff';
+export type UserRole = 'Owner' | 'Vet' | 'Staff';
 
 export interface WorkerRecord {
   id: string;

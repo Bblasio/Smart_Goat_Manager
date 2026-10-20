@@ -40,7 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     syncStatus,
     syncError,
     logout,
-    resetToSampleData,
+    refreshFromFirebase,
     syncAllCurrentRecordsToFirebase,
   } = useFarm();
 
@@ -172,12 +172,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <div className="h-6 w-px bg-stone-200 hidden md:block" />
 
-            {/* Reset mock data */}
+            {/* Refresh from Realtime Database */}
             <button
-              id="btn-reset-sample-data"
-              onClick={resetToSampleData}
-              title="Reset Sample Data"
-              className="p-2 text-stone-400 hover:text-stone-600 hover:bg-stone-100 rounded-lg transition-colors hidden md:inline-flex"
+              id="btn-refresh-database"
+              onClick={async () => {
+                const res = await refreshFromFirebase();
+                if (res.success) {
+                  setSyncFeedback('Data successfully fetched and synced from Realtime Database.');
+                  setTimeout(() => setSyncFeedback(null), 3000);
+                }
+              }}
+              title="Refresh from Realtime Database"
+              className="p-2 text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors hidden md:inline-flex cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
             </button>

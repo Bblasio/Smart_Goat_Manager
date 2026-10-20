@@ -82,7 +82,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   const currentUserName =
     user?.owner_name ||
     activeStaffUser?.full_name ||
-    (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
 
   // Keep selectedGoatForTasks in sync with live goats updates from context
   React.useEffect(() => {

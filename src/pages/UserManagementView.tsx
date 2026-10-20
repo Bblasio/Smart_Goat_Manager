@@ -9,6 +9,7 @@ import {
   Key,
   Briefcase,
   UserCheck,
+  Stethoscope,
   Search,
   Plus,
   X,
@@ -116,8 +117,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
         ? worker.permissions
         : role === 'Owner'
         ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings']
-        : role === 'Manager'
-        ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports']
+        : role === 'Vet'
+        ? ['tasks', 'records', 'health', 'breeding']
         : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'];
 
     setStaffForm({
@@ -148,22 +149,23 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
     });
   };
 
-  const applyPermissionPreset = (preset: 'staff' | 'manager' | 'all') => {
+  const applyPermissionPreset = (preset: 'staff' | 'vet' | 'all') => {
     if (preset === 'staff') {
       setStaffForm(prev => ({
         ...prev,
         role: 'Staff',
         permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
       }));
-    } else if (preset === 'manager') {
+    } else if (preset === 'vet') {
       setStaffForm(prev => ({
         ...prev,
-        role: 'Manager',
-        permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'],
+        role: 'Vet',
+        permissions: ['tasks', 'records', 'health', 'breeding'],
       }));
     } else {
       setStaffForm(prev => ({
         ...prev,
+        role: 'Owner',
         permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'],
       }));
     }
@@ -357,11 +359,11 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
         </div>
         <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Supervisors / Managers</p>
-            <Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Veterinary Officers (Vet)</p>
+            <Stethoscope className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {workers.filter(w => w.role === 'Manager').length}
+            {workers.filter(w => w.role === 'Vet').length}
           </p>
         </div>
         <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
@@ -446,8 +448,8 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     item.permissions ||
                     (role === 'Owner'
                       ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings']
-                      : role === 'Manager'
-                      ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports']
+                      : role === 'Vet'
+                      ? ['tasks', 'records', 'health', 'breeding']
                       : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']);
 
                   return (
@@ -577,14 +579,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                               className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                                 role === 'Owner'
                                   ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-800'
-                                  : role === 'Manager'
+                                  : role === 'Vet'
                                   ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
                                   : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
                               }`}
                               title="Change assigned role"
                             >
                               <option value="Owner">Owner (Admin)</option>
-                              <option value="Manager">Manager</option>
+                              <option value="Vet">Veterinarian (Vet)</option>
                               <option value="Staff">Staff</option>
                             </select>
                           </div>
@@ -593,13 +595,13 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-2xs ${
                               role === 'Owner'
                                 ? 'bg-purple-600'
-                                : role === 'Manager'
+                                : role === 'Vet'
                                 ? 'bg-blue-600'
                                 : 'bg-emerald-600'
                             }`}
                           >
                             {role === 'Owner' && <ShieldCheck className="w-3.5 h-3.5 text-white" />}
-                            {role === 'Manager' && <Briefcase className="w-3.5 h-3.5 text-white" />}
+                            {role === 'Vet' && <Stethoscope className="w-3.5 h-3.5 text-white" />}
                             {role === 'Staff' && <UserCheck className="w-3.5 h-3.5 text-white" />}
                             <span>{role}</span>
                           </span>
@@ -875,16 +877,16 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     setStaffForm(prev => ({ ...prev, role: newRole }));
                     if (newRole === 'Staff') {
                       applyPermissionPreset('staff');
-                    } else if (newRole === 'Manager') {
-                      applyPermissionPreset('manager');
+                    } else if (newRole === 'Vet') {
+                      applyPermissionPreset('vet');
                     } else if (newRole === 'Owner') {
                       applyPermissionPreset('all');
                     }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
-                  <option value="Staff">Staff — Daily tasks, animal records, feeding, health, breeding, small sales &amp; expenses</option>
-                  <option value="Manager">Manager — Daily farm operations, schedules, supervision &amp; herd records</option>
+                  <option value="Staff">Staff — Daily chores, deworming, kids nursery, mating logs, stock usage, machine &amp; sick reports</option>
+                  <option value="Vet">Veterinarian (Vet) — Clinical triage, vaccines, FAMACHA, ultrasound, death certification &amp; pharmacy</option>
                   <option value="Owner">Owner — Administrator with full system access &amp; role assignment</option>
                 </select>
               </div>
@@ -899,14 +901,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       onClick={() => applyPermissionPreset('staff')}
                       className="px-2 py-1 text-[10px] rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 cursor-pointer font-medium"
                     >
-                      Standard Staff
+                      Staff Preset
                     </button>
                     <button
                       type="button"
-                      onClick={() => applyPermissionPreset('manager')}
+                      onClick={() => applyPermissionPreset('vet')}
                       className="px-2 py-1 text-[10px] rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 cursor-pointer font-medium"
                     >
-                      Manager Preset
+                      Vet Preset
                     </button>
                     <button
                       type="button"

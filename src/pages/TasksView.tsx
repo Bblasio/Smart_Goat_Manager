@@ -418,7 +418,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   const handleToggleTask = (taskId: string) => {
     const isNowCompleted = !completedTaskMap[taskId];
     const targetTask = allTasks.find(t => t.id === taskId);
-    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
 
     setCompletedTaskMap(prev => {
       const updated = { ...prev };
@@ -449,11 +449,11 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     }
   };
 
-  // Handler to create a new farm task (Manager and Owner only)
+  // Handler to create a new farm task
   const handleCreateCustomTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canAddTask) {
-      showToast('Only farm managers and owners can schedule new tasks.', 'error');
+      showToast('Only farm administrators and veterinarians can schedule new tasks.', 'error');
       return;
     }
     if (!newTitle.trim()) return;

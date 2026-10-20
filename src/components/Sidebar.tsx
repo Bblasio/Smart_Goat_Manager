@@ -57,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   activeSubTab,
 }) => {
-  const { farmName, user, daysActive, isDemoMode, resetToSampleData, goats = [], kidGrowthRecords = [], sales = [], mortalities = [], activeRole } = useFarm();
+  const { farmName, user, daysActive, isDemoMode, goats = [], kidGrowthRecords = [], sales = [], mortalities = [], activeRole } = useFarm();
 
   // Accurate Herd Numbers: Total remaining on farm (excluding dead and sold, including kids)
   const herdStats = React.useMemo(() => {

@@ -95,14 +95,14 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
           const roleBadgeColor =
             user.role === 'Owner'
               ? 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-              : user.role === 'Manager'
+              : user.role === 'Vet'
               ? 'bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
               : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
 
           const avatarBg =
             user.role === 'Owner'
               ? 'bg-purple-600 text-white'
-              : user.role === 'Manager'
+              : user.role === 'Vet'
               ? 'bg-blue-600 text-white'
               : 'bg-emerald-600 text-white';
 

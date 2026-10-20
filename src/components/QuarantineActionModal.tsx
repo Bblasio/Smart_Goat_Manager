@@ -71,7 +71,7 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
     }
   };
 
-  const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+  const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">

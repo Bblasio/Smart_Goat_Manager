@@ -396,7 +396,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeRole, setActiveRoleState] = useState<UserRole>(() => {
     try {
       const saved = localStorage.getItem('sgm_active_role');
-      if (saved === 'Owner' || saved === 'Manager' || saved === 'Staff') {
+      if (saved === 'Owner' || saved === 'Vet' || saved === 'Staff') {
         return saved as UserRole;
       }
     } catch {
@@ -1403,10 +1403,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           username: val.username || (val.email ? val.email.split('@')[0] : ''),
           phone: val.phone || val.phoneNumber || '',
           location: val.location || val.address || '',
-          role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
+          role: (['Owner', 'Vet', 'Staff'].includes(val.role) ? val.role : val.role === 'Manager' ? 'Vet' : 'Staff') as UserRole,
           email: val.email || '',
           password: val.password || '',
-          permissions: Array.isArray(val.permissions) ? val.permissions : (val.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : val.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
+          permissions: Array.isArray(val.permissions) ? val.permissions : (val.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : val.role === 'Vet' ? ['tasks', 'records', 'health', 'breeding'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
           notes: val.notes || '',
           created_at: val.created_at || undefined,
         }));
@@ -2021,7 +2021,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         start_date: val.start_date || val.startDate || new Date().toISOString().split('T')[0],
         expected_end_date: val.expected_end_date || val.expected_release_date || '',
         logged_by: val.logged_by || val.loggedBy || 'Farm Staff',
-        role: (['Owner', 'Manager', 'Staff'].includes(val.role) ? val.role : 'Staff') as UserRole,
+        role: (['Owner', 'Vet', 'Staff'].includes(val.role) ? val.role : val.role === 'Manager' ? 'Vet' : 'Staff') as UserRole,
         notes: val.notes || '',
         status: val.status === 'Released' ? 'Released' : 'Active',
         released_date: val.released_date || val.actual_release_date || undefined,
@@ -2388,8 +2388,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Assign specific system role from database record ('Manager' or 'Staff')
-    const assignedRole: UserRole = matchedWorker.role || 'Staff';
+    // Assign specific system role from database record ('Vet' or 'Staff')
+    const assignedRole: UserRole = (matchedWorker.role as string) === 'Manager' ? 'Vet' : (matchedWorker.role || 'Staff');
     setActiveRole(assignedRole);
     setActiveStaffUser(assignedRole === 'Owner' ? null : matchedWorker);
     setIsDemoMode(false);
@@ -3101,11 +3101,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currentUserId = user?.uid || 'owner';
       currentUserRole = 'Owner';
       currentUserLocation = user?.location || 'Farm Executive Headquarters';
-    } else if (activeRole === 'Manager') {
-      currentUserName = user?.manager_name || 'Farm Manager';
-      currentUserId = 'manager';
-      currentUserRole = 'Manager';
-      currentUserLocation = 'Farm Operations Office';
+    } else if (activeRole === 'Vet') {
+      currentUserName = 'Veterinary Officer';
+      currentUserId = 'vet';
+      currentUserRole = 'Vet';
+      currentUserLocation = 'Farm Clinic & Biosecurity Station';
     } else {
       currentUserName = 'Farm Staff';
       currentUserRole = 'Staff';
@@ -3304,7 +3304,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const startDateStr = now.toISOString().split('T')[0];
     const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
     const expectedEndStr = endDate.toISOString().split('T')[0];
-    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
 
     const initialRoutines = createInitialQuarantineRoutines(startDateStr);
 
@@ -3596,7 +3596,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const toggleTaskDone = async (taskId: string, isDone: boolean, title?: string) => {
-    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Manager' ? 'Farm Manager' : 'Farm Staff');
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
     const nowIso = new Date().toISOString();
 
     let targetTaskTitle = title || '';
@@ -4223,7 +4223,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateBreeding = async (id: string, updates: Partial<BreedingRecord>) => {
     // Note: status updates to 'Delivered' via birth recording or conception confirm by managers are allowed if needed,
     // but direct edits/deletes are owner-only.
-    if (activeRole !== 'Owner' && !updates.actual_birth_date && updates.status !== 'Delivered' && updates.conception_status === undefined) {
+    if (activeRole !== 'Owner' && activeRole !== 'Vet' && !updates.actual_birth_date && updates.status !== 'Delivered' && updates.conception_status === undefined) {
       throw new Error('Permission denied: Only the Farm Owner can edit or delete breeding records.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
@@ -5124,7 +5124,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...updates,
             id,
             role: (updates.role || w.role || 'Staff') as UserRole,
-            permissions: updates.permissions || w.permissions || (updates.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : updates.role === 'Manager' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
+            permissions: updates.permissions || w.permissions || (updates.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : updates.role === 'Vet' ? ['tasks', 'records', 'health', 'breeding'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
           };
           return fullUpdated;
         }
@@ -5952,8 +5952,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteFarmInput = async (id: string) => {
-    if (activeRole !== 'Owner' && activeRole !== 'Manager') {
-      throw new Error('Permission denied: Only Farm Managers and Owners can delete farm input records.');
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Only Farm Owners can delete farm input records.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setFarmInputs(prev => {
@@ -5968,8 +5968,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const bulkDeleteFarmInput = async (ids: string[]) => {
     if (!ids || ids.length === 0) return;
-    if (activeRole !== 'Owner' && activeRole !== 'Manager') {
-      throw new Error('Permission denied: Only Farm Managers and Owners can delete farm input records.');
+    if (activeRole !== 'Owner') {
+      throw new Error('Permission denied: Only Farm Owners can delete farm input records.');
     }
     const idSet = new Set(ids);
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';

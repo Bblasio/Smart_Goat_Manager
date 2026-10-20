@@ -1530,9 +1530,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   onChange={e => setWorkerRole(e.target.value as UserRole)}
                   className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="Staff">Staff — Daily tasks, animal records, feeding, health, breeding, small sales & expenses</option>
-                  <option value="Manager">Manager — Daily farm operations, schedules, supervision & herd records</option>
-                  <option value="Owner">Owner — Administrator with full system access & role assignment</option>
+                  <option value="Staff">Staff — Daily chores, deworming, kids nursery, mating logs, stock usage, machine &amp; sick reports</option>
+                  <option value="Vet">Veterinarian (Vet) — Clinical triage, vaccines, FAMACHA, ultrasound, death certification &amp; pharmacy</option>
+                  <option value="Owner">Owner — Administrator with full system access &amp; role assignment</option>
                 </select>
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                   Controls appropriate privileges based on each user&apos;s farm responsibilities.

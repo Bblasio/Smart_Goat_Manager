@@ -21,6 +21,8 @@ import { SuppliersView } from './pages/SuppliersView';
 import { UserManagementView } from './pages/UserManagementView';
 import { ActivityLogsView } from './pages/ActivityLogsView';
 import { AuthView } from './pages/AuthView';
+import { StaffFrontlineView } from './pages/StaffFrontlineView';
+import { VetFrontlineView } from './pages/VetFrontlineView';
 import { AddRecordModal } from './components/AddRecordModal';
 import { AnimalRecordDetailModal } from './components/AnimalRecordDetailModal';
 import { PedigreeTreeModal } from './components/PedigreeTreeModal';
@@ -363,6 +365,28 @@ const MainLayout: React.FC = () => {
 
   if (!isAuthenticated) {
     return <AuthView onLoginSuccess={() => setActiveTab('dashboard')} />;
+  }
+
+  // Staff Dedicated 4-Page Frontline
+  if (activeRole === 'Staff') {
+    return (
+      <div className="min-h-screen bg-[#f8f9fa] dark:bg-[#121312]">
+        <StaffFrontlineView />
+        <OfflineIndicator />
+        <MobileTabletInstallPopup />
+      </div>
+    );
+  }
+
+  // Veterinarian Dedicated 4-Page Frontline
+  if (activeRole === 'Vet') {
+    return (
+      <div className="min-h-screen bg-[#f8f9fa] dark:bg-[#121312]">
+        <VetFrontlineView />
+        <OfflineIndicator />
+        <MobileTabletInstallPopup />
+      </div>
+    );
   }
 
   const handleOpenAddModal = (type: RecordType = 'goat') => {

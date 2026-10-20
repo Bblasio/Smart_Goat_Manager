@@ -31,7 +31,7 @@ interface DashboardSummaryCardProps {
   onNavigateToTasks?: () => void;
   onNavigateToHealth?: () => void;
   onNavigateToReports?: () => void;
-  role?: 'Owner' | 'Manager' | 'Staff';
+  role?: 'Owner' | 'Vet' | 'Staff';
 }
 
 export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
@@ -186,7 +186,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             </span>
           </div>
           <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1 tracking-tight">
-            {role === 'Staff' ? 'Daily Shift & Herd Care' : role === 'Manager' ? 'Flock Operations & Supply Summary' : 'Executive Farm Summary'}
+            {role === 'Staff' ? 'Daily Shift & Herd Care' : role === 'Vet' ? 'Clinical Triage & Health Overview' : 'Executive Farm Summary'}
           </h3>
         </div>
         <div className="flex items-center gap-2">
@@ -306,16 +306,16 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
               </div>
             }
           />
-        ) : role === 'Manager' ? (
+        ) : role === 'Vet' ? (
           <StatCard
             id="summary-manager-inventory"
-            onClick={onNavigateToTasks}
+            onClick={onNavigateToHealth}
             variant="default"
-            label="Inventory & Stockpile"
+            label="Clinical Cases & Pharmacy"
             value={totalFeedsCount}
-            unit="feed & input items"
+            unit="health & drug items"
             icon={<Package className="w-4 h-4" />}
-            iconBgColor="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+            iconBgColor="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
             footer={
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">

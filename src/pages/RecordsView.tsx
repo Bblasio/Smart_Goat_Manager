@@ -110,7 +110,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     mortalities = [],
   } = useFarm();
   const isOwner = activeRole === 'Owner';
-  const isManagement = activeRole === 'Owner' || activeRole === 'Manager';
+  const isManagement = activeRole === 'Owner' || activeRole === 'Vet';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
@@ -291,7 +291,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   }, [health]);
 
   // Helper to determine effective goat status, fetching from sales if sold
-  const getGoatEffectiveStatus = (goat: GoatRecord): 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead' => {
+  const getGoatEffectiveStatus = (goat: GoatRecord): 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead' | 'Observation' | 'Awaiting Vet' => {
     if (goat.status === 'Dead' || (goat.status as any) === 'Deceased') return 'Dead';
     if (goat.status === 'Sold') return 'Sold';
     const cleanTag = goat.tag_number.toUpperCase();
@@ -525,7 +525,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // Single-pass computation of goat metadata, census metrics and filter counts
   const goatCalculations = useMemo(() => {
     const metaMap = new Map<string, {
-      effectiveStatus: 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead';
+      effectiveStatus: 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead' | 'Observation' | 'Awaiting Vet';
       healthInfo: ReturnType<typeof getGoatHealthStatus>;
       saleRecord?: SaleRecord;
     }>();

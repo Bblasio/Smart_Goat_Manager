@@ -31,6 +31,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Plus,
+  TrendingUp,
 } from 'lucide-react';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import {
@@ -438,54 +439,123 @@ export const StaffFrontlineView: React.FC = () => {
     );
   };
 
-  // 2. Report Death (Mortality)
+  // 2. Report Death (Mortality) - Connected directly to Mortality Module functionality
   const [deathTag, setDeathTag] = useState('');
   const [deathDate, setDeathDate] = useState(todayStr);
   const [deathCause, setDeathCause] = useState('Pneumonia');
   const [deathCustomCause, setDeathCustomCause] = useState('');
-  const [deathLocation, setDeathLocation] = useState('');
-  const [deathObservations, setDeathObservations] = useState('');
+  const [deathAge, setDeathAge] = useState('');
+  const [deathWeight, setDeathWeight] = useState<number | ''>('');
+  const [deathError, setDeathError] = useState<string | null>(null);
+
+  const selectedMortalityGoat = useMemo(() => {
+    if (!deathTag.trim()) return null;
+    const cleanTag = deathTag.trim().toUpperCase();
+    return goats.find(
+      g =>
+        g.tag_number.toUpperCase() === cleanTag ||
+        (g.name && g.name.trim().toUpperCase() === cleanTag) ||
+        g.id === deathTag.trim()
+    );
+  }, [goats, deathTag]);
+
+  const handleSelectMortalityGoat = (val: string) => {
+    setDeathTag(val);
+    setDeathError(null);
+    const matched = goats.find(
+      g =>
+        g.tag_number.toUpperCase() === val.toUpperCase() ||
+        (g.name && g.name.trim().toUpperCase() === val.toUpperCase()) ||
+        g.id === val
+    );
+    if (matched) {
+      if (matched.weight_kg) setDeathWeight(matched.weight_kg);
+      if (matched.dob) {
+        try {
+          const diffMs = Date.now() - new Date(matched.dob).getTime();
+          const months = Math.round(diffMs / (1000 * 60 * 60 * 24 * 30.4375));
+          if (months >= 24) {
+            setDeathAge(`${(months / 12).toFixed(1)} yrs`);
+          } else {
+            setDeathAge(`${months} months`);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
 
   const handleSubmitDeathReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!deathTag.trim()) {
-      showToast('Select goat tag', 'error');
+      setDeathError('Please select or enter a goat tag.');
       return;
     }
-    const goat = goats.find(g => g.tag_number.toLowerCase() === deathTag.trim().toLowerCase());
-    if (!goat) {
-      showToast(`Goat #${deathTag} not found`, 'error');
+    const cleanTag = deathTag.trim().toUpperCase();
+    const matchedGoat = goats.find(
+      g =>
+        g.tag_number.toUpperCase() === cleanTag ||
+        (g.name && g.name.trim().toUpperCase() === cleanTag) ||
+        g.id === deathTag.trim()
+    );
+    if (!matchedGoat) {
+      setDeathError(`Cannot find goat "${deathTag}" in herd list.`);
       return;
     }
+
+    if (matchedGoat.status === 'Dead' || matchedGoat.status === 'Deceased') {
+      setDeathError(`Goat #${matchedGoat.tag_number} is already recorded as deceased.`);
+      return;
+    }
+
+    const finalCause =
+      deathCause === 'Other' && deathCustomCause.trim()
+        ? deathCustomCause.trim()
+        : deathCause;
 
     await runWithLoading(
       async () => {
-        const finalCause = deathCause === 'Other' ? deathCustomCause.trim() || 'Unknown' : deathCause;
         await addMortality({
-          goat_id: goat.tag_number,
-          goat_name: goat.name,
-          breed: goat.breed,
-          gender: goat.gender,
-          death_date: deathDate,
+          goat_id: matchedGoat.tag_number,
+          goat_name: matchedGoat.name,
+          breed: matchedGoat.breed,
+          gender: matchedGoat.gender,
+          death_date: deathDate || todayStr,
           death_cause: finalCause,
           custom_cause: deathCause === 'Other' ? deathCustomCause.trim() : undefined,
-          death_age: goat.dob ? `Born ${goat.dob}` : 'Adult',
-          death_notes: `Location: ${deathLocation.trim() || 'Barn'}. Sighting: ${deathObservations.trim() || 'Found during daily chores'}`,
+          death_age: deathAge ? String(deathAge) : undefined,
+          death_weight_kg: deathWeight ? Number(deathWeight) : undefined,
         });
 
-        await updateGoat(goat.id, {
-          status: 'Deceased',
+        // Flag goat with awaiting vet confirmation so it appears in the vet frontline Tasks and Goats
+        await updateGoat(matchedGoat.id, {
+          status: 'Awaiting Vet',
+          awaiting_vet_confirmation: true,
+          death_reported_by: staffName,
+          death_reported_at: new Date().toISOString(),
+          death_sighting_notes: `Mortality reported by staff ${staffName}. Suspected: ${finalCause}`,
         });
 
-        showToast(`Mortality report submitted for #${goat.tag_number}`, 'success');
+        await logActivity(
+          `Reported mortality of #${matchedGoat.tag_number}: ${finalCause}`,
+          'Mortality',
+          `Reported by ${staffName} • Awaiting Vet Autopsy / Certification`
+        );
+
+        showToast(
+          `Mortality record logged for Goat #${matchedGoat.tag_number}. Herd statistics synchronized.`,
+          'success'
+        );
         setDeathTag('');
-        setDeathLocation('');
-        setDeathObservations('');
         setDeathCustomCause('');
+        setDeathAge('');
+        setDeathWeight('');
+        setDeathError(null);
         setActiveRecordAction(null);
       },
-      'Submitting Mortality Report...',
-      `Setting #${goat.tag_number} status to Deceased`
+      `Logging mortality record for #${matchedGoat.tag_number}...`,
+      'Updating herd vital records and mortality rate'
     );
   };
 
@@ -1078,87 +1148,114 @@ export const StaffFrontlineView: React.FC = () => {
     );
   };
 
-  // 10. Record Sale
-  const [saleType, setSaleType] = useState<'Live Goat' | 'Meat / Carcass' | 'Milk' | 'Manure' | 'Byproducts'>('Live Goat');
+  // 10. Record Sale - Connected directly to Sale Module on main system
   const [saleGoatTag, setSaleGoatTag] = useState('');
-  const [saleBuyingPrice, setSaleBuyingPrice] = useState<number>(0);
-  const [saleDescription, setSaleDescription] = useState('');
   const [saleBuyerName, setSaleBuyerName] = useState('');
-  const [saleBuyerPhone, setSaleBuyerPhone] = useState('');
-  const [saleAmount, setSaleAmount] = useState<number>(0);
-  const [salePaymentMethod, setSalePaymentMethod] = useState<'Cash' | 'M-Pesa' | 'Bank Transfer'>('Cash');
+  const [saleAmount, setSaleAmount] = useState<number | ''>('');
   const [saleDate, setSaleDate] = useState(todayStr);
+  const [saleError, setSaleError] = useState<string | null>(null);
 
   const selectedSaleGoat = useMemo(() => {
     if (!saleGoatTag.trim()) return null;
-    return goats.find(g => g.tag_number.toLowerCase() === saleGoatTag.trim().toLowerCase());
+    const cleanInput = saleGoatTag.trim().toUpperCase();
+    return goats.find(
+      g =>
+        g.tag_number.toUpperCase() === cleanInput ||
+        g.id === saleGoatTag.trim() ||
+        (g.name && g.name.trim().toUpperCase() === cleanInput)
+    );
   }, [goats, saleGoatTag]);
 
   const handleSaleGoatSelect = (tag: string) => {
     setSaleGoatTag(tag);
-    const matched = goats.find(g => g.tag_number.toLowerCase() === tag.trim().toLowerCase());
-    if (matched && typeof matched.purchase_price === 'number') {
-      setSaleBuyingPrice(matched.purchase_price);
-    } else {
-      setSaleBuyingPrice(0);
-    }
+    setSaleError(null);
   };
 
   const handleSubmitSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saleAmount <= 0) {
-      showToast('Enter valid sale price', 'error');
+    if (!saleGoatTag.trim()) {
+      setSaleError('Please select a goat from the herd.');
       return;
     }
-    if (saleType === 'Live Goat' && !saleGoatTag.trim()) {
-      showToast('Select goat tag for live sale', 'error');
+
+    const trimmedInput = saleGoatTag.trim();
+    const existingGoat = goats.find(
+      g =>
+        g.tag_number.toUpperCase() === trimmedInput.toUpperCase() ||
+        g.id === trimmedInput ||
+        (g.name && g.name.trim().toLowerCase() === trimmedInput.toLowerCase())
+    );
+
+    if (!existingGoat) {
+      setSaleError(`Cannot sell goat: "${trimmedInput}" is not in your herd list by Tag ID or Name.`);
+      return;
+    }
+
+    if (existingGoat.status === 'Sold') {
+      setSaleError(
+        `Cannot sell goat: Goat ${existingGoat.tag_number}${
+          existingGoat.name ? ` (${existingGoat.name})` : ''
+        } is already marked as Sold.`
+      );
+      return;
+    }
+
+    if (existingGoat.status === 'Dead' || existingGoat.status === 'Deceased') {
+      setSaleError(
+        `Cannot sell goat: Goat ${existingGoat.tag_number}${
+          existingGoat.name ? ` (${existingGoat.name})` : ''
+        } is recorded as Deceased / Dead in farm records.`
+      );
+      return;
+    }
+
+    if (!saleAmount || Number(saleAmount) <= 0) {
+      setSaleError('Please enter a valid sale price.');
       return;
     }
 
     await runWithLoading(
       async () => {
-        let goatRecord: GoatRecord | undefined;
-        if (saleType === 'Live Goat') {
-          goatRecord = goats.find(g => g.tag_number.toLowerCase() === saleGoatTag.trim().toLowerCase());
-          if (!goatRecord) {
-            showToast(`Goat #${saleGoatTag} not found`, 'error');
-            return;
-          }
-        }
-
-        const costPrice = saleType === 'Live Goat' ? (Number(saleBuyingPrice) || 0) : 0;
+        const costPrice =
+          typeof existingGoat.purchase_price === 'number' ? existingGoat.purchase_price : 0;
         const profitLossVal = Number(saleAmount) - costPrice;
 
         await addSale({
-          goat_id: saleType === 'Live Goat' ? (goatRecord?.tag_number || saleGoatTag) : (saleDescription || saleType),
+          goat_id: existingGoat.tag_number,
           buyer_name: saleBuyerName.trim() || 'Verified Buyer',
           price: Number(saleAmount),
           sale_date: saleDate || todayStr,
           purchase_price: costPrice,
           profit_loss: profitLossVal,
           seller_name: staffName,
-          group: goatRecord?.group,
+          group: existingGoat.group,
         });
 
-        if (saleType === 'Live Goat' && goatRecord) {
-          await updateGoat(goatRecord.id, {
-            status: 'Sold',
-          });
-        }
+        await updateGoat(existingGoat.id, {
+          status: 'Sold',
+        });
+
+        await logActivity(
+          `Recorded sale of Goat #${existingGoat.tag_number} to ${saleBuyerName.trim() || 'Verified Buyer'}`,
+          'General',
+          `Amount: ${formatCurrency(Number(saleAmount))} • Profit/Loss: ${
+            profitLossVal >= 0 ? '+' : ''
+          }${formatCurrency(profitLossVal)}`
+        );
 
         showToast(
-          `Sale of ${saleType === 'Live Goat' ? `#${saleGoatTag}` : saleDescription} recorded! Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}`,
+          `Goat ${existingGoat.tag_number} sale of ${formatCurrency(
+            Number(saleAmount)
+          )} recorded! Status updated to Sold.`,
           'success'
         );
         setSaleGoatTag('');
-        setSaleBuyingPrice(0);
-        setSaleDescription('');
         setSaleBuyerName('');
-        setSaleBuyerPhone('');
-        setSaleAmount(0);
+        setSaleAmount('');
+        setSaleError(null);
         setActiveRecordAction(null);
       },
-      'Recording Farm Sale...',
+      `Recording sale for #${existingGoat.tag_number}...`,
       `Updating livestock & accounts`
     );
   };
@@ -1944,111 +2041,183 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 2. REPORT DEATH */}
+                {/* 2. REPORT DEATH - Directly connected to Mortality Module functionality */}
                 {activeRecordAction === 'death' && (
                   <form onSubmit={handleSubmitDeathReport} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Skull className="w-5 h-5 text-rose-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                        Report Goat Mortality
-                      </h3>
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                          <AlertTriangle className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                            Record Mortality Event
+                          </h3>
+                          <p className="text-xs text-stone-500">
+                            Record deceased animal and notify veterinary officer
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveRecordAction(null)}
+                        className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 p-1 cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Goat Tag # *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          list="death-goats-list"
-                          placeholder="e.g. GT-045"
-                          value={deathTag}
-                          onChange={e => setDeathTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                        />
-                        <datalist id="death-goats-list">
-                          {activeHerdGoats.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed} ({g.gender})
-                            </option>
-                          ))}
-                        </datalist>
+                    {deathError && (
+                      <div className="p-3 bg-rose-50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <span>{deathError}</span>
                       </div>
+                    )}
 
+                    {/* Goat Identification */}
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Deceased Goat Identification *
+                      </label>
+                      <div className="space-y-2">
+                        <div>
+                          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
+                            Select active goat from herd:
+                          </span>
+                          <select
+                            value={selectedMortalityGoat ? selectedMortalityGoat.tag_number : ''}
+                            onChange={e => {
+                              if (e.target.value) handleSelectMortalityGoat(e.target.value);
+                            }}
+                            className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
+                          >
+                            <option value="">-- Choose active goat from herd --</option>
+                            {goats
+                              .filter(g => g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold')
+                              .map(g => (
+                                <option key={g.id} value={g.tag_number}>
+                                  {g.tag_number} - {g.name || g.breed} ({g.gender})
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
+                            Or enter/confirm goat tag number *:
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. LF-2024-099"
+                            value={deathTag}
+                            onChange={e => handleSelectMortalityGoat(e.target.value.toUpperCase())}
+                            className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500 font-semibold"
+                          />
+                        </div>
+
+                        {selectedMortalityGoat && (
+                          <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
+                            <span className="font-semibold">
+                              #{selectedMortalityGoat.tag_number}{' '}
+                              {selectedMortalityGoat.name ? `• ${selectedMortalityGoat.name}` : ''} •{' '}
+                              {selectedMortalityGoat.breed} ({selectedMortalityGoat.gender})
+                            </span>
+                            <span className="text-[11px] font-mono bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-md text-rose-800 dark:text-rose-300">
+                              Status: {selectedMortalityGoat.status || 'Active'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Date & Cause */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Date of Death *
                         </label>
                         <input
                           type="date"
-                          required
                           value={deathDate}
                           onChange={e => setDeathDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          required
+                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
                         />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Primary Cause of Mortality *
+                        </label>
+                        <select
+                          value={deathCause}
+                          onChange={e => setDeathCause(e.target.value)}
+                          required
+                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
+                        >
+                          <option value="Pneumonia">Pneumonia (Respiratory)</option>
+                          <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
+                          <option value="Parasites / Barber Pole (Anemia)">Parasites / Barber Pole (Anemia)</option>
+                          <option value="Coccidiosis (Scours)">Coccidiosis (Scours)</option>
+                          <option value="Dystocia / Kidding Complication">Dystocia / Kidding Complication</option>
+                          <option value="Bloat / Acidosis">Bloat / Acidosis</option>
+                          <option value="Trauma / Predator / Injury">Trauma / Predator / Injury</option>
+                          <option value="Neonatal Starvation / Weak Kid">Neonatal Starvation / Weak Kid</option>
+                          <option value="Caprine Arthritis Encephalitis (CAE)">Caprine Arthritis Encephalitis (CAE)</option>
+                          <option value="Caseous Lymphadenitis (CL)">Caseous Lymphadenitis (CL)</option>
+                          <option value="Old Age / Natural">Old Age / Natural</option>
+                          <option value="Other">Other (Custom Specification)</option>
+                        </select>
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Suspected Cause of Death *
-                      </label>
-                      <select
-                        value={deathCause}
-                        onChange={e => setDeathCause(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                      >
-                        <option value="Pneumonia">Pneumonia</option>
-                        <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia</option>
-                        <option value="Bloat">Bloat</option>
-                        <option value="Severe Diarrhea / Dehydration">Severe Diarrhea</option>
-                        <option value="Predator Attack">Predator Attack</option>
-                        <option value="Physical Injury">Physical Injury</option>
-                        <option value="Stillborn">Stillborn</option>
-                        <option value="Old Age">Old Age</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-
+                    {/* Custom Cause if "Other" is chosen */}
                     {deathCause === 'Other' && (
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Specify Cause
+                          Specify Custom Cause of Death *
                         </label>
                         <input
                           type="text"
+                          required
+                          placeholder="Enter specific cause observation..."
                           value={deathCustomCause}
                           onChange={e => setDeathCustomCause(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
                         />
                       </div>
                     )}
 
+                    {/* Age and Weight */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Location Found
+                          Age at Death
                         </label>
                         <input
                           type="text"
-                          placeholder="e.g. Barn 2, Pasture 4..."
-                          value={deathLocation}
-                          onChange={e => setDeathLocation(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          placeholder="e.g. 14 months, 2 yrs"
+                          value={deathAge}
+                          onChange={e => setDeathAge(e.target.value)}
+                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
                         />
                       </div>
 
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Observations
+                          Weight at Death (kg)
                         </label>
                         <input
-                          type="text"
-                          value={deathObservations}
-                          onChange={e => setDeathObservations(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          placeholder="e.g. 32.5"
+                          value={deathWeight}
+                          onChange={e =>
+                            setDeathWeight(e.target.value ? parseFloat(e.target.value) : '')
+                          }
+                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
                         />
                       </div>
                     </div>
@@ -2057,7 +2226,7 @@ export const StaffFrontlineView: React.FC = () => {
                       type="submit"
                       className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
                     >
-                      Submit Mortality Log
+                      Record Mortality Event
                     </button>
                   </form>
                 )}
@@ -2511,193 +2680,168 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 10. RECORD SALE */}
+                {/* 10. RECORD SALE - Directly connected to Sale Module on main system */}
                 {activeRecordAction === 'sales' && (
                   <form onSubmit={handleSubmitSale} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <ShoppingBag className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                        Record Farm Sale
-                      </h3>
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                          <TrendingUp className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                            Log Farm Revenue / Sale
+                          </h3>
+                          <p className="text-xs text-stone-500">
+                            Record animal sale proceeds and update herd status to Sold
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveRecordAction(null)}
+                        className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 p-1 cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Sale Type *
-                        </label>
-                        <select
-                          value={saleType}
-                          onChange={e => setSaleType(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                        >
-                          <option value="Live Goat">Live Goat</option>
-                          <option value="Meat / Carcass">Meat / Carcass</option>
-                          <option value="Milk">Fresh Milk</option>
-                          <option value="Manure">Organic Manure</option>
-                          <option value="Byproducts">Byproducts / Skins</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          {saleType === 'Live Goat' ? 'Goat Tag # *' : 'Description *'}
-                        </label>
-                        {saleType === 'Live Goat' ? (
-                          <>
-                            <input
-                              type="text"
-                              required
-                              list="sale-goats-list"
-                              placeholder="e.g. GT-088"
-                              value={saleGoatTag}
-                              onChange={e => handleSaleGoatSelect(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                            />
-                            <datalist id="sale-goats-list">
-                              {activeHerdGoats.map(g => (
-                                <option key={g.id} value={g.tag_number}>
-                                  #{g.tag_number} - {g.name || g.breed} ({g.gender}{g.group ? ` • Group ${g.group}` : ''})
-                                </option>
-                              ))}
-                            </datalist>
-                          </>
-                        ) : (
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. 50 Liters milk"
-                            value={saleDescription}
-                            onChange={e => setSaleDescription(e.target.value)}
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Live Goat Details Preview */}
-                    {saleType === 'Live Goat' && selectedSaleGoat && (
-                      <div className="p-3 bg-stone-50 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-700 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-stone-900 dark:text-stone-100">
-                            #{selectedSaleGoat.tag_number} {selectedSaleGoat.name ? `(${selectedSaleGoat.name})` : ''}
-                          </span>
-                          <span className="text-stone-500">• {selectedSaleGoat.breed} ({selectedSaleGoat.gender})</span>
-                          {selectedSaleGoat.group && (
-                            <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${getGroupBadgeStyle(selectedSaleGoat.group).badge}`}>
-                              Group {selectedSaleGoat.group}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-stone-600 dark:text-stone-300 text-[11px]">
-                          Weight: <strong className="text-stone-900 dark:text-white">{selectedSaleGoat.weight_kg ?? '—'} kg</strong>
-                        </div>
+                    {saleError && (
+                      <div className="p-3 bg-rose-50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <span>{saleError}</span>
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Buyer Name *
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                          Select Goat from Herd to Sell *
                         </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Buyer full name"
-                          value={saleBuyerName}
-                          onChange={e => setSaleBuyerName(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
+                        <span className="text-[11px] text-stone-500 font-medium">
+                          {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased').length} available to sell
+                        </span>
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Buyer Phone
-                        </label>
-                        <input
-                          type="tel"
-                          placeholder="Phone number"
-                          value={saleBuyerPhone}
-                          onChange={e => setSaleBuyerPhone(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
+                      {goats.length === 0 ? (
+                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
+                          ⚠️ No goats currently registered in your herd. Please add goats first before recording sales.
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <select
+                            id="input-revenue-goat-id"
+                            value={selectedSaleGoat ? selectedSaleGoat.tag_number : ''}
+                            onChange={e => handleSaleGoatSelect(e.target.value)}
+                            className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                          >
+                            <option value="">-- Choose Goat from Herd --</option>
+                            {goats.map(g => (
+                              <option
+                                key={g.id}
+                                value={g.tag_number}
+                                disabled={g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased'}
+                              >
+                                {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Sold' : (g.status === 'Dead' || g.status === 'Deceased') ? ' — Deceased (Dead)' : ''}
+                              </option>
+                            ))}
+                          </select>
+
+                          <input
+                            type="text"
+                            placeholder="Or enter Goat ID or Name..."
+                            value={saleGoatTag}
+                            onChange={e => handleSaleGoatSelect(e.target.value)}
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono font-semibold"
+                          />
+
+                          {selectedSaleGoat && (
+                            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold">
+                                #{selectedSaleGoat.tag_number} {selectedSaleGoat.name ? `• ${selectedSaleGoat.name}` : ''} • {selectedSaleGoat.breed}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                {typeof selectedSaleGoat.purchase_price === 'number' && selectedSaleGoat.purchase_price > 0 && (
+                                  <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                                    Cost: {formatCurrency(selectedSaleGoat.purchase_price)}
+                                  </span>
+                                )}
+                                <span className="text-[11px] font-mono bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-md text-emerald-800 dark:text-emerald-300">
+                                  Status: {selectedSaleGoat.status || 'Active'}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {saleType === 'Live Goat' ? (
-                        <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                            Buying Cost ({currency})
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={saleBuyingPrice || ''}
-                            onChange={e => setSaleBuyingPrice(parseFloat(e.target.value) || 0)}
-                            placeholder="0"
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
-                          />
-                        </div>
-                      ) : null}
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Buyer Name / Client *
+                      </label>
+                      <input
+                        id="input-revenue-buyer"
+                        type="text"
+                        required
+                        value={saleBuyerName}
+                        onChange={e => {
+                          setSaleBuyerName(e.target.value);
+                          setSaleError(null);
+                        }}
+                        placeholder="e.g. David Mwangi or Rift Valley Livestock"
+                        className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Sale Price ({currency}) *
                         </label>
                         <input
+                          id="input-revenue-price"
                           type="number"
-                          required
                           min="1"
-                          value={saleAmount || ''}
-                          onChange={e => setSaleAmount(parseFloat(e.target.value) || 0)}
-                          placeholder="Enter sale price"
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          required
+                          value={saleAmount}
+                          onChange={e => {
+                            setSaleAmount(e.target.value ? parseFloat(e.target.value) : '');
+                            setSaleError(null);
+                          }}
+                          placeholder="e.g. 28000"
+                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-bold"
                         />
                       </div>
 
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Payment Method
-                        </label>
-                        <select
-                          value={salePaymentMethod}
-                          onChange={e => setSalePaymentMethod(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                        >
-                          <option value="Cash">Cash</option>
-                          <option value="M-Pesa">M-Pesa</option>
-                          <option value="Bank Transfer">Bank Transfer</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Date
+                          Sale Date *
                         </label>
                         <input
+                          id="input-revenue-date"
                           type="date"
+                          required
                           value={saleDate}
                           onChange={e => setSaleDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         />
                       </div>
                     </div>
 
-                    {/* Profit / Loss Live Display */}
-                    {saleType === 'Live Goat' && saleAmount > 0 && (
+                    {/* Projected Profit / Loss Display */}
+                    {selectedSaleGoat && typeof selectedSaleGoat.purchase_price === 'number' && Number(saleAmount) > 0 && (
                       <div
                         className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold ${
-                          saleAmount - (saleBuyingPrice || 0) >= 0
+                          Number(saleAmount) - selectedSaleGoat.purchase_price >= 0
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
                             : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
                         }`}
                       >
                         <span>Projected Financial Return:</span>
                         <span className="text-sm font-mono">
-                          {saleAmount - (saleBuyingPrice || 0) >= 0 ? '+' : ''}
-                          {formatCurrency(saleAmount - (saleBuyingPrice || 0))}
+                          {Number(saleAmount) - selectedSaleGoat.purchase_price >= 0 ? '+' : ''}
+                          {formatCurrency(Number(saleAmount) - selectedSaleGoat.purchase_price)}
                         </span>
                       </div>
                     )}

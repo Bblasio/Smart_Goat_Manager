@@ -2,7 +2,15 @@ import React, { useState, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
-import { GoatRecord, QuarantineRoutineItem, MedicationRecord, HealthRecord } from '../types';
+import {
+  GoatRecord,
+  QuarantineRoutineItem,
+  MedicationRecord,
+  HealthRecord,
+  FarmActivity,
+  VaccinationEvent,
+  FarmTaskItem,
+} from '../types';
 import {
   Stethoscope,
   CalendarCheck,
@@ -16,6 +24,7 @@ import {
   HeartPulse,
   Sparkles,
   ShieldCheck,
+  ShieldAlert,
   Check,
   ChevronRight,
   Package,
@@ -28,6 +37,10 @@ import {
   Calendar,
   AlertCircle,
   Flame,
+  Syringe,
+  GitMerge,
+  Eye,
+  Thermometer,
 } from 'lucide-react';
 
 export const VetFrontlineView: React.FC = () => {
@@ -56,22 +69,23 @@ export const VetFrontlineView: React.FC = () => {
     addMortality,
     updateQuarantineRoutine,
     logActivity,
+    activities,
+    vaccinationEvents,
   } = useFarm();
 
   const { showToast } = useToast();
   const { currency } = useUnits();
 
-  // 4 Core Main Navigation Pages
-  type VetTab = 'today' | 'goats' | 'record' | 'alerts';
-  const [activeTab, setActiveTab] = useState<VetTab>('today');
+  // 4 Core Main Navigation Pages (Same 4 pages structure as Staff frontline)
+  type VetTab = 'tasks' | 'goats' | 'record' | 'alerts';
+  const [activeTab, setActiveTab] = useState<VetTab>('tasks');
 
-  // Sub-pages in "Today"
-  const [todaySubTab, setTodaySubTab] = useState<'cases' | 'quarantine'>('cases');
+  // Sub-pages in "Tasks": Pending vs Recent (Same division as Staff frontline)
+  const [taskTab, setTaskTab] = useState<'pending' | 'recent'>('pending');
 
   // Sub-page in "Goats": selected goat profile for clinical inspection
   const [selectedGoatProfile, setSelectedGoatProfile] = useState<GoatRecord | null>(null);
   const [goatSearchQuery, setGoatSearchQuery] = useState('');
-  const [selectedGroupFilter, setSelectedGroupFilter] = useState<'ALL' | 'A' | 'B' | 'C' | 'D'>('ALL');
 
   // Sub-pages in "Record"
   type VetRecordAction =
@@ -88,30 +102,244 @@ export const VetFrontlineView: React.FC = () => {
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // -------------------------------------------------------------
-  // 1. TODAY DATA: Clinical Cases, Scheduled Ultrasounds & Vaccines
+  // 1. TASKS: Due Activities (Quarantine Group, Vaccinations, Clinical Cases)
   // -------------------------------------------------------------
-  const clinicalCases = useMemo(() => {
-    return farmTasks.filter(t => {
-      if (t.is_completed) return false;
-      const cat = (t.category || '').toLowerCase();
-      const title = (t.title || '').toLowerCase();
-      return (
-        cat === 'health' ||
-        cat === 'quarantine' ||
-        title.includes('exam') ||
-        title.includes('sick') ||
-        title.includes('ultrasound') ||
-        title.includes('vaccin') ||
-        title.includes('soundness') ||
-        title.includes('death')
-      );
-    });
-  }, [farmTasks]);
 
-  // Quarantine Goats with Vet-actionable routines (Day 3, 7, 14, 30)
+  // Quarantine Goats (Isolated animals under biosecurity protocol)
   const quarantineGoats = useMemo(() => {
-    return goats.filter(g => g.status === 'Quarantine');
+    return goats.filter(g => (g.status || '').toLowerCase() === 'quarantine');
   }, [goats]);
+
+  interface ScheduledVaccineItem {
+    id: string;
+    source: 'event' | 'task';
+    title: string;
+    target: string;
+    targetGroup?: string;
+    date: string;
+    status: 'Scheduled' | 'Overdue';
+    animalCount: number;
+    notes?: string;
+    protocol?: string;
+    scheduledBy: string;
+    taskId?: string;
+    tag?: string;
+  }
+
+  // Vaccinations Scheduled by Owner / Admin
+  const scheduledVaccinations = useMemo<ScheduledVaccineItem[]>(() => {
+    // 1. From vaccinationEvents
+    const fromEvents: ScheduledVaccineItem[] = (vaccinationEvents || [])
+      .filter(v => v.status === 'Scheduled' || v.status === 'Overdue')
+      .map(v => ({
+        id: v.id,
+        source: 'event',
+        title: v.vaccine_name,
+        target: v.target_label || (v.target_group ? `Group ${v.target_group}` : 'Herd'),
+        targetGroup: v.target_group,
+        date: v.date,
+        status: (v.status === 'Overdue' ? 'Overdue' : 'Scheduled') as 'Scheduled' | 'Overdue',
+        animalCount: v.animal_count || v.goat_ids?.length || 1,
+        notes: v.notes,
+        protocol: v.protocol,
+        scheduledBy: 'Owner / Admin',
+      }));
+
+    // 2. From farmTasks (category === 'vaccination' or title contains 'vaccin')
+    const fromTasks: ScheduledVaccineItem[] = (farmTasks || [])
+      .filter(
+        t =>
+          !t.is_completed &&
+          ((t.category || '').toLowerCase() === 'vaccination' ||
+            (t.title || '').toLowerCase().includes('vaccin') ||
+            (t.description || '').toLowerCase().includes('vaccin'))
+      )
+      .map(t => ({
+        id: t.id,
+        source: 'task',
+        title: t.title,
+        target: t.tag ? `#${t.tag}` : 'Scheduled Herd',
+        targetGroup: undefined,
+        date: t.due_date,
+        status: t.urgency === 'urgent' ? ('Overdue' as const) : ('Scheduled' as const),
+        animalCount: 1,
+        notes: t.description,
+        protocol: undefined,
+        scheduledBy: t.created_by || 'Owner / Admin',
+        taskId: t.id,
+        tag: t.tag,
+      }));
+
+    // Deduplicate by title & date if overlapping
+    const combined: ScheduledVaccineItem[] = [...fromEvents];
+    for (const task of fromTasks) {
+      const exists = combined.some(
+        c => c.title.toLowerCase() === task.title.toLowerCase() && c.date === task.date
+      );
+      if (!exists) {
+        combined.push(task);
+      }
+    }
+
+    return combined;
+  }, [vaccinationEvents, farmTasks]);
+
+  // Animals Flagged or Reported by Staff like Critical, Under Observation, Under Treatment
+  const flaggedClinicalGoats = useMemo(() => {
+    return goats
+      .filter(g => {
+        if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
+        const st = (g.status || '').toLowerCase().trim();
+        return (
+          st === 'critical' ||
+          st === 'under observation' ||
+          st === 'observation' ||
+          st === 'under treatment' ||
+          st === 'treatment' ||
+          st === 'sick' ||
+          st === 'awaiting vet' ||
+          Boolean(g.awaiting_vet_confirmation)
+        );
+      })
+      .sort((a, b) => {
+        const priority = (s?: string, awaiting?: boolean) => {
+          if (awaiting) return 4;
+          const low = (s || '').toLowerCase();
+          if (low.includes('critical') || low.includes('awaiting')) return 4;
+          if (low.includes('observation') || low.includes('sick')) return 3;
+          if (low.includes('treatment')) return 2;
+          return 1;
+        };
+        return priority(b.status, b.awaiting_vet_confirmation) - priority(a.status, a.awaiting_vet_confirmation);
+      });
+  }, [goats]);
+
+  // Total pending items count for badge
+  const pendingDueCount = useMemo(() => {
+    const qCount = quarantineGoats.length > 0 ? 1 : 0;
+    return qCount + scheduledVaccinations.length + flaggedClinicalGoats.length;
+  }, [quarantineGoats, scheduledVaccinations, flaggedClinicalGoats]);
+
+  // -------------------------------------------------------------
+  // TASKS: Recent Activities (Personal Vet Activities, Privacy Preserved, Max 20)
+  // -------------------------------------------------------------
+  const myRecentVetActivities = useMemo(() => {
+    const currentId = activeStaffUser?.id;
+    const currentName = (activeStaffUser?.full_name || vetName || '').toLowerCase().trim();
+    const currentUsername = (activeStaffUser?.username || '').toLowerCase().trim();
+
+    const userActivities = (activities || []).filter(act => {
+      // 1. Direct ID match
+      if (currentId && act.user_id && act.user_id === currentId) {
+        return true;
+      }
+      // 2. Direct user_name match
+      if (act.user_name) {
+        const uLower = act.user_name.toLowerCase().trim();
+        if (
+          (currentName && (uLower.includes(currentName) || currentName.includes(uLower))) ||
+          (currentUsername && (uLower.includes(currentUsername) || currentUsername.includes(uLower))) ||
+          uLower.includes('vet')
+        ) {
+          return true;
+        }
+      }
+      // 3. Action text match
+      if (act.action) {
+        const actLower = act.action.toLowerCase();
+        if (
+          (currentName && (actLower.startsWith(currentName) || actLower.includes(`${currentName} `))) ||
+          (currentUsername && (actLower.startsWith(currentUsername) || actLower.includes(`${currentUsername} `))) ||
+          actLower.includes('veterinary') ||
+          actLower.includes('vet conducted') ||
+          actLower.includes('vet certified') ||
+          actLower.includes('dr.')
+        ) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    const sorted = [...userActivities].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+
+    // Deduplicate
+    const deduped: typeof userActivities = [];
+    for (const item of sorted) {
+      const itemActionNorm = item.action ? item.action.toLowerCase() : '';
+      const itemTime = new Date(item.timestamp).getTime();
+      const isDuplicate = deduped.some(existing => {
+        const existingTime = new Date(existing.timestamp).getTime();
+        if (Math.abs(itemTime - existingTime) > 10000) return false;
+        const existingActionNorm = existing.action ? existing.action.toLowerCase() : '';
+        if (itemActionNorm === existingActionNorm) return true;
+        if (itemActionNorm.includes('health') && existingActionNorm.includes('health')) return true;
+        if (itemActionNorm.includes('ultrasound') && existingActionNorm.includes('ultrasound')) return true;
+        if (itemActionNorm.includes('mortality') && existingActionNorm.includes('mortality')) return true;
+        return false;
+      });
+      if (!isDuplicate) {
+        deduped.push(item);
+      }
+    }
+
+    return deduped.slice(0, 20);
+  }, [activities, activeStaffUser, vetName]);
+
+  const formatVetActionDisplay = (actionText: string) => {
+    if (!actionText) return '';
+    let formatted = actionText.trim();
+
+    // Strip vet name or username if prepended at start so it doesn't appear twice
+    const knownNames = [
+      activeStaffUser?.full_name,
+      activeStaffUser?.username,
+      vetName,
+      'dr. ' + (activeStaffUser?.full_name || ''),
+      'dr. ' + (activeStaffUser?.username || ''),
+      'dr. ' + vetName,
+      'dr.',
+      'veterinary officer',
+      'veterinarian',
+      'vet',
+    ].filter(Boolean) as string[];
+
+    for (const name of knownNames) {
+      const trimmed = name.trim();
+      if (!trimmed) continue;
+      const regex = new RegExp(`^${trimmed}\\s+`, 'i');
+      if (regex.test(formatted)) {
+        formatted = formatted.replace(regex, '');
+        formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        break;
+      }
+    }
+
+    // Clean up statement prefixes
+    if (/^logged health event:?\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged health event:?\s*/i, 'Recorded health event: ');
+    } else if (/^logged routine checkup for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged routine checkup for\s*/i, 'Conducted routine checkup for ');
+    } else if (/^logged illness \/ injury for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged illness \/ injury for\s*/i, 'Treated illness / injury for ');
+    } else if (/^logged vaccination for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged vaccination for\s*/i, 'Administered vaccine to ');
+    } else if (/^completed pregnancy ultrasound for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^completed pregnancy ultrasound for\s*/i, 'Conducted pregnancy ultrasound for ');
+    } else if (/^certified buck\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^certified buck\s*/i, 'Certified buck ');
+    } else if (/^certified cause of death for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^certified cause of death for\s*/i, 'Certified cause of death for ');
+    } else if (/^cleared goat\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^cleared goat\s*/i, 'Cleared goat ');
+    } else if (/^submitted clinical expense\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^submitted clinical expense\s*/i, 'Submitted clinical expense: ');
+    }
+
+    return formatted;
+  };
 
   const handleMarkTaskDone = async (taskId: string, title?: string) => {
     try {
@@ -136,71 +364,127 @@ export const VetFrontlineView: React.FC = () => {
   };
 
   // -------------------------------------------------------------
-  // 2. GOATS: Search and Clinical History (Price Blind)
+  // 2. GOATS: Strictly Clinical Conditions (Under Observation, Under Treatment, Quarantine, Critical, Pregnant)
   // -------------------------------------------------------------
-  const [clinicalFilter, setClinicalFilter] = useState<"ATTENTION" | "ALL" | "Quarantine" | "Under Treatment" | "Critical" | "Observation" | "Deceased">("ATTENTION");
+  type ClinicalConditionFilter =
+    | 'ALL'
+    | 'Critical'
+    | 'Under Observation'
+    | 'Under Treatment'
+    | 'Quarantine'
+    | 'Pregnant';
+  const [clinicalConditionFilter, setClinicalConditionFilter] =
+    useState<ClinicalConditionFilter>('ALL');
 
-  const attentionCount = useMemo(() => goats.filter(g => g.status !== "Sold" && (g.status || "Active").toLowerCase() !== "active").length, [goats]);
-  const quarantineCount = useMemo(() => goats.filter(g => g.status === "Quarantine").length, [goats]);
-  const treatmentCount = useMemo(() => goats.filter(g => g.status === "Under Treatment").length, [goats]);
-  const criticalCount = useMemo(() => goats.filter(g => g.status === "Critical").length, [goats]);
-  const observationCount = useMemo(() => goats.filter(g => g.status === "Observation").length, [goats]);
-  const deceasedCount = useMemo(() => goats.filter(g => g.status === "Deceased" || g.status === "Dead" || g.status === "Awaiting Vet").length, [goats]);
-  // Vet Goats: Exclude Sold goats, and prominently highlight clinical cases (Quarantine, Deceased, Observation, Under Treatment, Critical, Awaiting Vet)
-  const filteredGoats = useMemo(() => {
+  // Filter strictly to non-active and non-sold goats with specified clinical conditions
+  const clinicalHerd = useMemo(() => {
     return goats.filter(g => {
-      if (g.status === "Sold") return false;
-      const cleanQ = goatSearchQuery.trim().toLowerCase();
-      const matchSearch =
-        !cleanQ ||
-        g.tag_number.toLowerCase().includes(cleanQ) ||
-        (g.name && g.name.toLowerCase().includes(cleanQ)) ||
-        (g.breed && g.breed.toLowerCase().includes(cleanQ)) ||
-        (g.status && g.status.toLowerCase().includes(cleanQ));
-      const matchGroup = selectedGroupFilter === "ALL" || (g.group || "").toUpperCase() === selectedGroupFilter;
-      if (!matchSearch || !matchGroup) return false;
+      const st = (g.status || 'Active').toLowerCase().trim();
+      // Literally exclude Active, Sold, and deceased from active clinical herd list
+      if (st === 'active' || st === 'sold' || st === 'dead' || st === 'deceased') return false;
 
-      const st = (g.status || "Active").toLowerCase();
-      if (clinicalFilter === "ATTENTION") {
-        return st !== "active";
-      }
-      if (clinicalFilter === "ALL") {
-        return true;
-      }
-      if (clinicalFilter === "Deceased") {
-        return st === "deceased" || st === "dead" || st === "awaiting vet";
-      }
-      return st === clinicalFilter.toLowerCase();
-    }).sort((a, b) => {
-      const isPriority = (st?: string) => {
-        if (!st) return 0;
-        const s = st.toLowerCase();
-        if (s.includes("critical") || s.includes("awaiting vet") || s.includes("quarantine")) return 3;
-        if (s.includes("treatment") || s.includes("observation") || s.includes("dead") || s.includes("deceased") || s.includes("sick")) return 2;
-        return 1;
-      };
-      return isPriority(b.status) - isPriority(a.status);
+      const isCritical = st === 'critical';
+      const isObs = st === 'observation' || st === 'under observation';
+      const isTreat = st === 'under treatment' || st === 'treatment' || st === 'sick';
+      const isQuarantine = st === 'quarantine';
+      const isPregnant = st === 'pregnant';
+      const isAwaitingVet = st === 'awaiting vet' || Boolean(g.awaiting_vet_confirmation);
+
+      return isCritical || isObs || isTreat || isQuarantine || isPregnant || isAwaitingVet;
     });
-  }, [goats, goatSearchQuery, selectedGroupFilter, clinicalFilter]);
+  }, [goats]);
+
+  const clinicalCounts = useMemo(() => {
+    let critical = 0;
+    let observation = 0;
+    let treatment = 0;
+    let quarantine = 0;
+    let pregnant = 0;
+
+    clinicalHerd.forEach(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'critical' || st === 'awaiting vet' || g.awaiting_vet_confirmation) critical++;
+      else if (st === 'observation' || st === 'under observation') observation++;
+      else if (st === 'under treatment' || st === 'treatment' || st === 'sick') treatment++;
+      else if (st === 'quarantine') quarantine++;
+      else if (st === 'pregnant') pregnant++;
+    });
+
+    return { critical, observation, treatment, quarantine, pregnant };
+  }, [clinicalHerd]);
+
+  const filteredClinicalGoats = useMemo(() => {
+    return clinicalHerd
+      .filter(g => {
+        const cleanQ = goatSearchQuery.trim().toLowerCase();
+        const matchSearch =
+          !cleanQ ||
+          g.tag_number.toLowerCase().includes(cleanQ) ||
+          (g.name && g.name.toLowerCase().includes(cleanQ)) ||
+          (g.breed && g.breed.toLowerCase().includes(cleanQ)) ||
+          (g.notes && g.notes.toLowerCase().includes(cleanQ)) ||
+          (g.status && g.status.toLowerCase().includes(cleanQ));
+
+        if (!matchSearch) return false;
+
+        if (clinicalConditionFilter === 'ALL') return true;
+        const st = (g.status || '').toLowerCase().trim();
+
+        if (clinicalConditionFilter === 'Critical') {
+          return st === 'critical' || st === 'awaiting vet' || Boolean(g.awaiting_vet_confirmation);
+        }
+        if (clinicalConditionFilter === 'Under Observation') {
+          return st === 'observation' || st === 'under observation';
+        }
+        if (clinicalConditionFilter === 'Under Treatment') {
+          return st === 'under treatment' || st === 'treatment' || st === 'sick';
+        }
+        if (clinicalConditionFilter === 'Quarantine') {
+          return st === 'quarantine';
+        }
+        if (clinicalConditionFilter === 'Pregnant') {
+          return st === 'pregnant';
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const getPri = (st?: string, awaiting?: boolean) => {
+          if (awaiting) return 5;
+          const s = (st || '').toLowerCase();
+          if (s.includes('critical') || s.includes('awaiting')) return 4;
+          if (s.includes('observation')) return 3;
+          if (s.includes('treatment') || s.includes('sick')) return 2;
+          if (s.includes('quarantine')) return 1;
+          return 0; // pregnant
+        };
+        return getPri(b.status, b.awaiting_vet_confirmation) - getPri(a.status, a.awaiting_vet_confirmation);
+      });
+  }, [clinicalHerd, goatSearchQuery, clinicalConditionFilter]);
 
   const selectedGoatHealthHistory = useMemo(() => {
     if (!selectedGoatProfile) return [];
     const cleanTag = selectedGoatProfile.tag_number.toUpperCase();
-    return health.filter(h => h.goat_id === selectedGoatProfile.id || (h.notes && h.notes.includes(cleanTag)));
+    return health.filter(
+      h => h.goat_id === selectedGoatProfile.id || (h.notes && h.notes.includes(cleanTag))
+    );
   }, [selectedGoatProfile, health]);
 
   // -------------------------------------------------------------
-  // 3. RECORD FORMS STATE
+  // 3. RECORD FORMS STATE & HANDLERS
   // -------------------------------------------------------------
   // A. Log Health Event Form
   const [healthTag, setHealthTag] = useState('');
-  const [healthEventType, setHealthEventType] = useState<'Routine Checkup' | 'Vaccination' | 'Deworming (FAMACHA)' | 'Illness / Injury'>('Illness / Injury');
+  const [healthEventType, setHealthEventType] = useState<
+    'Routine Checkup' | 'Vaccination' | 'Deworming (FAMACHA)' | 'Illness / Injury'
+  >('Illness / Injury');
   const [healthDiagnosis, setHealthDiagnosis] = useState('');
   const [healthMedicationId, setHealthMedicationId] = useState('');
   const [healthMedDose, setHealthMedDose] = useState<number>(2);
   const [healthMedUnit, setHealthMedUnit] = useState<string>('ml');
   const [healthWithdrawalDays, setHealthWithdrawalDays] = useState<number>(0);
-  const [healthNewStatus, setHealthNewStatus] = useState<'Healthy' | 'Under observation' | 'Treated / Recovering'>('Treated / Recovering');
+  const [healthNewStatus, setHealthNewStatus] = useState<
+    'Healthy' | 'Under observation' | 'Treated / Recovering'
+  >('Treated / Recovering');
   const [healthNotes, setHealthNotes] = useState('');
 
   // B. Pregnancy Ultrasound Form
@@ -212,14 +496,14 @@ export const VetFrontlineView: React.FC = () => {
   );
   const [ultrasoundNotes, setUltrasoundNotes] = useState('');
 
-  // C. Buck Breeding Soundness Check Form
+  // C. Buck BSE Form
   const [buckTag, setBuckTag] = useState('');
   const [buckReadiness, setBuckReadiness] = useState<'Ready' | 'Conditioning'>('Ready');
   const [scrotalSize, setScrotalSize] = useState<number>(32);
   const [semenScore, setSemenScore] = useState<'Excellent' | 'Good' | 'Fair' | 'Poor'>('Good');
   const [buckNotes, setBuckNotes] = useState('');
 
-  // D. Confirm Death Form (Necropsy & Cause Certification)
+  // D. Confirm Death Form (Necropsy & Certification)
   const [deathTag, setDeathTag] = useState('');
   const [isFalseAlarm, setIsFalseAlarm] = useState(false);
   const [deathCause, setDeathCause] = useState('Enterotoxemia (Pulpy Kidney)');
@@ -227,7 +511,7 @@ export const VetFrontlineView: React.FC = () => {
   const [deathDate, setDeathDate] = useState(todayStr);
   const [necropsyFindings, setNecropsyFindings] = useState('');
 
-  // E. Clear for Sale Form (Biosecurity & Withdrawal Hold Verification)
+  // E. Clear for Sale Form
   const [saleClearTag, setSaleClearTag] = useState('');
   const [saleClearNotes, setSaleClearNotes] = useState('');
 
@@ -235,7 +519,7 @@ export const VetFrontlineView: React.FC = () => {
   const [expenseTitle, setExpenseTitle] = useState('');
   const [expenseAmount, setExpenseAmount] = useState<number>(0);
 
-  // Pharmacy FEFO (First-Expiry-First-Out)
+  // Pharmacy FEFO
   const sortedMedications = useMemo(() => {
     return [...medications].sort((a, b) => {
       const expA = a.expiry_date ? new Date(a.expiry_date).getTime() : Infinity;
@@ -244,21 +528,12 @@ export const VetFrontlineView: React.FC = () => {
     });
   }, [medications]);
 
-  // Does awaiting ultrasound
-  const doesAwaitingUltrasound = useMemo(() => {
-    return breeding.filter(b => b.status === 'Active' && b.conception_status === 'Pending');
-  }, [breeding]);
-
   // Goats flagged Awaiting Vet
   const goatsAwaitingVetDeath = useMemo(() => {
     return goats.filter(g => g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation);
   }, [goats]);
 
-  // -------------------------------------------------------------
-  // RECORD SUBMISSIONS HANDLERS
-  // -------------------------------------------------------------
-
-  // 1. Submit Health Event (Checkup, CD&T, FAMACHA, Illness & Rx)
+  // Submit Health Event
   const handleSubmitHealthEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!healthTag.trim()) {
@@ -278,26 +553,35 @@ export const VetFrontlineView: React.FC = () => {
         const drug = medications.find(m => m.id === healthMedicationId);
         if (drug) {
           drugName = drug.name;
-          // Deduct from pharmacy stock
           const newQty = Math.max(0, drug.quantity - healthMedDose);
           await updateMedication(drug.id, { quantity: newQty });
         }
       }
 
-      // Calculate drug withdrawal hold
       let withdrawalDate: string | undefined = undefined;
       if (healthWithdrawalDays > 0) {
         withdrawalDate = new Date(Date.now() + healthWithdrawalDays * 86400000).toISOString().split('T')[0];
       }
 
-      // Save clinical health record
       await addHealth({
         goat_id: goat.id,
         condition: healthDiagnosis || `${healthEventType} conducted by Dr. ${vetName}`,
         treatment: drugName ? `${drugName} (${healthMedDose} ${healthMedUnit})` : 'Clinical Examination',
         checkup_date: todayStr,
-        checkup_type: healthEventType === 'Vaccination' ? 'Vaccination' : healthEventType === 'Deworming (FAMACHA)' ? 'Deworming' : healthEventType === 'Routine Checkup' ? 'Routine' : 'Illness',
-        status: healthNewStatus === 'Healthy' ? 'Healthy' : healthNewStatus === 'Under observation' ? 'Observation' : 'Under Treatment',
+        checkup_type:
+          healthEventType === 'Vaccination'
+            ? 'Vaccination'
+            : healthEventType === 'Deworming (FAMACHA)'
+            ? 'Deworming'
+            : healthEventType === 'Routine Checkup'
+            ? 'Routine'
+            : 'Illness',
+        status:
+          healthNewStatus === 'Healthy'
+            ? 'Healthy'
+            : healthNewStatus === 'Under observation'
+            ? 'Observation'
+            : 'Under Treatment',
         vet_name: vetName,
         notes: `${healthNotes}. Withdrawal hold: ${healthWithdrawalDays} days (until ${withdrawalDate || 'N/A'}).`,
         date: todayStr,
@@ -305,14 +589,12 @@ export const VetFrontlineView: React.FC = () => {
         diagnosis: healthDiagnosis || `${healthEventType} conducted by Dr. ${vetName}`,
       });
 
-      // Update goat status & withdrawal expiry
       await updateGoat(goat.id, {
         status: healthNewStatus === 'Healthy' ? 'Active' : (healthNewStatus as any),
         withdrawal_expiry: withdrawalDate,
-        cleared_for_sale: false, // Reset clearance on medication
+        cleared_for_sale: false,
       });
 
-      // Close matching clinical task if any
       const matchingTask = farmTasks.find(
         t => !t.is_completed && t.tag && t.tag.toUpperCase() === cleanTag
       );
@@ -331,13 +613,13 @@ export const VetFrontlineView: React.FC = () => {
       setHealthDiagnosis('');
       setHealthMedicationId('');
       setHealthNotes('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to record clinical event', 'error');
     }
   };
 
-  // 2. Submit Pregnancy Ultrasound Scan
+  // Submit Pregnancy Ultrasound Scan
   const handleSubmitUltrasound = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ultrasoundDoeTag.trim()) {
@@ -351,7 +633,6 @@ export const VetFrontlineView: React.FC = () => {
 
     try {
       if (ultrasoundResult === 'Pregnant') {
-        // Update breeding record: Confirmed
         if (matchBreeding) {
           await updateBreeding(matchBreeding.id, {
             conception_status: 'Confirmed',
@@ -360,14 +641,12 @@ export const VetFrontlineView: React.FC = () => {
             notes: `Ultrasound confirmed: ${ultrasoundFetuses} (${ultrasoundNotes}) by ${vetName}`,
           });
         }
-        // Update goat status to Pregnant
         const goat = goats.find(g => g.tag_number.toUpperCase() === cleanDoe);
         if (goat) {
           await updateGoat(goat.id, { status: 'Pregnant' });
         }
         showToast(`Doe #${cleanDoe} certified Pregnant (${ultrasoundFetuses})!`, 'success');
       } else {
-        // Failed conception
         if (matchBreeding) {
           await updateBreeding(matchBreeding.id, {
             conception_status: 'Failed',
@@ -381,9 +660,11 @@ export const VetFrontlineView: React.FC = () => {
         showToast(`Doe #${cleanDoe} marked Open (Failed)`, 'info');
       }
 
-      // Close ultrasound task
       const matchTask = farmTasks.find(
-        t => !t.is_completed && t.title.toLowerCase().includes('ultrasound') && t.tag?.toUpperCase() === cleanDoe
+        t =>
+          !t.is_completed &&
+          t.title.toLowerCase().includes('ultrasound') &&
+          t.tag?.toUpperCase() === cleanDoe
       );
       if (matchTask) {
         await toggleTaskDone(matchTask.id, true, matchTask.title);
@@ -396,13 +677,13 @@ export const VetFrontlineView: React.FC = () => {
       );
 
       setUltrasoundDoeTag('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to record ultrasound', 'error');
     }
   };
 
-  // 3. Submit Buck Breeding Soundness Check
+  // Submit Buck BSE Check
   const handleSubmitBuckCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buckTag.trim()) {
@@ -420,7 +701,6 @@ export const VetFrontlineView: React.FC = () => {
         });
       }
 
-      // Update goat record
       const goat = goats.find(g => g.tag_number.toUpperCase() === cleanBuck);
       if (goat) {
         await updateGoat(goat.id, {
@@ -429,9 +709,11 @@ export const VetFrontlineView: React.FC = () => {
         });
       }
 
-      // Close task
       const matchTask = farmTasks.find(
-        t => !t.is_completed && t.title.toLowerCase().includes('soundness') && t.tag?.toUpperCase() === cleanBuck
+        t =>
+          !t.is_completed &&
+          t.title.toLowerCase().includes('soundness') &&
+          t.tag?.toUpperCase() === cleanBuck
       );
       if (matchTask) {
         await toggleTaskDone(matchTask.id, true, matchTask.title);
@@ -445,13 +727,13 @@ export const VetFrontlineView: React.FC = () => {
 
       showToast(`Buck #${cleanBuck} status updated to ${buckReadiness}`, 'success');
       setBuckTag('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to update buck readiness', 'error');
     }
   };
 
-  // 4. Submit Death Confirmation (Necropsy / False Alarm)
+  // Submit Death Confirmation (Necropsy / False Alarm)
   const handleSubmitConfirmDeath = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!deathTag.trim()) {
@@ -467,7 +749,6 @@ export const VetFrontlineView: React.FC = () => {
 
     try {
       if (isFalseAlarm) {
-        // Not dead: False alarm! Return goat to active herd
         await updateGoat(goat.id, {
           status: 'Active',
           awaiting_vet_confirmation: false,
@@ -483,7 +764,6 @@ export const VetFrontlineView: React.FC = () => {
 
         showToast(`False alarm cleared for #${cleanTag}. Returned to Active herd.`, 'info');
       } else {
-        // Confirmed Dead: Autopsy & certification
         const cause = customDeathCause.trim() || deathCause;
         await addMortality({
           goat_id: goat.id,
@@ -493,10 +773,10 @@ export const VetFrontlineView: React.FC = () => {
           death_date: deathDate,
           death_cause: cause,
           death_examiner: vetName,
-          death_notes: necropsyFindings || 'Clinical cause certified post-mortem by veterinary officer.',
+          death_notes:
+            necropsyFindings || 'Clinical cause certified post-mortem by veterinary officer.',
         });
 
-        // Close verification task
         const matchTask = farmTasks.find(
           t => !t.is_completed && t.tag?.toUpperCase() === cleanTag && t.title.toLowerCase().includes('death')
         );
@@ -510,18 +790,21 @@ export const VetFrontlineView: React.FC = () => {
           `Necropsy findings: ${necropsyFindings || 'Certified clinical necropsy.'}`
         );
 
-        showToast(`Death confirmed for #${cleanTag}. Herd census and mortality rate updated.`, 'success');
+        showToast(
+          `Death confirmed for #${cleanTag}. Herd census and mortality rate updated.`,
+          'success'
+        );
       }
 
       setDeathTag('');
       setNecropsyFindings('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to process mortality certification', 'error');
     }
   };
 
-  // 5. Submit Clear for Sale (Biosecurity & Withdrawal Hold Check)
+  // Submit Clear for Sale
   const handleSubmitClearForSale = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!saleClearTag.trim()) {
@@ -535,7 +818,6 @@ export const VetFrontlineView: React.FC = () => {
       return;
     }
 
-    // Check withdrawal period
     if (goat.withdrawal_expiry) {
       const expDate = new Date(goat.withdrawal_expiry);
       if (expDate.getTime() > Date.now()) {
@@ -562,13 +844,13 @@ export const VetFrontlineView: React.FC = () => {
       showToast(`Goat #${cleanTag} marked Cleared for Sale`, 'success');
       setSaleClearTag('');
       setSaleClearNotes('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to clear goat for sale', 'error');
     }
   };
 
-  // 6. Submit Vet Expense (Approval Queue)
+  // Submit Vet Expense
   const handleSubmitVetExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (expenseAmount <= 0) {
@@ -596,17 +878,24 @@ export const VetFrontlineView: React.FC = () => {
       showToast('Clinical expense sent to Owner approval queue', 'success');
       setExpenseAmount(0);
       setExpenseTitle('');
-      setActiveTab('today');
+      setActiveTab('tasks');
     } catch {
       showToast('Failed to submit expense', 'error');
     }
   };
 
   // -------------------------------------------------------------
-  // 4. ALERTS DATA (New cases, low/expiring drugs, overdue follow-ups)
+  // 4. ALERTS / QUARANTINE DATA (Quarantine Unit + Clinical Alerts)
   // -------------------------------------------------------------
   const alertsList = useMemo(() => {
-    const list: Array<{ id: string; title: string; category: string; urgency: 'high' | 'normal'; desc: string; date: string }> = [];
+    const list: Array<{
+      id: string;
+      title: string;
+      category: string;
+      urgency: 'high' | 'normal';
+      desc: string;
+      date: string;
+    }> = [];
 
     // Goats awaiting vet death certification
     goatsAwaitingVetDeath.forEach(g => {
@@ -621,16 +910,18 @@ export const VetFrontlineView: React.FC = () => {
     });
 
     // Goats in observation / sick
-    goats.filter(g => g.status === 'Observation').forEach(g => {
-      list.push({
-        id: `sick-${g.id}`,
-        title: `Sick Goat In Observation: #${g.tag_number}`,
-        category: 'Clinical',
-        urgency: 'high',
-        desc: `Triage required: ${g.notes || 'Staff flagged observation'}.`,
-        date: todayStr,
+    goats
+      .filter(g => g.status === 'Observation' || g.status === 'Critical')
+      .forEach(g => {
+        list.push({
+          id: `sick-${g.id}`,
+          title: `${g.status === 'Critical' ? 'CRITICAL SICK ANIMAL' : 'Goat in Observation'}: #${g.tag_number}`,
+          category: 'Clinical',
+          urgency: 'high',
+          desc: `Triage required: ${g.notes || 'Staff flagged observation'}.`,
+          date: todayStr,
+        });
       });
-    });
 
     // Expired or near-expiry drugs in pharmacy
     medications.forEach(m => {
@@ -678,7 +969,9 @@ export const VetFrontlineView: React.FC = () => {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
-                <span className="font-semibold text-stone-900 dark:text-stone-100">{farmName || 'Lula Farm'}</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  {farmName || 'Lula Farm'}
+                </span>
                 <span>/</span>
                 <span className="text-blue-700 dark:text-blue-400 font-medium">Veterinary Officer</span>
               </div>
@@ -693,7 +986,7 @@ export const VetFrontlineView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveRole('Owner')}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors"
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
                 title="Return to Owner Administrator View"
               >
                 Exit to Owner
@@ -703,7 +996,7 @@ export const VetFrontlineView: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+              className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -711,19 +1004,19 @@ export const VetFrontlineView: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop & Tablet Top Nav Switcher */}
+        {/* Desktop & Tablet Top Nav Switcher (4 Pages: Tasks, Goats, Record, Quarantine) */}
         <div className="hidden sm:flex max-w-6xl mx-auto items-center gap-2 pt-3 mt-1 border-t border-stone-100 dark:border-stone-800/80">
           <button
             type="button"
-            onClick={() => setActiveTab('today')}
+            onClick={() => setActiveTab('tasks')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'today'
+              activeTab === 'tasks'
                 ? 'bg-blue-600 text-white shadow-2xs'
                 : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
-            <span>Today ({clinicalCases.length})</span>
+            <span>Tasks ({pendingDueCount})</span>
           </button>
           <button
             type="button"
@@ -738,7 +1031,7 @@ export const VetFrontlineView: React.FC = () => {
             }`}
           >
             <Search className="w-4 h-4" />
-            <span>Clinical Dossier</span>
+            <span>Goats ({clinicalHerd.length})</span>
           </button>
           <button
             type="button"
@@ -750,7 +1043,7 @@ export const VetFrontlineView: React.FC = () => {
             }`}
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Clinical Event</span>
+            <span>Record</span>
           </button>
           <button
             type="button"
@@ -761,8 +1054,10 @@ export const VetFrontlineView: React.FC = () => {
                 : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
-            <Bell className="w-4 h-4" />
-            <span>Alerts ({activeAlerts.length})</span>
+            <ShieldCheck className="w-4 h-4" />
+            <span>
+              Quarantine / Alerts ({quarantineGoats.length + activeAlerts.length})
+            </span>
           </button>
         </div>
       </header>
@@ -770,280 +1065,397 @@ export const VetFrontlineView: React.FC = () => {
       {/* Main Container */}
       <main className="max-w-6xl mx-auto px-4 py-5">
         {/* ========================================================= */}
-        {/* PAGE 1: TODAY (Clinical Cases & Quarantine Protocols) */}
+        {/* PAGE 1: TASKS (Due Activities: Quarantine, Vaccinations, Clinical Cases | Pending vs Recent) */}
         {/* ========================================================= */}
-        {activeTab === 'today' && (
+        {activeTab === 'tasks' && (
           <div className="space-y-4">
-            {/* Sub-tab segmented control */}
-            <div className="flex items-center gap-1.5 p-1 bg-stone-200/70 dark:bg-stone-800 rounded-xl max-w-sm">
-              <button
-                type="button"
-                onClick={() => setTodaySubTab('cases')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
-                  todaySubTab === 'cases'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                    : 'text-stone-600 dark:text-stone-400'
-                }`}
-              >
-                Clinical Cases ({clinicalCases.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTodaySubTab('quarantine')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
-                  todaySubTab === 'quarantine'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                    : 'text-stone-600 dark:text-stone-400'
-                }`}
-              >
-                Quarantine Protocols ({quarantineGoats.length})
-              </button>
+            {/* Sub-tab segmented control: Pending vs Recent */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 p-1 bg-stone-200/70 dark:bg-stone-800 rounded-xl max-w-xs">
+                <button
+                  type="button"
+                  onClick={() => setTaskTab('pending')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    taskTab === 'pending'
+                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-400'
+                  }`}
+                >
+                  Pending ({pendingDueCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskTab('recent')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    taskTab === 'recent'
+                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-400'
+                  }`}
+                >
+                  Recent ({myRecentVetActivities.length})
+                </button>
+              </div>
+
+              <span className="text-xs text-stone-500 hidden sm:inline">
+                {taskTab === 'pending'
+                  ? 'Clinical due operations & scheduled medical tasks'
+                  : 'Personal clinical actions log (max 20)'}
+              </span>
             </div>
 
-            {todaySubTab === 'cases' ? (
-              <div className="space-y-3">
-                {/* Pending Mortality Certifications reported by Staff */}
-                {goatsAwaitingVetDeath.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
-                        <Skull className="w-4 h-4" />
-                        <span>Pending Mortality Verification & Autopsy ({goatsAwaitingVetDeath.length})</span>
+            {taskTab === 'pending' ? (
+              <div className="space-y-4">
+                {/* 1. GROUPED QUARANTINE CARD (Grouped as one indicating animals under it, clicking takes to quarantine page) */}
+                <div
+                  onClick={() => setActiveTab('alerts')}
+                  className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800/80 shadow-xs hover:border-amber-400 cursor-pointer transition-all group"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                        <ShieldAlert className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
+                            Quarantine Biosecurity Unit
+                          </span>
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 font-extrabold">
+                            {quarantineGoats.length}{' '}
+                            {quarantineGoats.length === 1 ? 'Goat' : 'Goats'}
+                          </span>
+                        </div>
+                        <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+                          {quarantineGoats.length > 0
+                            ? `${quarantineGoats.length} animal${
+                                quarantineGoats.length === 1 ? '' : 's'
+                              } currently isolated under strict observation & biosecurity screening`
+                            : 'Quarantine enclosure clear (0 animals currently isolated)'}
+                        </p>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      {goatsAwaitingVetDeath.map(g => (
-                        <div key={g.id} className="p-3 bg-white dark:bg-stone-900 rounded-xl border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-stone-900 dark:text-stone-100">#{g.tag_number}</span>
-                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold">Awaiting Certification</span>
-                            </div>
-                            <p className="text-xs text-stone-500 mt-0.5">
-                              Reported by {g.death_reported_by || "Staff"} {g.death_reported_at ? "on " + g.death_reported_at.split("T")[0] : ""}
-                              {g.death_sighting_notes ? " • " + g.death_sighting_notes : ""}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeathTag(g.tag_number);
-                              setActiveRecordAction("confirm_death");
-                              setActiveTab("record");
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
-                          >
-                            Certify & Autopsy
-                          </button>
-                        </div>
-                      ))}
+
+                    <div className="flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400 group-hover:translate-x-0.5 transition-transform shrink-0">
+                      <span>View Quarantine Page</span>
+                      <ChevronRight className="w-4 h-4" />
                     </div>
                   </div>
-                )}
 
-                <div className="flex items-center justify-between text-xs text-stone-500">
-                  <span>{clinicalCases.length} pending clinical cases</span>
-                  <span>Urgent sick triage, ultrasounds & vaccines</span>
+                  {quarantineGoats.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-amber-200/70 dark:border-amber-800/60 flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 mr-1">
+                        Animals under isolation:
+                      </span>
+                      {quarantineGoats.map(g => (
+                        <span
+                          key={g.id}
+                          className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-white dark:bg-stone-900 border border-amber-300 dark:border-amber-700 text-stone-800 dark:text-stone-200 shadow-2xs"
+                        >
+                          #{g.tag_number} {g.name ? `(${g.name})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {clinicalCases.length === 0 ? (
-                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                    <CheckCircle2 className="w-10 h-10 text-blue-600 mx-auto mb-2" />
-                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Pending Clinical Cases</p>
-                    <p className="text-xs text-stone-500 mt-0.5">Herd health status is fully up to date.</p>
+                {/* 2. VACCINATIONS SCHEDULED BY OWNER / ADMIN */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-bold text-xs uppercase tracking-wider">
+                      <Syringe className="w-4 h-4" />
+                      <span>Owner-Scheduled Vaccinations ({scheduledVaccinations.length})</span>
+                    </div>
+                    <span className="text-[11px] text-stone-400">Scheduled by Farm Owner</span>
                   </div>
-                ) : (
-                  <div className="space-y-2">
-                    {clinicalCases.map(task => (
-                      <div
-                        key={task.id}
-                        className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                              {task.category}
-                            </span>
-                            {task.tag && (
-                              <span className="text-[11px] font-mono font-bold text-stone-700 dark:text-stone-300">
-                                #{task.tag}
-                              </span>
-                            )}
-                            {task.urgency === 'urgent' && (
-                              <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                                Urgent
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-0.5">
-                            {task.title}
-                          </p>
-                          {task.description && (
-                            <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">{task.description}</p>
-                          )}
-                        </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {task.tag && (
+                  {scheduledVaccinations.length === 0 ? (
+                    <div className="p-4 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500">
+                      No upcoming vaccinations scheduled by the owner. Herd immunization is on schedule.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {scheduledVaccinations.map(v => (
+                        <div
+                          key={v.id}
+                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                                {v.title}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                  v.status === 'Overdue'
+                                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                    : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                }`}
+                              >
+                                {v.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              Target: <strong>{v.target}</strong> ({v.animalCount} head) • Due:{' '}
+                              <strong>{v.date}</strong>
+                              {v.notes ? ` • ${v.notes}` : ''}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => {
-                                setHealthTag(task.tag || '');
+                                if (v.tag) {
+                                  setHealthTag(v.tag);
+                                }
+                                setHealthEventType('Vaccination');
+                                setHealthDiagnosis(v.title);
                                 setActiveRecordAction('health');
                                 setActiveTab('record');
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition-colors cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                             >
-                              Examine
+                              <Syringe className="w-3.5 h-3.5" />
+                              <span>Administer</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleMarkTaskDone(task.id, task.title)}
-                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Done</span>
-                          </button>
+                            {v.taskId ? (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkTaskDone(v.taskId!, v.title)}
+                                className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 3. ANIMALS FLAGGED OR REPORTED BY STAFF (Critical, Under Observation, Under Treatment) */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
+                      <HeartPulse className="w-4 h-4" />
+                      <span>
+                        Animals Flagged &amp; Reported by Staff ({flaggedClinicalGoats.length})
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-stone-400">Critical / Observation / Treatment</span>
                   </div>
-                )}
+
+                  {flaggedClinicalGoats.length === 0 ? (
+                    <div className="p-6 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-1.5" />
+                      <p className="font-bold text-stone-800 dark:text-stone-200">No Sick or Flagged Animals</p>
+                      <p className="text-stone-400 mt-0.5">Staff have reported no critical cases or observation alerts.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {flaggedClinicalGoats.map(goat => {
+                        const st = (goat.status || '').toLowerCase();
+                        const isCritical = st === 'critical';
+                        const isAwaiting = st === 'awaiting vet' || goat.awaiting_vet_confirmation;
+                        const isObs = st === 'observation' || st === 'under observation';
+                        const isTreat = st === 'under treatment' || st === 'treatment' || st === 'sick';
+
+                        return (
+                          <div
+                            key={goat.id}
+                            className={`p-3.5 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs flex items-center justify-between gap-3 ${
+                              isCritical || isAwaiting
+                                ? 'border-rose-300 dark:border-rose-900/70 bg-rose-50/40 dark:bg-rose-950/20'
+                                : isObs
+                                ? 'border-amber-300 dark:border-amber-900/60 bg-amber-50/30 dark:bg-amber-950/15'
+                                : 'border-purple-300 dark:border-purple-900/60 bg-purple-50/20 dark:bg-purple-950/10'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">
+                                  #{goat.tag_number}
+                                </span>
+                                {goat.name && (
+                                  <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                                    ({goat.name})
+                                  </span>
+                                )}
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${
+                                    isCritical || isAwaiting
+                                      ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                      : isObs
+                                      ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                      : 'bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                                  }`}
+                                >
+                                  {isAwaiting ? 'Awaiting Vet / Necropsy' : goat.status}
+                                </span>
+                                {goat.group && (
+                                  <span className="text-[11px] text-stone-400">
+                                    Group {goat.group}
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-xs text-stone-600 dark:text-stone-300 mt-1 line-clamp-2">
+                                {isAwaiting ? (
+                                  <span>
+                                    Staff reported sighting:{' '}
+                                    <strong>{goat.death_reported_by || 'Staff'}</strong>
+                                    {goat.death_sighting_notes ? ` • "${goat.death_sighting_notes}"` : ''}
+                                  </span>
+                                ) : (
+                                  <span>
+                                    Clinical notes / symptoms:{' '}
+                                    {goat.notes || 'Staff flagged for observation.'}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {isAwaiting ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDeathTag(goat.tag_number);
+                                    setActiveRecordAction('confirm_death');
+                                    setActiveTab('record');
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  Autopsy / Certify
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHealthTag(goat.tag_number);
+                                    setHealthDiagnosis(goat.notes || '');
+                                    setActiveRecordAction('health');
+                                    setActiveTab('record');
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                                >
+                                  <Stethoscope className="w-3.5 h-3.5" />
+                                  <span>Examine &amp; Treat</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
-              /* Veterinary Quarantine Protocols: Day 3 Screening, Day 7 CD&T, Day 14 FAMACHA, Day 30 Final Assessment */
+              /* TAB: RECENT (Personal Vet Activities Only, Privacy Preserved, Max 20) */
               <div className="space-y-3">
-                {quarantineGoats.length === 0 ? (
-                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                    <ShieldCheck className="w-10 h-10 text-blue-600 mx-auto mb-2" />
-                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Quarantine Cases Active</p>
-                    <p className="text-xs text-stone-500 mt-0.5">All animals cleared to herd pens.</p>
+                {myRecentVetActivities.length === 0 ? (
+                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-2">
+                    <Clock className="w-9 h-9 text-stone-400 mx-auto mb-1" />
+                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">
+                      No Personal Clinical Activities Recorded Yet
+                    </p>
+                    <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                      Operations you perform (such as examinations, drug administrations, ultrasound scans, buck BSE checks, necropsies, and quarantine certifications) will appear here in your personal history (max 20).
+                    </p>
                   </div>
                 ) : (
-                  quarantineGoats.map(goat => {
-                    const routines = goat.quarantine_routines || [];
-                    const day3 = routines.find(r => r.dayOffset === 3 || r.name.toLowerCase().includes('screen'));
-                    const day7 = routines.find(r => r.dayOffset === 7 || r.name.toLowerCase().includes('cd&t'));
-                    const day14 = routines.find(r => r.dayOffset === 14 || r.name.toLowerCase().includes('famacha'));
-                    const day30 = routines.find(r => r.dayOffset === 30 || r.name.toLowerCase().includes('final'));
+                  <div className="space-y-2">
+                    {myRecentVetActivities.map(act => {
+                      let timeStr = '';
+                      if (act.timestamp) {
+                        try {
+                          const dateObj = new Date(act.timestamp);
+                          const isToday = act.timestamp.startsWith(todayStr);
+                          if (isToday) {
+                            timeStr = dateObj.toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            });
+                          } else {
+                            timeStr = `${dateObj.toLocaleDateString([], {
+                              month: 'short',
+                              day: 'numeric',
+                            })} • ${dateObj.toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`;
+                          }
+                        } catch {
+                          timeStr = act.timestamp;
+                        }
+                      }
 
-                    return (
-                      <div
-                        key={goat.id}
-                        className="p-4 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                              Goat #{goat.tag_number}
-                            </span>
-                            <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                              {goat.name || goat.breed} · Group {goat.group || 'Quarantine'}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setHealthTag(goat.tag_number);
-                              setActiveRecordAction('health');
-                              setActiveTab('record');
-                            }}
-                            className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                      return (
+                        <div
+                          key={act.id}
+                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-start gap-3"
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                              act.category === 'Health'
+                                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                                : act.category === 'Breeding'
+                                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
+                                : act.category === 'Mortality'
+                                ? 'bg-stone-100 dark:bg-stone-800 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                                : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                            }`}
                           >
-                            Open Clinical Form →
-                          </button>
-                        </div>
-
-                        {/* 4 Vet Health Gates */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-stone-100 dark:border-stone-800">
-                          {/* Day 3: Clinical Screening */}
-                          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
-                            <div>
-                              <p className="text-xs font-bold text-stone-800 dark:text-stone-200">Day 3 Screening</p>
-                              <p className="text-[11px] text-stone-500">TPR, lungs & mucosal exam</p>
-                            </div>
-                            {day3?.completed ? (
-                              <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> Certified
-                              </span>
+                            {act.category === 'Health' ? (
+                              <Stethoscope className="w-4 h-4" />
+                            ) : act.category === 'Breeding' ? (
+                              <GitMerge className="w-4 h-4" />
+                            ) : act.category === 'Mortality' ? (
+                              <Skull className="w-4 h-4" />
                             ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleCompleteVetRoutine(goat.tag_number, day3?.id || 'day-3', 'Day 3 Screening')}
-                                className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
-                              >
-                                Certify
-                              </button>
+                              <CheckCircle2 className="w-4 h-4" />
                             )}
                           </div>
 
-                          {/* Day 7: CD&T Vaccine */}
-                          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
-                            <div>
-                              <p className="text-xs font-bold text-stone-800 dark:text-stone-200">Day 7 CD&T Vaccine</p>
-                              <p className="text-[11px] text-stone-500">Clostridial & Tetanus toxoid</p>
-                            </div>
-                            {day7?.completed ? (
-                              <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> Injected
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleCompleteVetRoutine(goat.tag_number, day7?.id || 'day-7', 'Day 7 CD&T Vaccine')}
-                                className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                                  act.category === 'Health'
+                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                                    : act.category === 'Breeding'
+                                    ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                    : act.category === 'Mortality'
+                                    ? 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                }`}
                               >
-                                Administer
-                              </button>
-                            )}
-                          </div>
+                                {act.category}
+                              </span>
+                              {timeStr && (
+                                <span className="text-[11px] font-medium text-stone-400 flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {timeStr}
+                                </span>
+                              )}
+                            </div>
 
-                          {/* Day 14: FAMACHA Scoring */}
-                          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
-                            <div>
-                              <p className="text-xs font-bold text-stone-800 dark:text-stone-200">Day 14 FAMACHA</p>
-                              <p className="text-[11px] text-stone-500">Haemonchus anemia mucosal check</p>
-                            </div>
-                            {day14?.completed ? (
-                              <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> Scored
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleCompleteVetRoutine(goat.tag_number, day14?.id || 'day-14', 'Day 14 FAMACHA')}
-                                className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
-                              >
-                                Check
-                              </button>
-                            )}
-                          </div>
+                            <p className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
+                              {formatVetActionDisplay(act.action)}
+                            </p>
 
-                          {/* Day 30: Final Exit Assessment */}
-                          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
-                            <div>
-                              <p className="text-xs font-bold text-stone-800 dark:text-stone-200">Day 30 Final Clearance</p>
-                              <p className="text-[11px] text-stone-500">Release biosecurity certificate</p>
-                            </div>
-                            {day30?.completed ? (
-                              <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> Cleared
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleCompleteVetRoutine(goat.tag_number, day30?.id || 'day-30', 'Day 30 Final Clearance')}
-                                className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
-                              >
-                                Clear
-                              </button>
+                            {act.details && (
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
+                                {act.details}
+                              </p>
                             )}
                           </div>
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             )}
@@ -1051,10 +1463,10 @@ export const VetFrontlineView: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* PAGE 2: GOATS (Dossier & Full Medical History) */}
+        {/* PAGE 2: GOATS (Strictly Clinical Conditions: Under Observation, Under Treatment, Quarantine, Critical, Pregnant) */}
         {/* ========================================================= */}
         {activeTab === 'goats' && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {selectedGoatProfile ? (
               /* Single Goat Clinical Dossier */
               <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
@@ -1064,7 +1476,7 @@ export const VetFrontlineView: React.FC = () => {
                     onClick={() => setSelectedGoatProfile(null)}
                     className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer"
                   >
-                    ← Back to Herd Directory
+                    ← Back to Clinical Herd
                   </button>
                   <button
                     type="button"
@@ -1103,7 +1515,8 @@ export const VetFrontlineView: React.FC = () => {
                   <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
                     <span>
-                      Active Drug Withdrawal Hold in effect until <strong>{selectedGoatProfile.withdrawal_expiry}</strong>. Not cleared for slaughter or commercial sale.
+                      Active Drug Withdrawal Hold in effect until{' '}
+                      <strong>{selectedGoatProfile.withdrawal_expiry}</strong>. Not cleared for slaughter or commercial sale.
                     </span>
                   </div>
                 )}
@@ -1127,7 +1540,8 @@ export const VetFrontlineView: React.FC = () => {
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-stone-800 dark:text-stone-200">
-                              {rec.type || rec.checkup_type || 'Examination'} — {rec.diagnosis || rec.condition || 'General Checkup'}
+                              {rec.type || rec.checkup_type || 'Examination'} —{' '}
+                              {rec.diagnosis || rec.condition || 'General Checkup'}
                             </span>
                             <span className="text-stone-400">{rec.date || rec.checkup_date}</span>
                           </div>
@@ -1142,69 +1556,180 @@ export const VetFrontlineView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              /* Herd Search List */
+              /* Clinical Herd List (Filtered strictly to non-active/non-sold: observation, treatment, quarantine, critical, pregnant) */
               <div className="space-y-3">
+                {/* Search Bar */}
                 <div className="relative">
                   <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search clinical records by tag # (e.g. 110), name or breed..."
+                    placeholder="Search clinical herd by tag #, name, breed, or condition..."
                     value={goatSearchQuery}
                     onChange={e => setGoatSearchQuery(e.target.value)}
                     className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
                   />
                 </div>
 
+                {/* Condition Pills: strictly the requested conditions */}
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-                  {(['ALL', 'A', 'B', 'C', 'D'] as const).map(grp => (
-                    <button
-                      key={grp}
-                      type="button"
-                      onClick={() => setSelectedGroupFilter(grp)}
-                      className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer shrink-0 ${
-                        selectedGroupFilter === grp
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-800'
-                      }`}
-                    >
-                      {grp === 'ALL' ? 'All Groups' : `Group ${grp}`}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('ALL')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'ALL'
+                        ? 'bg-blue-600 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-800'
+                    }`}
+                  >
+                    All Special Cases ({clinicalHerd.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('Critical')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'Critical'
+                        ? 'bg-rose-600 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60'
+                    }`}
+                  >
+                    Critical ({clinicalCounts.critical})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('Under Observation')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'Under Observation'
+                        ? 'bg-amber-600 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60'
+                    }`}
+                  >
+                    Under Observation ({clinicalCounts.observation})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('Under Treatment')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'Under Treatment'
+                        ? 'bg-purple-600 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-900/60'
+                    }`}
+                  >
+                    Under Treatment ({clinicalCounts.treatment})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('Quarantine')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'Quarantine'
+                        ? 'bg-amber-700 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                    }`}
+                  >
+                    Quarantine ({clinicalCounts.quarantine})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClinicalConditionFilter('Pregnant')}
+                    className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer shrink-0 ${
+                      clinicalConditionFilter === 'Pregnant'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'bg-white dark:bg-stone-900 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60'
+                    }`}
+                  >
+                    Pregnant ({clinicalCounts.pregnant})
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                  {filteredGoats.map(goat => (
-                    <div
-                      key={goat.id}
-                      onClick={() => setSelectedGoatProfile(goat)}
-                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs hover:border-blue-500 cursor-pointer transition-all flex items-center justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm text-stone-900 dark:text-stone-100">
-                            #{goat.tag_number}
-                          </span>
-                          <span className="text-[11px] text-stone-500">· Group {goat.group || 'A'}</span>
+                {filteredClinicalGoats.length === 0 ? (
+                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-1" />
+                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">
+                      No Animals Under Selected Condition
+                    </p>
+                    <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                      All routine active herd members are healthy. Non-routine animals (observation, treatment, quarantine, critical, pregnant) will show up here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {filteredClinicalGoats.map(goat => {
+                      const st = (goat.status || '').toLowerCase();
+                      const isCrit = st === 'critical' || goat.awaiting_vet_confirmation;
+                      const isObs = st === 'observation' || st === 'under observation';
+                      const isTreat = st === 'under treatment' || st === 'treatment' || st === 'sick';
+                      const isQuar = st === 'quarantine';
+                      const isPreg = st === 'pregnant';
+
+                      return (
+                        <div
+                          key={goat.id}
+                          onClick={() => setSelectedGoatProfile(goat)}
+                          className={`p-3.5 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs hover:border-blue-500 cursor-pointer transition-all flex items-center justify-between ${
+                            isCrit
+                              ? 'border-rose-300 dark:border-rose-800/80'
+                              : isObs
+                              ? 'border-amber-300 dark:border-amber-800/80'
+                              : isTreat
+                              ? 'border-purple-300 dark:border-purple-800/80'
+                              : isQuar
+                              ? 'border-orange-300 dark:border-orange-800/80'
+                              : 'border-emerald-300 dark:border-emerald-800/80'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                                #{goat.tag_number}
+                              </span>
+                              {goat.name && (
+                                <span className="text-xs text-stone-500 truncate">
+                                  ({goat.name})
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                  isCrit
+                                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                    : isObs
+                                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                    : isTreat
+                                    ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300'
+                                    : isQuar
+                                    ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
+                                    : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                }`}
+                              >
+                                {goat.status}
+                              </span>
+                              <span className="text-[11px] text-stone-500">
+                                {goat.breed} · {goat.gender}
+                              </span>
+                            </div>
+                            {goat.notes && (
+                              <p className="text-[11px] text-stone-500 truncate mt-1">
+                                {goat.notes}
+                              </p>
+                            )}
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-stone-400 shrink-0 ml-2" />
                         </div>
-                        <p className="text-xs text-stone-500 truncate mt-0.5">
-                          {goat.breed} · {goat.gender} · {goat.status || 'Active'}
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-stone-400" />
-                    </div>
-                  ))}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
 
         {/* ========================================================= */}
-        {/* PAGE 3: RECORD (7 Veterinary Sub-pages) */}
+        {/* PAGE 3: RECORD (7 Veterinary Clinical Actions - Horizontal Alignment) */}
         {/* ========================================================= */}
         {activeTab === 'record' && (
           <div className="space-y-4">
-            {/* Record Action Selector Bar */}
+            {/* Horizontal Record Action Selector Bar */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
               {[
                 { id: 'health', label: 'Log Health Event' },
@@ -1240,7 +1765,9 @@ export const VetFrontlineView: React.FC = () => {
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Goat Tag # *</label>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Goat Tag # *
+                      </label>
                       <input
                         type="text"
                         required
@@ -1251,7 +1778,9 @@ export const VetFrontlineView: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Event Type</label>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Event Type
+                      </label>
                       <select
                         value={healthEventType}
                         onChange={e => setHealthEventType(e.target.value as any)}
@@ -1266,7 +1795,9 @@ export const VetFrontlineView: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Clinical Diagnosis</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Clinical Diagnosis / Reason
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. Pneumonia, Coccidiosis, Foot Rot, Mastitis"
@@ -1295,10 +1826,14 @@ export const VetFrontlineView: React.FC = () => {
                     >
                       <option value="">No Medication / Exam Only</option>
                       {sortedMedications.map(m => {
-                        const isExpired = m.expiry_date && new Date(m.expiry_date).getTime() < Date.now();
+                        const isExpired =
+                          m.expiry_date && new Date(m.expiry_date).getTime() < Date.now();
                         return (
                           <option key={m.id} value={m.id} disabled={Boolean(isExpired)}>
-                            {m.name} ({m.quantity} {m.unit} left) {isExpired ? '— [EXPIRED - BLOCKED]' : `— Exp: ${m.expiry_date || 'N/A'}`}
+                            {m.name} ({m.quantity} {m.unit} left){' '}
+                            {isExpired
+                              ? '— [EXPIRED - BLOCKED]'
+                              : `— Exp: ${m.expiry_date || 'N/A'}`}
                           </option>
                         );
                       })}
@@ -1307,7 +1842,9 @@ export const VetFrontlineView: React.FC = () => {
                     {healthMedicationId && (
                       <div className="grid grid-cols-2 gap-3 pt-2">
                         <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Dose Administered</label>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Dose Administered
+                          </label>
                           <input
                             type="number"
                             step="0.5"
@@ -1317,7 +1854,9 @@ export const VetFrontlineView: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Withdrawal Days</label>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Withdrawal Days
+                          </label>
                           <input
                             type="number"
                             value={healthWithdrawalDays}
@@ -1330,7 +1869,9 @@ export const VetFrontlineView: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Prognosis / Status</label>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Prognosis / Status
+                    </label>
                     <select
                       value={healthNewStatus}
                       onChange={e => setHealthNewStatus(e.target.value as any)}
@@ -1342,327 +1883,15 @@ export const VetFrontlineView: React.FC = () => {
                     </select>
                   </div>
 
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                  >
-                    Save Clinical Event &amp; Deduct Pharmacy Stock
-                  </button>
-                </form>
-              )}
-
-              {/* 2. PREGNANCY ULTRASOUND */}
-              {activeRecordAction === 'ultrasound' && (
-                <form onSubmit={handleSubmitUltrasound} className="space-y-3.5 max-w-xl">
-                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                    Pregnancy Ultrasound Scan (Day 45-60)
-                  </h3>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Doe Tag # *</label>
-                    <select
-                      required
-                      value={ultrasoundDoeTag}
-                      onChange={e => setUltrasoundDoeTag(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                    >
-                      <option value="">Select Doe awaiting scan...</option>
-                      {doesAwaitingUltrasound.map(d => (
-                        <option key={d.id} value={d.female_id}>
-                          Doe #{d.female_id} (Mated on {d.mating_date})
-                        </option>
-                      ))}
-                      {/* Fallback to any active goat */}
-                      {goats.map(g => (
-                        <option key={g.id} value={g.tag_number}>
-                          Goat #{g.tag_number} ({g.breed})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setUltrasoundResult('Pregnant')}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        ultrasoundResult === 'Pregnant'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Confirmed Pregnant
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setUltrasoundResult('Not Pregnant')}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        ultrasoundResult === 'Not Pregnant'
-                          ? 'bg-rose-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Not Pregnant / Open
-                    </button>
-                  </div>
-
-                  {ultrasoundResult === 'Pregnant' && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Fetus Count</label>
-                        <select
-                          value={ultrasoundFetuses}
-                          onChange={e => setUltrasoundFetuses(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                        >
-                          <option value="Single">Single Kid</option>
-                          <option value="Twins">Twins</option>
-                          <option value="Triplets">Triplets</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Expected Kidding Date</label>
-                        <input
-                          type="date"
-                          value={ultrasoundExpectedDate}
-                          onChange={e => setUltrasoundExpectedDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                  >
-                    Save Ultrasound Result &amp; Update Roster
-                  </button>
-                </form>
-              )}
-
-              {/* 3. BUCK BREEDING SOUNDNESS CHECK */}
-              {activeRecordAction === 'buck_check' && (
-                <form onSubmit={handleSubmitBuckCheck} className="space-y-3.5 max-w-xl">
-                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                    Buck Breeding Soundness Exam (BSE)
-                  </h3>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Buck Tag # *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. GT-B01"
-                      value={buckTag}
-                      onChange={e => setBuckTag(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Scrotal Circ (cm)</label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={scrotalSize}
-                        onChange={e => setScrotalSize(parseFloat(e.target.value))}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Semen Motility Score</label>
-                      <select
-                        value={semenScore}
-                        onChange={e => setSemenScore(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                      >
-                        <option value="Excellent">Excellent (&gt;80% Progressive)</option>
-                        <option value="Good">Good (60-80%)</option>
-                        <option value="Fair">Fair (40-60%)</option>
-                        <option value="Poor">Poor (&lt;40%)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setBuckReadiness('Ready')}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        buckReadiness === 'Ready'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Certified Ready for Mating
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBuckReadiness('Conditioning')}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        buckReadiness === 'Conditioning'
-                          ? 'bg-amber-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Needs More Conditioning
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                  >
-                    Save Exam &amp; Update Pre-Breeding Status
-                  </button>
-                </form>
-              )}
-
-              {/* 4. CONFIRM DEATH (NECROPSY / FALSE ALARM) */}
-              {activeRecordAction === 'confirm_death' && (
-                <form onSubmit={handleSubmitConfirmDeath} className="space-y-3.5 max-w-xl">
-                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                    Verify Mortality Sighting (Two-Man Rule)
-                  </h3>
-
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      Goat Tag # (Flagged Awaiting Vet) *
+                      Clinical Notes
                     </label>
-                    <select
-                      required
-                      value={deathTag}
-                      onChange={e => setDeathTag(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                    >
-                      <option value="">Select Flagged Goat...</option>
-                      {goatsAwaitingVetDeath.map(g => (
-                        <option key={g.id} value={g.tag_number}>
-                          Goat #{g.tag_number} (Flagged by {g.death_reported_by || 'Staff'})
-                        </option>
-                      ))}
-                      {/* Fallback to any goat */}
-                      {goats.map(g => (
-                        <option key={g.id} value={g.tag_number}>
-                          Goat #{g.tag_number} ({g.breed})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setIsFalseAlarm(false)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        !isFalseAlarm
-                          ? 'bg-rose-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Certify Cause of Death
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsFalseAlarm(true)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                        isFalseAlarm
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Mark Not Dead (False Alarm)
-                    </button>
-                  </div>
-
-                  {!isFalseAlarm ? (
-                    <div className="space-y-3 pt-2">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Primary Cause of Death *
-                        </label>
-                        <select
-                          value={deathCause}
-                          onChange={e => setDeathCause(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                        >
-                          <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
-                          <option value="Pneumonia / Caprine Respiratory Disease">Pneumonia / CRD</option>
-                          <option value="Severe Haemonchosis / Anemia">Severe Haemonchosis / Anemia</option>
-                          <option value="Acute Bloat">Acute Bloat</option>
-                          <option value="Coccidiosis">Coccidiosis</option>
-                          <option value="Dystocia / Kidding Complication">Dystocia / Kidding Complication</option>
-                          <option value="Predator Attack">Predator Attack</option>
-                          <option value="Other">Other (Specify below)</option>
-                        </select>
-                        {deathCause === 'Other' && (
-                          <input
-                            type="text"
-                            placeholder="Enter specific cause..."
-                            value={customDeathCause}
-                            onChange={e => setCustomDeathCause(e.target.value)}
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-2"
-                          />
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Necropsy / Post-Mortem Findings
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={necropsyFindings}
-                          onChange={e => setNecropsyFindings(e.target.value)}
-                          placeholder="Intestinal hemorrhages, lung consolidation, kidney softening..."
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl text-xs text-emerald-800 dark:text-emerald-300">
-                      Tag will be restored to Active herd and staff notification cleared.
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                  >
-                    {isFalseAlarm ? 'Confirm Animal is Alive (Clear Flag)' : 'Confirm Death & Recalculate Mortality'}
-                  </button>
-                </form>
-              )}
-
-              {/* 5. CLEAR FOR SALE */}
-              {activeRecordAction === 'clear_sale' && (
-                <form onSubmit={handleSubmitClearForSale} className="space-y-3.5 max-w-xl">
-                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                    Pre-Sale Biosecurity &amp; Health Clearance
-                  </h3>
-                  <p className="text-xs text-stone-500">
-                    Confirms goat is disease-free, completed quarantine, and passed all pharmaceutical withdrawal periods.
-                  </p>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Goat Tag # *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. GT-088"
-                      value={saleClearTag}
-                      onChange={e => setSaleClearTag(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">Certification Notes</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Body score 3.5, no ectoparasites, clean mucosa"
-                      value={saleClearNotes}
-                      onChange={e => setSaleClearNotes(e.target.value)}
+                    <textarea
+                      rows={2}
+                      value={healthNotes}
+                      onChange={e => setHealthNotes(e.target.value)}
+                      placeholder="Symptoms, temperature, respiratory sounds, or progress..."
                       className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                     />
                   </div>
@@ -1671,70 +1900,404 @@ export const VetFrontlineView: React.FC = () => {
                     type="submit"
                     className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
                   >
-                    Certify Cleared for Sale
+                    Save Clinical Event &amp; Update Herd Status
                   </button>
                 </form>
               )}
 
-              {/* 6. PHARMACY FEFO LOOKUP */}
+              {/* 2. PREGNANCY ULTRASOUND */}
+              {activeRecordAction === 'ultrasound' && (
+                <form onSubmit={handleSubmitUltrasound} className="space-y-3.5 max-w-xl">
+                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                    Pregnancy Ultrasound Scan
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Doe Tag # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. GT-045"
+                      value={ultrasoundDoeTag}
+                      onChange={e => setUltrasoundDoeTag(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Scan Outcome
+                      </label>
+                      <select
+                        value={ultrasoundResult}
+                        onChange={e => setUltrasoundResult(e.target.value as any)}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
+                      >
+                        <option value="Pregnant">Pregnant (Confirmed)</option>
+                        <option value="Not Pregnant">Open / Not Pregnant (Failed)</option>
+                      </select>
+                    </div>
+
+                    {ultrasoundResult === 'Pregnant' && (
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Fetus Count
+                        </label>
+                        <select
+                          value={ultrasoundFetuses}
+                          onChange={e => setUltrasoundFetuses(e.target.value as any)}
+                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
+                        >
+                          <option value="Single">Single (1 Kid)</option>
+                          <option value="Twins">Twins (2 Kids)</option>
+                          <option value="Triplets">Triplets (3 Kids)</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  {ultrasoundResult === 'Pregnant' && (
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Expected Kidding Date
+                      </label>
+                      <input
+                        type="date"
+                        value={ultrasoundExpectedDate}
+                        onChange={e => setUltrasoundExpectedDate(e.target.value)}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Ultrasound Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={ultrasoundNotes}
+                      onChange={e => setUltrasoundNotes(e.target.value)}
+                      placeholder="Heartbeat detected, gestational age, uterine tone..."
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    Certify Pregnancy Ultrasound
+                  </button>
+                </form>
+              )}
+
+              {/* 3. BUCK BSE EXAM */}
+              {activeRecordAction === 'buck_check' && (
+                <form onSubmit={handleSubmitBuckCheck} className="space-y-3.5 max-w-xl">
+                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                    Buck Breeding Soundness Examination (BSE)
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Buck Tag # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. BUCK-01"
+                      value={buckTag}
+                      onChange={e => setBuckTag(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Readiness
+                      </label>
+                      <select
+                        value={buckReadiness}
+                        onChange={e => setBuckReadiness(e.target.value as any)}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
+                      >
+                        <option value="Ready">Certified Ready</option>
+                        <option value="Conditioning">Needs Conditioning</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Scrotal (cm)
+                      </label>
+                      <input
+                        type="number"
+                        value={scrotalSize}
+                        onChange={e => setScrotalSize(parseFloat(e.target.value))}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Semen Score
+                      </label>
+                      <select
+                        value={semenScore}
+                        onChange={e => setSemenScore(e.target.value as any)}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
+                      >
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Fair">Fair</option>
+                        <option value="Poor">Poor</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      BSE Clinical Findings
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={buckNotes}
+                      onChange={e => setBuckNotes(e.target.value)}
+                      placeholder="Libido, testicular symmetry, leg soundness, penile condition..."
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    Certify Buck BSE Soundness
+                  </button>
+                </form>
+              )}
+
+              {/* 4. CONFIRM DEATH & AUTOPSY */}
+              {activeRecordAction === 'confirm_death' && (
+                <form onSubmit={handleSubmitConfirmDeath} className="space-y-3.5 max-w-xl">
+                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                    <Skull className="w-5 h-5 text-rose-600" />
+                    <span>Mortality Certification &amp; Autopsy</span>
+                  </h3>
+
+                  <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700">
+                    <label className="flex items-center gap-2 text-xs font-bold text-stone-800 dark:text-stone-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isFalseAlarm}
+                        onChange={e => setIsFalseAlarm(e.target.checked)}
+                        className="w-4 h-4 rounded text-blue-600 cursor-pointer"
+                      />
+                      <span>False Alarm / Animal is Alive &amp; Healthy</span>
+                    </label>
+                    <p className="text-[11px] text-stone-500 mt-1 pl-6">
+                      Check this if staff mistakenly reported this goat as dead. This will return the goat to active status.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Goat Tag # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. GT-088"
+                      value={deathTag}
+                      onChange={e => setDeathTag(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
+                    />
+                  </div>
+
+                  {!isFalseAlarm && (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Primary Cause of Death
+                          </label>
+                          <select
+                            value={deathCause}
+                            onChange={e => setDeathCause(e.target.value)}
+                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
+                          >
+                            <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
+                            <option value="Acute Pneumonia (PPR / Pasteurellosis)">Acute Pneumonia</option>
+                            <option value="Coccidiosis / Severe Diarrhea">Coccidiosis / Enteritis</option>
+                            <option value="Severe Haemonchosis (Barber's Pole)">Haemonchosis / Anemia</option>
+                            <option value="Dystocia / Kidding Complications">Kidding Complications</option>
+                            <option value="Bloat / Ruminal Tympany">Bloat / Acidosis</option>
+                            <option value="Predation / Trauma">Predation / Trauma</option>
+                            <option value="Unknown / Other">Other (Specify below)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Date of Death
+                          </label>
+                          <input
+                            type="date"
+                            value={deathDate}
+                            onChange={e => setDeathDate(e.target.value)}
+                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      {deathCause === 'Unknown / Other' && (
+                        <div>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Specific Cause
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Specify diagnosed cause..."
+                            value={customDeathCause}
+                            onChange={e => setCustomDeathCause(e.target.value)}
+                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Autopsy &amp; Necropsy Findings
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={necropsyFindings}
+                          onChange={e => setNecropsyFindings(e.target.value)}
+                          placeholder="Gross lesions, mucosal examination, pulmonary congestion, organ pathology..."
+                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    {isFalseAlarm ? 'Clear False Alarm & Return to Herd' : 'Certify Post-Mortem & Update Mortality Rate'}
+                  </button>
+                </form>
+              )}
+
+              {/* 5. CLEAR FOR SALE */}
+              {activeRecordAction === 'clear_sale' && (
+                <form onSubmit={handleSubmitClearForSale} className="space-y-3.5 max-w-xl">
+                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                    <BadgeCheck className="w-5 h-5 text-emerald-600" />
+                    <span>Clear Animal for Commercial Sale</span>
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Goat Tag # *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. GT-012"
+                      value={saleClearTag}
+                      onChange={e => setSaleClearTag(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      Biosecurity &amp; Health Clearance Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={saleClearNotes}
+                      onChange={e => setSaleClearNotes(e.target.value)}
+                      placeholder="Free of contagious disease, drug withdrawal period satisfied, general body condition..."
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    Certify Biosecurity Clearance for Sale
+                  </button>
+                </form>
+              )}
+
+              {/* 6. PHARMACY FEFO */}
               {activeRecordAction === 'pharmacy' && (
-                <div className="space-y-3">
+                <div className="space-y-3 max-w-2xl">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                      Pharmacy Inventory (FEFO Sorting)
-                    </h3>
-                    <span className="text-xs text-stone-500">Earliest expiry first</span>
+                    <div>
+                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                        Pharmacy FEFO Inventory
+                      </h3>
+                      <p className="text-xs text-stone-500">
+                        First-Expiry-First-Out clinical drug stock
+                      </p>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
                     {sortedMedications.map(med => {
-                      const isExpired = med.expiry_date && new Date(med.expiry_date).getTime() < Date.now();
+                      const isExpired =
+                        med.expiry_date && new Date(med.expiry_date).getTime() < Date.now();
                       const daysLeft = med.expiry_date
-                        ? Math.round((new Date(med.expiry_date).getTime() - Date.now()) / 86400000)
+                        ? Math.round(
+                            (new Date(med.expiry_date).getTime() - Date.now()) / 86400000
+                          )
                         : null;
 
                       return (
                         <div
                           key={med.id}
-                          className={`p-3.5 rounded-2xl border shadow-2xs flex items-center justify-between gap-3 ${
-                            isExpired
-                              ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900'
-                              : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800'
-                          }`}
+                          className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 flex items-center justify-between gap-3 text-xs"
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                              <span className="font-bold text-stone-900 dark:text-stone-100">
                                 {med.name}
                               </span>
-                              <span className="text-[11px] text-stone-500">· {med.category}</span>
-                              {isExpired && (
-                                <span className="text-[10px] font-bold text-rose-600 bg-rose-100 dark:bg-rose-900/60 px-1.5 py-0.5 rounded">
-                                  EXPIRED (BLOCKED)
+                              <span className="text-stone-500 font-mono">
+                                {med.quantity} {med.unit}
+                              </span>
+                              {isExpired ? (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                                  EXPIRED
                                 </span>
-                              )}
+                              ) : daysLeft && daysLeft <= 30 ? (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                  Expiring in {daysLeft}d
+                                </span>
+                              ) : null}
                             </div>
-                            <p className="text-xs text-stone-500 mt-0.5">
-                              Batch: <strong>{med.batch_number || 'N/A'}</strong> · Stock: <strong>{med.quantity} {med.unit}</strong> · Withdrawal: {med.withdrawal_period_days || 0}d
-                            </p>
-                            <p className="text-[11px] text-stone-400">
-                              Expiry: {med.expiry_date || 'N/A'} {daysLeft !== null && !isExpired ? `(${daysLeft} days remaining)` : ''}
+                            <p className="text-stone-500 mt-0.5">
+                              Batch: {med.batch_number || 'N/A'} • Exp: {med.expiry_date || 'N/A'} •
+                              Withdrawal: {med.withdrawal_period_days || 0} days
                             </p>
                           </div>
 
-                          {!isExpired && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHealthMedicationId(med.id);
-                                setHealthWithdrawalDays(med.withdrawal_period_days || 0);
-                                setActiveRecordAction('health');
-                              }}
-                              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
-                            >
-                              Use in Treatment
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHealthMedicationId(med.id);
+                              setActiveRecordAction('health');
+                            }}
+                            disabled={Boolean(isExpired)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-bold text-xs cursor-pointer shrink-0"
+                          >
+                            Prescribe
+                          </button>
                         </div>
                       );
                     })}
@@ -1746,7 +2309,7 @@ export const VetFrontlineView: React.FC = () => {
               {activeRecordAction === 'expense' && (
                 <form onSubmit={handleSubmitVetExpense} className="space-y-3.5 max-w-xl">
                   <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                    Log Veterinary Costs (Approval Queue)
+                    Clinical Consumables Expense
                   </h3>
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
@@ -1785,77 +2348,275 @@ export const VetFrontlineView: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* PAGE 4: ALERTS (Clinical Notifications & Expirations) */}
+        {/* PAGE 4: QUARANTINE / ALERTS (Biosecurity Unit Protocols & Notifications) */}
         {/* ========================================================= */}
         {activeTab === 'alerts' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-stone-500">
-              <span>{activeAlerts.length} active clinical notifications</span>
-              {activeAlerts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setDismissedAlerts(alertsList.map(a => a.id))}
-                  className="font-bold text-blue-600 hover:underline cursor-pointer"
-                >
-                  Mark All Read
-                </button>
+          <div className="space-y-5">
+            {/* 1. QUARANTINE PROTOCOLS SECTION */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold text-xs uppercase tracking-wider">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Quarantine Unit Protocols ({quarantineGoats.length})</span>
+                </div>
+                <span className="text-[11px] text-stone-400">
+                  Day 3, 7, 14, 30 Biosecurity Gates
+                </span>
+              </div>
+
+              {quarantineGoats.length === 0 ? (
+                <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
+                  <ShieldCheck className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                  <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">
+                    No Quarantine Cases Active
+                  </p>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    All animals have cleared biosecurity inspection and are in routine herd pens.
+                  </p>
+                </div>
+              ) : (
+                quarantineGoats.map(goat => {
+                  const routines = goat.quarantine_routines || [];
+                  const day3 = routines.find(
+                    r => r.dayOffset === 3 || r.name.toLowerCase().includes('screen')
+                  );
+                  const day7 = routines.find(
+                    r => r.dayOffset === 7 || r.name.toLowerCase().includes('cd&t')
+                  );
+                  const day14 = routines.find(
+                    r => r.dayOffset === 14 || r.name.toLowerCase().includes('famacha')
+                  );
+                  const day30 = routines.find(
+                    r => r.dayOffset === 30 || r.name.toLowerCase().includes('final')
+                  );
+
+                  return (
+                    <div
+                      key={goat.id}
+                      className="p-4 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                            Goat #{goat.tag_number}
+                          </span>
+                          <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+                            {goat.name || goat.breed} · Group {goat.group || 'Quarantine'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHealthTag(goat.tag_number);
+                            setActiveRecordAction('health');
+                            setActiveTab('record');
+                          }}
+                          className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                        >
+                          Open Clinical Form →
+                        </button>
+                      </div>
+
+                      {/* 4 Vet Health Gates */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-stone-100 dark:border-stone-800">
+                        {/* Day 3 */}
+                        <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                              Day 3 Screening
+                            </p>
+                            <p className="text-[11px] text-stone-500">TPR, lungs &amp; mucosal exam</p>
+                          </div>
+                          {day3?.completed ? (
+                            <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Certified
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCompleteVetRoutine(
+                                  goat.tag_number,
+                                  day3?.id || 'day-3',
+                                  'Day 3 Screening'
+                                )
+                              }
+                              className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                            >
+                              Certify
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Day 7 */}
+                        <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                              Day 7 CD&amp;T Vaccine
+                            </p>
+                            <p className="text-[11px] text-stone-500">Clostridial &amp; Tetanus toxoid</p>
+                          </div>
+                          {day7?.completed ? (
+                            <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Injected
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCompleteVetRoutine(
+                                  goat.tag_number,
+                                  day7?.id || 'day-7',
+                                  'Day 7 CD&T Vaccine'
+                                )
+                              }
+                              className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                            >
+                              Administer
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Day 14 */}
+                        <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                              Day 14 FAMACHA
+                            </p>
+                            <p className="text-[11px] text-stone-500">Haemonchus anemia mucosal check</p>
+                          </div>
+                          {day14?.completed ? (
+                            <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Scored
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCompleteVetRoutine(
+                                  goat.tag_number,
+                                  day14?.id || 'day-14',
+                                  'Day 14 FAMACHA'
+                                )
+                              }
+                              className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                            >
+                              Check
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Day 30 */}
+                        <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                              Day 30 Final Clearance
+                            </p>
+                            <p className="text-[11px] text-stone-500">Release biosecurity certificate</p>
+                          </div>
+                          {day30?.completed ? (
+                            <span className="text-xs font-bold text-blue-600 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Cleared
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCompleteVetRoutine(
+                                  goat.tag_number,
+                                  day30?.id || 'day-30',
+                                  'Day 30 Final Clearance'
+                                )
+                              }
+                              className="px-2.5 py-1 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
 
-            {activeAlerts.length === 0 ? (
-              <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                <CheckCircle2 className="w-10 h-10 text-blue-600 mx-auto mb-2" />
-                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Pending Clinical Alerts</p>
-                <p className="text-xs text-stone-500 mt-0.5">Pharmacy stock and clinical cases are in good standing.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {activeAlerts.map(alert => (
-                  <div
-                    key={alert.id}
-                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+            {/* 2. BIOSECURITY & PHARMACY NOTIFICATIONS */}
+            <div className="space-y-3 pt-3 border-t border-stone-200 dark:border-stone-800">
+              <div className="flex items-center justify-between text-xs text-stone-500">
+                <span className="font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                  Biosecurity &amp; Pharmacy Alerts ({activeAlerts.length})
+                </span>
+                {activeAlerts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDismissedAlerts(alertsList.map(a => a.id))}
+                    className="font-bold text-blue-600 hover:underline cursor-pointer"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold uppercase text-stone-400">{alert.category}</span>
-                        {alert.urgency === 'high' && (
-                          <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                            Action
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-0.5">
-                        {alert.title}
-                      </p>
-                      <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">{alert.desc}</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setDismissedAlerts(prev => [...prev, alert.id])}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors shrink-0"
-                    >
-                      Acknowledge
-                    </button>
-                  </div>
-                ))}
+                    Mark All Read
+                  </button>
+                )}
               </div>
-            )}
+
+              {activeAlerts.length === 0 ? (
+                <div className="p-6 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 text-xs text-stone-500">
+                  <CheckCircle2 className="w-8 h-8 text-blue-600 mx-auto mb-1.5" />
+                  <p className="font-bold text-stone-800 dark:text-stone-200">
+                    No Pending Clinical Alerts
+                  </p>
+                  <p className="mt-0.5">Pharmacy stock and clinical cases are in good standing.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {activeAlerts.map(alert => (
+                    <div
+                      key={alert.id}
+                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase text-stone-400">
+                            {alert.category}
+                          </span>
+                          {alert.urgency === 'high' && (
+                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
+                              Action
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-0.5">
+                          {alert.title}
+                        </p>
+                        <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">{alert.desc}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setDismissedAlerts(prev => [...prev, alert.id])}
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors shrink-0"
+                      >
+                        Acknowledge
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (4 Pages) */}
+      {/* Mobile Bottom Navigation Bar (4 Pages: Tasks, Goats, Record, Quarantine) */}
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-2 px-3 flex items-center justify-around shadow-lg">
         <button
           type="button"
-          onClick={() => setActiveTab('today')}
+          onClick={() => setActiveTab('tasks')}
           className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'today' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
+            activeTab === 'tasks' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
           }`}
         >
           <CalendarCheck className="w-5 h-5" />
-          <span>Today</span>
+          <span>Tasks</span>
         </button>
         <button
           type="button"
@@ -1887,11 +2648,11 @@ export const VetFrontlineView: React.FC = () => {
             activeTab === 'alerts' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
           }`}
         >
-          <Bell className="w-5 h-5" />
-          <span>Alerts</span>
-          {activeAlerts.length > 0 && (
+          <ShieldCheck className="w-5 h-5" />
+          <span>Quarantine</span>
+          {quarantineGoats.length + activeAlerts.length > 0 && (
             <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center font-bold">
-              {activeAlerts.length}
+              {quarantineGoats.length + activeAlerts.length}
             </span>
           )}
         </button>

@@ -85,6 +85,7 @@ export const StaffFrontlineView: React.FC = () => {
     addMortality,
     addSale,
     logActivity,
+    activities,
   } = useFarm();
 
   const { showToast } = useToast();
@@ -119,9 +120,9 @@ export const StaffFrontlineView: React.FC = () => {
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // -------------------------------------------------------------
-  // 1. TASKS: Standard Daily Tasks (Non-medical, Pending & Completed)
+  // 1. TASKS: Standard Daily Tasks & Recent Operations Feed
   // -------------------------------------------------------------
-  const [taskTab, setTaskTab] = useState<'pending' | 'completed'>('pending');
+  const [taskTab, setTaskTab] = useState<'pending' | 'recent'>('pending');
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskCategory, setNewTaskCategory] = useState<'feeding' | 'routine' | 'hoof' | 'farm_record'>('feeding');
@@ -168,9 +169,142 @@ export const StaffFrontlineView: React.FC = () => {
     return staffDailyTasks.filter(t => !t.is_completed);
   }, [staffDailyTasks]);
 
-  const completedTasks = useMemo(() => {
-    return staffDailyTasks.filter(t => t.is_completed);
-  }, [staffDailyTasks]);
+  // Strictly personal activities performed by this staff member (max 20, privacy-preserved & deduplicated)
+  const myRecentActivities = useMemo(() => {
+    const currentId = activeStaffUser?.id;
+    const currentName = (activeStaffUser?.full_name || staffName || '').toLowerCase().trim();
+    const currentUsername = (activeStaffUser?.username || '').toLowerCase().trim();
+
+    const userActivities = (activities || []).filter(act => {
+      // 1. Direct ID match
+      if (currentId && act.user_id && act.user_id === currentId) {
+        return true;
+      }
+      // 2. Exact user_name match
+      const actUserName = (act.user_name || '').toLowerCase().trim();
+      if (currentName && actUserName === currentName) {
+        return true;
+      }
+      if (currentUsername && actUserName === currentUsername) {
+        return true;
+      }
+      // 3. Action string starts with or mentions staff name
+      if (currentName && act.action) {
+        const actLower = act.action.toLowerCase();
+        if (actLower.startsWith(currentName) || actLower.includes(`${currentName} `)) {
+          return true;
+        }
+      }
+      // 4. Fallback for username match in act.action
+      if (currentUsername && act.action) {
+        const actLower = act.action.toLowerCase();
+        if (actLower.startsWith(currentUsername) || actLower.includes(`${currentUsername} `)) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    // Most recent first
+    const sorted = [...userActivities].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+
+    // Deduplicate same-time or companion double-logged actions (e.g. stock movement + stock usage)
+    const deduped: typeof userActivities = [];
+    for (const item of sorted) {
+      const itemActionNorm = item.action ? item.action.toLowerCase() : '';
+      const itemTime = new Date(item.timestamp).getTime();
+
+      const isDuplicate = deduped.some(existing => {
+        const existingTime = new Date(existing.timestamp).getTime();
+        // If logged within 10 seconds of each other
+        if (Math.abs(itemTime - existingTime) > 10000) return false;
+
+        const existingActionNorm = existing.action ? existing.action.toLowerCase() : '';
+
+        // Exact match
+        if (itemActionNorm === existingActionNorm) return true;
+
+        // Stock duplicate pair (e.g. "issued stock: ..." & "recorded stock movement: ...")
+        if (itemActionNorm.includes('stock') && existingActionNorm.includes('stock')) return true;
+
+        // Breeding duplicate pair
+        if (itemActionNorm.includes('mating') && existingActionNorm.includes('mating')) return true;
+
+        // Mortality duplicate pair
+        if (
+          (itemActionNorm.includes('mortality') || itemActionNorm.includes('death')) &&
+          (existingActionNorm.includes('mortality') || existingActionNorm.includes('death'))
+        ) {
+          return true;
+        }
+
+        // Expense duplicate pair
+        if (itemActionNorm.includes('expense') && existingActionNorm.includes('expense')) return true;
+
+        // Sale duplicate pair
+        if (itemActionNorm.includes('sale') && existingActionNorm.includes('sale')) return true;
+
+        return false;
+      });
+
+      if (!isDuplicate) {
+        deduped.push(item);
+      }
+    }
+
+    return deduped.slice(0, 20);
+  }, [activities, activeStaffUser, staffName]);
+
+  const formatActionDisplay = (actionText: string) => {
+    if (!actionText) return '';
+    let formatted = actionText.trim();
+
+    // Strip staff name/username if prepended at the start (e.g. "blasio issued stock: ..." -> "Issued stock: ...")
+    const knownNames = [
+      activeStaffUser?.full_name,
+      activeStaffUser?.username,
+      staffName,
+      'blasio',
+      'lula',
+    ].filter(Boolean) as string[];
+
+    for (const name of knownNames) {
+      const trimmed = name.trim();
+      if (!trimmed) continue;
+      const regex = new RegExp(`^${trimmed}\\s+`, 'i');
+      if (regex.test(formatted)) {
+        formatted = formatted.replace(regex, '');
+        // Capitalize first letter
+        formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        break;
+      }
+    }
+
+    // Clean up common prefixes to match active record statement style
+    if (/^logged mating:\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged mating:\s*/i, 'Recorded mating event: ');
+    } else if (/^logged kidding:\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^logged kidding:\s*/i, 'Recorded birth / kidding delivery: ');
+    } else if (/^reported sick goat:?\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^reported sick goat:?\s*/i, 'Reported sick goat: ');
+    } else if (/^reported death of:?\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^reported death of:?\s*/i, 'Reported death of: ');
+    } else if (/^reported mortality:?\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^reported mortality:?\s*/i, 'Recorded mortality: ');
+    } else if (/^weighed kid:?\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^weighed kid:?\s*/i, 'Weighed kid: ');
+    } else if (/^issued stock:\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^issued stock:\s*/i, 'Issued stock: ');
+    } else if (/^started Doe Flushing protocol for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^started Doe Flushing protocol for\s*/i, 'Started Doe Flushing for ');
+    } else if (/^recorded Buck Prep for\s*/i.test(formatted)) {
+      formatted = formatted.replace(/^recorded Buck Prep for\s*/i, 'Recorded Buck Prep for ');
+    }
+
+    return formatted;
+  };
 
   const handleToggleTask = async (task: FarmTaskItem) => {
     await runWithLoading(
@@ -286,7 +420,7 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `${staffName} logged health checkup for #${goat.tag_number} - Status updated to ${sickStatus}`,
+          `Logged health checkup for #${goat.tag_number} - Status updated to ${sickStatus}`,
           'Health',
           conditionStr
         );
@@ -343,12 +477,6 @@ export const StaffFrontlineView: React.FC = () => {
           status: 'Deceased',
         });
 
-        await logActivity(
-          `${staffName} reported death of #${goat.tag_number} (${finalCause})`,
-          'Health',
-          `Location: ${deathLocation || 'Farm'}`
-        );
-
         showToast(`Mortality report submitted for #${goat.tag_number}`, 'success');
         setDeathTag('');
         setDeathLocation('');
@@ -400,12 +528,6 @@ export const StaffFrontlineView: React.FC = () => {
           notes: `Target BCS: ${flushTargetBCS}. Minerals: ${flushMinerals}. ${flushNotes}`.trim(),
         });
 
-        await logActivity(
-          `${staffName} started Doe Flushing protocol for #${doe.tag_number}`,
-          'Breeding',
-          `Target BCS: ${flushTargetBCS}`
-        );
-
         showToast(`Doe flushing protocol saved for #${doe.tag_number}`, 'success');
         setFlushDoeTag('');
         setFlushNotes('');
@@ -439,12 +561,6 @@ export const StaffFrontlineView: React.FC = () => {
           breeding_readiness: 'Ready',
           notes: `Soundness: ${buckSoundness}. Diet: ${buckFeeding}. ${buckNotes}`.trim(),
         });
-
-        await logActivity(
-          `${staffName} recorded Buck Prep for #${buck.tag_number}`,
-          'Breeding',
-          buckSoundness
-        );
 
         showToast(`Buck preparation protocol saved for #${buck.tag_number}`, 'success');
         setBuckTag('');
@@ -583,12 +699,6 @@ export const StaffFrontlineView: React.FC = () => {
           status: 'Pregnant',
         });
 
-        await logActivity(
-          `${staffName} logged mating: Doe #${doe.tag_number} (Group ${selectedMateDoeGroup || '—'}) x Buck #${buck.tag_number} (Group ${selectedMateBuckGroup || '—'})`,
-          'Breeding',
-          `Expected: ${projectedDueDate}`
-        );
-
         showToast(`Mating recorded for Doe #${doe.tag_number}. Expected: ${projectedDueDate}`, 'success');
         setMateDoeTag('');
         setMateBuckTag('');
@@ -657,7 +767,7 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `${staffName} recorded birth for Dam #${dam.tag_number} (${bornAliveCount} alive)`,
+          `Recorded birth for Dam #${dam.tag_number} (${bornAliveCount} alive)`,
           'Breeding',
           `Delivery: ${deliveryType}`
         );
@@ -748,7 +858,7 @@ export const StaffFrontlineView: React.FC = () => {
         }
 
         await logActivity(
-          `${staffName} weighed kid #${kid.kid_tag}: updated to ${weight} kg`,
+          `Weighed kid #${kid.kid_tag}: updated to ${weight} kg`,
           'Task',
           `New weight: ${weight} kg`
         );
@@ -862,12 +972,6 @@ export const StaffFrontlineView: React.FC = () => {
           });
         }
 
-        await logActivity(
-          `${staffName} issued stock: ${stockQuantity} ${selectedStockItemInfo?.unit || 'units'} of ${selectedStockItemInfo?.name || 'item'}`,
-          'Feed',
-          stockPurpose
-        );
-
         showToast(`Stock deducted: ${stockQuantity} ${selectedStockItemInfo?.unit || ''}`, 'success');
         setStockItemId('');
         setStockPurpose('');
@@ -917,7 +1021,7 @@ export const StaffFrontlineView: React.FC = () => {
         }
 
         await logActivity(
-          `${staffName} logged machinery ${machineActionType}: ${item.name}`,
+          `Logged machinery ${machineActionType}: ${item.name}`,
           'Task',
           `Hours: ${machineHours}, Fuel: ${machineFuelLiters}L. ${machineDesc}`
         );
@@ -961,12 +1065,6 @@ export const StaffFrontlineView: React.FC = () => {
           submitted_by: staffName,
           approval_status: 'Approved',
         });
-
-        await logActivity(
-          `${staffName} recorded farm expense: ${formatCurrency(expAmount)} for ${expTitle}`,
-          'General',
-          `Category: ${expCategory}`
-        );
 
         showToast(`Expense of ${formatCurrency(expAmount)} recorded`, 'success');
         setExpTitle('');
@@ -1047,12 +1145,6 @@ export const StaffFrontlineView: React.FC = () => {
             status: 'Sold',
           });
         }
-
-        await logActivity(
-          `${staffName} recorded sale: ${saleType === 'Live Goat' ? `Live Goat #${saleGoatTag}` : saleDescription} for ${formatCurrency(saleAmount)}`,
-          'General',
-          `Buyer: ${saleBuyerName || 'Verified Buyer'} • Buying Cost: ${formatCurrency(costPrice)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}`
-        );
 
         showToast(
           `Sale of ${saleType === 'Live Goat' ? `#${saleGoatTag}` : saleDescription} recorded! Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}`,
@@ -1221,6 +1313,7 @@ export const StaffFrontlineView: React.FC = () => {
               <div className="flex items-center gap-2 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
                 <button
                   type="button"
+                  id="tab-tasks-pending"
                   onClick={() => setTaskTab('pending')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     taskTab === 'pending'
@@ -1232,14 +1325,15 @@ export const StaffFrontlineView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTaskTab('completed')}
+                  id="tab-tasks-recent"
+                  onClick={() => setTaskTab('recent')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    taskTab === 'completed'
+                    taskTab === 'recent'
                       ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
                       : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
-                  Completed ({completedTasks.length})
+                  Recent ({myRecentActivities.length})
                 </button>
               </div>
 
@@ -1253,7 +1347,7 @@ export const StaffFrontlineView: React.FC = () => {
               </button>
             </div>
 
-            {/* Task list */}
+            {/* Task list or Recent Personal Activities list */}
             {taskTab === 'pending' ? (
               pendingTasks.length === 0 ? (
                 <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
@@ -1304,33 +1398,104 @@ export const StaffFrontlineView: React.FC = () => {
                   ))}
                 </div>
               )
-            ) : completedTasks.length === 0 ? (
-              <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                <CheckSquare className="w-10 h-10 text-stone-400 mx-auto mb-2" />
-                <p className="font-bold text-stone-600 dark:text-stone-400 text-sm">No Completed Tasks</p>
-              </div>
             ) : (
-              <div className="space-y-2">
-                {completedTasks.map(task => (
-                  <div
-                    key={task.id}
-                    className="p-3 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 opacity-75 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-stone-800 dark:text-stone-200 line-through">
-                        {task.title}
-                      </p>
-                      {task.due_date && <p className="text-xs text-stone-400">{task.due_date}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleTask(task)}
-                      className="text-xs text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 font-semibold cursor-pointer"
-                    >
-                      Reopen
-                    </button>
+              /* Strictly Personal Recent Activities (Privacy-Preserved, Max 20) */
+              <div className="space-y-3">
+                {myRecentActivities.length === 0 ? (
+                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-2">
+                    <Clock className="w-9 h-9 text-stone-400 mx-auto mb-1" />
+                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Personal Activities Recorded Yet</p>
+                    <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                      Operations you perform (such as mating records, health checkups, kid weighing, feeding, and task completions) will be logged here in your personal history (max 20).
+                    </p>
                   </div>
-                ))}
+                ) : (
+                  <div className="space-y-2">
+                    {myRecentActivities.map(act => {
+                      let timeStr = '';
+                      if (act.timestamp) {
+                        try {
+                          const dateObj = new Date(act.timestamp);
+                          const isToday = act.timestamp.startsWith(todayStr);
+                          if (isToday) {
+                            timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                          } else {
+                            timeStr = `${dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                          }
+                        } catch {
+                          timeStr = act.timestamp;
+                        }
+                      }
+
+                      return (
+                        <div
+                          key={act.id}
+                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-start gap-3"
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                              act.category === 'Breeding'
+                                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
+                                : act.category === 'Health'
+                                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                                : act.category === 'Feed'
+                                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400'
+                                : act.category === 'Mortality'
+                                ? 'bg-stone-100 dark:bg-stone-800 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                                : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            {act.category === 'Breeding' ? (
+                              <GitMerge className="w-4 h-4" />
+                            ) : act.category === 'Health' ? (
+                              <Stethoscope className="w-4 h-4" />
+                            ) : act.category === 'Feed' ? (
+                              <Package className="w-4 h-4" />
+                            ) : act.category === 'Mortality' ? (
+                              <Skull className="w-4 h-4" />
+                            ) : (
+                              <CheckCircle2 className="w-4 h-4" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                                  act.category === 'Breeding'
+                                    ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                    : act.category === 'Health'
+                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                                    : act.category === 'Feed'
+                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                }`}
+                              >
+                                {act.category}
+                              </span>
+                              {timeStr && (
+                                <span className="text-[11px] font-medium text-stone-400 flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {timeStr}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
+                              {formatActionDisplay(act.action)}
+                            </p>
+
+                            {act.details && (
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 bg-stone-50 dark:bg-stone-800/60 px-2 py-1 rounded-lg border border-stone-200/60 dark:border-stone-800">
+                                {act.details}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 

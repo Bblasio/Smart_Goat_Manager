@@ -306,36 +306,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
       {/* Top Header Card */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-              User Management
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
-              {farmName || 'Lula Farm'}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl font-normal">
-            Manage farm personnel, assign system login credentials, configure roles, and administer system access privileges.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium text-stone-600 dark:text-stone-300 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span>Personnel Ledger Active</span>
-          </div>
-          {isOwner ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-600 text-white shadow-2xs">
-              <ShieldCheck className="w-3.5 h-3.5 text-white" />
-              <span>Owner Access</span>
-            </span>
-          ) : isAdmin ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-2xs">
-              <Briefcase className="w-3.5 h-3.5 text-white" />
-              <span>Manager Admin</span>
-            </span>
-          ) : null}
+      <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+            User Management
+          </h1>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+            {farmName || 'Lula Farm'}
+          </span>
         </div>
       </div>
 
@@ -384,7 +362,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
           <input
             type="text"
             id="input-user-search"
-            placeholder="Search staff by name, login email, assigned barn, phone, or role..."
+            placeholder="Search staff by name, email, username, phone, or role..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-9 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
@@ -408,7 +386,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Staff &amp; Assign Privileges</span>
+            <span>Add User</span>
           </button>
         )}
       </div>
@@ -420,22 +398,20 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
-                  Staff Member
+                  Name
                 </th>
                 <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
-                  System Login Details
+                  Email
                 </th>
                 <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
-                  Assigned Role
+                  Username
                 </th>
                 <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
-                  Assigned Privileges
+                  Role
                 </th>
-                {isAdmin && (
-                  <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
-                    Admin Controls
-                  </th>
-                )}
+                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
@@ -443,14 +419,6 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                 paginatedWorkers.map((item, index) => {
                   const isEven = index % 2 === 1;
                   const role = item.role || 'Staff';
-                  const isPasswordRevealed = Boolean(revealedPasswords[item.id]);
-                  const itemPermissions =
-                    item.permissions ||
-                    (role === 'Owner'
-                      ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings']
-                      : role === 'Vet'
-                      ? ['tasks', 'records', 'health', 'breeding']
-                      : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']);
 
                   return (
                     <tr
@@ -459,108 +427,39 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         isEven ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900'
                       } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
-                      {/* Member Details */}
+                      {/* 1. Name */}
                       <td className="px-5 py-3.5">
-                        <div className="flex items-start gap-3">
+                        <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">
                             {item.full_name.charAt(0).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                              <span>{item.full_name}</span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-stone-900 dark:text-stone-100 truncate">
+                              {item.full_name}
                             </div>
-                            <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-2">
-                              {item.location && <span>📍 {item.location}</span>}
-                              {item.phone && (
-                                <a
-                                  href={`tel:${item.phone}`}
-                                  className="hover:text-emerald-600 dark:hover:text-emerald-400 font-mono transition-colors"
-                                >
-                                  📞 {item.phone}
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* System Login Details */}
-                      <td className="px-5 py-3.5">
-                        <div className="space-y-1.5">
-                          <div className="space-y-1">
-                            {item.username && (
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400">User:</span>
-                                <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
-                                  @{item.username}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(item.username || '');
-                                    showToast(`Copied username: ${item.username}`, 'info');
-                                  }}
-                                  className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
-                                  title="Copy Username"
-                                >
-                                  <Copy className="w-3 h-3" />
-                                </button>
+                            {(item.location || item.phone) && (
+                              <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-2">
+                                {item.location && <span>📍 {item.location}</span>}
+                                {item.phone && <span>📞 {item.phone}</span>}
                               </div>
                             )}
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400">Email:</span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
-                                {item.email || '—'}
-                              </span>
-                              {item.email && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(item.email || '');
-                                    showToast(`Copied login email: ${item.email}`, 'info');
-                                  }}
-                                  className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
-                                  title="Copy Login Email"
-                                >
-                                  <Copy className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
                           </div>
-
-                          {isAdmin ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Pass:</span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
-                                {isPasswordRevealed ? (item.password || 'password123') : '••••••••'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => togglePasswordReveal(item.id)}
-                                className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
-                                title={isPasswordRevealed ? 'Hide Password' : 'Show Password'}
-                              >
-                                {isPasswordRevealed ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(item.password || 'password123');
-                                  showToast('Copied password to clipboard', 'info');
-                                }}
-                                className="p-1 text-stone-400 hover:text-emerald-600 transition-colors cursor-pointer"
-                                title="Copy Password"
-                              >
-                                <Copy className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="text-xs text-stone-400 font-mono">•••••••• (Secured)</div>
-                          )}
                         </div>
                       </td>
 
-                      {/* Assigned Role */}
+                      {/* 2. Email */}
+                      <td className="px-5 py-3.5 font-mono text-xs text-stone-700 dark:text-stone-300">
+                        {item.email || '—'}
+                      </td>
+
+                      {/* 3. Username */}
+                      <td className="px-5 py-3.5">
+                        <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold">
+                          @{item.username || (item.email ? item.email.split('@')[0] : 'user')}
+                        </span>
+                      </td>
+
+                      {/* 4. Role */}
                       <td className="px-5 py-3.5">
                         {isAdmin ? (
                           <div className="flex items-center gap-2">
@@ -585,8 +484,8 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                               }`}
                               title="Change assigned role"
                             >
-                              <option value="Owner">Owner (Admin)</option>
-                              <option value="Vet">Veterinarian (Vet)</option>
+                              <option value="Owner">Owner</option>
+                              <option value="Vet">Vet</option>
                               <option value="Staff">Staff</option>
                             </select>
                           </div>
@@ -600,104 +499,71 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                                 : 'bg-emerald-600'
                             }`}
                           >
-                            {role === 'Owner' && <ShieldCheck className="w-3.5 h-3.5 text-white" />}
-                            {role === 'Vet' && <Stethoscope className="w-3.5 h-3.5 text-white" />}
-                            {role === 'Staff' && <UserCheck className="w-3.5 h-3.5 text-white" />}
                             <span>{role}</span>
                           </span>
                         )}
                       </td>
 
-                      {/* Assigned Privileges */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex flex-wrap items-center gap-1 max-w-xs">
-                          {itemPermissions.map(perm => {
-                            const pDef = ALL_PRIVILEGES.find(p => p.id === perm);
-                            return (
-                              <span
-                                key={perm}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700"
-                                title={pDef?.desc || perm}
-                              >
-                                <span>{pDef?.label || perm}</span>
-                              </span>
-                            );
-                          })}
+                      {/* 5. Action */}
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            id={`btn-test-staff-${item.id}`}
+                            onClick={() => handleTestStaffView(item)}
+                            className="p-1.5 text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
+                            title={`Test Farm View as ${item.full_name}`}
+                          >
+                            <UserCheck className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            id={`btn-edit-worker-${item.id}`}
+                            onClick={() => handleOpenEditStaff(item)}
+                            className="p-1.5 text-stone-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
+                            title="Edit user details & permissions"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            id={`btn-del-worker-${item.id}`}
+                            onClick={() => {
+                              confirmDelete({
+                                title: 'Delete User?',
+                                itemName: `${item.full_name} (${item.role})`,
+                                message: 'Are you sure you want to delete this user? This action cannot be undone.',
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                onConfirm: async () => {
+                                  try {
+                                    await runWithLoading(
+                                      () => deleteWorker(item.id),
+                                      `Deleting ${item.full_name}...`,
+                                      'Removing staff account from farm records'
+                                    );
+                                    showToast(`Staff record for ${item.full_name} deleted`, 'info');
+                                  } catch (err: any) {
+                                    showToast(err?.message || 'Failed to delete worker', 'error');
+                                  }
+                                },
+                              });
+                            }}
+                            className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                            title="Delete User"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
-
-                      {/* Admin Controls */}
-                      {isAdmin && (
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              id={`btn-test-staff-${item.id}`}
-                              onClick={() => handleTestStaffView(item)}
-                              className="p-1.5 text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
-                              title={`Test Farm View as ${item.full_name}`}
-                            >
-                              <UserCheck className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              id={`btn-copy-creds-${item.id}`}
-                              onClick={() => handleCopyCredentials(item)}
-                              className="p-1.5 text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition-colors cursor-pointer"
-                              title="Copy full login credentials slip"
-                            >
-                              <Copy className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              id={`btn-edit-worker-${item.id}`}
-                              onClick={() => handleOpenEditStaff(item)}
-                              className="p-1.5 text-stone-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
-                              title="Edit staff profile, login password & assigned privileges"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              id={`btn-del-worker-${item.id}`}
-                              onClick={() => {
-                                confirmDelete({
-                                  title: 'Delete User?',
-                                  itemName: `${item.full_name} (${item.role})`,
-                                  message: 'Are you sure you want to delete this user? This action cannot be undone.',
-                                  confirmText: 'Delete',
-                                  cancelText: 'Cancel',
-                                  onConfirm: async () => {
-                                    try {
-                                      await runWithLoading(
-                                        () => deleteWorker(item.id),
-                                        `Deleting ${item.full_name}...`,
-                                        'Removing staff account and privileges from farm records'
-                                      );
-                                      showToast(`Staff record for ${item.full_name} deleted`, 'info');
-                                    } catch (err: any) {
-                                      showToast(err?.message || 'Failed to delete worker record', 'error');
-                                    }
-                                  },
-                                });
-                              }}
-                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                              title="Delete staff account"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      )}
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={isAdmin ? 5 : 4} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
+                  <td colSpan={5} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
                     No staff records found matching your search.
                   </td>
                 </tr>

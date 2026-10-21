@@ -61,14 +61,21 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
     deleteMortality,
     restoreMortalityGoat,
     activeRole,
+    activeStaffUser,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
+  const canEditMortality = isOwner || activeRole === 'Vet';
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(initialTab);
   const [isQuarantineActionModalOpen, setIsQuarantineActionModalOpen] = useState(false);
+
+  // Staff reported deaths pending vet verification
+  const staffReportedDeaths = useMemo(() => {
+    return goats.filter(g => g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation));
+  }, [goats]);
 
   // Sync activeSubTab if initialTab changes from parent
   useEffect(() => {
@@ -628,6 +635,15 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
             });
 
+            if (matchedGoat) {
+              await updateGoat(matchedGoat.id, {
+                status: 'Dead',
+                awaiting_vet_confirmation: false,
+                death_reported_by: undefined,
+                death_sighting_notes: undefined,
+              });
+            }
+
             showToast(`Mortality record logged for Goat ${cleanTag}. Herd statistics synchronized.`, 'success');
           }
         },
@@ -917,17 +933,100 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
         </div>
       </div>
 
-          {/* MORTALITY REGISTRY & DETAILED AUDIT TABLE */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-600" />
-                  <span>Mortality Registry &amp; Cause of Death Logs</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono font-normal">
-                    {mortalityList.length} recorded
-                  </span>
-                </h3>
+        {/* STAFF REPORTED DEATHS AWAITING VET VERIFICATION */}
+        {staffReportedDeaths.length > 0 && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <h4 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                  Staff Reported Deaths Awaiting Vet Verification ({staffReportedDeaths.length})
+                </h4>
+              </div>
+              <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                Requires Clinical Necropsy
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {staffReportedDeaths.map(goat => (
+                <div
+                  key={goat.id}
+                  className="p-3 bg-white dark:bg-stone-900 rounded-xl border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">
+                        #{goat.tag_number}
+                      </span>
+                      <span className="text-stone-500">
+                        {goat.breed} · {goat.gender} · Group {goat.group || 'A'}
+                      </span>
+                    </div>
+                    <p className="text-stone-600 dark:text-stone-400 mt-1">
+                      Reported by: <strong>{goat.death_reported_by || 'Farm Staff'}</strong>
+                      {goat.death_sighting_notes ? ` • Sighting notes: "${goat.death_sighting_notes}"` : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingMortalityItem({
+                          id: '',
+                          goat_id: goat.tag_number,
+                          name: goat.name,
+                          breed: goat.breed,
+                          gender: goat.gender,
+                          goatRecordId: goat.id,
+                          death_date: new Date().toISOString().split('T')[0],
+                          death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
+                          death_notes: goat.death_sighting_notes || '',
+                          death_examiner: activeStaffUser?.full_name || 'Veterinary Officer',
+                        });
+                        setMortalityGoatTag(goat.tag_number);
+                        setMortalityNotes(goat.death_sighting_notes || '');
+                        setIsMortalityModalOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer shadow-xs"
+                    >
+                      Verify Cause of Death
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await updateGoat(goat.id, {
+                          status: 'Active',
+                          awaiting_vet_confirmation: false,
+                          death_reported_by: undefined,
+                          death_sighting_notes: undefined,
+                        });
+                        showToast(`False alarm cleared for #${goat.tag_number}. Goat restored to Active herd.`, 'info');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-semibold text-xs cursor-pointer"
+                    >
+                      False Alarm (Alive)
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MORTALITY REGISTRY & DETAILED AUDIT TABLE */}
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span>Mortality Registry &amp; Cause of Death Logs</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono font-normal">
+                  {mortalityList.length} recorded
+                </span>
+              </h3>
                 
               </div>
 
@@ -996,110 +1095,169 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
-                      <th className="py-3 px-3.5">Tag / Name</th>
-                      <th className="py-3 px-3.5">Breed &amp; Gender</th>
-                      <th className="py-3 px-3.5">Date of Death</th>
-                      <th className="py-3 px-3.5">Cause of Mortality</th>
-                      <th className="py-3 px-3.5">Age at Death</th>
-                      <th className="py-3 px-3.5">Weight (kg)</th>
-                      <th className="py-3 px-3.5">Attending Examiner / Vet</th>
-                      <th className="py-3 px-3.5">Post-Mortem Notes</th>
-                      <th className="py-3 px-3.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                    {paginatedMortalityList.map(item => {
-                      return (
-                        <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
-                          <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
-                            <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
-                              {item.goat_id}
-                            </span>
-                            {item.name && item.name !== item.goat_id && (
-                              <span className="text-stone-500 font-normal font-sans text-[11px]">
-                                ({item.name})
+              <>
+                {/* Mobile Card View (Matches Goat List Design) */}
+                <div className="block md:hidden space-y-2.5">
+                  {paginatedMortalityList.map(item => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                            #{item.goat_id}
+                          </span>
+                          {item.name && item.name !== item.goat_id && (
+                            <span className="text-xs text-stone-500">({item.name})</span>
+                          )}
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            {item.breed || 'Goat'} · {item.gender}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white shadow-2xs">
+                          {item.death_cause}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
+                        <span>Date: <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.death_date}</strong></span>
+                        {item.death_weight_kg ? (
+                          <span>Weight: <strong className="text-stone-700 dark:text-stone-300">{item.death_weight_kg}kg</strong></span>
+                        ) : null}
+                      </div>
+
+                      {item.death_notes && (
+                        <p className="text-xs text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/60 p-2 rounded-xl">
+                          {item.death_notes}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between pt-1 border-t border-stone-100 dark:border-stone-800 text-xs">
+                        <span className="text-[11px] text-stone-400">
+                          Examiner: {item.death_examiner || '—'}
+                        </span>
+                        {canEditMortality && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditMortality(item)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit Notes</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop & Tablet Table View */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                        <th className="py-3 px-3.5">Tag / Name</th>
+                        <th className="py-3 px-3.5">Breed &amp; Gender</th>
+                        <th className="py-3 px-3.5">Date of Death</th>
+                        <th className="py-3 px-3.5">Cause of Mortality</th>
+                        <th className="py-3 px-3.5">Age at Death</th>
+                        <th className="py-3 px-3.5">Weight (kg)</th>
+                        <th className="py-3 px-3.5">Attending Examiner / Vet</th>
+                        <th className="py-3 px-3.5">Post-Mortem Notes</th>
+                        <th className="py-3 px-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
+                      {paginatedMortalityList.map(item => {
+                        return (
+                          <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
+                            <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
+                                {item.goat_id}
                               </span>
-                            )}
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 whitespace-nowrap">
-                            {item.breed} · {item.gender}
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
-                            {item.death_date}
-                          </td>
-                          <td className="py-3 px-3.5">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                              {item.death_cause}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
-                            {item.death_age}
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
-                            {item.death_weight_kg !== undefined && item.death_weight_kg !== null
-                              ? `${item.death_weight_kg} kg`
-                              : '—'}
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-700 dark:text-stone-300 whitespace-nowrap">
-                            {item.death_examiner}
-                          </td>
-                          <td className="py-3 px-3.5 text-stone-500 dark:text-stone-400 max-w-xs truncate" title={item.death_notes}>
-                            {item.death_notes}
-                          </td>
-                          <td className="py-3 px-3.5 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1">
-                              {/* Edit Button (Owner only) */}
-                              {isOwner && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditMortality(item)}
-                                  className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                                  title="Edit Mortality Record"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
+                              {item.name && item.name !== item.goat_id && (
+                                <span className="text-stone-500 font-normal font-sans text-[11px]">
+                                  ({item.name})
+                                </span>
                               )}
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 whitespace-nowrap">
+                              {item.breed} · {item.gender}
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                              {item.death_date}
+                            </td>
+                            <td className="py-3 px-3.5">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                {item.death_cause}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                              {item.death_age}
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-600 dark:text-stone-400 font-mono whitespace-nowrap">
+                              {item.death_weight_kg !== undefined && item.death_weight_kg !== null
+                                ? `${item.death_weight_kg} kg`
+                                : '—'}
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                              {item.death_examiner}
+                            </td>
+                            <td className="py-3 px-3.5 text-stone-500 dark:text-stone-400 max-w-xs truncate" title={item.death_notes}>
+                              {item.death_notes}
+                            </td>
+                            <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1">
+                                {/* Edit Button (Owner or Vet) */}
+                                {canEditMortality && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditMortality(item)}
+                                    className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                                    title="Edit Mortality Record & Verify Cause"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
 
-                              {/* Restore to Active Herd Button (Owner only) */}
-                              {isOwner && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRestoreMortalityGoat(item)}
-                                  className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                                  title="Restore Goat to Active Herd"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+                                {/* Restore to Active Herd Button (Owner only) */}
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestoreMortalityGoat(item)}
+                                    className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                                    title="Restore Goat to Active Herd"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
 
-                              {/* Delete Button (Owner only) */}
-                              {isOwner && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteMortalityRecord(item)}
-                                  className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                  title="Delete Mortality Record"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+                                {/* Delete Button (Owner only) */}
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteMortalityRecord(item)}
+                                    className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                    title="Delete Mortality Record"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
 
-                              {!isOwner && (
-                                <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                                {!isOwner && !canEditMortality && (
+                                  <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
 
             {/* Mortality Pagination Controls */}
@@ -1182,95 +1340,138 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead>
-                  <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
-                    <th className="py-3 px-4">Goat Tag</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Checkup Type</th>
-                    <th className="py-3 px-4">Condition / Diagnosis</th>
-                    <th className="py-3 px-4">Treatment / Medication</th>
-                    <th className="py-3 px-4">Clinical Status</th>
-                    <th className="py-3 px-4">Attending Vet</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                  {paginatedHealthRecords.map(record => (
-                    <tr key={record.id} className="hover:bg-stone-50 dark:hover:bg-stone-850/50">
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
-                        {record.goat_id}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-stone-600 dark:text-stone-400">
-                        {record.checkup_date}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+              {/* Mobile Card View (Matches Goat List Design) */}
+              <div className="block md:hidden space-y-2.5">
+                {paginatedHealthRecords.map(record => (
+                  <div
+                    key={record.id}
+                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                          #{record.goat_id}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                           {record.checkup_type || 'Routine'}
                         </span>
-                      </td>
-                      <td className="py-3 px-4 font-medium text-stone-900 dark:text-stone-100">
-                        {record.condition}
-                      </td>
-                      <td className="py-3 px-4 text-stone-600 dark:text-stone-300">
-                        {record.treatment}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
-                          record.status === 'Healthy' || record.status === 'Recovered'
-                            ? 'bg-emerald-600'
-                            : record.status === 'Critical'
-                            ? 'bg-rose-700'
-                            : record.status === 'Under Treatment'
-                            ? 'bg-rose-600'
-                            : 'bg-amber-500'
-                        }`}>
-                          {record.status || 'Healthy'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-stone-500">
-                        {record.vet_name || 'Farm Staff'}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        {isOwner ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              confirmDelete({
-                                title: 'Delete Record?',
-                                itemName: `Medical Log: Goat #${record.goat_id || 'Unknown'} (${record.treatment || record.condition || 'Clinical Treatment'})`,
-                                message: 'Are you sure you want to delete this record? This action cannot be undone.',
-                                confirmText: 'Delete',
-                                cancelText: 'Cancel',
-                                onConfirm: async () => {
-                                  try {
-                                    await runWithLoading(
-                                      () => deleteHealth(record.id),
-                                      'Deleting health record...',
-                                      'Removing medical record from herd health ledger'
-                                    );
-                                    showToast('Health record removed', 'info');
-                                  } catch (err: any) {
-                                    showToast(err?.message || 'Failed to delete health record', 'error');
-                                  }
-                                },
-                              });
-                            }}
-                            className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                            title="Delete entry"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
-                        )}
-                      </td>
+                      </div>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
+                        record.status === 'Healthy' || record.status === 'Recovered'
+                          ? 'bg-emerald-600'
+                          : record.status === 'Critical'
+                          ? 'bg-rose-700'
+                          : record.status === 'Under Treatment'
+                          ? 'bg-rose-600'
+                          : 'bg-amber-500'
+                      }`}>
+                        {record.status || 'Healthy'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold text-stone-900 dark:text-stone-100">{record.condition}</p>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{record.treatment}</p>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800">
+                      <span>Date: <strong className="text-stone-600 dark:text-stone-400 font-mono">{record.checkup_date}</strong></span>
+                      <span>Vet: {record.vet_name || 'Farm Staff'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop & Tablet Table View */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                      <th className="py-3 px-4">Goat Tag</th>
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Checkup Type</th>
+                      <th className="py-3 px-4">Condition / Diagnosis</th>
+                      <th className="py-3 px-4">Treatment / Medication</th>
+                      <th className="py-3 px-4">Clinical Status</th>
+                      <th className="py-3 px-4">Attending Vet</th>
+                      <th className="py-3 px-4 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
+                    {paginatedHealthRecords.map(record => (
+                      <tr key={record.id} className="hover:bg-stone-50 dark:hover:bg-stone-850/50">
+                        <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
+                          {record.goat_id}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-stone-600 dark:text-stone-400">
+                          {record.checkup_date}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                            {record.checkup_type || 'Routine'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-medium text-stone-900 dark:text-stone-100">
+                          {record.condition}
+                        </td>
+                        <td className="py-3 px-4 text-stone-600 dark:text-stone-300">
+                          {record.treatment}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
+                            record.status === 'Healthy' || record.status === 'Recovered'
+                              ? 'bg-emerald-600'
+                              : record.status === 'Critical'
+                              ? 'bg-rose-700'
+                              : record.status === 'Under Treatment'
+                              ? 'bg-rose-600'
+                              : 'bg-amber-500'
+                          }`}>
+                            {record.status || 'Healthy'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-stone-500">
+                          {record.vet_name || 'Farm Staff'}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {isOwner ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                confirmDelete({
+                                  title: 'Delete Record?',
+                                  itemName: `Medical Log: Goat #${record.goat_id || 'Unknown'} (${record.treatment || record.condition || 'Clinical Treatment'})`,
+                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                  confirmText: 'Delete',
+                                  cancelText: 'Cancel',
+                                  onConfirm: async () => {
+                                    try {
+                                      await runWithLoading(
+                                        () => deleteHealth(record.id),
+                                        'Deleting health record...',
+                                        'Removing medical record from herd health ledger'
+                                      );
+                                      showToast('Health record removed', 'info');
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to delete health record', 'error');
+                                    }
+                                  },
+                                });
+                              }}
+                              className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                              title="Delete entry"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
             {/* Clinical Health Records Pagination */}
             {filteredRecords.length > 0 && (

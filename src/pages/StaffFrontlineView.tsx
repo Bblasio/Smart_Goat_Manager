@@ -3,7 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { GoatRecord, KidGrowthRecord, FarmTaskItem, ExpenseCategory } from '../types';
+import { GoatRecord, KidGrowthRecord, FarmTaskItem, ExpenseCategory, BreedingRecord } from '../types';
 import {
   Search,
   PlusCircle,
@@ -20,7 +20,8 @@ import {
   LogOut,
   Skull,
   Stethoscope,
-  Heart,
+  GitMerge,
+  Layers,
   Baby,
   Scale,
   ShoppingBag,
@@ -28,8 +29,19 @@ import {
   CheckSquare,
   Calendar,
   AlertCircle,
+  AlertTriangle,
   Plus,
 } from 'lucide-react';
+import { RecordKiddingModal } from '../components/RecordKiddingModal';
+import {
+  getActiveConfirmedPregnancies,
+  getGroupBadgeStyle,
+  parseGoatGroup,
+  getPermittedMatingGroups,
+  isBreedingEligible,
+} from '../utils/breedingHelper';
+import { formatGoatAge } from '../utils/dateHelper';
+import { BreedingEstimatorView } from './BreedingEstimatorView';
 
 export const StaffFrontlineView: React.FC = () => {
   const {
@@ -451,6 +463,80 @@ export const StaffFrontlineView: React.FC = () => {
   const [mateType, setMateType] = useState<string>('Natural Pen Mating');
   const [mateNotes, setMateNotes] = useState('');
 
+  // Flushing does tags & conditioned bucks tags
+  const flushingDoeTags = useMemo(() => {
+    return new Set(
+      doeFlushingRecords
+        .filter(r => r.status === 'Ongoing')
+        .map(r => r.doe_tag.trim().toUpperCase())
+    );
+  }, [doeFlushingRecords]);
+
+  const conditionedBuckTags = useMemo(() => {
+    return new Set(
+      buckConditioningRecords
+        .filter(r => r.breeding_readiness === 'Ready' || r.health_status === 'Healthy')
+        .map(r => r.buck_tag.trim().toUpperCase())
+    );
+  }, [buckConditioningRecords]);
+
+  // Eligible does for mating (Age >= 12m, weight >= 25kg, alive, female, or enrolled in flushing)
+  const matingEligibleDoes = useMemo(() => {
+    return goats
+      .filter(g => {
+        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
+        if (g.gender !== 'Female') return false;
+        const inFlushing = flushingDoeTags.has(g.tag_number.trim().toUpperCase());
+        return inFlushing || isBreedingEligible(g, 'Female');
+      })
+      .sort((a, b) => {
+        const aFlush = flushingDoeTags.has(a.tag_number.trim().toUpperCase()) ? 1 : 0;
+        const bFlush = flushingDoeTags.has(b.tag_number.trim().toUpperCase()) ? 1 : 0;
+        return bFlush - aFlush;
+      });
+  }, [goats, flushingDoeTags]);
+
+  // Eligible bucks for mating (Age >= 12m, weight >= 35kg, alive, male, or enrolled in conditioning)
+  const matingEligibleBucks = useMemo(() => {
+    return goats
+      .filter(g => {
+        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
+        if (g.gender !== 'Male') return false;
+        const inConditioning = conditionedBuckTags.has(g.tag_number.trim().toUpperCase());
+        return inConditioning || isBreedingEligible(g, 'Male');
+      })
+      .sort((a, b) => {
+        const aCond = conditionedBuckTags.has(a.tag_number.trim().toUpperCase()) ? 1 : 0;
+        const bCond = conditionedBuckTags.has(b.tag_number.trim().toUpperCase()) ? 1 : 0;
+        return bCond - aCond;
+      });
+  }, [goats, conditionedBuckTags]);
+
+  const selectedMateDoe = useMemo(() => {
+    if (!mateDoeTag) return null;
+    return goats.find(g => g.tag_number.trim().toUpperCase() === mateDoeTag.trim().toUpperCase()) || null;
+  }, [goats, mateDoeTag]);
+
+  const selectedMateBuck = useMemo(() => {
+    if (!mateBuckTag) return null;
+    return goats.find(g => g.tag_number.trim().toUpperCase() === mateBuckTag.trim().toUpperCase()) || null;
+  }, [goats, mateBuckTag]);
+
+  const selectedMateDoeGroup = parseGoatGroup(selectedMateDoe?.group);
+  const selectedMateBuckGroup = parseGoatGroup(selectedMateBuck?.group);
+
+  const hasMatingInbreedingConflict = Boolean(
+    selectedMateDoeGroup && selectedMateBuckGroup && selectedMateDoeGroup === selectedMateBuckGroup
+  );
+
+  const eligibleBucksForSelectedDoe = useMemo(() => {
+    return matingEligibleBucks;
+  }, [matingEligibleBucks]);
+
+  const eligibleDoesForSelectedBuck = useMemo(() => {
+    return matingEligibleDoes;
+  }, [matingEligibleDoes]);
+
   const projectedDueDate = useMemo(() => {
     try {
       const d = new Date(mateDate);
@@ -467,10 +553,18 @@ export const StaffFrontlineView: React.FC = () => {
       showToast('Select Doe and Buck tags', 'error');
       return;
     }
-    const doe = doesHerd.find(g => g.tag_number.toLowerCase() === mateDoeTag.trim().toLowerCase());
-    const buck = bucksHerd.find(g => g.tag_number.toLowerCase() === mateBuckTag.trim().toLowerCase());
+    const doe = goats.find(g => g.tag_number.toLowerCase() === mateDoeTag.trim().toLowerCase());
+    const buck = goats.find(g => g.tag_number.toLowerCase() === mateBuckTag.trim().toLowerCase());
     if (!doe || !buck) {
       showToast('Doe or Buck not found', 'error');
+      return;
+    }
+
+    if (hasMatingInbreedingConflict && selectedMateDoeGroup) {
+      showToast(
+        `Inbreeding rule: Group ${selectedMateDoeGroup} cannot mate with Group ${selectedMateBuckGroup}. Permitted groups: ${getPermittedMatingGroups(selectedMateDoeGroup).join(', ')}`,
+        'error'
+      );
       return;
     }
 
@@ -482,7 +576,7 @@ export const StaffFrontlineView: React.FC = () => {
           mating_date: mateDate,
           expected_birth: projectedDueDate,
           status: 'Active',
-          notes: `Mating type: ${mateType}. Handled by ${staffName}. ${mateNotes}`.trim(),
+          notes: `Mating type: ${mateType}. Handled by ${staffName}. Doe Group: ${selectedMateDoeGroup || '—'}, Buck Group: ${selectedMateBuckGroup || '—'}. ${mateNotes}`.trim(),
         });
 
         await updateGoat(doe.id, {
@@ -490,7 +584,7 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `${staffName} logged mating: Doe #${doe.tag_number} x Buck #${buck.tag_number}`,
+          `${staffName} logged mating: Doe #${doe.tag_number} (Group ${selectedMateDoeGroup || '—'}) x Buck #${buck.tag_number} (Group ${selectedMateBuckGroup || '—'})`,
           'Breeding',
           `Expected: ${projectedDueDate}`
         );
@@ -578,6 +672,49 @@ export const StaffFrontlineView: React.FC = () => {
       `Registering newborn kids into registry`
     );
   };
+
+  // Pregnancy & Kidding Monitor states
+  const [selectedBreedingForDelivery, setSelectedBreedingForDelivery] = useState<BreedingRecord | null>(null);
+  const [pregnancyTabFilter, setPregnancyTabFilter] = useState<'pregnant' | 'delivered' | 'direct'>('pregnant');
+  const [pregnancySearchQuery, setPregnancySearchQuery] = useState('');
+
+  const activeConfirmedDoes = useMemo(() => {
+    const list = getActiveConfirmedPregnancies(breeding, goats, kidGrowthRecords);
+    const existingTags = new Set(list.map(b => b.female_id.trim().toUpperCase()));
+    goats.forEach(g => {
+      const t = g.tag_number.trim().toUpperCase();
+      if (g.status === 'Pregnant' && !existingTags.has(t)) {
+        list.push({
+          id: 'preg-' + g.id,
+          female_id: g.tag_number,
+          male_id: g.sire_tag || 'Herd Sire',
+          mating_date: g.created_at?.split('T')[0] || todayStr,
+          expected_birth: todayStr,
+          status: 'Active',
+          breed: g.breed,
+          conception_status: 'Confirmed',
+          dam_group: g.group ? parseGoatGroup(g.group) || undefined : undefined,
+        });
+        existingTags.add(t);
+      }
+    });
+    return list;
+  }, [breeding, goats, kidGrowthRecords, todayStr]);
+
+  const deliveredConfirmedRecords = useMemo(() => {
+    return breeding.filter(b => b.status === 'Delivered');
+  }, [breeding]);
+
+  const displayedPregnantRecords = useMemo(() => {
+    if (!pregnancySearchQuery.trim()) return activeConfirmedDoes;
+    const q = pregnancySearchQuery.trim().toLowerCase();
+    return activeConfirmedDoes.filter(
+      b =>
+        b.female_id.toLowerCase().includes(q) ||
+        b.male_id.toLowerCase().includes(q) ||
+        (b.breed && b.breed.toLowerCase().includes(q))
+    );
+  }, [activeConfirmedDoes, pregnancySearchQuery]);
 
   // 6. Weigh Kids
   const [kidRegistrySearch, setKidRegistrySearch] = useState('');
@@ -846,12 +983,28 @@ export const StaffFrontlineView: React.FC = () => {
   // 10. Record Sale
   const [saleType, setSaleType] = useState<'Live Goat' | 'Meat / Carcass' | 'Milk' | 'Manure' | 'Byproducts'>('Live Goat');
   const [saleGoatTag, setSaleGoatTag] = useState('');
+  const [saleBuyingPrice, setSaleBuyingPrice] = useState<number>(0);
   const [saleDescription, setSaleDescription] = useState('');
   const [saleBuyerName, setSaleBuyerName] = useState('');
   const [saleBuyerPhone, setSaleBuyerPhone] = useState('');
   const [saleAmount, setSaleAmount] = useState<number>(0);
   const [salePaymentMethod, setSalePaymentMethod] = useState<'Cash' | 'M-Pesa' | 'Bank Transfer'>('Cash');
   const [saleDate, setSaleDate] = useState(todayStr);
+
+  const selectedSaleGoat = useMemo(() => {
+    if (!saleGoatTag.trim()) return null;
+    return goats.find(g => g.tag_number.toLowerCase() === saleGoatTag.trim().toLowerCase());
+  }, [goats, saleGoatTag]);
+
+  const handleSaleGoatSelect = (tag: string) => {
+    setSaleGoatTag(tag);
+    const matched = goats.find(g => g.tag_number.toLowerCase() === tag.trim().toLowerCase());
+    if (matched && typeof matched.purchase_price === 'number') {
+      setSaleBuyingPrice(matched.purchase_price);
+    } else {
+      setSaleBuyingPrice(0);
+    }
+  };
 
   const handleSubmitSale = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -875,12 +1028,18 @@ export const StaffFrontlineView: React.FC = () => {
           }
         }
 
+        const costPrice = saleType === 'Live Goat' ? (Number(saleBuyingPrice) || 0) : 0;
+        const profitLossVal = Number(saleAmount) - costPrice;
+
         await addSale({
           goat_id: saleType === 'Live Goat' ? (goatRecord?.tag_number || saleGoatTag) : (saleDescription || saleType),
-          buyer_name: saleBuyerName.trim() || 'Customer',
+          buyer_name: saleBuyerName.trim() || 'Verified Buyer',
           price: Number(saleAmount),
           sale_date: saleDate || todayStr,
+          purchase_price: costPrice,
+          profit_loss: profitLossVal,
           seller_name: staffName,
+          group: goatRecord?.group,
         });
 
         if (saleType === 'Live Goat' && goatRecord) {
@@ -892,11 +1051,15 @@ export const StaffFrontlineView: React.FC = () => {
         await logActivity(
           `${staffName} recorded sale: ${saleType === 'Live Goat' ? `Live Goat #${saleGoatTag}` : saleDescription} for ${formatCurrency(saleAmount)}`,
           'General',
-          `Buyer: ${saleBuyerName || 'Customer'}`
+          `Buyer: ${saleBuyerName || 'Verified Buyer'} • Buying Cost: ${formatCurrency(costPrice)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}`
         );
 
-        showToast(`Sale recorded for ${formatCurrency(saleAmount)}`, 'success');
+        showToast(
+          `Sale of ${saleType === 'Live Goat' ? `#${saleGoatTag}` : saleDescription} recorded! Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}`,
+          'success'
+        );
         setSaleGoatTag('');
+        setSaleBuyingPrice(0);
         setSaleDescription('');
         setSaleBuyerName('');
         setSaleBuyerPhone('');
@@ -972,11 +1135,11 @@ export const StaffFrontlineView: React.FC = () => {
     {
       id: 'mating' as const,
       label: 'Log Mating',
-      icon: Heart,
+      icon: GitMerge,
     },
     {
       id: 'birth' as const,
-      label: 'Record Birth',
+      label: 'Pregnancy & Kidding (Log Birth)',
       icon: Baby,
     },
     {
@@ -1007,16 +1170,16 @@ export const StaffFrontlineView: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-20 sm:pb-8">
+    <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32">
       {/* Top Header Bar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 py-3 shadow-2xs">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+        <div className="w-full max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shadow-2xs shrink-0">
               SF
             </div>
             <div>
-              <h1 className="font-bold text-stone-900 dark:text-stone-100 text-base leading-tight">
+              <h1 className="font-bold text-stone-900 dark:text-stone-100 text-sm sm:text-base leading-tight">
                 {farmName || 'Smart Goat Farm'}
               </h1>
               <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -1030,7 +1193,7 @@ export const StaffFrontlineView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveRole('Owner')}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
               >
                 Exit to Owner
               </button>
@@ -1038,81 +1201,17 @@ export const StaffFrontlineView: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+              className="p-2 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
-
-        {/* Desktop & Tablet Top Nav Switcher */}
-        <div className="hidden sm:flex max-w-4xl mx-auto items-center gap-2 pt-3 mt-1 border-t border-stone-100 dark:border-stone-800/80">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('tasks');
-              setActiveRecordAction(null);
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'tasks'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <CheckSquare className="w-4 h-4" />
-            <span>Tasks ({pendingTasks.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('goats');
-              setSelectedGoatProfile(null);
-              setActiveRecordAction(null);
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'goats'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Search className="w-4 h-4" />
-            <span>Goats</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('record');
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'record'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Record</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('alerts');
-              setActiveRecordAction(null);
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'alerts'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Bell className="w-4 h-4" />
-            <span>Alerts ({activeAlerts.length})</span>
-          </button>
-        </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-4xl mx-auto px-4 py-5">
+      <main className="w-full max-w-2xl lg:max-w-3xl mx-auto px-4 sm:px-6 py-5">
         {/* ========================================================= */}
         {/* TAB 1: TASKS (Daily Tasks Module - Clean & Simple) */}
         {/* ========================================================= */}
@@ -1488,8 +1587,8 @@ export const StaffFrontlineView: React.FC = () => {
           <div>
             {/* If NO action selected: show the vertical action list */}
             {activeRecordAction === null ? (
-              <div className="space-y-2.5">
-                <div className="flex flex-col gap-2">
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   {RECORD_ACTION_MENU.map(action => {
                     const Icon = action.icon;
                     return (
@@ -1497,11 +1596,11 @@ export const StaffFrontlineView: React.FC = () => {
                         key={action.id}
                         type="button"
                         onClick={() => setActiveRecordAction(action.id)}
-                        className="w-full p-4 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 text-left"
+                        className="w-full p-4 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 text-left active:scale-[0.99]"
                       >
                         <div className="flex items-center gap-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center shrink-0">
-                            <Icon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center shrink-0">
+                            <Icon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-emerald-600 dark:text-emerald-400" />
                           </div>
                           <div>
                             <p className="font-bold text-sm text-stone-900 dark:text-stone-100">
@@ -1798,439 +1897,25 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 3. DOE FLUSHING & BUCK PREP */}
+                {/* 3. DOE FLUSHING & BUCK PREP (PRE-BREEDING SUBPAGE) */}
                 {activeRecordAction === 'pre_breeding' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl max-w-xs">
-                      <button
-                        type="button"
-                        onClick={() => setPreBreedingTab('flushing')}
-                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          preBreedingTab === 'flushing'
-                            ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                            : 'text-stone-600 dark:text-stone-400'
-                        }`}
-                      >
-                        Doe Flushing
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreBreedingTab('buck_prep')}
-                        className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          preBreedingTab === 'buck_prep'
-                            ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                            : 'text-stone-600 dark:text-stone-400'
-                        }`}
-                      >
-                        Buck Prep
-                      </button>
-                    </div>
-
-                    {preBreedingTab === 'flushing' ? (
-                      <form onSubmit={handleSubmitFlushing} className="space-y-3.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Doe Tag # *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              list="flushing-does-list"
-                              placeholder="e.g. GT-045"
-                              value={flushDoeTag}
-                              onChange={e => setFlushDoeTag(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                            />
-                            <datalist id="flushing-does-list">
-                              {doesHerd.map(g => (
-                                <option key={g.id} value={g.tag_number}>
-                                  #{g.tag_number} - {g.name || g.breed}
-                                </option>
-                              ))}
-                            </datalist>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Start Date *
-                            </label>
-                            <input
-                              type="date"
-                              required
-                              value={flushStartDate}
-                              onChange={e => setFlushStartDate(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                            Feeding Program
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={flushDiet}
-                            onChange={e => setFlushDiet(e.target.value)}
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Target BCS
-                            </label>
-                            <select
-                              value={flushTargetBCS}
-                              onChange={e => setFlushTargetBCS(parseFloat(e.target.value))}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer"
-                            >
-                              <option value="3.0">3.0 - Moderate</option>
-                              <option value="3.5">3.5 - Good</option>
-                              <option value="4.0">4.0 - Heavy</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Mineral Supplement
-                            </label>
-                            <input
-                              type="text"
-                              value={flushMinerals}
-                              onChange={e => setFlushMinerals(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                        >
-                          Save Doe Flushing
-                        </button>
-                      </form>
-                    ) : (
-                      <form onSubmit={handleSubmitBuckPrep} className="space-y-3.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Buck Tag # *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              list="prep-bucks-list"
-                              placeholder="e.g. GT-002"
-                              value={buckTag}
-                              onChange={e => setBuckTag(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                            />
-                            <datalist id="prep-bucks-list">
-                              {bucksHerd.map(g => (
-                                <option key={g.id} value={g.tag_number}>
-                                  #{g.tag_number} - {g.name || g.breed}
-                                </option>
-                              ))}
-                            </datalist>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                              Inspection Date *
-                            </label>
-                            <input
-                              type="date"
-                              required
-                              value={buckInspectionDate}
-                              onChange={e => setBuckInspectionDate(e.target.value)}
-                              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                            Breeding Soundness
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={buckSoundness}
-                            onChange={e => setBuckSoundness(e.target.value)}
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                        >
-                          Save Buck Prep
-                        </button>
-                      </form>
-                    )}
+                  <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
+                    <BreedingEstimatorView initialTab="pre_breeding" />
                   </div>
                 )}
 
-                {/* 4. LOG MATING */}
+                {/* 4. MATING & BREEDING SUBPAGE */}
                 {activeRecordAction === 'mating' && (
-                  <form onSubmit={handleSubmitMating} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Heart className="w-5 h-5 text-pink-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                        Log Mating Record
-                      </h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Doe Tag # *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          list="mating-does-list"
-                          placeholder="e.g. GT-045"
-                          value={mateDoeTag}
-                          onChange={e => setMateDoeTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                        />
-                        <datalist id="mating-does-list">
-                          {doesHerd.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed}
-                            </option>
-                          ))}
-                        </datalist>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Buck Tag # *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          list="mating-bucks-list"
-                          placeholder="e.g. GT-002"
-                          value={mateBuckTag}
-                          onChange={e => setMateBuckTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                        />
-                        <datalist id="mating-bucks-list">
-                          {bucksHerd.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed}
-                            </option>
-                          ))}
-                        </datalist>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Mating Date *
-                        </label>
-                        <input
-                          type="date"
-                          required
-                          value={mateDate}
-                          onChange={e => setMateDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Mating Type
-                        </label>
-                        <select
-                          value={mateType}
-                          onChange={e => setMateType(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                        >
-                          <option value="Natural Pen Mating">Natural Pen Mating</option>
-                          <option value="Hand Mating">Hand Mating</option>
-                          <option value="Artificial Insemination (AI)">Artificial Insemination</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    {projectedDueDate && (
-                      <div className="p-3 bg-pink-50 dark:bg-pink-950/40 rounded-xl text-xs text-pink-900 dark:text-pink-300 font-semibold flex items-center justify-between">
-                        <span>Expected Kidding Date:</span>
-                        <strong>{projectedDueDate}</strong>
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                    >
-                      Log Mating
-                    </button>
-                  </form>
+                  <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
+                    <BreedingEstimatorView initialTab="mating_breeding" />
+                  </div>
                 )}
 
-                {/* 5. RECORD BIRTH */}
+                {/* 5. PREGNANCY & KIDDING SUBPAGE */}
                 {activeRecordAction === 'birth' && (
-                  <form onSubmit={handleSubmitBirth} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Baby className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                        Record Birth & Kidding
-                      </h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Dam Tag # *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          list="kidding-does-list"
-                          placeholder="e.g. GT-045"
-                          value={birthDamTag}
-                          onChange={e => setBirthDamTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                        />
-                        <datalist id="kidding-does-list">
-                          {doesHerd.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed}
-                            </option>
-                          ))}
-                        </datalist>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Sire Tag #
-                        </label>
-                        <input
-                          type="text"
-                          list="kidding-bucks-list"
-                          placeholder="e.g. GT-002"
-                          value={birthSireTag}
-                          onChange={e => setBirthSireTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
-                        />
-                        <datalist id="kidding-bucks-list">
-                          {bucksHerd.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed}
-                            </option>
-                          ))}
-                        </datalist>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Kidding Date *
-                        </label>
-                        <input
-                          type="date"
-                          required
-                          value={birthDate}
-                          onChange={e => setBirthDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Kids Alive
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          max="5"
-                          required
-                          value={bornAliveCount}
-                          onChange={e => setBornAliveCount(parseInt(e.target.value) || 0)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Stillborn
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          max="3"
-                          value={stillbornCount}
-                          onChange={e => setStillbornCount(parseInt(e.target.value) || 0)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    {bornAliveCount > 0 && (
-                      <div className="p-3 bg-stone-50 dark:bg-stone-800/60 rounded-xl space-y-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
-                              Kid Tag # *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="e.g. KD-101"
-                              value={kid1Tag}
-                              onChange={e => setKid1Tag(e.target.value)}
-                              className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
-                              Gender
-                            </label>
-                            <select
-                              value={kid1Gender}
-                              onChange={e => setKid1Gender(e.target.value as any)}
-                              className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                            >
-                              <option value="Female">Female</option>
-                              <option value="Male">Male</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
-                              Birth Weight (kg)
-                            </label>
-                            <input
-                              type="number"
-                              step="0.1"
-                              required
-                              value={kid1Weight}
-                              onChange={e => setKid1Weight(parseFloat(e.target.value))}
-                              className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                    >
-                      Save Kidding Record
-                    </button>
-                  </form>
+                  <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
+                    <BreedingEstimatorView initialTab="pregnancy_kidding" />
+                  </div>
                 )}
 
                 {/* 6. WEIGH KIDS */}
@@ -2701,13 +2386,13 @@ export const StaffFrontlineView: React.FC = () => {
                               list="sale-goats-list"
                               placeholder="e.g. GT-088"
                               value={saleGoatTag}
-                              onChange={e => setSaleGoatTag(e.target.value)}
+                              onChange={e => handleSaleGoatSelect(e.target.value)}
                               className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
                             />
                             <datalist id="sale-goats-list">
                               {activeHerdGoats.map(g => (
                                 <option key={g.id} value={g.tag_number}>
-                                  #{g.tag_number} - {g.name || g.breed} ({g.gender})
+                                  #{g.tag_number} - {g.name || g.breed} ({g.gender}{g.group ? ` • Group ${g.group}` : ''})
                                 </option>
                               ))}
                             </datalist>
@@ -2725,6 +2410,26 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* Live Goat Details Preview */}
+                    {saleType === 'Live Goat' && selectedSaleGoat && (
+                      <div className="p-3 bg-stone-50 dark:bg-stone-800/80 rounded-xl border border-stone-200 dark:border-stone-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-stone-900 dark:text-stone-100">
+                            #{selectedSaleGoat.tag_number} {selectedSaleGoat.name ? `(${selectedSaleGoat.name})` : ''}
+                          </span>
+                          <span className="text-stone-500">• {selectedSaleGoat.breed} ({selectedSaleGoat.gender})</span>
+                          {selectedSaleGoat.group && (
+                            <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${getGroupBadgeStyle(selectedSaleGoat.group).badge}`}>
+                              Group {selectedSaleGoat.group}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-stone-600 dark:text-stone-300 text-[11px]">
+                          Weight: <strong className="text-stone-900 dark:text-white">{selectedSaleGoat.weight_kg ?? '—'} kg</strong>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
@@ -2733,7 +2438,7 @@ export const StaffFrontlineView: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="Buyer name"
+                          placeholder="Buyer full name"
                           value={saleBuyerName}
                           onChange={e => setSaleBuyerName(e.target.value)}
                           className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
@@ -2755,6 +2460,23 @@ export const StaffFrontlineView: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {saleType === 'Live Goat' ? (
+                        <div>
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                            Buying Cost ({currency})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={saleBuyingPrice || ''}
+                            onChange={e => setSaleBuyingPrice(parseFloat(e.target.value) || 0)}
+                            placeholder="0"
+                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          />
+                        </div>
+                      ) : null}
+
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Sale Price ({currency}) *
@@ -2763,8 +2485,9 @@ export const StaffFrontlineView: React.FC = () => {
                           type="number"
                           required
                           min="1"
-                          value={saleAmount}
+                          value={saleAmount || ''}
                           onChange={e => setSaleAmount(parseFloat(e.target.value) || 0)}
+                          placeholder="Enter sale price"
                           className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
                         />
                       </div>
@@ -2797,11 +2520,28 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* Profit / Loss Live Display */}
+                    {saleType === 'Live Goat' && saleAmount > 0 && (
+                      <div
+                        className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold ${
+                          saleAmount - (saleBuyingPrice || 0) >= 0
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                            : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
+                        }`}
+                      >
+                        <span>Projected Financial Return:</span>
+                        <span className="text-sm font-mono">
+                          {saleAmount - (saleBuyingPrice || 0) >= 0 ? '+' : ''}
+                          {formatCurrency(saleAmount - (saleBuyingPrice || 0))}
+                        </span>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
                     >
-                      Record Sale
+                      Record Farm Sale
                     </button>
                   </form>
                 )}
@@ -2863,67 +2603,91 @@ export const StaffFrontlineView: React.FC = () => {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-2 px-3 flex items-center justify-around shadow-lg">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('tasks');
-            setActiveRecordAction(null);
-          }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'tasks' ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500'
-          }`}
-        >
-          <CheckSquare className="w-5 h-5" />
-          <span>Tasks</span>
-        </button>
+      {/* Frontline Mobile & Tablet Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-2 sm:py-3 px-3 sm:px-6 shadow-lg">
+        <div className="w-full max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-around">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('tasks');
+              setActiveRecordAction(null);
+            }}
+            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'tasks' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            }`}
+          >
+            <div className="relative">
+              <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+              {pendingTasks.length > 0 && (
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
+                  {pendingTasks.length}
+                </span>
+              )}
+            </div>
+            <span>Tasks</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('goats');
-            setSelectedGoatProfile(null);
-            setActiveRecordAction(null);
-          }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'goats' ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500'
-          }`}
-        >
-          <Search className="w-5 h-5" />
-          <span>Goats</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('goats');
+              setSelectedGoatProfile(null);
+              setActiveRecordAction(null);
+            }}
+            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'goats' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            }`}
+          >
+            <Search className="w-5 h-5 sm:w-6 sm:h-6" />
+            <span>Goats</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('record');
-          }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'record' ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500'
-          }`}
-        >
-          <PlusCircle className="w-5 h-5" />
-          <span>Record</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('record');
+            }}
+            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'record' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            }`}
+          >
+            <PlusCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+            <span>Record</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('alerts');
-            setActiveRecordAction(null);
-          }}
-          className={`relative flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'alerts' ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500'
-          }`}
-        >
-          <Bell className="w-5 h-5" />
-          <span>Alerts</span>
-          {activeAlerts.length > 0 && (
-            <span className="absolute top-0 right-3 w-2 h-2 rounded-full bg-rose-500" />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('alerts');
+              setActiveRecordAction(null);
+            }}
+            className={`relative flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'alerts' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            }`}
+          >
+            <div className="relative">
+              <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
+              {activeAlerts.length > 0 && (
+                <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-stone-900" />
+              )}
+            </div>
+            <span>Alerts</span>
+          </button>
+        </div>
       </nav>
+
+      {/* Record Kidding & Delivery Modal for Pregnant Doe */}
+      {selectedBreedingForDelivery && (
+        <RecordKiddingModal
+          isOpen={Boolean(selectedBreedingForDelivery)}
+          onClose={() => setSelectedBreedingForDelivery(null)}
+          breedingRecord={selectedBreedingForDelivery}
+          onSuccess={() => {
+            setSelectedBreedingForDelivery(null);
+            showToast('Delivery and newborn kids saved successfully!', 'success');
+          }}
+        />
+      )}
     </div>
   );
 };

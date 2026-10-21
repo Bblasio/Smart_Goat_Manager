@@ -1,14 +1,17 @@
 import { GoatRecord, KidGrowthRecord, BreedingRecord } from '../types';
+import { getGoatAgeInMonths } from './dateHelper';
 
 /**
- * Minimum breeding maturity threshold in commercial goat farming.
- * Goats under 8 months (~240 days) are biologically immature doelings and bucklings.
- * Enrolling immature animals causes stunted growth, dystocia, or reproductive failure.
+ * Commercial goat breeding conditioning rules:
+ * - Age: 12 months or more (1 year)
+ * - Live weight: 35 kg or more for Bucks, 25 kg or more for Does
  */
-export const MIN_BREEDING_AGE_MONTHS = 8;
-export const MIN_BREEDING_AGE_DAYS = 240;
-export const MIN_DOE_BREEDING_AGE_MONTHS = 8;
-export const MIN_BUCK_BREEDING_AGE_MONTHS = 8;
+export const MIN_BREEDING_AGE_MONTHS = 12;
+export const MIN_BREEDING_AGE_DAYS = 365;
+export const MIN_DOE_BREEDING_AGE_MONTHS = 12;
+export const MIN_BUCK_BREEDING_AGE_MONTHS = 12;
+export const MIN_DOE_BREEDING_WEIGHT_KG = 25;
+export const MIN_BUCK_BREEDING_WEIGHT_KG = 35;
 
 /**
  * Calculate age in days from a date string (YYYY-MM-DD or ISO).
@@ -114,30 +117,47 @@ export function isGoatKid(
 }
 
 /**
- * Determine if an animal is eligible for breeding management.
- * Must be active, match required gender, and not be an underage kid (< 8 months).
+ * Determine if an animal is eligible for pre-breeding / breeding management:
+ * 1. Alive on farm (not Dead, Sold, or Deceased)
+ * 2. Matches required gender ('Female' or 'Male')
+ * 3. Age: 12 months (1 year) or more (from DOB if provided)
+ * 4. Weight: 35 kg+ for Bucks, 25 kg+ for Does (if weight recorded)
  */
 export function isBreedingEligible(
   goat: GoatRecord,
   expectedGender?: 'Female' | 'Male',
-  kidGrowthRecords?: KidGrowthRecord[]
+  _kidGrowthRecords?: KidGrowthRecord[]
 ): boolean {
   if (!goat) return false;
 
-  const status = goat.status || 'Active';
-  if (status !== 'Active' && status !== 'Pregnant') {
+  const st = (goat.status || 'Active').toLowerCase();
+  if (st === 'dead' || st === 'deceased' || st === 'sold') {
     return false;
   }
 
-  if (expectedGender) {
-    const gGender = (goat.gender || (goat as any).sex || '').toLowerCase();
-    if (gGender !== expectedGender.toLowerCase()) {
+  const gGender = (goat.gender || (goat as any).sex || '').toLowerCase();
+  if (expectedGender && gGender !== expectedGender.toLowerCase()) {
+    return false;
+  }
+
+  const isFemale = gGender === 'female';
+
+  // 1. Age condition: 12 months (1 year) or more
+  if (goat.dob) {
+    const ageMonths = getGoatAgeInMonths(goat.dob);
+    if (ageMonths !== null && ageMonths < 12) {
       return false;
     }
   }
 
-  if (isGoatKid(goat, kidGrowthRecords)) {
-    return false;
+  // 2. Weight condition: 35 kg+ for males (Bucks), 25 kg+ for females (Does)
+  const rawWeight = goat.weight_kg ?? (goat as any).weight;
+  const numWeight = typeof rawWeight === 'string' ? parseFloat(rawWeight) : typeof rawWeight === 'number' ? rawWeight : null;
+  if (numWeight !== null && !isNaN(numWeight)) {
+    const minWeight = isFemale ? 25 : 35;
+    if (numWeight < minWeight) {
+      return false;
+    }
   }
 
   return true;
@@ -149,7 +169,7 @@ export function isBreedingEligible(
 export function getBreedingIneligibilityMessage(
   goat: GoatRecord,
   expectedGender?: 'Female' | 'Male',
-  kidGrowthRecords?: KidGrowthRecord[]
+  _kidGrowthRecords?: KidGrowthRecord[]
 ): string | null {
   if (!goat) return 'Animal record not found.';
 
@@ -158,14 +178,24 @@ export function getBreedingIneligibilityMessage(
     return `Animal is ${goat.gender}, but a ${expectedGender} is required.`;
   }
 
-  if (goat.status && goat.status !== 'Active' && goat.status !== 'Pregnant') {
-    return `Animal has status "${goat.status}". Only Active animals can be bred.`;
+  const st = (goat.status || 'Active').toLowerCase();
+  if (st === 'dead' || st === 'sold' || st === 'deceased') {
+    return `Animal is marked as ${goat.status}.`;
   }
 
-  if (isGoatKid(goat, kidGrowthRecords)) {
-    const ageDays = getGoatAgeDays(goat.dob);
-    const ageLabel = ageDays !== null ? formatGoatAgeShort(goat.dob) : 'Kid';
-    return `Tag ${goat.tag_number} is immature (${ageLabel}). Goats must be at least 8 months old to breed.`;
+  const isFemale = gGender === 'female';
+  if (goat.dob) {
+    const ageMonths = getGoatAgeInMonths(goat.dob);
+    if (ageMonths !== null && ageMonths < 12) {
+      return `Tag ${goat.tag_number} is only ${ageMonths} months old. Minimum breeding age is 12 months (1 year).`;
+    }
+  }
+
+  const rawWeight = goat.weight_kg ?? (goat as any).weight;
+  const numWeight = typeof rawWeight === 'string' ? parseFloat(rawWeight) : typeof rawWeight === 'number' ? rawWeight : null;
+  const minWeight = isFemale ? 25 : 35;
+  if (numWeight !== null && !isNaN(numWeight) && numWeight < minWeight) {
+    return `Tag ${goat.tag_number} weighs ${numWeight}kg. Minimum breeding weight is ${minWeight}kg (${isFemale ? 'Doe' : 'Buck'}).`;
   }
 
   return null;

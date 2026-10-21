@@ -94,18 +94,15 @@ export function formatGoatAge(dobString?: string): string {
   return `${yrs.endsWith('.0') ? yrs.slice(0, -2) : yrs} yrs`;
 }
 
-/**
- * Minimum recommended breeding ages for caprine welfare:
- * - Does: >= 8 months (to prevent stunted maternal growth, dystocia, and fetal death)
- * - Bucks: >= 7-8 months (for mature sperm morphology and adequate mounting vigor)
- */
-export const MIN_DOE_BREEDING_AGE_MONTHS = 8;
-export const MIN_BUCK_BREEDING_AGE_MONTHS = 8;
+export const MIN_DOE_BREEDING_AGE_MONTHS = 12;
+export const MIN_BUCK_BREEDING_AGE_MONTHS = 12;
+export const MIN_DOE_BREEDING_WEIGHT_KG = 25;
+export const MIN_BUCK_BREEDING_WEIGHT_KG = 35;
 
 /**
- * Checks whether a goat is classified as an underage kid (under 8 months).
+ * Checks whether a goat is classified as an underage kid (under 12 months / 1 year).
  */
-export function isGoatKid(dobString?: string, thresholdMonths = 8): boolean {
+export function isGoatKid(dobString?: string, thresholdMonths = 12): boolean {
   if (!dobString) return false;
   const months = getGoatAgeInMonths(dobString);
   if (months === null) return false;

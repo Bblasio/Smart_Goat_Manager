@@ -5,11 +5,13 @@ import {
   Trash2,
   X,
   Calendar,
-  Heart,
   Activity,
   Search,
   Sparkles,
   CheckCircle2,
+  Scale,
+  Layers,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   GoatRecord,
@@ -23,13 +25,16 @@ import {
 } from '../types';
 import {
   formatGoatAge,
-  isGoatKid,
-  MIN_DOE_BREEDING_AGE_MONTHS,
-  MIN_BUCK_BREEDING_AGE_MONTHS,
+  getGoatAgeInMonths,
 } from '../utils/dateHelper';
 import {
   normalizeGoatGroup,
   getGroupBadgeStyle,
+  isBreedingEligible,
+  MIN_DOE_BREEDING_AGE_MONTHS,
+  MIN_BUCK_BREEDING_AGE_MONTHS,
+  MIN_DOE_BREEDING_WEIGHT_KG,
+  MIN_BUCK_BREEDING_WEIGHT_KG,
 } from '../utils/breedingHelper';
 import { useToast } from '../context/ToastContext';
 import { useFarm } from '../context/FarmContext';
@@ -78,29 +83,85 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     return map;
   }, [goats]);
 
-  // Breeding-age does (>= 8 months)
-  const activeDoes = useMemo(() => {
-    return goats.filter(
-      g =>
-        g.gender === 'Female' &&
-        (g.status === 'Active' || !g.status || g.status.toLowerCase() === 'active') &&
-        !isGoatKid(g.dob, MIN_DOE_BREEDING_AGE_MONTHS)
-    );
-  }, [goats]);
-
-  // Breeding-age bucks (>= 8 months)
-  const activeBucks = useMemo(() => {
-    return goats.filter(
-      g =>
-        (g.gender === 'Male' || (g as any).sex === 'Male') &&
-        (g.status === 'Active' || !g.status || g.status.toLowerCase() === 'active') &&
-        !isGoatKid(g.dob, MIN_BUCK_BREEDING_AGE_MONTHS)
-    );
-  }, [goats]);
-
   // Database records
   const doeRecords = propDoeRecords ?? farmDoeRecords;
   const buckRecords = propBuckRecords ?? farmBuckRecords;
+
+  // Modals for Add / Edit Doe Flushing
+  const [isDoeModalOpen, setIsDoeModalOpen] = useState(false);
+  const [editingDoeRecord, setEditingDoeRecord] = useState<DoeFlushingRecord | null>(null);
+  const [doeFormTag, setDoeFormTag] = useState('');
+  const [doeFormStartDate, setDoeFormStartDate] = useState('');
+  const [doeFormEndDate, setDoeFormEndDate] = useState('');
+  const [doeFormFeeding, setDoeFormFeeding] = useState('');
+  const [doeFormCondition, setDoeFormCondition] = useState<DoeBodyCondition>('Moderate');
+  const [doeFormStatus, setDoeFormStatus] = useState<DoeFlushingStatus>('Ongoing');
+  const [doeFormNotes, setDoeFormNotes] = useState('');
+
+  // Modals for Add / Edit Buck Conditioning
+  const [isBuckModalOpen, setIsBuckModalOpen] = useState(false);
+  const [editingBuckRecord, setEditingBuckRecord] = useState<BuckConditioningRecord | null>(null);
+  const [buckFormTag, setBuckFormTag] = useState('');
+  const [buckFormStartDate, setBuckFormStartDate] = useState('');
+  const [buckFormEndDate, setBuckFormEndDate] = useState('');
+  const [buckFormCondition, setBuckFormCondition] = useState<BuckBodyCondition>('Good');
+  const [buckFormHealth, setBuckFormHealth] = useState<BuckHealthStatus>('Healthy');
+  const [buckFormReadiness, setBuckFormReadiness] = useState<BuckBreedingReadiness>('Conditioning');
+  const [buckFormNotes, setBuckFormNotes] = useState('');
+
+  // Tags already enrolled in Pre-Breeding to prevent duplicate logging
+  const enrolledDoeTags = useMemo(() => {
+    return new Set((doeRecords || []).map(r => r.doe_tag.trim().toUpperCase()));
+  }, [doeRecords]);
+
+  const enrolledBuckTags = useMemo(() => {
+    return new Set((buckRecords || []).map(r => r.buck_tag.trim().toUpperCase()));
+  }, [buckRecords]);
+
+  // Breeding-age does available to add to Pre-Breeding (excludes already logged does to prevent duplicates)
+  const activeDoes = useMemo(() => {
+    const isExcluded = (tag: string) => {
+      if (editingDoeRecord && editingDoeRecord.doe_tag.trim().toUpperCase() === tag) return false;
+      return enrolledDoeTags.has(tag);
+    };
+
+    const qualified = goats.filter(g => {
+      const tag = g.tag_number?.trim().toUpperCase();
+      if (!tag || isExcluded(tag)) return false;
+      return isBreedingEligible(g, 'Female');
+    });
+    if (qualified.length > 0) return qualified;
+
+    return goats.filter(g => {
+      const tag = g.tag_number?.trim().toUpperCase();
+      if (!tag || isExcluded(tag)) return false;
+      const st = (g.status || 'Active').toLowerCase();
+      return g.gender === 'Female' && st !== 'dead' && st !== 'deceased' && st !== 'sold';
+    });
+  }, [goats, enrolledDoeTags, editingDoeRecord]);
+
+  // Breeding-age bucks available to add to Pre-Breeding (excludes already logged bucks to prevent duplicates)
+  const activeBucks = useMemo(() => {
+    const isExcluded = (tag: string) => {
+      if (editingBuckRecord && editingBuckRecord.buck_tag.trim().toUpperCase() === tag) return false;
+      return enrolledBuckTags.has(tag);
+    };
+
+    const qualified = goats.filter(g => {
+      const tag = g.tag_number?.trim().toUpperCase();
+      if (!tag || isExcluded(tag)) return false;
+      return isBreedingEligible(g, 'Male');
+    });
+    if (qualified.length > 0) return qualified;
+
+    return goats.filter(g => {
+      const tag = g.tag_number?.trim().toUpperCase();
+      if (!tag || isExcluded(tag)) return false;
+      const st = (g.status || 'Active').toLowerCase();
+      const isMale = g.gender === 'Male' || (g as any).sex === 'Male';
+      return isMale && st !== 'dead' && st !== 'deceased' && st !== 'sold';
+    });
+  }, [goats, enrolledBuckTags, editingBuckRecord]);
 
   // Active flushing does (excludes does already moved to mating)
   const activeFlushingDoes = useMemo(() => {
@@ -162,27 +223,6 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     });
   }, [buckRecords, buckSearchQuery, buckStatusFilter]);
 
-  // Modals for Add / Edit Doe Flushing
-  const [isDoeModalOpen, setIsDoeModalOpen] = useState(false);
-  const [editingDoeRecord, setEditingDoeRecord] = useState<DoeFlushingRecord | null>(null);
-  const [doeFormTag, setDoeFormTag] = useState('');
-  const [doeFormStartDate, setDoeFormStartDate] = useState('');
-  const [doeFormEndDate, setDoeFormEndDate] = useState('');
-  const [doeFormFeeding, setDoeFormFeeding] = useState('');
-  const [doeFormCondition, setDoeFormCondition] = useState<DoeBodyCondition>('Moderate');
-  const [doeFormStatus, setDoeFormStatus] = useState<DoeFlushingStatus>('Ongoing');
-  const [doeFormNotes, setDoeFormNotes] = useState('');
-
-  // Modals for Add / Edit Buck Conditioning
-  const [isBuckModalOpen, setIsBuckModalOpen] = useState(false);
-  const [editingBuckRecord, setEditingBuckRecord] = useState<BuckConditioningRecord | null>(null);
-  const [buckFormTag, setBuckFormTag] = useState('');
-  const [buckFormStartDate, setBuckFormStartDate] = useState('');
-  const [buckFormEndDate, setBuckFormEndDate] = useState('');
-  const [buckFormCondition, setBuckFormCondition] = useState<BuckBodyCondition>('Good');
-  const [buckFormHealth, setBuckFormHealth] = useState<BuckHealthStatus>('Healthy');
-  const [buckFormReadiness, setBuckFormReadiness] = useState<BuckBreedingReadiness>('Conditioning');
-  const [buckFormNotes, setBuckFormNotes] = useState('');
 
   // Open Doe Add (Clean - No Prepopulation)
   const handleOpenAddDoe = () => {
@@ -221,9 +261,17 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     }
 
     const matchedGoat = goatMap.get(doeFormTag.trim().toUpperCase());
-    if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_DOE_BREEDING_AGE_MONTHS)) {
-      showToast(`Doe ${doeFormTag} must be at least 8 months old for breeding.`, 'error');
-      return;
+    if (matchedGoat) {
+      const ageMonths = getGoatAgeInMonths(matchedGoat.dob);
+      if (ageMonths !== null && ageMonths < 12) {
+        showToast(`Doe ${doeFormTag} is only ${ageMonths} months old. Must be at least 12 months (1 year) old for breeding.`, 'error');
+        return;
+      }
+      const weight = matchedGoat.weight_kg ?? (matchedGoat as any).weight;
+      if (typeof weight === 'number' && !isNaN(weight) && weight < 25) {
+        showToast(`Doe ${doeFormTag} weighs ${weight}kg. Minimum breeding weight is 25 kg.`, 'error');
+        return;
+      }
     }
 
     const assignedGroup = matchedGoat?.group ? normalizeGoatGroup(matchedGoat.group) : undefined;
@@ -338,9 +386,17 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     }
 
     const matchedGoat = goatMap.get(buckFormTag.trim().toUpperCase());
-    if (matchedGoat && isGoatKid(matchedGoat.dob, MIN_BUCK_BREEDING_AGE_MONTHS)) {
-      showToast(`Buck ${buckFormTag} must be at least 8 months old for breeding.`, 'error');
-      return;
+    if (matchedGoat) {
+      const ageMonths = getGoatAgeInMonths(matchedGoat.dob);
+      if (ageMonths !== null && ageMonths < 12) {
+        showToast(`Buck ${buckFormTag} is only ${ageMonths} months old. Must be at least 12 months (1 year) old for breeding.`, 'error');
+        return;
+      }
+      const weight = matchedGoat.weight_kg ?? (matchedGoat as any).weight;
+      if (typeof weight === 'number' && !isNaN(weight) && weight < 35) {
+        showToast(`Buck ${buckFormTag} weighs ${weight}kg. Minimum breeding weight is 35 kg.`, 'error');
+        return;
+      }
     }
 
     const assignedGroup = matchedGoat?.group ? normalizeGoatGroup(matchedGoat.group) : undefined;
@@ -466,7 +522,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                <Heart className="w-5 h-5 text-emerald-600" />
+                <Sparkles className="w-5 h-5 text-emerald-600" />
                 <span>Doe Flushing</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
                   {activeFlushingDoes.length}
@@ -540,7 +596,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           <div className="space-y-3 w-full min-w-0">
             {filteredDoeRecords.length === 0 ? (
               <div className="py-10 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
-                <Heart className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
+                <Sparkles className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No flushing records found
                 </p>
@@ -895,7 +951,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0">
               <div className="flex items-center gap-2">
-                <Heart className="w-4 h-4 text-emerald-600" />
+                <Sparkles className="w-4 h-4 text-emerald-600" />
                 <h4 className="text-sm font-bold text-stone-900 dark:text-white">
                   {editingDoeRecord ? 'Edit Doe Record' : 'Add Doe to Flushing'}
                 </h4>
@@ -931,10 +987,10 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 >
                   <option value="">-- Select Doe Tag --</option>
                   {activeDoes.map(d => {
-                    const age = formatGoatAge(d.dob);
+                    const grp = d.group ? ` • Group ${d.group}` : '';
                     return (
                       <option key={d.id} value={d.tag_number}>
-                        {d.tag_number} — {d.breed} ({age})
+                        #{d.tag_number} — {d.breed}{grp}
                       </option>
                     );
                   })}
@@ -1090,10 +1146,10 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 >
                   <option value="">-- Select Buck Tag --</option>
                   {activeBucks.map(b => {
-                    const age = formatGoatAge(b.dob);
+                    const grp = b.group ? ` • Group ${b.group}` : '';
                     return (
                       <option key={b.id} value={b.tag_number}>
-                        {b.tag_number} — {b.breed} ({age})
+                        #{b.tag_number} — {b.breed}{grp}
                       </option>
                     );
                   })}

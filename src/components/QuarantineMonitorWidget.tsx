@@ -324,18 +324,19 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     try {
       await runWithLoading(
         async () => {
+          const targetGroup = selectedGoatForClearance.group || clearanceTargetGroup || 'A';
           const recId = info.matchingRecord?.id || 'temp-' + selectedGoatForClearance.id;
-          await releaseGoatFromQuarantine(recId, tag, clearanceTargetGroup);
+          await releaseGoatFromQuarantine(recId, tag, targetGroup);
 
           // Ensure goat record is updated to Active status in herd registry
           await updateGoat(selectedGoatForClearance.id, {
             status: 'Active',
             quarantine_start_date: undefined,
-            group: clearanceTargetGroup || 'A',
+            group: targetGroup,
           });
         },
         `Clearing Goat #${tag} to General Herd...`,
-        `Biosecurity 30-day isolation completed; assigning to Group ${clearanceTargetGroup}`
+        `Biosecurity 30-day isolation completed; Group ${selectedGoatForClearance.group || clearanceTargetGroup || 'A'}`
       );
 
       showToast(
@@ -1124,27 +1125,35 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               {/* Destination Group Selection */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Destination Herd Group *
+                  Destination Herd Group
                 </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {(['A', 'B', 'C', 'D'] as const).map(grp => (
-                    <button
-                      key={grp}
-                      type="button"
-                      onClick={() => setClearanceTargetGroup(grp)}
-                      className={`py-2 px-3 rounded-xl border text-center font-bold text-xs transition-all cursor-pointer ${
-                        clearanceTargetGroup === grp
-                          ? 'bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-xs'
-                          : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
-                      }`}
-                    >
-                      Group {grp}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-[11px] text-stone-400 mt-1 block">
-                  Assign to production group (A: Breeding Does, B: Replacements, C: Growers/Kids, D: Bucks).
-                </span>
+                {selectedGoatForClearance.group ? (
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                    <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs">
+                      Group {selectedGoatForClearance.group}
+                    </span>
+                    <span className="text-xs text-stone-600 dark:text-stone-400">
+                      Carried along from herd registration
+                    </span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2">
+                    {(['A', 'B', 'C', 'D'] as const).map(grp => (
+                      <button
+                        key={grp}
+                        type="button"
+                        onClick={() => setClearanceTargetGroup(grp)}
+                        className={`py-2 px-3 rounded-xl border text-center font-bold text-xs transition-all cursor-pointer ${
+                          clearanceTargetGroup === grp
+                            ? 'bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-xs'
+                            : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                        }`}
+                      >
+                        Group {grp}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Destination Pen */}

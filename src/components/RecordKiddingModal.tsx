@@ -14,7 +14,6 @@ import {
   Trash2,
   Scale,
   Dna,
-  Heart
 } from 'lucide-react';
 import { GoatKidIcon } from './GoatKidIcon';
 import { normalizeGoatGroup, getGroupBadgeStyle } from '../utils/breedingHelper';

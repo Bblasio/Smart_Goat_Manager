@@ -3568,12 +3568,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // FARM TASK ACTIONS: Owner and Manager schedule tasks; Staff marks them as done
+  // FARM TASK ACTIONS: Owner, Manager, and Staff can schedule and manage farm tasks
   const addFarmTask = async (taskData: Omit<FarmTaskItem, 'id' | 'created_at'>) => {
-    if (activeRole === 'Staff') {
-      throw new Error('Permission denied: Only Farm Managers and Owners can schedule farm tasks.');
-    }
-    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
+    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : (activeRole as string) === 'Manager' ? 'Farm Manager' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
     const id = 'tsk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const newTask: FarmTaskItem = {
       ...taskData,

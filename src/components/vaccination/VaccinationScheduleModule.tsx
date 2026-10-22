@@ -17,6 +17,7 @@ import {
   Check,
   Package,
   ShieldCheck,
+  ArrowLeft,
 } from 'lucide-react';
 import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
@@ -26,9 +27,14 @@ import { VaccinationEvent } from '../../types';
 interface VaccinationScheduleModuleProps {
   onNavigateToTasks?: () => void;
   onNavigateToRecords?: () => void;
+  onBack?: () => void;
 }
 
-export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps> = () => {
+export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps> = ({
+  onNavigateToTasks,
+  onNavigateToRecords,
+  onBack,
+}) => {
   const {
     goats,
     user,
@@ -520,6 +526,27 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
   return (
     <div className="space-y-6">
+      {onBack && (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back"
+            className="p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
+              Vaccination Schedules
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
+              Herd immunization plans and administration history.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ========================================================================= */}
       {/* 1. TOP CARDS: 3 HERO METRICS CARDS (Hidden on Vet side to keep clean)     */}
       {/* ========================================================================= */}

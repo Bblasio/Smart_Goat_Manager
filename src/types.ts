@@ -104,6 +104,7 @@ export interface HealthRecord {
   fetal_age_days?: number;
   custom_gestation_days?: number;
   vet_name?: string;
+  reported_by?: string;
   mortality_cause?: string;
   mortality_examiner?: string;
   mortality_weight_kg?: number;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -64,6 +64,52 @@ export const VetFrontlineView: React.FC = () => {
 
   const vetName = activeStaffUser?.full_name || 'Veterinary Officer';
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Phone hardware & browser gesture back button handling
+  useEffect(() => {
+    const handlePopState = () => {
+      if (selectedGoatProfile) {
+        setSelectedGoatProfile(null);
+      } else if (activeRecordAction) {
+        setActiveRecordAction(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeRecordAction, selectedGoatProfile]);
+
+  const handleOpenRecordAction = (action: VetRecordAction) => {
+    try {
+      window.history.pushState({ vetAction: action }, '');
+    } catch {}
+    setActiveRecordAction(action);
+  };
+
+  const handleBackAction = () => {
+    if (window.history.state?.vetAction) {
+      window.history.back();
+    } else {
+      setActiveRecordAction(null);
+    }
+  };
+
+  const handleSelectGoatProfile = (goat: GoatRecord | null) => {
+    if (goat) {
+      try {
+        window.history.pushState({ goatProfile: goat.id }, '');
+      } catch {}
+    }
+    setSelectedGoatProfile(goat);
+  };
+
+  const handleBackFromGoatProfile = () => {
+    if (window.history.state?.goatProfile) {
+      window.history.back();
+    } else {
+      setSelectedGoatProfile(null);
+    }
+  };
 
   // -------------------------------------------------------------
   // 1. TASKS: Due Activities (Quarantine, Vaccinations, Clinical Cases)
@@ -518,7 +564,7 @@ export const VetFrontlineView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveRecordAction('quarantine');
+                  handleOpenRecordAction('quarantine');
                   setActiveTab('record');
                 }}
                 className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 shrink-0"
@@ -572,7 +618,7 @@ export const VetFrontlineView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setActiveRecordAction('vaccination');
+                            handleOpenRecordAction('vaccination');
                             setActiveTab('record');
                           }}
                           className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
@@ -634,7 +680,7 @@ export const VetFrontlineView: React.FC = () => {
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                                 isCrit
-                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                                   : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                               }`}
                             >
@@ -655,9 +701,9 @@ export const VetFrontlineView: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (isDeathReport) {
-                              setActiveRecordAction('death');
+                              handleOpenRecordAction('death');
                             } else {
-                              setActiveRecordAction('health');
+                              handleOpenRecordAction('health');
                             }
                             setActiveTab('record');
                           }}
@@ -685,7 +731,7 @@ export const VetFrontlineView: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => setSelectedGoatProfile(null)}
+                    onClick={handleBackFromGoatProfile}
                     className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -694,7 +740,7 @@ export const VetFrontlineView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveRecordAction('health');
+                      handleOpenRecordAction('health');
                       setActiveTab('record');
                     }}
                     className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
@@ -760,7 +806,7 @@ export const VetFrontlineView: React.FC = () => {
                     return (
                       <div
                         key={goat.id}
-                        onClick={() => setSelectedGoatProfile(goat)}
+                        onClick={() => handleSelectGoatProfile(goat)}
                         className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                       >
                         <div>
@@ -830,7 +876,7 @@ export const VetFrontlineView: React.FC = () => {
                         <button
                           key={action.id}
                           type="button"
-                          onClick={() => setActiveRecordAction(action.id)}
+                          onClick={() => handleOpenRecordAction(action.id)}
                           className="flex flex-col items-center text-center group cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
                         >
                           <div
@@ -853,42 +899,57 @@ export const VetFrontlineView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              /* Full Dedicated Module Page - Responsive on mobile/tablet/desktop */
+              /* Full Dedicated Module Page - Responsive on mobile/tablet/desktop with compact inline header navigation */
               <div className="space-y-4">
-                <div className="sticky top-14 z-20 bg-stone-100/95 dark:bg-stone-950/95 backdrop-blur-md py-2 px-1 sm:px-2 flex items-center border-b border-stone-200 dark:border-stone-800">
-                  <button
-                    type="button"
-                    onClick={() => setActiveRecordAction(null)}
-                    aria-label="Back"
-                    className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-800 transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0 inline-flex items-center justify-center"
-                  >
-                    <ArrowLeft className="w-5 h-5 text-stone-700 dark:text-stone-200" />
-                  </button>
-                </div>
-
                 <div className="w-full min-w-0 overflow-x-auto -mx-1 sm:mx-0 px-1 sm:px-0">
                   {activeRecordAction === 'health' && (
-                    <HealthCareView onNavigate={() => {}} onOpenAddModal={() => {}} initialTab="health_records" />
+                    <HealthCareView
+                      onNavigate={() => {}}
+                      onOpenAddModal={() => {}}
+                      initialTab="health_records"
+                      onBack={handleBackAction}
+                    />
                   )}
 
                   {activeRecordAction === 'quarantine' && (
-                    <HealthCareView onNavigate={() => {}} onOpenAddModal={() => {}} initialTab="quarantine" />
+                    <HealthCareView
+                      onNavigate={() => {}}
+                      onOpenAddModal={() => {}}
+                      initialTab="quarantine"
+                      onBack={handleBackAction}
+                    />
                   )}
 
                   {activeRecordAction === 'ultrasound' && (
-                    <BreedingEstimatorView initialTab="mating_breeding" />
+                    <BreedingEstimatorView
+                      initialTab="mating_breeding"
+                      onBack={handleBackAction}
+                    />
                   )}
 
                   {activeRecordAction === 'death' && (
-                    <HealthCareView onNavigate={() => {}} onOpenAddModal={() => {}} initialTab="mortality" />
+                    <HealthCareView
+                      onNavigate={() => {}}
+                      onOpenAddModal={() => {}}
+                      initialTab="mortality"
+                      onBack={handleBackAction}
+                    />
                   )}
 
                   {activeRecordAction === 'vaccination' && (
-                    <HealthCareView onNavigate={() => {}} onOpenAddModal={() => {}} initialTab="vaccinations" />
+                    <HealthCareView
+                      onNavigate={() => {}}
+                      onOpenAddModal={() => {}}
+                      initialTab="vaccinations"
+                      onBack={handleBackAction}
+                    />
                   )}
 
                   {activeRecordAction === 'buck_check' && (
-                    <BreedingEstimatorView initialTab="pre_breeding" />
+                    <BreedingEstimatorView
+                      initialTab="pre_breeding"
+                      onBack={handleBackAction}
+                    />
                   )}
                 </div>
               </div>

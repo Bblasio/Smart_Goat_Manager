@@ -13,6 +13,7 @@ import {
   X,
   Search,
   Check,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   AppView,
@@ -57,9 +58,10 @@ export type BreedingTab = 'pre_breeding' | 'mating_breeding' | 'pregnancy_kiddin
 interface BreedingEstimatorViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
   initialTab?: BreedingTab;
+  onBack?: () => void;
 }
 
-export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab }) => {
+export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab, onBack }) => {
   const {
     goats,
     breeding,
@@ -178,7 +180,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           status: 'Active' as const,
         } as GoatRecord;
       })
-      .filter((g): g is GoatRecord => Boolean(g));
+      .filter((g): g is GoatRecord => Boolean(g) && (g.status || 'Active').toLowerCase() === 'active');
   }, [doeRecords, matedDoeTags, goatMap]);
 
   // Bucks available for mating: strictly and only fetched from the Pre-Breeding (Buck Conditioning) list
@@ -203,7 +205,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           status: 'Active' as const,
         } as GoatRecord;
       })
-      .filter((g): g is GoatRecord => Boolean(g));
+      .filter((g): g is GoatRecord => Boolean(g) && (g.status || 'Active').toLowerCase() === 'active');
   }, [buckRecords, goatMap]);
 
   // Mating Form States (Strictly Zero Prepopulation)
@@ -597,13 +599,25 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full">
       {/* CLEAN HEADER WITHOUT TOP PILL BAR */}
-      <div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
-          {pageDetails.title}
-        </h2>
-        <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
-          {pageDetails.description}
-        </p>
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back"
+            className="p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+        )}
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
+            {pageDetails.title}
+          </h2>
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
+            {pageDetails.description}
+          </p>
+        </div>
       </div>
 
       {/* ========================================================================= */}

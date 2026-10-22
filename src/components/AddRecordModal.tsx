@@ -161,8 +161,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             return;
           }
           const priceNum = goatPrice ? parseFloat(goatPrice) : undefined;
+          const cleanTag = goatTag.trim().replace(/^#+/, '').toUpperCase();
           await addGoat({
-            tag_number: goatTag.trim().toUpperCase(),
+            tag_number: cleanTag,
             name: goatName.trim() || undefined,
             breed: goatBreed.trim(),
             gender: goatGender,
@@ -175,7 +176,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             quarantine_days: 30,
             photo_url: goatPhoto || undefined,
           });
-          setSuccessMsg(`Goat #${goatTag.trim().toUpperCase()}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} and placed into 30-day Quarantine!`);
+          setSuccessMsg(`Goat ${cleanTag}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} and placed into 30-day Quarantine!`);
           setGoatTag('');
           setGoatName('');
           setGoatSeller('');
@@ -186,7 +187,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Kid Ear Tag and Breed are required.');
           return;
         }
-        const cleanTag = kidTag.trim().toUpperCase();
+        const cleanTag = kidTag.trim().replace(/^#+/, '').toUpperCase();
         const cleanName = kidName.trim() || undefined;
         const cleanBreed = kidBreed.trim();
         const birthWeight = parseFloat(kidBirthWeight) || 3.5;
@@ -377,7 +378,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           await updateGoat(existingGoat.id, { purchase_price: purchaseCost }).catch(() => {});
         }
         const profitLossVal = numericPrice - purchaseCost;
-        setSuccessMsg(`Sale of #${existingGoat.tag_number} recorded! Sale Price: ${formatCurrency(numericPrice)} • Buying Price: ${formatCurrency(purchaseCost)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}.`);
+        setSuccessMsg(`Sale of ${existingGoat.tag_number.replace(/^#+/, '')} recorded! Sale Price: ${formatCurrency(numericPrice)} • Buying Price: ${formatCurrency(purchaseCost)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}.`);
         setSaleGoatId('');
         setSaleBuyer('');
         setSalePrice('');
@@ -1288,7 +1289,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                         <div className="mt-2.5 p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2 text-xs">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <span className="font-bold text-stone-900 text-sm">
-                              #{sel.tag_number} {sel.name ? `• ${sel.name}` : ''} ({sel.breed})
+                              {sel.tag_number.replace(/^#+/, '')} {sel.name ? `• ${sel.name}` : ''} ({sel.breed})
                             </span>
                             <div className="flex items-center gap-1.5">
                               {sel.group && (

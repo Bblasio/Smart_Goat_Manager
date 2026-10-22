@@ -118,7 +118,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     return new Set((buckRecords || []).map(r => r.buck_tag.trim().toUpperCase()));
   }, [buckRecords]);
 
-  // Breeding-age does available to add to Pre-Breeding (excludes already logged does to prevent duplicates)
+  // Breeding-age does available to add to Pre-Breeding (strictly Active status only, excludes already logged does)
   const activeDoes = useMemo(() => {
     const isExcluded = (tag: string) => {
       if (editingDoeRecord && editingDoeRecord.doe_tag.trim().toUpperCase() === tag) return false;
@@ -128,6 +128,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     const qualified = goats.filter(g => {
       const tag = g.tag_number?.trim().toUpperCase();
       if (!tag || isExcluded(tag)) return false;
+      const st = (g.status || 'Active').toLowerCase();
+      if (st !== 'active') return false;
       return isBreedingEligible(g, 'Female');
     });
     if (qualified.length > 0) return qualified;
@@ -136,11 +138,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       const tag = g.tag_number?.trim().toUpperCase();
       if (!tag || isExcluded(tag)) return false;
       const st = (g.status || 'Active').toLowerCase();
-      return g.gender === 'Female' && st !== 'dead' && st !== 'deceased' && st !== 'sold';
+      return g.gender === 'Female' && st === 'active';
     });
   }, [goats, enrolledDoeTags, editingDoeRecord]);
 
-  // Breeding-age bucks available to add to Pre-Breeding (excludes already logged bucks to prevent duplicates)
+  // Breeding-age bucks available to add to Pre-Breeding (strictly Active status only, excludes already logged bucks)
   const activeBucks = useMemo(() => {
     const isExcluded = (tag: string) => {
       if (editingBuckRecord && editingBuckRecord.buck_tag.trim().toUpperCase() === tag) return false;
@@ -150,6 +152,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     const qualified = goats.filter(g => {
       const tag = g.tag_number?.trim().toUpperCase();
       if (!tag || isExcluded(tag)) return false;
+      const st = (g.status || 'Active').toLowerCase();
+      if (st !== 'active') return false;
       return isBreedingEligible(g, 'Male');
     });
     if (qualified.length > 0) return qualified;
@@ -159,7 +163,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       if (!tag || isExcluded(tag)) return false;
       const st = (g.status || 'Active').toLowerCase();
       const isMale = g.gender === 'Male' || (g as any).sex === 'Male';
-      return isMale && st !== 'dead' && st !== 'deceased' && st !== 'sold';
+      return isMale && st === 'active';
     });
   }, [goats, enrolledBuckTags, editingBuckRecord]);
 

@@ -131,7 +131,8 @@ export function isBreedingEligible(
   if (!goat) return false;
 
   const st = (goat.status || 'Active').toLowerCase();
-  if (st === 'dead' || st === 'deceased' || st === 'sold') {
+  // Strictly enforce Active status only (Sick, Quarantine, Under Treatment, Dead, Sold, Pregnant are excluded)
+  if (st !== 'active') {
     return false;
   }
 

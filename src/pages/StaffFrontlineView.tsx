@@ -393,9 +393,12 @@ export const StaffFrontlineView: React.FC = () => {
       showToast('Select a goat tag', 'error');
       return;
     }
-    const goat = goats.find(g => g.tag_number.toLowerCase() === sickTag.trim().toLowerCase());
+    const cleanSearch = sickTag.replace(/^#+/, '').trim().toLowerCase();
+    const goat = goats.find(
+      g => g.tag_number.replace(/^#+/, '').toLowerCase() === cleanSearch || g.id.toLowerCase() === cleanSearch
+    );
     if (!goat) {
-      showToast(`Goat #${sickTag} not found`, 'error');
+      showToast(`Goat ${sickTag.replace(/^#+/, '')} not found`, 'error');
       return;
     }
 
@@ -406,14 +409,17 @@ export const StaffFrontlineView: React.FC = () => {
         const healthRecordStatus: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased' =
           sickStatus === 'Active' ? 'Healthy' : sickStatus === 'Quarantine' ? 'Observation' : sickStatus;
 
+        const cleanTag = goat.tag_number.replace(/^#+/, '').trim();
+
         await addHealth({
-          goat_id: goat.id,
+          goat_id: cleanTag,
           condition: conditionStr,
           treatment: sickTreatment.trim() || 'Observed and isolated by staff',
           checkup_date: sickCheckupDate,
           checkup_type: sickCheckupType,
           status: healthRecordStatus,
           notes: symptomsList ? `Symptoms: ${symptomsList}` : undefined,
+          reported_by: staffName || 'Blasio Ochieng',
           vet_name: '',
         });
 
@@ -422,12 +428,12 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `Logged health checkup for #${goat.tag_number} - Status updated to ${sickStatus}`,
+          `Logged health checkup for ${cleanTag} - Status updated to ${sickStatus}`,
           'Health',
           conditionStr
         );
 
-        showToast(`Health checkup saved. #${goat.tag_number} status set to ${sickStatus}`, 'success');
+        showToast(`Health checkup saved. ${cleanTag} status set to ${sickStatus}`, 'success');
         setSickTag('');
         setSickDiagnosis('');
         setSickTreatment('');
@@ -436,7 +442,7 @@ export const StaffFrontlineView: React.FC = () => {
         setActiveRecordAction(null);
       },
       'Saving Health Checkup...',
-      `Updating animal #${goat.tag_number} status`
+      `Updating animal ${goat.tag_number.replace(/^#+/, '')} status`
     );
   };
 
@@ -480,7 +486,7 @@ export const StaffFrontlineView: React.FC = () => {
     }
 
     if (matchedGoat.status === 'Dead' || matchedGoat.status === 'Deceased') {
-      setDeathError(`Goat #${matchedGoat.tag_number} is already recorded as deceased.`);
+      setDeathError(`Goat ${matchedGoat.tag_number.replace(/^#+/, '')} is already recorded as deceased.`);
       return;
     }
 
@@ -496,13 +502,13 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `Reported deceased goat #${matchedGoat.tag_number}`,
+          `Reported deceased goat ${matchedGoat.tag_number.replace(/^#+/, '')}`,
           'Mortality',
           `Reported by ${staffName} • Awaiting Veterinary Clinical Necropsy`
         );
 
         showToast(
-          `Deceased goat #${matchedGoat.tag_number} reported. Veterinary officer notified for examination and feedback.`,
+          `Deceased goat ${matchedGoat.tag_number.replace(/^#+/, '')} reported. Veterinary officer notified for examination and feedback.`,
           'success'
         );
         setDeathTag('');
@@ -510,7 +516,7 @@ export const StaffFrontlineView: React.FC = () => {
         setDeathError(null);
         setActiveRecordAction(null);
       },
-      `Reporting deceased animal #${matchedGoat.tag_number}...`,
+      `Reporting deceased animal ${matchedGoat.tag_number.replace(/^#+/, '')}...`,
       'Notifying veterinary officer for clinical examination'
     );
   };
@@ -538,7 +544,7 @@ export const StaffFrontlineView: React.FC = () => {
     }
     const doe = doesHerd.find(g => g.tag_number.toLowerCase() === flushDoeTag.trim().toLowerCase());
     if (!doe) {
-      showToast(`Doe #${flushDoeTag} not found`, 'error');
+      showToast(`Doe ${flushDoeTag.replace(/^#+/, '')} not found`, 'error');
       return;
     }
 
@@ -554,13 +560,13 @@ export const StaffFrontlineView: React.FC = () => {
           notes: `Target BCS: ${flushTargetBCS}. Minerals: ${flushMinerals}. ${flushNotes}`.trim(),
         });
 
-        showToast(`Doe flushing protocol saved for #${doe.tag_number}`, 'success');
+        showToast(`Doe flushing protocol saved for ${doe.tag_number.replace(/^#+/, '')}`, 'success');
         setFlushDoeTag('');
         setFlushNotes('');
         setActiveRecordAction(null);
       },
       'Saving Doe Flushing...',
-      `Logging protocol for #${doe.tag_number}`
+      `Logging protocol for ${doe.tag_number.replace(/^#+/, '')}`
     );
   };
 
@@ -572,7 +578,7 @@ export const StaffFrontlineView: React.FC = () => {
     }
     const buck = bucksHerd.find(g => g.tag_number.toLowerCase() === buckTag.trim().toLowerCase());
     if (!buck) {
-      showToast(`Buck #${buckTag} not found`, 'error');
+      showToast(`Buck ${buckTag.replace(/^#+/, '')} not found`, 'error');
       return;
     }
 
@@ -588,13 +594,13 @@ export const StaffFrontlineView: React.FC = () => {
           notes: `Soundness: ${buckSoundness}. Diet: ${buckFeeding}. ${buckNotes}`.trim(),
         });
 
-        showToast(`Buck preparation protocol saved for #${buck.tag_number}`, 'success');
+        showToast(`Buck preparation protocol saved for ${buck.tag_number.replace(/^#+/, '')}`, 'success');
         setBuckTag('');
         setBuckNotes('');
         setActiveRecordAction(null);
       },
       'Saving Buck Prep...',
-      `Logging protocol for #${buck.tag_number}`
+      `Logging protocol for ${buck.tag_number.replace(/^#+/, '')}`
     );
   };
 
@@ -725,7 +731,7 @@ export const StaffFrontlineView: React.FC = () => {
           status: 'Pregnant',
         });
 
-        showToast(`Mating recorded for Doe #${doe.tag_number}. Expected: ${projectedDueDate}`, 'success');
+        showToast(`Mating recorded for Doe ${doe.tag_number.replace(/^#+/, '')}. Expected: ${projectedDueDate}`, 'success');
         setMateDoeTag('');
         setMateBuckTag('');
         setMateNotes('');
@@ -755,7 +761,7 @@ export const StaffFrontlineView: React.FC = () => {
     }
     const dam = doesHerd.find(g => g.tag_number.toLowerCase() === birthDamTag.trim().toLowerCase());
     if (!dam) {
-      showToast(`Dam #${birthDamTag} not found`, 'error');
+      showToast(`Dam ${birthDamTag.replace(/^#+/, '')} not found`, 'error');
       return;
     }
 
@@ -775,8 +781,8 @@ export const StaffFrontlineView: React.FC = () => {
 
         if (kid1Tag.trim()) {
           await addGoat({
-            tag_number: kid1Tag.trim(),
-            name: `Kid of #${dam.tag_number}`,
+            tag_number: kid1Tag.trim().replace(/^#+/, ''),
+            name: `Kid of ${dam.tag_number.replace(/^#+/, '')}`,
             gender: kid1Gender,
             breed: dam.breed || 'Boer Cross',
             dob: birthDate,
@@ -793,12 +799,12 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `Recorded birth for Dam #${dam.tag_number} (${bornAliveCount} alive)`,
+          `Recorded birth for Dam ${dam.tag_number.replace(/^#+/, '')} (${bornAliveCount} alive)`,
           'Breeding',
           `Delivery: ${deliveryType}`
         );
 
-        showToast(`Birth recorded for Dam #${dam.tag_number}`, 'success');
+        showToast(`Birth recorded for Dam ${dam.tag_number.replace(/^#+/, '')}`, 'success');
         setBirthDamTag('');
         setBirthSireTag('');
         setKid1Tag('');
@@ -884,16 +890,16 @@ export const StaffFrontlineView: React.FC = () => {
         }
 
         await logActivity(
-          `Weighed kid #${kid.kid_tag}: updated to ${weight} kg`,
+          `Weighed kid ${kid.kid_tag.replace(/^#+/, '')}: updated to ${weight} kg`,
           'Task',
           `New weight: ${weight} kg`
         );
 
-        showToast(`Weight updated to ${weight} kg for #${kid.kid_tag}`, 'success');
+        showToast(`Weight updated to ${weight} kg for ${kid.kid_tag.replace(/^#+/, '')}`, 'success');
         setEditingKidWeightId(null);
       },
       'Updating Kid Weight...',
-      `Recording ${weight} kg for #${kid.kid_tag}`
+      `Recording ${weight} kg for ${kid.kid_tag.replace(/^#+/, '')}`
     );
   };
 
@@ -1192,7 +1198,7 @@ export const StaffFrontlineView: React.FC = () => {
         });
 
         await logActivity(
-          `Recorded sale of Goat #${existingGoat.tag_number} to ${saleBuyerName.trim() || 'Verified Buyer'}`,
+          `Recorded sale of Goat ${existingGoat.tag_number.replace(/^#+/, '')} to ${saleBuyerName.trim() || 'Verified Buyer'}`,
           'General',
           `Amount: ${formatCurrency(Number(saleAmount))} • Profit/Loss: ${
             profitLossVal >= 0 ? '+' : ''
@@ -1211,7 +1217,7 @@ export const StaffFrontlineView: React.FC = () => {
         setSaleError(null);
         setActiveRecordAction(null);
       },
-      `Recording sale for #${existingGoat.tag_number}...`,
+      `Recording sale for ${existingGoat.tag_number.replace(/^#+/, '')}...`,
       `Updating livestock & accounts`
     );
   };
@@ -1653,7 +1659,7 @@ export const StaffFrontlineView: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
-                        #{selectedGoatProfile.tag_number}
+                        {selectedGoatProfile.tag_number.replace(/^#+/, '')}
                       </h2>
                       <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
                         Group {selectedGoatProfile.group || 'A'}
@@ -1759,7 +1765,7 @@ export const StaffFrontlineView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-stone-900 dark:text-stone-100">
-                            #{goat.tag_number}
+                            {goat.tag_number.replace(/^#+/, '')}
                           </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                             Group {goat.group || 'A'}
@@ -1860,24 +1866,25 @@ export const StaffFrontlineView: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Goat Tag # *
+                          Goat Tag *
                         </label>
-                        <input
-                          type="text"
+                        <select
+                          id="select-sick-goat-tag"
                           required
-                          list="active-goats-list"
-                          placeholder="e.g. GT-110"
                           value={sickTag}
-                          onChange={e => setSickTag(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold"
-                        />
-                        <datalist id="active-goats-list">
-                          {activeHerdGoats.map(g => (
-                            <option key={g.id} value={g.tag_number}>
-                              #{g.tag_number} - {g.name || g.breed} ({g.status || 'Active'})
-                            </option>
-                          ))}
-                        </datalist>
+                          onChange={e => setSickTag(e.target.value.replace(/^#+/, ''))}
+                          className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                          <option value="">-- Select Sick Animal Tag --</option>
+                          {activeHerdGoats.map(g => {
+                            const cleanTag = g.tag_number.replace(/^#+/, '');
+                            return (
+                              <option key={g.id} value={cleanTag}>
+                                {cleanTag} — {g.name ? `${g.name} · ` : ''}{g.breed || 'Goat'} ({g.status || 'Active'})
+                              </option>
+                            );
+                          })}
+                        </select>
                       </div>
 
                       <div>
@@ -2048,11 +2055,14 @@ export const StaffFrontlineView: React.FC = () => {
                             <option value="">-- Choose active goat from herd --</option>
                             {goats
                               .filter(g => g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold')
-                              .map(g => (
-                                <option key={g.id} value={g.tag_number}>
-                                  #{g.tag_number} - {g.name || g.breed} ({g.gender}) · Group {g.group || 'A'}
-                                </option>
-                              ))}
+                              .map(g => {
+                                const cleanTag = g.tag_number.replace(/^#+/, '');
+                                return (
+                                  <option key={g.id} value={cleanTag}>
+                                    {cleanTag} - {g.name || g.breed} ({g.gender}) · Group {g.group || 'A'}
+                                  </option>
+                                );
+                              })}
                           </select>
                         </div>
 
@@ -2065,7 +2075,7 @@ export const StaffFrontlineView: React.FC = () => {
                             required
                             placeholder="e.g. LF-2024-099"
                             value={deathTag}
-                            onChange={e => handleSelectMortalityGoat(e.target.value.toUpperCase())}
+                            onChange={e => handleSelectMortalityGoat(e.target.value.replace(/^#+/, '').toUpperCase())}
                             className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500 font-semibold"
                           />
                         </div>
@@ -2074,7 +2084,7 @@ export const StaffFrontlineView: React.FC = () => {
                           <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
                             <div>
                               <span className="font-bold text-sm font-mono block">
-                                #{selectedMortalityGoat.tag_number}
+                                {selectedMortalityGoat.tag_number.replace(/^#+/, '')}
                               </span>
                               <span className="text-stone-600 dark:text-stone-400 text-xs">
                                 {selectedMortalityGoat.breed} · {selectedMortalityGoat.gender} · Group {selectedMortalityGoat.group || 'A'}
@@ -2191,10 +2201,10 @@ export const StaffFrontlineView: React.FC = () => {
                               return (
                                 <tr key={kid.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/40">
                                   <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100">
-                                    #{kid.kid_tag}
+                                    {kid.kid_tag.replace(/^#+/, '')}
                                   </td>
                                   <td className="py-2.5 px-3 text-stone-500">
-                                    {kid.dam_tag ? `#${kid.dam_tag}` : '—'}
+                                    {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'}
                                   </td>
                                   <td className="py-2.5 px-3">{kid.gender}</td>
                                   <td className="py-2.5 px-3">{kid.birth_weight_kg} kg</td>
@@ -2642,7 +2652,7 @@ export const StaffFrontlineView: React.FC = () => {
                           {selectedSaleGoat && (
                             <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-2">
                               <span className="font-semibold">
-                                #{selectedSaleGoat.tag_number} {selectedSaleGoat.name ? `• ${selectedSaleGoat.name}` : ''} • {selectedSaleGoat.breed}
+                                {selectedSaleGoat.tag_number.replace(/^#+/, '')} {selectedSaleGoat.name ? `• ${selectedSaleGoat.name}` : ''} • {selectedSaleGoat.breed}
                               </span>
                               <div className="flex items-center gap-2">
                                 {typeof selectedSaleGoat.purchase_price === 'number' && selectedSaleGoat.purchase_price > 0 && (

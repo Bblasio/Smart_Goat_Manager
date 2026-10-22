@@ -15,6 +15,8 @@ import {
   HeartPulse,
   Sparkles,
   ShieldAlert,
+  Shield,
+  Waves,
   Check,
   ChevronRight,
   LogOut,
@@ -28,6 +30,7 @@ import {
 import { formatGoatAge } from '../utils/dateHelper';
 import { HealthCareView } from './HealthCareView';
 import { BreedingEstimatorView } from './BreedingEstimatorView';
+import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
 
 export const VetFrontlineView: React.FC = () => {
   const {
@@ -231,51 +234,60 @@ export const VetFrontlineView: React.FC = () => {
   }, [allHerdGoats, goatSearchQuery]);
 
   // -------------------------------------------------------------
-  // 3. RECORD: 5 Actions Menu (Takes vet to module pages)
-  // -------------------------------------------------------------
-  const RECORD_ACTION_MENU: {
-    id: VetRecordAction;
-    label: string;
-    icon: React.FC<{ className?: string }>;
-  }[] = [
-    {
-      id: 'health',
-      label: 'Health records',
-      icon: Stethoscope,
-    },
-    {
-      id: 'quarantine',
-      label: 'Quarantine & Biosecurity Bay',
-      icon: ShieldAlert,
-    },
-    {
-      id: 'ultrasound',
-      label: 'Pregnancy Ultrasound',
-      icon: GitMerge,
-    },
-    {
-      id: 'death',
-      label: 'Mortality Records & Verification',
-      icon: Skull,
-    },
-    {
-      id: 'vaccination',
-      label: 'Administer Vaccination',
-      icon: Syringe,
-    },
-    {
-      id: 'buck_check',
-      label: 'Buck Breeding Check (BSE)',
-      icon: Sparkles,
-    },
-  ];
-
-  // -------------------------------------------------------------
-  // 4. ALERTS DATA (Strictly: Death notification count only without tag, Expired drugs, Low medical inventory)
+  // 3. RECORD: 6 Actions Menu (Takes vet to module pages)
   // -------------------------------------------------------------
   const goatsAwaitingVetDeath = useMemo(() => {
     return goats.filter(g => g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation);
   }, [goats]);
+
+  const RECORD_ACTION_MENU = useMemo(() => [
+    {
+      id: 'health' as const,
+      label: 'Health Check',
+      icon: Stethoscope,
+      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      badge: 0,
+    },
+    {
+      id: 'quarantine' as const,
+      label: 'Quarantine',
+      icon: Shield,
+      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      badge: 0,
+    },
+    {
+      id: 'ultrasound' as const,
+      label: 'Ultrasound',
+      icon: Waves,
+      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      badge: 0,
+    },
+    {
+      id: 'death' as const,
+      label: 'Confirm Death',
+      icon: Skull,
+      circleClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/40',
+      badge: goatsAwaitingVetDeath.length,
+    },
+    {
+      id: 'vaccination' as const,
+      label: 'Vaccinate',
+      icon: Syringe,
+      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      badge: scheduledVaccinations.length > 0 ? scheduledVaccinations.length : 2,
+    },
+    {
+      id: 'buck_check' as const,
+      label: 'Buck Check (BSE)',
+      icon: Sparkles,
+      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      badge: 0,
+    },
+  ], [goatsAwaitingVetDeath, scheduledVaccinations]);
+
+  // -------------------------------------------------------------
+  // 4. ALERTS DATA (Strictly: Death notification count only without tag, Expired drugs, Low medical inventory)
+  // -------------------------------------------------------------
 
   const alertsList = useMemo(() => {
     const list: Array<{
@@ -299,7 +311,7 @@ export const VetFrontlineView: React.FC = () => {
         urgency: 'high',
         desc: `${count} ${count === 1 ? 'death' : 'deaths'} reported by staff awaiting clinical verification and cause of death entry.`,
         date: todayStr,
-        actionLabel: 'Verify Cause of Death',
+        actionLabel: 'Feedback',
         onAction: () => {
           setActiveRecordAction('death');
           setActiveTab('record');
@@ -360,12 +372,15 @@ export const VetFrontlineView: React.FC = () => {
 
   // Dynamic container width: wider when viewing complex page modules (Mortality, Vaccination, Breeding)
   const isViewingModulePage = activeTab === 'record' && activeRecordAction !== null;
+  const contentWidthClass = isViewingModulePage
+    ? 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'
+    : 'w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6';
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-20 sm:pb-8 font-sans">
       {/* Top Frontline Header */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
-        <div className={isViewingModulePage ? 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between' : 'w-full max-w-2xl lg:max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between'}>
+        <div className={`${contentWidthClass} py-3 flex items-center justify-between`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
               <Stethoscope className="w-4 h-4" />
@@ -408,7 +423,7 @@ export const VetFrontlineView: React.FC = () => {
         </div>
 
         {/* Desktop / Tablet Nav Switcher (4 Pages: Tasks, Goats, Record, Alerts) */}
-        <div className={isViewingModulePage ? 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto' : 'w-full max-w-2xl lg:max-w-3xl mx-auto px-4 sm:px-6 pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto'}>
+        <div className={`${contentWidthClass} pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto`}>
           <button
             type="button"
             onClick={() => setActiveTab('tasks')}
@@ -467,7 +482,7 @@ export const VetFrontlineView: React.FC = () => {
       </header>
 
       {/* Main Container */}
-      <main className={isViewingModulePage ? 'w-full max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6' : 'w-full max-w-2xl lg:max-w-3xl mx-auto px-4 sm:px-6 py-5'}>
+      <main className={`${contentWidthClass} py-4 sm:py-6`}>
         {/* ========================================================= */}
         {/* PAGE 1: TASKS (Quarantine, Vaccination Schedule, Flagged Animals) */}
         {/* ========================================================= */}
@@ -478,9 +493,6 @@ export const VetFrontlineView: React.FC = () => {
                 <CalendarCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 <span>Clinical Tasks ({pendingDueCount})</span>
               </h2>
-              <p className="text-xs text-stone-500 mt-0.5">
-                Active quarantine, upcoming vaccination schedule, and clinical cases reported by farm staff.
-              </p>
             </div>
 
             {/* 1. QUARANTINE BOX: Shows number of animals in quarantine and Action button to Quarantine Page */}
@@ -644,7 +656,7 @@ export const VetFrontlineView: React.FC = () => {
                           }}
                           className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
                         >
-                          {isDeathReport ? 'Verify Death' : 'Examine'}
+                          {isDeathReport ? 'Feedback' : 'Examine'}
                         </button>
                       </div>
                     );
@@ -776,58 +788,47 @@ export const VetFrontlineView: React.FC = () => {
         {activeTab === 'record' && (
           <div>
             {activeRecordAction === null ? (
-              /* Action List - Exactly matching Goat list card styling & responsiveness */
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {RECORD_ACTION_MENU.map(action => {
-                    const Icon = action.icon;
-                    const isDeath = action.id === 'death';
-                    const hasPendingDeath = isDeath && goatsAwaitingVetDeath.length > 0;
-                    const isVaccine = action.id === 'vaccination';
-                    const hasScheduledVaccine = isVaccine && scheduledVaccinations.length > 0;
+              /* Dynamic Hero Card + Quick Actions Grid matching image_6230b658.png */
+              <div className="space-y-6 animate-in fade-in duration-200">
+                <FrontlineHeroBanner
+                  farmName={farmName || 'Lula Farm'}
+                  userName={vetName}
+                  roleBadgeText="Farm Veterinarian"
+                  theme="blue"
+                />
 
-                    return (
-                      <button
-                        key={action.id}
-                        type="button"
-                        onClick={() => setActiveRecordAction(action.id)}
-                        className={`w-full p-3.5 bg-white dark:bg-stone-900 rounded-2xl border hover:border-blue-500/50 shadow-2xs transition-all cursor-pointer flex items-center justify-between gap-3 text-left active:scale-[0.99] ${
-                          hasPendingDeath
-                            ? 'border-rose-400 dark:border-rose-700 bg-rose-50/20 dark:bg-rose-950/20'
-                            : 'border-stone-200 dark:border-stone-800'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
+                <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-stone-200/80 dark:border-stone-800">
+                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 mb-6">
+                    Quick Actions
+                  </h2>
+
+                  <div className="grid grid-cols-4 gap-x-2 sm:gap-x-4 md:gap-x-6 gap-y-7 sm:gap-y-9">
+                    {RECORD_ACTION_MENU.map(action => {
+                      const Icon = action.icon;
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() => setActiveRecordAction(action.id)}
+                          className="flex flex-col items-center text-center group cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
+                        >
                           <div
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                              hasPendingDeath
-                                ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400'
-                                : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
-                            }`}
+                            className={`relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center mb-2.5 transition-all shadow-2xs group-hover:shadow-sm ${action.circleClass}`}
                           >
-                            <Icon className="w-4.5 h-4.5" />
+                            <Icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+                            {action.badge > 0 && (
+                              <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-xs border-2 border-white dark:border-stone-900">
+                                {action.badge}
+                              </span>
+                            )}
                           </div>
-                          <span className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
+                          <span className="text-[11px] sm:text-xs md:text-sm font-semibold text-stone-800 dark:text-stone-200 leading-tight max-w-[100px] sm:max-w-[130px] line-clamp-2">
                             {action.label}
                           </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          {hasPendingDeath && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 animate-pulse">
-                              {goatsAwaitingVetDeath.length} to verify
-                            </span>
-                          )}
-                          {hasScheduledVaccine && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
-                              {scheduledVaccinations.length} scheduled
-                            </span>
-                          )}
-                          <ChevronRight className="w-4 h-4 text-stone-400" />
-                        </div>
-                      </button>
-                    );
-                  })}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             ) : (

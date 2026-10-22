@@ -360,14 +360,11 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       {/* ========================================================================= */}
       {/* 1. TOP HEADER & TABS (MATCHING PICTURE STRUCTURE)                        */}
       {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C3A] dark:text-emerald-400 font-sans">
             Biosecurity &amp; Quarantine Hub
           </h1>
-          <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 font-normal">
-            Track quarantine routines, clinical checks and herd clearance.
-          </p>
         </div>
 
         {/* Quick Action to Isolate Animal */}
@@ -384,7 +381,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         </div>
       </div>
 
-      {/* Pill Subtabs: Quarantine Tasks (Active) / Routines (Reference) */}
+      {/* Pill Subtabs: Quarantine Animals (Active) / Routines (Reference) */}
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
@@ -395,7 +392,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
           }`}
         >
-          Quarantine Tasks
+          Quarantine Animals
         </button>
         <button
           type="button"
@@ -566,204 +563,305 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             </div>
           </div>
 
-          {/* MAIN TABLE (EXACT VISUAL STRUCTURE AS IMAGE) */}
+          {/* MAIN RECORD DISPLAY: Responsive Mobile Cards (sm:hidden) + Desktop Table (hidden sm:block) */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead>
-                  <tr className="bg-stone-50/80 dark:bg-stone-850/80 text-stone-600 dark:text-stone-400 font-bold border-b border-stone-200/90 dark:border-stone-800">
-                    <th className="py-3.5 px-5">Animal</th>
-                    <th className="py-3.5 px-5">Details</th>
-                    <th className="py-3.5 px-5">Routines Progress</th>
-                    <th className="py-3.5 px-5">Status</th>
-                    <th className="py-3.5 px-5 text-right sm:text-left">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800">
-                  {activeQuarantineGoats.length === 0 ? (
-                    /* CLEAN EMPTY STATE: Prompting user to input data themselves */
-                    <tr>
-                      <td colSpan={5} className="py-14 text-center">
-                        <div className="max-w-md mx-auto space-y-3 px-4">
-                          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-[#0F4C3A] dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
-                            <ShieldCheck className="w-7 h-7" />
+            {activeQuarantineGoats.length === 0 ? (
+              /* CLEAN EMPTY STATE */
+              <div className="py-14 text-center">
+                <div className="max-w-md mx-auto space-y-3 px-4">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-[#0F4C3A] dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
+                    <ShieldCheck className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base text-stone-900 dark:text-white">
+                      No Animals in Quarantine
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                      All herd animals are currently in general production or pens. Click below to isolate an animal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsIsolateModalOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-white" />
+                    <span>Isolate Animal to Quarantine</span>
+                  </button>
+                </div>
+              </div>
+            ) : filteredGoats.length === 0 ? (
+              <div className="py-12 text-center text-stone-500">
+                <Search className="w-8 h-8 text-stone-400 mx-auto mb-2" />
+                <span className="font-bold block text-stone-800 dark:text-stone-200">
+                  No matching quarantine animals found
+                </span>
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                      setPenFilter('all');
+                    }}
+                    className="text-xs font-bold text-[#0F4C3A] hover:underline cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* 1. MOBILE RESPONSIVE CARDS VIEW (Under 640px) */}
+                <div className="sm:hidden divide-y divide-stone-200/80 dark:divide-stone-800">
+                  {filteredGoats.map(goat => {
+                    const info = getGoatQuarantineInfo(goat);
+                    const photoSrc =
+                      goat.photo_url ||
+                      (goat.gender === 'Male'
+                        ? 'https://images.unsplash.com/photo-1535083783855-76ae62b2914e?auto=format&fit=crop&w=160&q=80'
+                        : 'https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=160&q=80');
+
+                    return (
+                      <div key={goat.id} className="p-4 space-y-3 bg-white dark:bg-stone-900">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={photoSrc}
+                              alt={goat.tag_number}
+                              className="w-10 h-10 rounded-full object-cover border border-stone-200 dark:border-stone-700 shadow-2xs shrink-0"
+                              onError={e => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                            <div>
+                              <span className="font-bold text-sm text-stone-900 dark:text-white block font-sans">
+                                #{goat.tag_number}
+                              </span>
+                              <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
+                                {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')} · Group {info.group}
+                              </span>
+                            </div>
                           </div>
                           <div>
-                            <h3 className="font-bold text-base text-stone-900 dark:text-white">
-                              No Animals in Quarantine
-                            </h3>
-                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                              All herd animals are currently in general production or pens. When new stock arrives or an animal requires clinical isolation, click below to isolate and track their 30-day biosecurity routines.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setIsIsolateModalOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-                          >
-                            <Plus className="w-4 h-4 text-white" />
-                            <span>Isolate Animal to Quarantine</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : filteredGoats.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-stone-500">
-                        <Search className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-                        <span className="font-bold block text-stone-800 dark:text-stone-200">
-                          No matching quarantine animals found
-                        </span>
-                        <span className="text-xs text-stone-400">
-                          Clear search or filter parameters to display all isolated livestock.
-                        </span>
-                        <div className="mt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearchQuery('');
-                              setStatusFilter('all');
-                              setPenFilter('all');
-                            }}
-                            className="text-xs font-bold text-[#0F4C3A] hover:underline cursor-pointer"
-                          >
-                            Reset filters
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredGoats.map(goat => {
-                      const info = getGoatQuarantineInfo(goat);
-
-                      // Thumbnail Image
-                      const photoSrc =
-                        goat.photo_url ||
-                        (goat.gender === 'Male'
-                          ? 'https://images.unsplash.com/photo-1535083783855-76ae62b2914e?auto=format&fit=crop&w=160&q=80'
-                          : 'https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=160&q=80');
-
-                      return (
-                        <tr
-                          key={goat.id}
-                          className="hover:bg-stone-50/70 dark:hover:bg-stone-850/50 transition-colors"
-                        >
-                          {/* Column 1: Animal */}
-                          <td className="py-4 px-5">
-                            <div className="flex items-center gap-3">
-                              <img
-                                src={photoSrc}
-                                alt={goat.tag_number}
-                                className="w-11 h-11 rounded-full object-cover border border-stone-200 dark:border-stone-700 shadow-2xs shrink-0"
-                                onError={e => {
-                                  (e.target as HTMLElement).style.display = 'none';
-                                }}
-                              />
-                              <div>
-                                <span className="font-bold text-sm text-stone-900 dark:text-white block font-sans">
-                                  {goat.tag_number}
-                                </span>
-                                <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
-                                  {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')}
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Column 2: Details */}
-                          <td className="py-4 px-5">
-                            <div className="space-y-0.5">
-                              <div className="flex items-center gap-1.5 text-xs text-stone-700 dark:text-stone-300 font-medium">
-                                <MapPin className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" />
-                                <span>{info.penLocation}</span>
-                              </div>
-                              <span className="text-[11px] text-stone-400 font-mono block pl-5">
-                                Day {info.daysElapsed} of 30 days
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Column 3: Routines Progress */}
-                          <td className="py-4 px-5">
-                            <div className="space-y-1.5 max-w-xs">
-                              <div className="flex items-center gap-3">
-                                <div className="w-36 sm:w-48 h-2.5 bg-stone-200 dark:bg-stone-750 rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-300 ${
-                                      info.isAllCompleted
-                                        ? 'bg-[#0F5A47]'
-                                        : info.progressPercent < 50
-                                        ? 'bg-amber-500'
-                                        : 'bg-[#0F5A47]'
-                                    }`}
-                                    style={{ width: `${info.progressPercent}%` }}
-                                  />
-                                </div>
-                                <span className="text-xs font-bold text-stone-900 dark:text-white font-mono shrink-0">
-                                  {info.progressPercent}%
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-stone-500 dark:text-stone-400 block font-normal">
-                                {info.isAllCompleted
-                                  ? 'All routines complete'
-                                  : `${info.completedCount} of ${info.totalCount} routines complete (30-day work)`}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Column 4: Status */}
-                          <td className="py-4 px-5">
                             {info.status === 'Ready for clearance' ? (
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                                 Ready for clearance
                               </span>
                             ) : info.status === 'Under review' ? (
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
                                 Under review
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                                 In progress
                               </span>
                             )}
-                          </td>
+                          </div>
+                        </div>
 
-                          {/* Column 5: Actions */}
-                          <td className="py-4 px-5 text-right sm:text-left">
-                            {info.isAllCompleted ? (
-                              <button
-                                type="button"
-                                id={`btn-review-clearance-${goat.id}`}
-                                onClick={() => handleOpenClearance(goat)}
-                                className="inline-flex items-center gap-1 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
-                              >
-                                <span>Review clearance</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                id={`btn-view-tasks-${goat.id}`}
-                                onClick={() => setSelectedGoatForTasks(goat)}
-                                className="inline-flex items-center gap-1 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
-                              >
-                                <span>View tasks</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        <div className="flex items-center justify-between text-xs text-stone-600 dark:text-stone-300 pt-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>{info.penLocation}</span>
+                          </div>
+                          <span className="font-mono text-stone-400 text-[11px]">
+                            Day {info.daysElapsed} of 30 days
+                          </span>
+                        </div>
+
+                        {/* Progress */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-stone-500">Routines</span>
+                            <span className="font-bold font-mono text-stone-800 dark:text-stone-200">
+                              {info.completedCount}/{info.totalCount} ({info.progressPercent}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                info.isAllCompleted
+                                  ? 'bg-[#0F5A47]'
+                                  : info.progressPercent < 50
+                                  ? 'bg-amber-500'
+                                  : 'bg-[#0F5A47]'
+                              }`}
+                              style={{ width: `${info.progressPercent}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Action Button */}
+                        <div className="pt-1">
+                          {info.isAllCompleted ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenClearance(goat)}
+                              className="w-full py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <span>Review clearance</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedGoatForTasks(goat)}
+                              className="w-full py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <span>Action</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* 2. DESKTOP / TABLET TABLE VIEW (640px and above) */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-stone-50/80 dark:bg-stone-850/80 text-stone-600 dark:text-stone-400 font-bold border-b border-stone-200/90 dark:border-stone-800">
+                        <th className="py-3.5 px-5">Animal</th>
+                        <th className="py-3.5 px-5">Details</th>
+                        <th className="py-3.5 px-5">Routines Progress</th>
+                        <th className="py-3.5 px-5">Status</th>
+                        <th className="py-3.5 px-5 text-right sm:text-left">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800">
+                      {filteredGoats.map(goat => {
+                        const info = getGoatQuarantineInfo(goat);
+                        const photoSrc =
+                          goat.photo_url ||
+                          (goat.gender === 'Male'
+                            ? 'https://images.unsplash.com/photo-1535083783855-76ae62b2914e?auto=format&fit=crop&w=160&q=80'
+                            : 'https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=160&q=80');
+
+                        return (
+                          <tr
+                            key={goat.id}
+                            className="hover:bg-stone-50/70 dark:hover:bg-stone-850/50 transition-colors"
+                          >
+                            {/* Column 1: Animal */}
+                            <td className="py-4 px-5">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={photoSrc}
+                                  alt={goat.tag_number}
+                                  className="w-11 h-11 rounded-full object-cover border border-stone-200 dark:border-stone-700 shadow-2xs shrink-0"
+                                  onError={e => {
+                                    (e.target as HTMLElement).style.display = 'none';
+                                  }}
+                                />
+                                <div>
+                                  <span className="font-bold text-sm text-stone-900 dark:text-white block font-sans">
+                                    {goat.tag_number}
+                                  </span>
+                                  <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
+                                    {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Column 2: Details */}
+                            <td className="py-4 px-5">
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-1.5 text-xs text-stone-700 dark:text-stone-300 font-medium">
+                                  <MapPin className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" />
+                                  <span>{info.penLocation}</span>
+                                </div>
+                                <span className="text-[11px] text-stone-400 font-mono block pl-5">
+                                  Day {info.daysElapsed} of 30 days
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Column 3: Routines Progress */}
+                            <td className="py-4 px-5">
+                              <div className="space-y-1.5 max-w-xs">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-36 sm:w-48 h-2.5 bg-stone-200 dark:bg-stone-750 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full transition-all duration-300 ${
+                                        info.isAllCompleted
+                                          ? 'bg-[#0F5A47]'
+                                          : info.progressPercent < 50
+                                          ? 'bg-amber-500'
+                                          : 'bg-[#0F5A47]'
+                                      }`}
+                                      style={{ width: `${info.progressPercent}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-xs font-bold text-stone-900 dark:text-white font-mono shrink-0">
+                                    {info.progressPercent}%
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-stone-500 dark:text-stone-400 block font-normal">
+                                  {info.isAllCompleted
+                                    ? 'All routines complete'
+                                    : `${info.completedCount} of ${info.totalCount} routines complete`}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Column 4: Status */}
+                            <td className="py-4 px-5">
+                              {info.status === 'Ready for clearance' ? (
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                  Ready for clearance
+                                </span>
+                              ) : info.status === 'Under review' ? (
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                                  Under review
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                  In progress
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Column 5: Actions */}
+                            <td className="py-4 px-5 text-right sm:text-left">
+                              {info.isAllCompleted ? (
+                                <button
+                                  type="button"
+                                  id={`btn-review-clearance-${goat.id}`}
+                                  onClick={() => handleOpenClearance(goat)}
+                                  className="inline-flex items-center gap-1 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                                >
+                                  <span>Review clearance</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  id={`btn-view-tasks-${goat.id}`}
+                                  onClick={() => setSelectedGoatForTasks(goat)}
+                                  className="inline-flex items-center gap-1 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                                >
+                                  <span>Action</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
 
-          {/* STATUS LEGEND (MATCHING IMAGE) */}
+          {/* STATUS LEGEND */}
           <div className="flex flex-wrap items-center gap-6 text-xs text-stone-600 dark:text-stone-400 pt-2 px-1">
-            <span className="font-bold text-stone-700 dark:text-stone-300">Status legend:</span>
+            <span className="font-bold text-stone-700 dark:text-stone-300">Status:</span>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
               <span>Ready for clearance</span>
@@ -776,16 +874,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
               <span>Under review</span>
             </div>
-          </div>
-
-          {/* INFORMATION BANNER (MATCHING IMAGE) */}
-          <div className="p-3.5 rounded-xl bg-stone-100/90 dark:bg-stone-850/80 border border-stone-200/80 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 flex items-center gap-2.5">
-            <div className="w-5 h-5 rounded-full bg-stone-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
-              i
-            </div>
-            <span>
-              Animals are eligible for herd clearance only after all required routines are completed across the 30-day isolation period and a final clinical review is approved.
-            </span>
           </div>
         </div>
       ) : (
@@ -938,7 +1026,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                       <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                         <span>
-                          <strong>Quarantine Active ({info.daysElapsed}/30 Days):</strong> Tapping an activity records that step. The animal stays in quarantine until all {info.totalCount} routines are completed.
+                          <strong>Quarantine Active:</strong> Day {info.daysElapsed} of 30 · {info.completedCount} of {info.totalCount} routines completed.
                         </span>
                       </div>
                     )}

@@ -3995,9 +3995,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateGoat = async (id: string, updates: Partial<GoatRecord>) => {
-    // Quarantine status, isolation/release, and routine animal operational updates (pen, weight, health notes, pregnancy)
-    // are permitted for Staff, Managers, and Owners.
+    // Quarantine status, isolation/release, routine animal operational updates (pen, weight, health notes, pregnancy),
+    // and veterinary clinical examinations are permitted for Veterinarians, Staff, Managers, and Owners.
     // Master registry record editing (tag number, breed, dob, sex, parentage, purchase info, etc.) and deletions remain Owner-only.
+    const isVet = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
     const isQuarantineOrOperationalUpdate = Object.keys(updates).every(k =>
       k === 'status' ||
       k === 'quarantine_start_date' ||
@@ -4008,10 +4009,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       k === 'pen_name' ||
       k === 'weight_kg' ||
       k === 'notes' ||
-      k === 'is_pregnant'
+      k === 'is_pregnant' ||
+      k === 'awaiting_vet_confirmation' ||
+      k === 'group' ||
+      k === 'health_history' ||
+      k === 'death_sighting_notes'
     );
 
-    if (activeRole !== 'Owner' && !isQuarantineOrOperationalUpdate) {
+    if (activeRole !== 'Owner' && !isVet && !isQuarantineOrOperationalUpdate) {
       throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
@@ -4434,9 +4439,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateHealth = async (id: string, updates: Partial<HealthRecord>) => {
-    if (activeRole !== 'Owner') {
-      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
-    }
+    // Clinical examinations, diagnosis, and treatment logging are core operations permitted for Veterinarians, Staff, and Owners
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     setHealth(prev => {
       const updated = prev.map(h => (h.id === id ? { ...h, ...updates } : h));
@@ -4631,7 +4634,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMortality = async (id: string, updates: Partial<MortalityRecord>) => {
-    if (activeRole !== 'Owner') {
+    // Autopsy notes, cause of death verification, and post-mortem clinical notes are permitted for Veterinarians, Staff, and Owners
+    const isVetOrClinical = activeRole === 'Owner' || activeRole === 'Vet' || activeStaffUser?.role === 'Vet' || Boolean(updates.post_mortem_notes || updates.death_cause || updates.death_notes || updates.death_examiner);
+    if (!isVetOrClinical) {
       throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;

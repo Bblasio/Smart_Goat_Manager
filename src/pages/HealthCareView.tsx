@@ -765,7 +765,21 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               });
             }
 
-            showToast(`Mortality record for Goat ${cleanTag} updated successfully.`, 'success');
+            const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
+            if (matchedGoat) {
+              await updateGoat(matchedGoat.id, {
+                status: 'Dead',
+                awaiting_vet_confirmation: false,
+                death_cause: finalCause,
+                death_notes: mortalityNotes || undefined,
+                death_examiner: mortalityExaminer || undefined,
+                death_date: mortalityDate,
+                death_age: mortalityAge || undefined,
+                death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+              });
+            }
+
+            showToast(`Veterinary feedback and mortality record for Goat ${cleanTag} saved successfully.`, 'success');
           } else {
             // Create new mortality record
             const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
@@ -883,7 +897,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
             </h2>
             <p className="text-stone-600 dark:text-stone-400 text-sm mt-0.5 max-w-2xl font-normal">
               {activeSubTab === 'health_records' && 'All health checkup events, medical treatments, clinical cases, and observation records.'}
-              {activeSubTab === 'mortality' && 'Herd mortality tracking against the <8.0% annual benchmark and cause-of-death audits.'}
+              {activeSubTab === 'mortality' && 'Herd mortality and post-mortem clinical records.'}
             </p>
           </div>
 
@@ -921,172 +935,64 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
       {/* ========================================================================= */}
       {activeSubTab === 'mortality' && (
         <div className="space-y-6">
-          {/* HERO SECTION: ANNUAL MORTALITY RATE & <8% BENCHMARK GAUGE                  */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
-        
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-stone-100 dark:border-stone-800">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
-                <HeartPulse className="w-4 h-4" />
+          {/* CLEAN STAT BADGES */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            {/* Metric 1: Annual Mortality Rate */}
+            <div className={`p-4 rounded-2xl border shadow-2xs ${
+              annualMortalityRate <= 8.0
+                ? 'bg-white dark:bg-stone-900 border-stone-200/90 dark:border-stone-800'
+                : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60'
+            }`}>
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+                Annual Mortality
+              </span>
+              <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1">
+                {annualMortalityRate}%
               </div>
-              <h3 className="text-lg font-bold text-stone-900 dark:text-white">
-                Annual Herd Mortality Rate &amp; Survival Target
-              </h3>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                {totalDeceasedCount} of {totalHerdRegistered} head
+              </p>
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Commercial goat industry benchmark target: Maintain annual mortality <strong>below 8.0%</strong> to ensure profitability and high welfare.
-            </p>
-          </div>
 
-          {/* Benchmark Status Indicator Badge */}
-          <div className="shrink-0">
-            {isExcellent ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-                <ShieldCheck className="w-4 h-4 text-white" />
-                <span>EXCELLENT ({annualMortalityRate}% — Well below 8.0% annual target)</span>
+            {/* Metric 2: Herd Survival Rate */}
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+                Herd Survival Rate
+              </span>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
+                {herdSurvivalRate}%
               </div>
-            ) : isMeetingTarget ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
-                <CheckCircle2 className="w-4 h-4 text-white" />
-                <span>ON TARGET ({annualMortalityRate}% — Meeting &lt; 8.0% annual target)</span>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                {activeGoats.length} active goats
+              </p>
+            </div>
+
+            {/* Metric 3: Adult Mortality */}
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+                Adult Mortality
+              </span>
+              <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1">
+                {adultDeceasedCount} <span className="text-xs font-semibold text-stone-500">head</span>
               </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs animate-pulse">
-                <AlertCircle className="w-4 h-4 text-white" />
-                <span>ALERT ({annualMortalityRate}% — Exceeding 8.0% annual target)</span>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                Mature does &amp; bucks
+              </p>
+            </div>
+
+            {/* Metric 4: Kid Pre-Weaning Mortality */}
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+                Kid Pre-Weaning Loss
+              </span>
+              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1">
+                {kidDeceasedCount} <span className="text-xs font-semibold text-stone-500">kids</span>
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Visual Benchmark Gauge / Progress Meter */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300">
-            <span>Current Annual Rate: <strong className="text-stone-900 dark:text-white font-mono text-sm">{annualMortalityRate}%</strong></span>
-            <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-              <span>Target Benchmark:</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/80 font-mono text-xs">&lt; 8.0% Annually</span>
-            </span>
-          </div>
-
-          {/* Dual Zone Bar: 0% to 15% scale with threshold marker at 8% */}
-          <div className="relative w-full h-4 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden border border-stone-200 dark:border-stone-700 p-0.5">
-            {/* Safe Zone (0% to 8% = ~53.3% of 15% scale) */}
-            <div className="absolute top-0 bottom-0 left-0 w-[53.3%] bg-emerald-500/10 pointer-events-none" />
-            
-            {/* Threshold Line at 8.0% */}
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10 shadow-xs"
-              style={{ left: `${(8 / 15) * 100}%` }}
-              title="8.0% Maximum Benchmark Threshold"
-            />
-
-            {/* Current Rate Progress Fill */}
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                annualMortalityRate <= 5
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                  : annualMortalityRate <= 8
-                  ? 'bg-gradient-to-r from-teal-400 to-amber-500'
-                  : 'bg-gradient-to-r from-amber-500 to-rose-600'
-              }`}
-              style={{ width: `${Math.min(100, (annualMortalityRate / 15) * 100)}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] text-stone-400 pt-0.5 font-mono">
-            <span>0% Optimal</span>
-            <span className="text-rose-600 dark:text-rose-400 font-bold">▲ 8.0% Benchmark Threshold</span>
-            <span>15%+ Critical</span>
-          </div>
-        </div>
-
-        {/* 4 Metric Breakdown Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-2">
-          {/* Metric 1: Annual Mortality Rate */}
-          <div className={`p-4 rounded-xl border ${
-            annualMortalityRate <= 8.0
-              ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
-              : 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
-          }`}>
-            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Annual Mortality
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1 font-serif">
-              {annualMortalityRate}%
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                Under 90 days of age
+              </p>
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {totalDeceasedCount} of {totalHerdRegistered} total head
-            </p>
           </div>
-
-          {/* Metric 2: Herd Survival Rate */}
-          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
-            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Herd Survival Rate
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1 font-serif">
-              {herdSurvivalRate}%
-            </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              {activeGoats.length} thriving livestock
-            </p>
-          </div>
-
-          {/* Metric 3: Adult Mortality */}
-          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
-            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Adult Mortality
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1 font-serif">
-              {adultDeceasedCount} <span className="text-xs font-sans font-semibold text-stone-500">head</span>
-            </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              Mature does &amp; bucks
-            </p>
-          </div>
-
-          {/* Metric 4: Kid Pre-Weaning Mortality */}
-          <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
-            <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Kid Pre-Weaning Loss
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-amber-900 dark:text-amber-400 mt-1 font-serif">
-              {kidDeceasedCount} <span className="text-xs font-sans font-semibold text-stone-500">kids</span>
-            </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-              Under 90 days of age
-            </p>
-          </div>
-        </div>
-
-        {/* Primary Causes Breakdown Chips */}
-        <div className="pt-2">
-          <span className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-2">
-            Mortality Cause Distribution (Lula Farm):
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(causeBreakdown).map(([cause, count]) => (
-              <div
-                key={cause}
-                className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 ${
-                  count > 0
-                    ? 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900 text-stone-900 dark:text-stone-200 font-semibold'
-                    : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-800 text-stone-400'
-                }`}
-              >
-                <span>{cause}</span>
-                <span className={`px-1.5 py-0.2 rounded-full font-mono text-[11px] font-bold ${
-                  count > 0 ? 'bg-rose-600 text-white' : 'bg-stone-200 dark:bg-stone-750 text-stone-600'
-                }`}>
-                  {count}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
         {/* STAFF REPORTED DEATHS AWAITING VET VERIFICATION */}
         {staffReportedDeaths.length > 0 && (
@@ -1144,9 +1050,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                         setMortalityNotes(goat.death_sighting_notes || '');
                         setIsMortalityModalOpen(true);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
                     >
-                      Verify Cause of Death
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Feedback</span>
                     </button>
 
                     <button
@@ -1299,7 +1206,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                             className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
                           >
                             <Edit2 className="w-3 h-3" />
-                            <span>Edit Notes</span>
+                            <span>Feedback</span>
                           </button>
                         )}
                       </div>
@@ -1365,15 +1272,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                             </td>
                             <td className="py-3 px-3.5 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1">
-                                {/* Edit Button (Owner or Vet) */}
+                                {/* Feedback Button (Owner or Vet) */}
                                 {canEditMortality && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditMortality(item)}
-                                    className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                                    title="Edit Mortality Record & Verify Cause"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
+                                    title="Provide Veterinary Clinical Feedback & Necropsy Findings"
                                   >
-                                    <Edit2 className="w-3.5 h-3.5" />
+                                    <Edit2 className="w-3 h-3" />
+                                    <span>Feedback</span>
                                   </button>
                                 )}
 
@@ -1751,7 +1659,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-600" />
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  {editingMortalityItem ? `Edit Mortality Record (${mortalityGoatTag})` : 'Record Mortality Event'}
+                  {editingMortalityItem ? `Clinical Feedback & Necropsy (${mortalityGoatTag})` : 'Record Mortality Event'}
                 </h3>
               </div>
               <button
@@ -1945,14 +1853,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-[11px] text-rose-800 dark:text-rose-300">
-                {editingMortalityItem ? (
-                  <span>Updating this mortality record will keep the herd mortality statistics, post-mortem logs, and clinical records synchronized.</span>
-                ) : (
-                  <span>Saving will mark this goat as <strong>Dead</strong> in the herd registry and automatically recalculate your <strong>Annual Mortality Rate</strong> against the 8.0% benchmark.</span>
-                )}
-              </div>
-
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1960,19 +1860,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
                     setIsMortalityModalOpen(false);
                     setEditingMortalityItem(null);
                   }}
-                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors"
+                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingMortality}
-                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingMortality
                     ? 'Saving...'
                     : editingMortalityItem
-                    ? 'Update Mortality Record'
+                    ? 'Save Feedback'
                     : 'Record Mortality'}
                 </button>
               </div>

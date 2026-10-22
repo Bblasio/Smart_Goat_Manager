@@ -43,6 +43,7 @@ import {
 } from '../utils/breedingHelper';
 import { formatGoatAge } from '../utils/dateHelper';
 import { BreedingEstimatorView } from './BreedingEstimatorView';
+import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
 
 export const StaffFrontlineView: React.FC = () => {
   const {
@@ -439,13 +440,9 @@ export const StaffFrontlineView: React.FC = () => {
     );
   };
 
-  // 2. Report Death (Mortality) - Connected directly to Mortality Module functionality
+  // 2. Report Deceased Goat (Staff Reporting - Sighting & Tag Selection Only)
   const [deathTag, setDeathTag] = useState('');
-  const [deathDate, setDeathDate] = useState(todayStr);
-  const [deathCause, setDeathCause] = useState('Pneumonia');
-  const [deathCustomCause, setDeathCustomCause] = useState('');
-  const [deathAge, setDeathAge] = useState('');
-  const [deathWeight, setDeathWeight] = useState<number | ''>('');
+  const [deathNotes, setDeathNotes] = useState('');
   const [deathError, setDeathError] = useState<string | null>(null);
 
   const selectedMortalityGoat = useMemo(() => {
@@ -462,28 +459,6 @@ export const StaffFrontlineView: React.FC = () => {
   const handleSelectMortalityGoat = (val: string) => {
     setDeathTag(val);
     setDeathError(null);
-    const matched = goats.find(
-      g =>
-        g.tag_number.toUpperCase() === val.toUpperCase() ||
-        (g.name && g.name.trim().toUpperCase() === val.toUpperCase()) ||
-        g.id === val
-    );
-    if (matched) {
-      if (matched.weight_kg) setDeathWeight(matched.weight_kg);
-      if (matched.dob) {
-        try {
-          const diffMs = Date.now() - new Date(matched.dob).getTime();
-          const months = Math.round(diffMs / (1000 * 60 * 60 * 24 * 30.4375));
-          if (months >= 24) {
-            setDeathAge(`${(months / 12).toFixed(1)} yrs`);
-          } else {
-            setDeathAge(`${months} months`);
-          }
-        } catch {
-          // ignore
-        }
-      }
-    }
   };
 
   const handleSubmitDeathReport = async (e: React.FormEvent) => {
@@ -509,53 +484,34 @@ export const StaffFrontlineView: React.FC = () => {
       return;
     }
 
-    const finalCause =
-      deathCause === 'Other' && deathCustomCause.trim()
-        ? deathCustomCause.trim()
-        : deathCause;
-
     await runWithLoading(
       async () => {
-        await addMortality({
-          goat_id: matchedGoat.tag_number,
-          goat_name: matchedGoat.name,
-          breed: matchedGoat.breed,
-          gender: matchedGoat.gender,
-          death_date: deathDate || todayStr,
-          death_cause: finalCause,
-          custom_cause: deathCause === 'Other' ? deathCustomCause.trim() : undefined,
-          death_age: deathAge ? String(deathAge) : undefined,
-          death_weight_kg: deathWeight ? Number(deathWeight) : undefined,
-        });
-
-        // Flag goat with awaiting vet confirmation so it appears in the vet frontline Tasks and Goats
+        // Flag goat with awaiting vet confirmation so it appears in the vet frontline Tasks, Alerts, and Necropsy
         await updateGoat(matchedGoat.id, {
           status: 'Awaiting Vet',
           awaiting_vet_confirmation: true,
           death_reported_by: staffName,
           death_reported_at: new Date().toISOString(),
-          death_sighting_notes: `Mortality reported by staff ${staffName}. Suspected: ${finalCause}`,
+          death_sighting_notes: deathNotes.trim() || `Deceased animal reported by ${staffName}. Awaiting veterinarian clinical necropsy & feedback.`,
         });
 
         await logActivity(
-          `Reported mortality of #${matchedGoat.tag_number}: ${finalCause}`,
+          `Reported deceased goat #${matchedGoat.tag_number}`,
           'Mortality',
-          `Reported by ${staffName} • Awaiting Vet Autopsy / Certification`
+          `Reported by ${staffName} • Awaiting Veterinary Clinical Necropsy`
         );
 
         showToast(
-          `Mortality record logged for Goat #${matchedGoat.tag_number}. Herd statistics synchronized.`,
+          `Deceased goat #${matchedGoat.tag_number} reported. Veterinary officer notified for examination and feedback.`,
           'success'
         );
         setDeathTag('');
-        setDeathCustomCause('');
-        setDeathAge('');
-        setDeathWeight('');
+        setDeathNotes('');
         setDeathError(null);
         setActiveRecordAction(null);
       },
-      `Logging mortality record for #${matchedGoat.tag_number}...`,
-      'Updating herd vital records and mortality rate'
+      `Reporting deceased animal #${matchedGoat.tag_number}...`,
+      'Notifying veterinary officer for clinical examination'
     );
   };
 
@@ -1304,65 +1260,57 @@ export const StaffFrontlineView: React.FC = () => {
     return alertsList.filter(a => !dismissedAlerts.includes(a.id));
   }, [alertsList, dismissedAlerts]);
 
-  // Record action menu definition
+  // Record action menu definition matching image_17c9a09e.png
   const RECORD_ACTION_MENU = [
     {
       id: 'sick' as const,
       label: 'Report Sick',
       icon: Stethoscope,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
     {
       id: 'death' as const,
       label: 'Report Death',
       icon: Skull,
+      circleClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/40',
     },
     {
       id: 'pre_breeding' as const,
       label: 'Doe Flushing & Buck Prep',
       icon: Sparkles,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
     {
       id: 'mating' as const,
       label: 'Log Mating',
       icon: GitMerge,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
     {
       id: 'birth' as const,
-      label: 'Pregnancy & Kidding (Log Birth)',
+      label: 'Pregnancy & Kidding',
       icon: Baby,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
     {
       id: 'weigh' as const,
       label: 'Weigh Kids',
       icon: Scale,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
     {
       id: 'stock' as const,
       label: 'Use Stock',
       icon: Package,
-    },
-    {
-      id: 'machinery' as const,
-      label: 'Machinery',
-      icon: Wrench,
-    },
-    {
-      id: 'expense' as const,
-      label: 'Log Expense',
-      icon: Receipt,
-    },
-    {
-      id: 'sales' as const,
-      label: 'Record Sale',
-      icon: ShoppingBag,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32">
+    <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32 font-sans">
       {/* Top Header Bar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 py-3 shadow-2xs">
-        <div className="w-full max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <div className="w-full max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shadow-2xs shrink-0">
               SF
@@ -1400,7 +1348,7 @@ export const StaffFrontlineView: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="w-full max-w-2xl lg:max-w-3xl mx-auto px-4 sm:px-6 py-5">
+      <main className="w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6 py-5">
         {/* ========================================================= */}
         {/* TAB 1: TASKS (Daily Tasks Module - Clean & Simple) */}
         {/* ========================================================= */}
@@ -1847,34 +1795,43 @@ export const StaffFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'record' && (
           <div>
-            {/* If NO action selected: show the vertical action list */}
+            {/* If NO action selected: show the dynamic hero banner and circular quick actions */}
             {activeRecordAction === null ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                  {RECORD_ACTION_MENU.map(action => {
-                    const Icon = action.icon;
-                    return (
-                      <button
-                        key={action.id}
-                        type="button"
-                        onClick={() => setActiveRecordAction(action.id)}
-                        className="w-full p-4 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 text-left active:scale-[0.99]"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center shrink-0">
-                            <Icon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-emerald-600 dark:text-emerald-400" />
-                          </div>
-                          <div>
-                            <p className="font-bold text-sm text-stone-900 dark:text-stone-100">
-                              {action.label}
-                            </p>
-                          </div>
-                        </div>
+              <div className="space-y-6 animate-in fade-in duration-200">
+                <FrontlineHeroBanner
+                  farmName={farmName || 'Lula Farm'}
+                  userName={staffName}
+                  roleBadgeText="Farm Staff"
+                  theme="emerald"
+                />
 
-                        <ChevronRight className="w-5 h-5 text-stone-400 shrink-0" />
-                      </button>
-                    );
-                  })}
+                <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-stone-200/80 dark:border-stone-800">
+                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 mb-6">
+                    Quick Actions
+                  </h2>
+
+                  <div className="grid grid-cols-4 gap-x-2 sm:gap-x-4 md:gap-x-6 gap-y-7 sm:gap-y-9">
+                    {RECORD_ACTION_MENU.map(action => {
+                      const Icon = action.icon;
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() => setActiveRecordAction(action.id)}
+                          className="flex flex-col items-center text-center group cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
+                        >
+                          <div
+                            className={`w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center mb-2.5 transition-all shadow-2xs group-hover:shadow-sm ${action.circleClass}`}
+                          >
+                            <Icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+                          </div>
+                          <span className="text-[11px] sm:text-xs md:text-sm font-semibold text-stone-800 dark:text-stone-200 leading-tight max-w-[100px] sm:max-w-[130px] line-clamp-2">
+                            {action.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             ) : (
@@ -2051,10 +2008,10 @@ export const StaffFrontlineView: React.FC = () => {
                         </div>
                         <div>
                           <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                            Record Mortality Event
+                            Report Deceased Goat
                           </h3>
                           <p className="text-xs text-stone-500">
-                            Record deceased animal and notify veterinary officer
+                            Select goat to notify veterinarian for clinical cause of death and autopsy
                           </p>
                         </div>
                       </div>
@@ -2077,26 +2034,23 @@ export const StaffFrontlineView: React.FC = () => {
                     {/* Goat Identification */}
                     <div>
                       <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Deceased Goat Identification *
+                        Select Deceased Goat *
                       </label>
                       <div className="space-y-2">
                         <div>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
-                            Select active goat from herd:
-                          </span>
                           <select
                             value={selectedMortalityGoat ? selectedMortalityGoat.tag_number : ''}
                             onChange={e => {
                               if (e.target.value) handleSelectMortalityGoat(e.target.value);
                             }}
-                            className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
+                            className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
                           >
                             <option value="">-- Choose active goat from herd --</option>
                             {goats
                               .filter(g => g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold')
                               .map(g => (
                                 <option key={g.id} value={g.tag_number}>
-                                  {g.tag_number} - {g.name || g.breed} ({g.gender})
+                                  #{g.tag_number} - {g.name || g.breed} ({g.gender}) · Group {g.group || 'A'}
                                 </option>
                               ))}
                           </select>
@@ -2104,7 +2058,7 @@ export const StaffFrontlineView: React.FC = () => {
 
                         <div>
                           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
-                            Or enter/confirm goat tag number *:
+                            Or enter tag number manually:
                           </span>
                           <input
                             type="text"
@@ -2117,116 +2071,46 @@ export const StaffFrontlineView: React.FC = () => {
                         </div>
 
                         {selectedMortalityGoat && (
-                          <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
-                            <span className="font-semibold">
-                              #{selectedMortalityGoat.tag_number}{' '}
-                              {selectedMortalityGoat.name ? `• ${selectedMortalityGoat.name}` : ''} •{' '}
-                              {selectedMortalityGoat.breed} ({selectedMortalityGoat.gender})
-                            </span>
-                            <span className="text-[11px] font-mono bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-md text-rose-800 dark:text-rose-300">
-                              Status: {selectedMortalityGoat.status || 'Active'}
+                          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
+                            <div>
+                              <span className="font-bold text-sm font-mono block">
+                                #{selectedMortalityGoat.tag_number}
+                              </span>
+                              <span className="text-stone-600 dark:text-stone-400 text-xs">
+                                {selectedMortalityGoat.breed} · {selectedMortalityGoat.gender} · Group {selectedMortalityGoat.group || 'A'}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-mono bg-rose-100 dark:bg-rose-900/60 px-2.5 py-1 rounded-md text-rose-800 dark:text-rose-300 font-bold">
+                              {selectedMortalityGoat.status || 'Active'}
                             </span>
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* Date & Cause */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Date of Death *
-                        </label>
-                        <input
-                          type="date"
-                          value={deathDate}
-                          onChange={e => setDeathDate(e.target.value)}
-                          required
-                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Primary Cause of Mortality *
-                        </label>
-                        <select
-                          value={deathCause}
-                          onChange={e => setDeathCause(e.target.value)}
-                          required
-                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
-                        >
-                          <option value="Pneumonia">Pneumonia (Respiratory)</option>
-                          <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
-                          <option value="Parasites / Barber Pole (Anemia)">Parasites / Barber Pole (Anemia)</option>
-                          <option value="Coccidiosis (Scours)">Coccidiosis (Scours)</option>
-                          <option value="Dystocia / Kidding Complication">Dystocia / Kidding Complication</option>
-                          <option value="Bloat / Acidosis">Bloat / Acidosis</option>
-                          <option value="Trauma / Predator / Injury">Trauma / Predator / Injury</option>
-                          <option value="Neonatal Starvation / Weak Kid">Neonatal Starvation / Weak Kid</option>
-                          <option value="Caprine Arthritis Encephalitis (CAE)">Caprine Arthritis Encephalitis (CAE)</option>
-                          <option value="Caseous Lymphadenitis (CL)">Caseous Lymphadenitis (CL)</option>
-                          <option value="Old Age / Natural">Old Age / Natural</option>
-                          <option value="Other">Other (Custom Specification)</option>
-                        </select>
-                      </div>
+                    {/* Sighting Notes (Optional) */}
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Sighting Notes / Location (Optional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="e.g. Found in Pen B at morning feeding. No visible wounds."
+                        value={deathNotes}
+                        onChange={e => setDeathNotes(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
+                      />
                     </div>
 
-                    {/* Custom Cause if "Other" is chosen */}
-                    {deathCause === 'Other' && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Specify Custom Cause of Death *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Enter specific cause observation..."
-                          value={deathCustomCause}
-                          onChange={e => setDeathCustomCause(e.target.value)}
-                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
-                        />
-                      </div>
-                    )}
-
-                    {/* Age and Weight */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Age at Death
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. 14 months, 2 yrs"
-                          value={deathAge}
-                          onChange={e => setDeathAge(e.target.value)}
-                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Weight at Death (kg)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          placeholder="e.g. 32.5"
-                          value={deathWeight}
-                          onChange={e =>
-                            setDeathWeight(e.target.value ? parseFloat(e.target.value) : '')
-                          }
-                          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
-                        />
-                      </div>
+                    <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
+                      <strong>Note:</strong> As farm staff, you only need to select the animal. The veterinary officer will conduct the clinical examination, determine the official cause of death, and record autopsy findings.
                     </div>
 
                     <button
                       type="submit"
                       className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
                     >
-                      Record Mortality Event
+                      Report Death to Veterinarian
                     </button>
                   </form>
                 )}

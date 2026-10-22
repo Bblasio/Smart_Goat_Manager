@@ -151,6 +151,7 @@ export interface MortalityRecord {
   death_weight_kg?: number;
   death_examiner?: string;
   death_notes?: string;
+  post_mortem_notes?: string;
   purchase_price?: number;
   financial_loss?: number;
   seller_name?: string;

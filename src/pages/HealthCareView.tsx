@@ -904,15 +904,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
           {/* Tab-Specific Action Button */}
           <div className="flex items-center gap-2 flex-wrap">
             {activeSubTab === 'mortality' ? (
-              <button
-                type="button"
-                id="btn-log-mortality-event"
-                onClick={handleOpenAddMortality}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-white" />
-                <span>Record Mortality</span>
-              </button>
+              activeRole !== 'Vet' && (
+                <button
+                  type="button"
+                  id="btn-log-mortality-event"
+                  onClick={handleOpenAddMortality}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                  <span>Record Mortality</span>
+                </button>
+              )
             ) : (
               activeRole !== 'Vet' && (
                 <button
@@ -2356,6 +2358,34 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({ onNavigate, onOp
         isOpen={isQuarantineActionModalOpen}
         onClose={() => setIsQuarantineActionModalOpen(false)}
       />
+
+      {/* WhatsApp-Style Floating Action Button for Vet Frontline: Mortality Tab */}
+      {activeRole === 'Vet' && activeSubTab === 'mortality' && (
+        <button
+          type="button"
+          id="btn-record-mortality-fab"
+          onClick={handleOpenAddMortality}
+          aria-label="Record Mortality"
+          title="Record Mortality"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex items-center justify-center shadow-xl shadow-rose-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+        >
+          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+        </button>
+      )}
+
+      {/* WhatsApp-Style Floating Action Button for Vet Frontline: Health Records Tab */}
+      {activeRole === 'Vet' && activeSubTab === 'health_records' && (
+        <button
+          type="button"
+          id="btn-log-health-fab"
+          onClick={handleOpenActiveActionModal}
+          aria-label="Log Health Event"
+          title="Log Health Event"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+        >
+          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+        </button>
+      )}
     </div>
   );
 };

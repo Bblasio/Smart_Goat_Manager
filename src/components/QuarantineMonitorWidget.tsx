@@ -367,18 +367,20 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           </h1>
         </div>
 
-        {/* Quick Action to Isolate Animal */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            id="btn-isolate-animal-hub"
-            onClick={() => setIsIsolateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
-            <ShieldAlert className="w-4 h-4 text-white" />
-            <span>+ Isolate Animal</span>
-          </button>
-        </div>
+        {/* Quick Action to Isolate Animal (Hidden on Vet side to use WhatsApp-style Floating Action Button) */}
+        {activeRole !== 'Vet' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-isolate-animal-hub"
+              onClick={() => setIsIsolateModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+            >
+              <ShieldAlert className="w-4 h-4 text-white" />
+              <span>+ Isolate Animal</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Pill Subtabs: Quarantine Animals (Active) / Routines (Reference) */}
@@ -1322,6 +1324,20 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         isOpen={isIsolateModalOpen}
         onClose={() => setIsIsolateModalOpen(false)}
       />
+
+      {/* WhatsApp-Style Floating Action Button for Vet Frontline */}
+      {activeRole === 'Vet' && (
+        <button
+          type="button"
+          id="btn-isolate-animal-fab"
+          onClick={() => setIsIsolateModalOpen(true)}
+          aria-label="Isolate Animal"
+          title="Isolate Animal"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+        >
+          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+        </button>
+      )}
     </div>
   );
 };

@@ -635,29 +635,31 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              id="btn-schedule-vaccination"
-              onClick={() => handleOpenScheduleModal('default')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Schedule Vaccination</span>
-            </button>
-
-            {vaccinationSubTab === 'schedules' && (
+          {activeRole !== 'Vet' && (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                id="btn-vaccinate-herd"
-                onClick={() => handleOpenScheduleModal('mass_herd')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                id="btn-schedule-vaccination"
+                onClick={() => handleOpenScheduleModal('default')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
               >
-                <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span className="hidden sm:inline">Mass Herd</span>
+                <Plus className="w-4 h-4" />
+                <span>Schedule Vaccination</span>
               </button>
-            )}
-          </div>
+
+              {vaccinationSubTab === 'schedules' && (
+                <button
+                  type="button"
+                  id="btn-vaccinate-herd"
+                  onClick={() => handleOpenScheduleModal('mass_herd')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="hidden sm:inline">Mass Herd</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Filter and Search Bar */}
@@ -1869,6 +1871,20 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             </div>
           </div>
         </div>
+      )}
+
+      {/* WhatsApp-Style Floating Action Button for Vet Frontline */}
+      {activeRole === 'Vet' && (
+        <button
+          type="button"
+          id="btn-schedule-vaccination-fab"
+          onClick={() => handleOpenScheduleModal('default')}
+          aria-label="Schedule Vaccination"
+          title="Schedule Vaccination"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+        >
+          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+        </button>
       )}
     </div>
   );

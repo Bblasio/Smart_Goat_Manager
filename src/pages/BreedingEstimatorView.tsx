@@ -97,17 +97,22 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           description: 'Flushing does and conditioning bucks for reproductive readiness.',
         };
       case 'mating_breeding':
-        return {
-          title: 'Mating & Breeding',
-          description: 'Record mating events and track conception cycles.',
-        };
+        return activeRole === 'Vet'
+          ? {
+              title: 'Ultrasound & Pregnancy Confirmation',
+              description: 'Examine mated does and record pregnancy confirmation on the roster.',
+            }
+          : {
+              title: 'Mating & Breeding',
+              description: 'Record mating events and track conception cycles.',
+            };
       case 'pregnancy_kidding':
         return {
           title: 'Pregnancy & Kidding',
           description: 'Monitor confirmed gestating does and delivery records.',
         };
     }
-  }, [activeBreedingTab]);
+  }, [activeBreedingTab, activeRole]);
 
   // Map goats by uppercase tag for quick lookup
   const goatMap = useMemo(() => {
@@ -619,8 +624,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       {/* ========================================================================= */}
       {activeBreedingTab === 'mating_breeding' && (
         <div className="space-y-6 w-full">
-          {/* Section 1: Log Mating Event Form */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">
+          {/* Section 1: Log Mating Event Form (Hidden on Vet side so Vet goes directly to Mating List for pregnancy confirmation) */}
+          {activeRole !== 'Vet' && (
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">
             <div className="pb-3 border-b border-stone-100 dark:border-stone-800">
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <GitMerge className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -744,6 +750,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
               </div>
             </form>
           </div>
+          )}
 
           {/* Section 2: Mated Animals Roster Table */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">

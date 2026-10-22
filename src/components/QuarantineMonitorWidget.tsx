@@ -408,75 +408,77 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. THREE STAT CARDS ROW (FUNCTIONAL ROUTINES METRIC)                     */}
+      {/* 2. THREE STAT CARDS ROW (Hidden for Vet to simplify frontline view)       */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        {/* Card 1: In Quarantine */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <svg
-              className="w-8 h-8 fill-current"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <circle cx="12" cy="12" r="10" fill="none" />
-              <path d="M12 4c-3.5 0-6 2.5-6 6 0 1.8.8 3.5 2 4.6V17c0 .6.4 1 1 1h6c.6 0 1-.4 1-1v-2.4c1.2-1.1 2-2.8 2-4.6 0-3.5-2.5-6-6-6zm-3.5 1.5c.3-.8 1-1.5 2-1.8-.2.8-.5 1.5-1 2.2-.4-.1-.7-.2-1-.4zm7 0c-.3-.2-.6-.3-1-.4-.5-.7-.8-1.4-1-2.2 1 .3 1.7 1 2 1.8zM9 11c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1zm6 0c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1z" />
-            </svg>
-          </div>
-          <div>
-            <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
-              In Quarantine
-            </span>
-            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
-              {totalInQuarantine}
+      {activeRole !== 'Vet' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          {/* Card 1: In Quarantine */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <svg
+                className="w-8 h-8 fill-current"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="12" cy="12" r="10" fill="none" />
+                <path d="M12 4c-3.5 0-6 2.5-6 6 0 1.8.8 3.5 2 4.6V17c0 .6.4 1 1 1h6c.6 0 1-.4 1-1v-2.4c1.2-1.1 2-2.8 2-4.6 0-3.5-2.5-6-6-6zm-3.5 1.5c.3-.8 1-1.5 2-1.8-.2.8-.5 1.5-1 2.2-.4-.1-.7-.2-1-.4zm7 0c-.3-.2-.6-.3-1-.4-.5-.7-.8-1.4-1-2.2 1 .3 1.7 1 2 1.8zM9 11c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1zm6 0c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1-.4 1-1 1z" />
+              </svg>
             </div>
-          </div>
-        </div>
-
-        {/* Card 2: Routines (Functional: tracks all 30-day routines & toggles routines view on click) */}
-        <div
-          onClick={() => setActiveTab(activeTab === 'routines' ? 'tasks' : 'routines')}
-          title="Click to view full 30-Day Biosecurity Protocol & Routines Reference"
-          className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-600 rounded-2xl p-5 shadow-2xs flex items-center gap-4 transition-all cursor-pointer group"
-        >
-          <div className="w-14 h-14 rounded-full bg-amber-100/90 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <Stethoscope className="w-7 h-7" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center justify-between">
+            <div>
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
-                Routines
+                In Quarantine
               </span>
-              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
-                30-Day Work
-              </span>
+              <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+                {totalInQuarantine}
+              </div>
             </div>
-            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
-              {totalRoutinesCount}
-            </div>
-            <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
-              {totalRoutinesCount > 0
-                ? `${completedRoutinesCount} completed · ${pendingRoutinesCount} scheduled`
-                : '6 routines per 30-day quarantine'}
-            </span>
           </div>
-        </div>
 
-        {/* Card 3: Ready for Clearance */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-7 h-7" />
+          {/* Card 2: Routines (Functional: tracks all 30-day routines & toggles routines view on click) */}
+          <div
+            onClick={() => setActiveTab(activeTab === 'routines' ? 'tasks' : 'routines')}
+            title="Click to view full 30-Day Biosecurity Protocol & Routines Reference"
+            className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-600 rounded-2xl p-5 shadow-2xs flex items-center gap-4 transition-all cursor-pointer group"
+          >
+            <div className="w-14 h-14 rounded-full bg-amber-100/90 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <Stethoscope className="w-7 h-7" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+                  Routines
+                </span>
+                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
+                  30-Day Work
+                </span>
+              </div>
+              <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+                {totalRoutinesCount}
+              </div>
+              <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
+                {totalRoutinesCount > 0
+                  ? `${completedRoutinesCount} completed · ${pendingRoutinesCount} scheduled`
+                  : '6 routines per 30-day quarantine'}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
-              Ready for Clearance
-            </span>
-            <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
-              {readyForClearanceCount}
+
+          {/* Card 3: Ready for Clearance */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-7 h-7" />
+            </div>
+            <div>
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+                Ready for Clearance
+              </span>
+              <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
+                {readyForClearanceCount}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 3. MAIN CONTENT: TASKS VIEW VS ROUTINES SOP VIEW                         */}
@@ -506,61 +508,66 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               )}
             </div>
 
-            {/* Filter: Status */}
-            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
-              <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
-                Status
-              </span>
-              <select
-                value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value as any)}
-                className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
-              >
-                <option value="all">All</option>
-                <option value="in_progress">In progress</option>
-                <option value="under_review">Under review</option>
-                <option value="ready">Ready for clearance</option>
-              </select>
-            </div>
+            {/* Filter: Status, Pen, Date Range (Hidden for Vet to keep view simplified) */}
+            {activeRole !== 'Vet' && (
+              <>
+                {/* Filter: Status */}
+                <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
+                  <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
+                    Status
+                  </span>
+                  <select
+                    value={statusFilter}
+                    onChange={e => setStatusFilter(e.target.value as any)}
+                    className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">All</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="under_review">Under review</option>
+                    <option value="ready">Ready for clearance</option>
+                  </select>
+                </div>
 
-            {/* Filter: Pen */}
-            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
-              <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
-                Pen
-              </span>
-              <select
-                value={penFilter}
-                onChange={e => setPenFilter(e.target.value)}
-                className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
-              >
-                <option value="all">All</option>
-                {availablePens.map(pen => (
-                  <option key={pen} value={pen}>
-                    {pen}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {/* Filter: Pen */}
+                <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex flex-col justify-center min-w-[140px]">
+                  <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase">
+                    Pen
+                  </span>
+                  <select
+                    value={penFilter}
+                    onChange={e => setPenFilter(e.target.value)}
+                    className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">All</option>
+                    {availablePens.map(pen => (
+                      <option key={pen} value={pen}>
+                        {pen}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            {/* Filter: Date Range */}
-            <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex items-center gap-2 min-w-[150px]">
-              <Calendar className="w-4 h-4 text-stone-400 shrink-0" />
-              <div className="flex-1">
-                <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase block">
-                  Date range
-                </span>
-                <select
-                  value={dateRangeFilter}
-                  onChange={e => setDateRangeFilter(e.target.value)}
-                  className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer w-full"
-                >
-                  <option value="30">Last 30 days</option>
-                  <option value="14">Last 14 days</option>
-                  <option value="7">Last 7 days</option>
-                  <option value="all">All time</option>
-                </select>
-              </div>
-            </div>
+                {/* Filter: Date Range */}
+                <div className="px-3 py-1.5 border border-stone-200 dark:border-stone-700/80 rounded-xl bg-white dark:bg-stone-850 flex items-center gap-2 min-w-[150px]">
+                  <Calendar className="w-4 h-4 text-stone-400 shrink-0" />
+                  <div className="flex-1">
+                    <span className="text-[10px] font-semibold text-stone-400 tracking-wide uppercase block">
+                      Date range
+                    </span>
+                    <select
+                      value={dateRangeFilter}
+                      onChange={e => setDateRangeFilter(e.target.value)}
+                      className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer w-full"
+                    >
+                      <option value="30">Last 30 days</option>
+                      <option value="14">Last 14 days</option>
+                      <option value="7">Last 7 days</option>
+                      <option value="all">All time</option>
+                    </select>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* MAIN RECORD DISPLAY: Responsive Mobile Cards (sm:hidden) + Desktop Table (hidden sm:block) */}

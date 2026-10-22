@@ -213,11 +213,18 @@ export const VetFrontlineView: React.FC = () => {
     }
   };
 
-  // -------------------------------------------------------------
-  // 2. GOATS: Full Herd List (Clean, Searchable, No Category Filter Pills)
-  // -------------------------------------------------------------
   const allHerdGoats = useMemo(() => {
-    return goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased');
+    return goats.filter(g => {
+      const st = (g.status || 'Active').toLowerCase();
+      // Animals with Active, Sold, Dead, Deceased do not appear to the vet goats list
+      if (st === 'active' || st === 'sold' || st === 'dead' || st === 'deceased') {
+        if (g.awaiting_vet_confirmation) {
+          return true;
+        }
+        return false;
+      }
+      return true;
+    });
   }, [goats]);
 
   const filteredHerdGoats = useMemo(() => {
@@ -730,8 +737,21 @@ export const VetFrontlineView: React.FC = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {filteredHerdGoats.map(goat => {
+                {filteredHerdGoats.length === 0 ? (
+                  <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
+                    <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                      No Animals Requiring Medical Care
+                    </p>
+                    <p className="text-xs text-stone-500 max-w-md mx-auto">
+                      {goatSearchQuery
+                        ? `No clinical or flagged cases match "${goatSearchQuery}".`
+                        : 'All animals in the herd are healthy and active. Only goats in treatment, quarantine, observation, or awaiting vet check appear here.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {filteredHerdGoats.map(goat => {
                     const st = (goat.status || 'Active').toLowerCase();
                     const isCritical = st === 'critical' || goat.awaiting_vet_confirmation;
                     const isSick = st.includes('treatment') || st.includes('observation') || st === 'sick';
@@ -776,7 +796,8 @@ export const VetFrontlineView: React.FC = () => {
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -834,25 +855,15 @@ export const VetFrontlineView: React.FC = () => {
             ) : (
               /* Full Dedicated Module Page - Responsive on mobile/tablet/desktop */
               <div className="space-y-4">
-                <div className="sticky top-14 z-20 bg-stone-100/95 dark:bg-stone-950/95 backdrop-blur-md py-2.5 px-1 sm:px-2 flex items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800">
+                <div className="sticky top-14 z-20 bg-stone-100/95 dark:bg-stone-950/95 backdrop-blur-md py-2 px-1 sm:px-2 flex items-center border-b border-stone-200 dark:border-stone-800">
                   <button
                     type="button"
                     onClick={() => setActiveRecordAction(null)}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
+                    aria-label="Back"
+                    className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-800 transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0 inline-flex items-center justify-center"
                   >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back to Vet Actions</span>
+                    <ArrowLeft className="w-5 h-5 text-stone-700 dark:text-stone-200" />
                   </button>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 truncate max-w-[180px] sm:max-w-none">
-                      {activeRecordAction === 'health' && 'Health records'}
-                      {activeRecordAction === 'quarantine' && 'Biosecurity Quarantine & Isolation Bay'}
-                      {activeRecordAction === 'ultrasound' && 'Breeding / Mating & Ultrasound'}
-                      {activeRecordAction === 'death' && 'Mortality Registry & Verification'}
-                      {activeRecordAction === 'vaccination' && 'Vaccination Schedule'}
-                      {activeRecordAction === 'buck_check' && 'Buck Conditioning & BSE'}
-                    </span>
-                  </div>
                 </div>
 
                 <div className="w-full min-w-0 overflow-x-auto -mx-1 sm:mx-0 px-1 sm:px-0">

@@ -33,6 +33,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     goats,
     user,
     activeStaffUser,
+    activeRole,
     vaccinationEvents,
     addVaccinationEvent,
     updateVaccinationEvent,
@@ -54,10 +55,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   // Events come directly from Firebase Realtime Database via FarmContext
   const events = vaccinationEvents;
 
+  // Primary Tab: Schedules vs Completed History
+  const [vaccinationSubTab, setVaccinationSubTab] = useState<'schedules' | 'history'>('schedules');
+
   // Filtering & Pagination State
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Scheduled' | 'Completed' | 'Overdue'>('All');
-  const [pageSize, setPageSize] = useState<number>(5);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<string>('all');
@@ -154,9 +158,20 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     return compEvents.reduce((acc, ev) => acc + (ev.animal_count || 1), 0);
   }, [events]);
 
-  // Filtered list of events for the table
+  // Split into schedules (Scheduled, Overdue) vs history (Completed)
+  const scheduledEventsList = useMemo(() => {
+    return events.filter(e => e.status !== 'Completed');
+  }, [events]);
+
+  const completedEventsList = useMemo(() => {
+    return events.filter(e => e.status === 'Completed');
+  }, [events]);
+
+  // Filtered list of events for the active tab (Schedules vs Completed History)
   const filteredEvents = useMemo(() => {
-    return events.filter(evt => {
+    const baseList = vaccinationSubTab === 'schedules' ? scheduledEventsList : completedEventsList;
+
+    return baseList.filter(evt => {
       // Status filter
       if (statusFilter !== 'All' && evt.status !== statusFilter) {
         return false;
@@ -179,7 +194,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       }
       return true;
     });
-  }, [events, statusFilter, scopeFilter, searchQuery]);
+  }, [vaccinationSubTab, scheduledEventsList, completedEventsList, statusFilter, scopeFilter, searchQuery]);
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
@@ -187,10 +202,10 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const endIndex = Math.min(startIndex + pageSize, filteredEvents.length);
   const paginatedEvents = filteredEvents.slice(startIndex, endIndex);
 
-  // Reset page when filters change
+  // Reset page when filters or subtab change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, scopeFilter, pageSize]);
+  }, [vaccinationSubTab, searchQuery, statusFilter, scopeFilter, pageSize]);
 
   // Open "Schedule Vaccination" form (Planning stage)
   const handleOpenScheduleModal = (mode: 'default' | 'mass_herd' = 'default') => {
@@ -506,154 +521,197 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
-      {/* 1. TOP CARDS: 3 HERO METRICS CARDS                                        */}
+      {/* 1. TOP CARDS: 3 HERO METRICS CARDS (Hidden on Vet side to keep clean)     */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Upcoming Vaccinations */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-              Upcoming
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                {upcomingCount}
+      {activeRole !== 'Vet' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Card 1: Upcoming Vaccinations */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+                Upcoming
               </span>
-              <span className="text-xs text-stone-500 dark:text-stone-400">scheduled</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  {upcomingCount}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400">scheduled</span>
+              </div>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5" />
             </div>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <Calendar className="w-5 h-5" />
-          </div>
-        </div>
 
-        {/* Card 2: Due Today */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-              Due Today
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                {dueTodayCount}
+          {/* Card 2: Due Today */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+                Due Today
               </span>
-              <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">pending today</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  {dueTodayCount}
+                </span>
+                <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">pending today</span>
+              </div>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </div>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-        </div>
 
-        {/* Card 3: Completed This Month */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-              Completed (Month)
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                {completedThisMonthCount}
+          {/* Card 3: Completed This Month */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
+                Completed (Month)
               </span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">animals immunized</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  {completedThisMonthCount}
+                </span>
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">animals immunized</span>
+              </div>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
         </div>
-      </div>
+      )}
 
       {/* ========================================================================= */}
-      {/* 2. MAIN SECTION: HEADER + SEARCH + TABLE                                 */}
+      {/* 2. MAIN SECTION: SUBTABS + SEARCH + TABLE                                 */}
       {/* ========================================================================= */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl shadow-xs overflow-hidden">
-        {/* Table Header Bar */}
-        <div className="p-4 sm:p-6 border-b border-stone-200 dark:border-stone-800 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Syringe className="w-5 h-5 text-[#0F6E56] dark:text-emerald-400" />
-              <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                Vaccination Schedule &amp; Immunization Tracking
-              </h2>
-            </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Plan herd protocols, track eligibility, and record actual administration linked with medical inventory.
-            </p>
+        {/* Subtabs Bar: Schedules vs Completed History */}
+        <div className="p-3.5 sm:p-4 bg-stone-50/80 dark:bg-stone-850/60 border-b border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setVaccinationSubTab('schedules');
+                setStatusFilter('All');
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                vaccinationSubTab === 'schedules'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+              }`}
+            >
+              <Calendar className="w-4 h-4" />
+              <span>Schedules</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                vaccinationSubTab === 'schedules'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+              }`}>
+                {scheduledEventsList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setVaccinationSubTab('history');
+                setStatusFilter('All');
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                vaccinationSubTab === 'history'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>History</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                vaccinationSubTab === 'history'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+              }`}>
+                {completedEventsList.length}
+              </span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
-            {/* Search Input */}
-            <div className="relative flex-1 sm:w-64">
-              <input
-                type="text"
-                placeholder="Search by vaccine, tag..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-schedule-vaccination"
+              onClick={() => handleOpenScheduleModal('default')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Schedule Vaccination</span>
+            </button>
 
+            {vaccinationSubTab === 'schedules' && (
+              <button
+                type="button"
+                id="btn-vaccinate-herd"
+                onClick={() => handleOpenScheduleModal('mass_herd')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+              >
+                <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span className="hidden sm:inline">Mass Herd</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filter and Search Bar */}
+        <div className="p-3 sm:p-4 border-b border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              placeholder={vaccinationSubTab === 'schedules' ? "Search schedules by vaccine, group or tag..." : "Search completed history by vaccine, tag, examiner..."}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
             {/* Filter Toggle */}
             <button
               type="button"
               onClick={() => setIsFilterPanelOpen(prev => !prev)}
               className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isFilterPanelOpen || scopeFilter !== 'all'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-700'
+                  ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border-blue-300 dark:border-blue-700'
                   : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
             >
               <Filter className="w-4 h-4" />
-              <span className="hidden sm:inline">Scope Filter</span>
+              <span className="hidden sm:inline">Scope</span>
               {scopeFilter !== 'all' && (
-                <span className="w-2 h-2 rounded-full bg-[#0F6E56] dark:bg-emerald-400" />
+                <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
               )}
             </button>
 
-            {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as any)}
-              className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Scheduled">Scheduled</option>
-              <option value="Completed">Completed</option>
-              <option value="Overdue">Overdue</option>
-            </select>
-
-            {/* Action Buttons: Schedule Vaccination */}
-            <button
-              type="button"
-              id="btn-schedule-vaccination"
-              onClick={() => handleOpenScheduleModal('default')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Schedule Vaccination</span>
-            </button>
-
-            {/* Mass Herd Vaccination */}
-            <button
-              type="button"
-              id="btn-vaccinate-herd"
-              onClick={() => handleOpenScheduleModal('mass_herd')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
-            >
-              <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
-              <span>Vaccinate Herd</span>
-            </button>
+            {/* Status Filter (only shown on schedules tab) */}
+            {vaccinationSubTab === 'schedules' && (
+              <select
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value as any)}
+                className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="All">All Schedules</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Overdue">Overdue</option>
+              </select>
+            )}
           </div>
         </div>
 
@@ -692,9 +750,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           {paginatedEvents.length === 0 ? (
             <div className="py-10 text-center text-stone-400 dark:text-stone-500">
               <Syringe className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
-              <p className="font-medium text-stone-700 dark:text-stone-300 text-xs">No vaccination records found</p>
+              <p className="font-medium text-stone-700 dark:text-stone-300 text-xs">
+                {vaccinationSubTab === 'history' ? 'No completed vaccination history found' : 'No upcoming vaccination schedules found'}
+              </p>
               <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                Schedule a vaccination above to begin herd tracking.
+                {vaccinationSubTab === 'history'
+                  ? 'Administer scheduled vaccines to populate your completed immunization log.'
+                  : 'Click Schedule Vaccination above to plan your next herd immunization protocol.'}
               </p>
             </div>
           ) : (
@@ -783,11 +845,11 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/50 text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
-                <th className="py-3 px-4">Scheduled Date</th>
+                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Date Completed' : 'Scheduled Date'}</th>
                 <th className="py-3 px-4">Vaccine / Protocol</th>
                 <th className="py-3 px-4">Target Scope</th>
-                <th className="py-3 px-4">Eligible Herd</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Immunized' : 'Eligible Herd'}</th>
+                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Administrator' : 'Status'}</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -796,9 +858,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-stone-500">
                     <Syringe className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
-                    <p className="font-medium text-stone-700 dark:text-stone-300">No vaccination records found</p>
+                    <p className="font-medium text-stone-700 dark:text-stone-300">
+                      {vaccinationSubTab === 'history' ? 'No completed vaccination history found' : 'No upcoming vaccination schedules found'}
+                    </p>
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                      Click <strong className="text-[#0F6E56] dark:text-emerald-400">+ Schedule Vaccination</strong> or <strong className="text-stone-700 dark:text-stone-300">Vaccinate Herd</strong> above to schedule your first immunization event.
+                      {vaccinationSubTab === 'history'
+                        ? 'Administer scheduled vaccines to populate your completed immunization log.'
+                        : 'Click Schedule Vaccination above to plan your next herd immunization protocol.'}
                     </p>
                   </td>
                 </tr>
@@ -812,7 +878,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <td className="py-3.5 px-4 whitespace-nowrap text-stone-700 dark:text-stone-300 font-mono text-xs">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500 shrink-0" />
-                        <span>{evt.date}</span>
+                        <span>{evt.administration_date || evt.date}</span>
                       </div>
                     </td>
 
@@ -839,25 +905,33 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       <span className="text-stone-400 text-xs ml-1">goats</span>
                     </td>
 
-                    {/* Status Badge */}
+                    {/* Status Badge or Administrator */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      {evt.status === 'Completed' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Completed</span>
+                      {vaccinationSubTab === 'history' ? (
+                        <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                          {evt.administrator || 'Farm Veterinarian'}
                         </span>
-                      )}
-                      {evt.status === 'Scheduled' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60">
-                          <Clock className="w-3 h-3" />
-                          <span>Scheduled</span>
-                        </span>
-                      )}
-                      {evt.status === 'Overdue' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>Overdue</span>
-                        </span>
+                      ) : (
+                        <>
+                          {evt.status === 'Completed' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Completed</span>
+                            </span>
+                          )}
+                          {evt.status === 'Scheduled' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60">
+                              <Clock className="w-3 h-3" />
+                              <span>Scheduled</span>
+                            </span>
+                          )}
+                          {evt.status === 'Overdue' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                              <AlertTriangle className="w-3 h-3" />
+                              <span>Overdue</span>
+                            </span>
+                          )}
+                        </>
                       )}
                     </td>
 

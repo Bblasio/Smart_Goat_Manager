@@ -3546,11 +3546,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const checkupType = routineCategory === 'deworming' ? 'Deworming' : routineCategory === 'vaccine' ? 'Vaccination' : 'Routine';
       await addHealth({
         goat_id: cleanTag,
-        condition: `Quarantine Intake: ${routineItemName}`,
-        treatment: `Administered ${routineItemName} as part of 30-day biosecurity quarantine protocol. ${notes || ''}`,
+        condition: `Quarantine: ${routineItemName}`,
+        treatment: `Administered ${routineItemName} under quarantine SOP protocol. ${notes || ''}`.trim(),
         checkup_date: todayStr,
         checkup_type: checkupType,
-        status: 'Observation',
+        status: 'Healthy',
         vet_name: currentUserName,
       }).catch(() => {});
 
@@ -4005,6 +4005,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       k === 'quarantine_end_date' ||
       k === 'quarantine_reason' ||
       k === 'quarantine_routines' ||
+      k === 'quarantine_days' ||
       k === 'pen_id' ||
       k === 'pen_name' ||
       k === 'weight_kg' ||
@@ -4013,7 +4014,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       k === 'awaiting_vet_confirmation' ||
       k === 'group' ||
       k === 'health_history' ||
-      k === 'death_sighting_notes'
+      k === 'death_reported_by' ||
+      k === 'death_reported_at' ||
+      k === 'death_sighting_notes' ||
+      k === 'death_sighting_photo' ||
+      k === 'death_date' ||
+      k === 'death_cause' ||
+      k === 'death_notes' ||
+      k === 'death_examiner' ||
+      k === 'death_age' ||
+      k === 'death_weight_kg' ||
+      k === 'flushing_status' ||
+      k === 'flushing_start_date' ||
+      k === 'buck_conditioning_status' ||
+      k === 'buck_conditioning_start_date' ||
+      k === 'bcs_score' ||
+      k === 'scrotal_circumference_cm'
     );
 
     if (activeRole !== 'Owner' && !isVet && !isQuarantineOrOperationalUpdate) {

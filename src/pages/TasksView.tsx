@@ -26,7 +26,9 @@ import {
   BadgeAlert,
   Check,
   Tag,
-  Trash2
+  Trash2,
+  Edit2,
+  Eye,
 } from 'lucide-react';
 import { AppView, FarmTaskItem } from '../types';
 import { suggestTaskTagAndCategory, GoatTaskSuggestion, createQuarantineBiosecurityTasks } from '../utils/taskHelper';
@@ -61,6 +63,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   const { confirmDelete } = useConfirmDialog();
 
   const isOwner = activeRole === 'Owner';
+  const isVet = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
   const canAddTask = true;
 
   const [activeTab, setActiveTab] = useState<TaskTab>('pending');
@@ -161,6 +164,28 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     const list: FarmTaskItem[] = [];
     const goatMap = new Map<string, typeof goats[0]>();
     goats.forEach(g => goatMap.set(g.tag_number, g));
+
+    // 0. Staff-Reported Deceased Goats Awaiting Vet Necropsy & Feedback
+    goats
+      .filter(g => g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation))
+      .forEach(g => {
+        const cleanTag = (g.tag_number || '').replace(/^#+/, '');
+        list.push({
+          id: `task-mortality-${g.id}`,
+          title: `Post-Mortem Necropsy & Death Verification: #${cleanTag}`,
+          goat_id: cleanTag,
+          goat_name: g.name,
+          tag: 'Health Check',
+          category: 'medical',
+          due_date: g.death_reported_at ? g.death_reported_at.split('T')[0] : todayStr,
+          days_remaining: 0,
+          urgency: 'overdue',
+          description: `Reported by ${g.death_reported_by || 'Staff'}. Sighting notes: "${g.death_sighting_notes || 'Found deceased'}" - Requires veterinary clinical feedback & post-mortem examination.`,
+          is_important: true,
+          is_completed: false,
+          created_at: g.death_reported_at || todayStr,
+        });
+      });
 
     // 1. CD/T Booster Vaccine for Expectant Does (Vital gestation task - only within 35 days of birth)
     breeding.forEach(b => {
@@ -951,14 +976,46 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     </div>
 
                     <div className="flex items-center gap-2 sm:self-center shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTask(task.id)}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Mark as Done</span>
-                      </button>
+                      {task.id.startsWith('task-mortality-') ? (
+                        isVet ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onNavigate) {
+                                onNavigate('health_vet');
+                              }
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                            title="Provide Clinical Necropsy Feedback"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Feedback</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onNavigate) {
+                                onNavigate('health_vet');
+                              }
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer border border-stone-200 dark:border-stone-700"
+                            title="View Necropsy Report in Healthcare"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Details</span>
+                          </button>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTask(task.id)}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Mark as Done</span>
+                        </button>
+                      )}
                       {isOwner && (
                         <button
                           type="button"

@@ -61,6 +61,7 @@ export const VetFrontlineView: React.FC = () => {
   // 5 Vertical Record Action Pages
   type VetRecordAction = 'health' | 'quarantine' | 'ultrasound' | 'death' | 'vaccination' | 'buck_check';
   const [activeRecordAction, setActiveRecordAction] = useState<VetRecordAction | null>(null);
+  const [selectedMortalityTag, setSelectedMortalityTag] = useState<string | null>(null);
 
   const vetName = activeStaffUser?.full_name || 'Veterinary Officer';
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -548,46 +549,44 @@ export const VetFrontlineView: React.FC = () => {
               </h2>
             </div>
 
-            {/* 1. QUARANTINE BOX: Shows number of animals in quarantine and Action button to Quarantine Page */}
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-                  <ShieldAlert className="w-5 h-5" />
+            {/* 1. QUARANTINE BOX: Only shown when quarantine count > 0 */}
+            {quarantineGoats.length > 0 && (
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                    <ShieldAlert className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                      {quarantineGoats.length} {quarantineGoats.length === 1 ? 'animal' : 'animals'} under quarantine
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                    {quarantineGoats.length} {quarantineGoats.length === 1 ? 'animal' : 'animals'} under quarantine
-                  </p>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenRecordAction('quarantine');
+                    setActiveTab('record');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 shrink-0"
+                >
+                  <span>Action</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  handleOpenRecordAction('quarantine');
-                  setActiveTab('record');
-                }}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 shrink-0"
-              >
-                <span>Action</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* 2. VACCINATION SCHEDULE */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-bold text-xs uppercase tracking-wider">
-                  <Syringe className="w-4 h-4" />
-                  <span>Vaccination Schedule ({scheduledVaccinations.length})</span>
+            {/* 2. VACCINATION SCHEDULE: Only shown when scheduled count > 0 */}
+            {scheduledVaccinations.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-bold text-xs uppercase tracking-wider">
+                    <Syringe className="w-4 h-4" />
+                    <span>Vaccination Schedule ({scheduledVaccinations.length})</span>
+                  </div>
                 </div>
-              </div>
 
-              {scheduledVaccinations.length === 0 ? (
-                <div className="p-4 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500">
-                  No upcoming vaccinations scheduled.
-                </div>
-              ) : (
                 <div className="space-y-2">
                   {scheduledVaccinations.map(v => (
                     <div
@@ -639,24 +638,20 @@ export const VetFrontlineView: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-
-            {/* 3. FLAGGED ANIMALS (REPORTED BY STAFF) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
-                  <HeartPulse className="w-4 h-4" />
-                  <span>Flagged Animals ({flaggedClinicalGoats.length})</span>
-                </div>
-                <span className="text-[11px] text-stone-500">Reported by farm staff</span>
               </div>
+            )}
 
-              {flaggedClinicalGoats.length === 0 ? (
-                <div className="p-4 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500">
-                  No animals currently flagged by staff.
+            {/* 3. FLAGGED ANIMALS: Only shown when flagged count > 0 */}
+            {flaggedClinicalGoats.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
+                    <HeartPulse className="w-4 h-4" />
+                    <span>Flagged Animals ({flaggedClinicalGoats.length})</span>
+                  </div>
+                  <span className="text-[11px] text-stone-500">Reported by farm staff</span>
                 </div>
-              ) : (
+
                 <div className="space-y-2">
                   {flaggedClinicalGoats.map(g => {
                     const st = (g.status || '').toLowerCase();
@@ -675,12 +670,12 @@ export const VetFrontlineView: React.FC = () => {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              #{g.tag_number}
+                              #{g.tag_number.replace(/^#+/, '')}
                             </span>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                                 isCrit
-                                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                                   : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                               }`}
                             >
@@ -701,6 +696,7 @@ export const VetFrontlineView: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (isDeathReport) {
+                              setSelectedMortalityTag(g.tag_number.replace(/^#+/, ''));
                               handleOpenRecordAction('death');
                             } else {
                               handleOpenRecordAction('health');
@@ -715,8 +711,25 @@ export const VetFrontlineView: React.FC = () => {
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* 4. HEALTHY HERD EMPTY STATE: When Quarantine, Vaccinations, and Flagged are all 0 */}
+            {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && (
+              <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    All Animals Are Healthy
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-sm mx-auto">
+                    No animals under quarantine, no vaccinations due, and no clinical cases flagged by staff.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -932,6 +945,7 @@ export const VetFrontlineView: React.FC = () => {
                       onNavigate={() => {}}
                       onOpenAddModal={() => {}}
                       initialTab="mortality"
+                      initialGoatTag={selectedMortalityTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}

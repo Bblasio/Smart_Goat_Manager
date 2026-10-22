@@ -157,6 +157,11 @@ export interface MortalityRecord {
   financial_loss?: number;
   seller_name?: string;
   group?: string;
+  is_attended?: boolean;
+  attended_by?: string;
+  attended_at?: string;
+  reported_by?: string;
+  sighting_notes?: string;
   created_at: string;
 }
 

@@ -43,6 +43,7 @@ interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
   onOpenAddModal: () => void;
   initialTab?: 'health_records' | 'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality';
+  initialGoatTag?: string;
   onBack?: () => void;
 }
 
@@ -52,6 +53,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   onNavigate,
   onOpenAddModal,
   initialTab = 'health_records',
+  initialGoatTag,
   onBack,
 }) => {
   const {
@@ -71,13 +73,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     activeStaffUser,
     medications,
     updateMedication,
+    farmTasks,
+    toggleTaskDone,
     logActivity,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
-  const canEditMortality = isOwner || activeRole === 'Vet';
+  const isVet = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
+  const canEditMortality = isOwner || isVet;
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
+
+  const [viewingMortalityItem, setViewingMortalityItem] = useState<any | null>(null);
 
   const normalizeTab = (tab?: string): HealthSubTab => {
     if (tab === 'vaccinations' || tab === 'quarantine' || tab === 'mortality') {
@@ -100,6 +107,33 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       setActiveSubTab(normalizeTab(initialTab));
     }
   }, [initialTab]);
+
+  // If navigated with initialGoatTag (e.g. from Vet Frontline Tasks), automatically open mortality feedback modal
+  useEffect(() => {
+    if (initialTab === 'mortality' && initialGoatTag) {
+      const cleanTarget = initialGoatTag.trim().toUpperCase().replace(/^#+/, '');
+      const matchInAwaiting = goats.find(
+        g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTarget
+      );
+      if (matchInAwaiting) {
+        setEditingMortalityItem({
+          id: '',
+          goat_id: matchInAwaiting.tag_number,
+          name: matchInAwaiting.name,
+          breed: matchInAwaiting.breed,
+          gender: matchInAwaiting.gender,
+          goatRecordId: matchInAwaiting.id,
+          death_date: new Date().toISOString().split('T')[0],
+          death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
+          death_notes: matchInAwaiting.death_sighting_notes || '',
+          death_examiner: activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Dr. Wekesa (Veterinary Officer)' : 'Veterinary Officer'),
+        });
+        setMortalityGoatTag(matchInAwaiting.tag_number);
+        setMortalityNotes(matchInAwaiting.death_sighting_notes || '');
+        setIsMortalityModalOpen(true);
+      }
+    }
+  }, [initialTab, initialGoatTag, goats, activeStaffUser, activeRole]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
@@ -133,18 +167,23 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const [mortalityNotes, setMortalityNotes] = useState('');
   const [isSubmittingMortality, setIsSubmittingMortality] = useState(false);
 
-  // Quick Health Log Modal State (Staff Log Health Form)
+  // Quick Health Log & Clinical Treatment Modal State
   const [isHealthLogModalOpen, setIsHealthLogModalOpen] = useState(false);
   const [healthGoatTag, setHealthGoatTag] = useState('');
   const [healthCheckupDate, setHealthCheckupDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [healthCheckupType, setHealthCheckupType] = useState<'Illness' | 'Routine' | 'Deworming' | 'Observation' | 'Pregnancy Check'>('Routine');
-  const [healthStatus, setHealthStatus] = useState<'Observation' | 'Under Treatment' | 'Critical' | 'Quarantine' | 'Healthy' | 'Recovered' | 'Active'>('Healthy');
+  const [healthCheckupType, setHealthCheckupType] = useState<'Illness' | 'Routine' | 'Deworming' | 'Observation' | 'Pregnancy Check'>('Illness');
+  const [healthStatus, setHealthStatus] = useState<'Observation' | 'Under Treatment' | 'Critical' | 'Quarantine' | 'Healthy' | 'Recovered' | 'Active'>('Under Treatment');
   const [healthSymptoms, setHealthSymptoms] = useState<string[]>([]);
   const [healthCustomSymptoms, setHealthCustomSymptoms] = useState('');
   const [healthCondition, setHealthCondition] = useState('');
   const [healthTreatment, setHealthTreatment] = useState('');
   const [healthVetName, setHealthVetName] = useState('');
   const [isSubmittingHealth, setIsSubmittingHealth] = useState(false);
+  // Medication dispenser for Health Log / Clinical Treatment Form
+  const [healthMedSource, setHealthMedSource] = useState<'store' | 'external' | 'procedure'>('store');
+  const [healthMedId, setHealthMedId] = useState<string>('');
+  const [healthMedDose, setHealthMedDose] = useState<string>('3.4 ml');
+  const [healthRoute, setHealthRoute] = useState<string>('Intramuscular (IM)');
 
   // Vet Examination Modal State & Pharmacy Store Connection
   const [isExamineModalOpen, setIsExamineModalOpen] = useState(false);
@@ -166,6 +205,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const selectedMedication = useMemo(() => {
     return (medications || []).find(m => m.id === selectedMedId);
   }, [medications, selectedMedId]);
+
+  const selectedHealthMedication = useMemo(() => {
+    return (medications || []).find(m => m.id === healthMedId);
+  }, [medications, healthMedId]);
+
+  const selectedHealthGoat = useMemo(() => {
+    if (!healthGoatTag.trim()) return null;
+    const clean = healthGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    return goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean || g.id === clean) || null;
+  }, [goats, healthGoatTag]);
 
   const isVetExamined = (vetName?: string) => {
     if (!vetName) return false;
@@ -355,8 +404,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           );
 
           if (targetGoat) {
+            // Animals on quarantine strictly remain in quarantine!
+            const nextStatus = targetGoat.status === 'Quarantine' ? 'Quarantine' : mappedGoatStatus;
             await updateGoat(targetGoat.id, {
-              status: mappedGoatStatus,
+              status: nextStatus,
               awaiting_vet_confirmation: false,
             });
           }
@@ -389,14 +440,25 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       handleOpenAddMortality();
     } else {
       setHealthGoatTag('');
-      setHealthCheckupType('Routine');
+      setHealthCheckupType('Illness');
       setHealthCondition('');
       setHealthTreatment('');
-      setHealthStatus('Healthy');
+      setHealthStatus('Under Treatment');
       setHealthSymptoms([]);
       setHealthCustomSymptoms('');
-      setHealthVetName(activeRole === 'Vet' ? (activeStaffUser?.full_name || 'Veterinary Officer') : '');
+      const defaultVet = activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Vet Wekesa' : 'Veterinary Officer');
+      setHealthVetName(defaultVet);
       setHealthCheckupDate(new Date().toISOString().split('T')[0]);
+      if (medications && medications.length > 0) {
+        setHealthMedSource('store');
+        setHealthMedId(medications[0].id);
+        setHealthMedDose(`3.4 ${medications[0].unit || 'ml'}`);
+      } else {
+        setHealthMedSource('external');
+        setHealthMedId('');
+        setHealthMedDose('');
+      }
+      setHealthRoute('Intramuscular (IM)');
       setIsHealthLogModalOpen(true);
     }
   };
@@ -424,6 +486,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       death_weight_kg?: number;
       goatRecordId?: string;
       healthRecordId?: string;
+      is_attended: boolean;
+      reported_by?: string;
+      sighting_notes?: string;
+      purchase_price?: number;
+      financial_loss?: number;
     }> = [];
 
     const recordedTags = new Set<string>();
@@ -433,6 +500,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       const cleanTag = (m.goat_id || '').trim().toUpperCase();
       if (cleanTag) recordedTags.add(cleanTag);
       const goatMatch = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id);
+
+      const isAttended = m.is_attended !== undefined
+        ? m.is_attended
+        : Boolean(m.death_examiner && m.death_examiner !== '—' && !m.death_examiner.toLowerCase().includes('pending'));
 
       list.push({
         id: m.id,
@@ -447,6 +518,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         death_age: m.death_age || goatMatch?.death_age || '—',
         death_weight_kg: m.death_weight_kg != null ? m.death_weight_kg : goatMatch?.death_weight_kg,
         goatRecordId: goatMatch?.id,
+        is_attended: isAttended,
+        reported_by: m.reported_by || goatMatch?.death_reported_by,
+        sighting_notes: m.sighting_notes || goatMatch?.death_sighting_notes,
+        purchase_price: m.purchase_price || goatMatch?.purchase_price,
+        financial_loss: m.financial_loss || m.purchase_price || goatMatch?.purchase_price,
       });
     });
 
@@ -454,6 +530,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     deceasedGoats.forEach(g => {
       const cleanTag = (g.tag_number || '').trim().toUpperCase();
       if (cleanTag && recordedTags.has(cleanTag)) return;
+      recordedTags.add(cleanTag);
 
       let ageText = g.death_age || '';
       if (!ageText && g.dob) {
@@ -469,6 +546,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         }
       }
 
+      const isAttended = !g.awaiting_vet_confirmation && Boolean(g.death_examiner && g.death_examiner !== '—');
+
       list.push({
         id: `dead-goat-${g.id}`,
         goat_id: g.tag_number || 'Unknown',
@@ -482,11 +561,43 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         death_age: ageText || '—',
         death_weight_kg: g.death_weight_kg,
         goatRecordId: g.id,
+        is_attended: isAttended,
+        reported_by: g.death_reported_by,
+        sighting_notes: g.death_sighting_notes,
+        purchase_price: g.purchase_price,
+        financial_loss: g.purchase_price,
+      });
+    });
+
+    // 3. Unattended Staff-Reported Deaths awaiting vet verification
+    staffReportedDeaths.forEach(g => {
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      if (cleanTag && recordedTags.has(cleanTag)) return;
+      recordedTags.add(cleanTag);
+
+      list.push({
+        id: `awaiting-goat-${g.id}`,
+        goat_id: g.tag_number || 'Unknown',
+        name: g.name,
+        breed: g.breed || 'Unknown',
+        gender: g.gender || 'Unknown',
+        death_date: g.death_reported_at ? g.death_reported_at.split('T')[0] : new Date().toISOString().split('T')[0],
+        death_cause: 'Awaiting Vet Confirmation',
+        death_notes: g.death_sighting_notes || 'Reported by staff. Awaiting post-mortem examination.',
+        death_examiner: 'Pending Doctor Feedback',
+        death_age: '—',
+        death_weight_kg: g.death_weight_kg,
+        goatRecordId: g.id,
+        is_attended: false,
+        reported_by: g.death_reported_by,
+        sighting_notes: g.death_sighting_notes,
+        purchase_price: g.purchase_price,
+        financial_loss: g.purchase_price,
       });
     });
 
     return list.sort((a, b) => new Date(b.death_date).getTime() - new Date(a.death_date).getTime());
-  }, [mortalities, deceasedGoats, goats]);
+  }, [mortalities, deceasedGoats, staffReportedDeaths, goats]);
 
   // Annual mortality calculation: based on all confirmed mortality records in the registry
   const totalDeceasedCount = mortalityList.length;
@@ -846,13 +957,15 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       ? mortalityCustomCause.trim()
       : mortalityCause;
 
+    const finalExaminer = (mortalityExaminer || '').trim() || activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Dr. Wekesa (Veterinary Officer)' : 'Veterinary Officer');
+
     setIsSubmittingMortality(true);
     try {
       await runWithLoading(
         async () => {
           if (editingMortalityItem) {
-            if (editingMortalityItem.id.startsWith('dead-goat-')) {
-              // If this was an item backfilled from goats registry, create a formal mortality record
+            if (editingMortalityItem.id.startsWith('dead-goat-') || editingMortalityItem.id.startsWith('awaiting-goat-') || !editingMortalityItem.id) {
+              // Create a formal certified mortality record
               const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag);
               await addMortality({
                 goat_id: cleanTag,
@@ -863,9 +976,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 death_cause: finalCause,
                 custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
                 death_notes: mortalityNotes || undefined,
-                death_examiner: mortalityExaminer || undefined,
+                death_examiner: finalExaminer,
                 death_age: mortalityAge || undefined,
                 death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+                is_attended: true,
+                attended_by: finalExaminer,
+                attended_at: new Date().toISOString(),
+                reported_by: matchedGoat?.death_reported_by,
+                sighting_notes: matchedGoat?.death_sighting_notes,
               });
             } else {
               // Direct atomic update to the existing mortality record by its unique ID
@@ -875,9 +993,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 death_cause: finalCause,
                 custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
                 death_notes: mortalityNotes || undefined,
-                death_examiner: mortalityExaminer || undefined,
+                death_examiner: finalExaminer,
                 death_age: mortalityAge || undefined,
                 death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+                is_attended: true,
+                attended_by: finalExaminer,
+                attended_at: new Date().toISOString(),
               });
             }
 
@@ -888,11 +1009,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 awaiting_vet_confirmation: false,
                 death_cause: finalCause,
                 death_notes: mortalityNotes || undefined,
-                death_examiner: mortalityExaminer || undefined,
+                death_examiner: finalExaminer,
                 death_date: mortalityDate,
                 death_age: mortalityAge || undefined,
                 death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+                death_reported_by: undefined,
+                death_sighting_notes: undefined,
               });
+            }
+
+            // Auto-complete any pending mortality verification tasks for this goat
+            const cleanUpper = cleanTag.toUpperCase();
+            const matchingTasks = (farmTasks || []).filter(
+              t => !t.is_completed && ((t.goat_id && t.goat_id.toUpperCase() === cleanUpper) || t.title.toUpperCase().includes(cleanUpper))
+            );
+            for (const mt of matchingTasks) {
+              try {
+                await toggleTaskDone(mt.id, true, `Necropsy completed for #${cleanTag}`);
+              } catch {}
             }
 
             showToast(`Veterinary feedback and mortality record for Goat ${cleanTag} saved successfully.`, 'success');
@@ -908,9 +1042,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               death_cause: finalCause,
               custom_cause: mortalityCause === 'Other' ? mortalityCustomCause : undefined,
               death_notes: mortalityNotes || undefined,
-              death_examiner: mortalityExaminer || undefined,
+              death_examiner: finalExaminer,
               death_age: mortalityAge || undefined,
               death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+              is_attended: true,
+              attended_by: finalExaminer,
+              attended_at: new Date().toISOString(),
+              reported_by: matchedGoat?.death_reported_by,
+              sighting_notes: matchedGoat?.death_sighting_notes,
             });
 
             if (matchedGoat) {
@@ -919,7 +1058,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 awaiting_vet_confirmation: false,
                 death_reported_by: undefined,
                 death_sighting_notes: undefined,
+                death_cause: finalCause,
+                death_examiner: finalExaminer,
+                death_date: mortalityDate,
+                death_age: mortalityAge || undefined,
+                death_weight_kg: mortalityWeight ? Number(mortalityWeight) : undefined,
+                death_notes: mortalityNotes || undefined,
               });
+            }
+
+            // Auto-complete any pending mortality verification tasks for this goat
+            const cleanUpper = cleanTag.toUpperCase();
+            const matchingTasks = (farmTasks || []).filter(
+              t => !t.is_completed && ((t.goat_id && t.goat_id.toUpperCase() === cleanUpper) || t.title.toUpperCase().includes(cleanUpper))
+            );
+            for (const mt of matchingTasks) {
+              try {
+                await toggleTaskDone(mt.id, true, `Necropsy completed for #${cleanTag}`);
+              } catch {}
             }
 
             showToast(`Mortality record logged for Goat ${cleanTag}. Herd statistics synchronized.`, 'success');
@@ -945,7 +1101,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     }
   };
 
-  // Handle Save Health Log (Staff Log Health Form)
+  // Handle Save Health Log (Doctor Clinical Treatment Form)
   const handleSaveHealthLog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!healthGoatTag.trim()) {
@@ -964,6 +1120,38 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         async () => {
           const conditionStr = healthCondition.trim() || healthCheckupType;
           const symptomsList = [...healthSymptoms, healthCustomSymptoms].filter(Boolean).join(', ');
+
+          let finalTreatmentSummary = healthTreatment.trim();
+          let qtyDeducted = 0;
+
+          // Pharmacy Store Dispenser integration
+          if (healthMedSource === 'store' && selectedHealthMedication) {
+            const doseMatch = (healthMedDose || '').toString().match(/([0-9]+(?:\.[0-9]+)?)/);
+            qtyDeducted = doseMatch ? parseFloat(doseMatch[1]) : 1;
+
+            if (qtyDeducted > selectedHealthMedication.quantity) {
+              throw new Error(
+                `Insufficient store stock: Only ${selectedHealthMedication.quantity} ${selectedHealthMedication.unit} of ${selectedHealthMedication.name} available.`
+              );
+            }
+
+            const newStock = Math.max(0, Number((selectedHealthMedication.quantity - qtyDeducted).toFixed(2)));
+            await updateMedication(selectedHealthMedication.id, { quantity: newStock });
+
+            const doseStr = healthMedDose.trim() || `${qtyDeducted} ${selectedHealthMedication.unit}`;
+            const medDesc = `${selectedHealthMedication.name} (${doseStr}, ${healthRoute})`;
+            finalTreatmentSummary = healthTreatment.trim() ? `${medDesc} — ${healthTreatment.trim()}` : medDesc;
+
+            await logActivity(
+              `Dispensed ${qtyDeducted} ${selectedHealthMedication.unit} of ${selectedHealthMedication.name} for goat #${cleanTag}`,
+              'Health'
+            );
+          } else if (healthMedSource === 'external') {
+            finalTreatmentSummary = healthTreatment.trim() ? `${healthTreatment.trim()} (${healthRoute})` : `Veterinary medication (${healthRoute})`;
+          } else {
+            finalTreatmentSummary = healthTreatment.trim() || 'Clinical procedure administered';
+          }
+
           const healthRecordStatus: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' =
             healthStatus === 'Active' ? 'Healthy' : healthStatus === 'Quarantine' ? 'Observation' : (healthStatus as any);
 
@@ -972,26 +1160,30 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           await addHealth({
             goat_id: finalTag,
             condition: conditionStr,
-            treatment: healthTreatment.trim() || 'Observed and recorded by staff',
+            treatment: finalTreatmentSummary,
             checkup_date: healthCheckupDate,
             checkup_type: healthCheckupType,
             status: healthRecordStatus,
             notes: symptomsList ? `Symptoms: ${symptomsList}` : undefined,
             reported_by: activeStaffUser?.full_name || 'Blasio Ochieng',
-            vet_name: activeRole === 'Vet' ? (healthVetName.trim() || activeStaffUser?.full_name || 'Veterinary Officer') : '',
+            vet_name: healthVetName.trim() || (activeStaffUser?.full_name || 'Veterinary Officer'),
           });
 
           if (matchedGoat) {
+            // Animals on quarantine strictly remain in quarantine!
+            const nextStatus = matchedGoat.status === 'Quarantine' ? 'Quarantine' : (healthStatus as any);
             await updateGoat(matchedGoat.id, {
-              status: healthStatus as any,
+              status: nextStatus,
+              awaiting_vet_confirmation: false,
             });
           }
         },
-        `Recording health event for ${cleanTag}...`,
-        'Updating herd health records'
+        `Recording clinical treatment for #${cleanTag}...`,
+        'Updating veterinary health records'
       );
 
-      showToast(`Health record saved. Tag ${cleanTag} status set to ${healthStatus}.`, 'success');
+      const storeStockMsg = healthMedSource === 'store' && selectedHealthMedication ? ` (${selectedHealthMedication.name} stock updated)` : '';
+      showToast(`Treatment recorded for #${cleanTag}.${storeStockMsg}`, 'success');
       setIsHealthLogModalOpen(false);
       setHealthGoatTag('');
       setHealthCondition('');
@@ -1166,46 +1358,78 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingMortalityItem({
-                          id: '',
-                          goat_id: goat.tag_number,
-                          name: goat.name,
-                          breed: goat.breed,
-                          gender: goat.gender,
-                          goatRecordId: goat.id,
-                          death_date: new Date().toISOString().split('T')[0],
-                          death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
-                          death_notes: goat.death_sighting_notes || '',
-                          death_examiner: activeStaffUser?.full_name || 'Veterinary Officer',
-                        });
-                        setMortalityGoatTag(goat.tag_number);
-                        setMortalityNotes(goat.death_sighting_notes || '');
-                        setIsMortalityModalOpen(true);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      <span>Feedback</span>
-                    </button>
+                    {/* Vet sees Feedback button; Owner / Admin sees Details button */}
+                    {isVet ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingMortalityItem({
+                            id: '',
+                            goat_id: goat.tag_number,
+                            name: goat.name,
+                            breed: goat.breed,
+                            gender: goat.gender,
+                            goatRecordId: goat.id,
+                            death_date: new Date().toISOString().split('T')[0],
+                            death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
+                            death_notes: goat.death_sighting_notes || '',
+                            death_examiner: activeStaffUser?.full_name || 'Dr. Wekesa (Veterinary Officer)',
+                          });
+                          setMortalityGoatTag(goat.tag_number);
+                          setMortalityNotes(goat.death_sighting_notes || '');
+                          setIsMortalityModalOpen(true);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span>Feedback</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewingMortalityItem({
+                            id: `awaiting-${goat.id}`,
+                            goat_id: goat.tag_number,
+                            name: goat.name,
+                            breed: goat.breed || 'Goat',
+                            gender: goat.gender || 'Female',
+                            death_date: goat.death_reported_at ? goat.death_reported_at.split('T')[0] : new Date().toISOString().split('T')[0],
+                            death_cause: 'Awaiting Vet Confirmation',
+                            death_notes: goat.death_sighting_notes || 'Reported by staff. Awaiting post-mortem examination.',
+                            death_examiner: 'Pending Doctor Feedback',
+                            death_age: '—',
+                            death_weight_kg: goat.death_weight_kg,
+                            is_attended: false,
+                            reported_by: goat.death_reported_by,
+                            sighting_notes: goat.death_sighting_notes,
+                            purchase_price: goat.purchase_price,
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-stone-200 dark:border-stone-700"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Details</span>
+                      </button>
+                    )}
 
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await updateGoat(goat.id, {
-                          status: 'Active',
-                          awaiting_vet_confirmation: false,
-                          death_reported_by: undefined,
-                          death_sighting_notes: undefined,
-                        });
-                        showToast(`False alarm cleared for ${goat.tag_number.replace(/^#+/, '')}. Goat restored to Active herd.`, 'info');
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-semibold text-xs cursor-pointer"
-                    >
-                      False Alarm (Alive)
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateGoat(goat.id, {
+                            status: 'Active',
+                            awaiting_vet_confirmation: false,
+                            death_reported_by: undefined,
+                            death_sighting_notes: undefined,
+                          });
+                          showToast(`False alarm cleared for ${goat.tag_number.replace(/^#+/, '')}. Goat restored to Active herd.`, 'info');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-semibold text-xs cursor-pointer"
+                      >
+                        False Alarm (Alive)
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1331,19 +1555,48 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       )}
 
                       <div className="flex items-center justify-between pt-1 border-t border-stone-100 dark:border-stone-800 text-xs">
-                        <span className="text-[11px] text-stone-400">
-                          Examiner: {item.death_examiner || '—'}
-                        </span>
-                        {canEditMortality && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditMortality(item)}
-                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            <span>Feedback</span>
-                          </button>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-stone-400">
+                            Examiner: {item.death_examiner || '—'}
+                          </span>
+                          {item.is_attended ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              Attended
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse">
+                              Awaiting Feedback
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {/* Vet Side: Only show Feedback button if unattended; button disappears once attended! */}
+                          {isVet && !item.is_attended && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditMortality(item)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
+                              title="Provide Clinical Necropsy Feedback"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              <span>Feedback</span>
+                            </button>
+                          )}
+
+                          {/* Owner / Admin Side: Show Details button */}
+                          {!isVet && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingMortalityItem(item)}
+                              className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-stone-200 dark:border-stone-700"
+                              title="View Clinical Necropsy Details"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Details</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1406,9 +1659,20 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                               {item.death_notes}
                             </td>
                             <td className="py-3 px-3.5 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-1">
-                                {/* Feedback Button (Owner or Vet) */}
-                                {canEditMortality && (
+                              <div className="flex items-center justify-end gap-1.5">
+                                {/* Attended / Awaiting Status Pill */}
+                                {item.is_attended ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                    Attended
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse">
+                                    Awaiting Feedback
+                                  </span>
+                                )}
+
+                                {/* Vet Side: Feedback button only when unattended; disappears when attended! */}
+                                {isVet && !item.is_attended && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditMortality(item)}
@@ -1417,6 +1681,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   >
                                     <Edit2 className="w-3 h-3" />
                                     <span>Feedback</span>
+                                  </button>
+                                )}
+
+                                {/* Owner / Admin Side: Details button */}
+                                {!isVet && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingMortalityItem(item)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700 shadow-2xs"
+                                    title="View Post-Mortem Necropsy Details"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>Details</span>
                                   </button>
                                 )}
 
@@ -1442,10 +1719,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                )}
-
-                                {!isOwner && !canEditMortality && (
-                                  <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
                                 )}
                               </div>
                             </td>
@@ -2075,17 +2348,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL 2: LOG HEALTH EVENT (STAFF HEALTH LOG FORM - NO PREPOPULATION)      */}
+      {/* MODAL 2: VETERINARY CLINICAL TREATMENT & EXAMINATION FORM                 */}
       {/* ========================================================================= */}
       {isHealthLogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
-              <div className="flex items-center gap-2">
-                <Stethoscope className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  Report Sick &amp; Health Checkup
-                </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <Stethoscope className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-white leading-tight">
+                    Clinical Examination &amp; Treatment
+                  </h3>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    Veterinary diagnosis &amp; medication record
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -2096,36 +2376,56 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveHealthLog} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveHealthLog} className="space-y-4 text-xs overflow-y-auto pr-1">
+              {/* Goat Selection & Live Status Badge */}
+              <div className="space-y-2">
+                <label className="block font-bold text-stone-700 dark:text-stone-300">
+                  Select Animal Tag *
+                </label>
+                <select
+                  id="select-health-modal-goat-tag"
+                  required
+                  value={healthGoatTag}
+                  onChange={e => setHealthGoatTag(e.target.value.replace(/^#+/, ''))}
+                  className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Choose Animal from Herd --</option>
+                  {goats
+                    .filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Deceased')
+                    .map(g => {
+                      const cleanTag = g.tag_number.replace(/^#+/, '');
+                      return (
+                        <option key={g.id} value={cleanTag}>
+                          #{cleanTag} — {g.name ? `${g.name} · ` : ''}{g.breed || 'Goat'} ({g.gender || 'Unknown'} · Group {g.group || 'A'} · {g.status || 'Active'})
+                        </option>
+                      );
+                    })}
+                </select>
+
+                {selectedHealthGoat && (
+                  <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${
+                    selectedHealthGoat.status === 'Quarantine'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                      : 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200'
+                  }`}>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-sm">#{selectedHealthGoat.tag_number.replace(/^#+/, '')}</span>
+                      <span className="text-[11px] opacity-80">
+                        {selectedHealthGoat.breed} · Group {selectedHealthGoat.group || 'A'} {selectedHealthGoat.weight_kg ? `· ${selectedHealthGoat.weight_kg}kg` : ''}
+                      </span>
+                    </div>
+                    <span className="font-bold px-2 py-0.5 rounded text-[10px] bg-white dark:bg-stone-900 shadow-2xs">
+                      {selectedHealthGoat.status === 'Quarantine' ? 'Quarantine Maintained' : selectedHealthGoat.status || 'Active'}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Date & Checkup Type */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Goat Tag *
-                  </label>
-                  <select
-                    id="select-health-modal-goat-tag"
-                    required
-                    value={healthGoatTag}
-                    onChange={e => setHealthGoatTag(e.target.value.replace(/^#+/, ''))}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="">-- Select Animal Tag --</option>
-                    {goats
-                      .filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Deceased')
-                      .map(g => {
-                        const cleanTag = g.tag_number.replace(/^#+/, '');
-                        return (
-                          <option key={g.id} value={cleanTag}>
-                            {cleanTag} — {g.name ? `${g.name} · ` : ''}{g.breed || 'Goat'} ({g.gender || 'Unknown'}, {g.status || 'Active'})
-                          </option>
-                        );
-                      })}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Checkup Date *
+                    Examination Date *
                   </label>
                   <input
                     type="date"
@@ -2135,53 +2435,33 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Checkup Type *
+                    Examination Type *
                   </label>
                   <select
                     value={healthCheckupType}
                     onChange={e => setHealthCheckupType(e.target.value as any)}
                     className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
                   >
-                    <option value="Illness">Illness / Injury</option>
-                    <option value="Routine">Routine Checkup</option>
-                    <option value="Deworming">Deworming Check</option>
-                    <option value="Observation">General Observation</option>
-                    <option value="Pregnancy Check">Pregnancy Check</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Change Animal Status *
-                  </label>
-                  <select
-                    value={healthStatus}
-                    onChange={e => setHealthStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-400 cursor-pointer"
-                  >
-                    <option value="Observation">Observation</option>
-                    <option value="Under Treatment">Under Treatment</option>
-                    <option value="Critical">Critical</option>
-                    <option value="Quarantine">Quarantine</option>
-                    <option value="Healthy">Healthy</option>
-                    <option value="Recovered">Recovered</option>
-                    <option value="Active">Active</option>
+                    <option value="Illness">Clinical Illness / Injury</option>
+                    <option value="Routine">Routine Health Checkup</option>
+                    <option value="Deworming">Deworming Assessment</option>
+                    <option value="Observation">Under Observation Review</option>
+                    <option value="Pregnancy Check">Pregnancy / Ultrasound</option>
                   </select>
                 </div>
               </div>
 
+              {/* Observed Symptoms */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                   Observed Symptoms
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                   {['Coughing', 'Diarrhea', 'Limping', 'High Fever', 'Off Feed', 'Nasal Discharge', 'Pale Mucosa', 'Bloat', 'Weakness'].map(sym => (
-                    <label key={sym} className="flex items-center gap-2 p-2 rounded-lg bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 cursor-pointer">
+                    <label key={sym} className="flex items-center gap-1.5 p-1.5 rounded-lg bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={healthSymptoms.includes(sym)}
@@ -2190,9 +2470,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             prev.includes(sym) ? prev.filter(s => s !== sym) : [...prev, sym]
                           );
                         }}
-                        className="rounded text-emerald-600"
+                        className="rounded text-blue-600"
                       />
-                      <span>{sym}</span>
+                      <span className="truncate">{sym}</span>
                     </label>
                   ))}
                 </div>
@@ -2201,49 +2481,186 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   placeholder="Additional symptoms..."
                   value={healthCustomSymptoms}
                   onChange={e => setHealthCustomSymptoms(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-2"
+                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-1.5"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Condition / Diagnosis
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Suspected pneumonia..."
-                    value={healthCondition}
-                    onChange={e => setHealthCondition(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Treatment / Action Given
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Isolated to pen 3..."
-                    value={healthTreatment}
-                    onChange={e => setHealthTreatment(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
+              {/* Clinical Condition / Diagnosis with Fast Chips */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Attending Vet / Officer / Staff
+                  Clinical Diagnosis *
                 </label>
                 <input
                   type="text"
-                  placeholder="Staff or Vet name..."
-                  value={healthVetName}
-                  onChange={e => setHealthVetName(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                  required
+                  placeholder="e.g. Acute Pneumonia, Foot Rot, Helminthiasis..."
+                  value={healthCondition}
+                  onChange={e => setHealthCondition(e.target.value)}
+                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold"
                 />
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {['Pneumonia', 'Foot Rot', 'Helminthiasis', 'Mastitis', 'Orf / Sore Mouth', 'Bloat', 'Trauma / Wound', 'Enterotoxemia'].map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setHealthCondition(c)}
+                      className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-[10px] font-medium hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer"
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Treatment & Pharmacy Store Medication Dispenser */}
+              <div className="p-3 bg-stone-50 dark:bg-stone-800/70 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-stone-800 dark:text-stone-200 text-xs">
+                    Medication &amp; Treatment
+                  </label>
+                  {/* Segmented Source Toggle */}
+                  <div className="flex gap-1 p-0.5 bg-stone-200 dark:bg-stone-700 rounded-lg text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setHealthMedSource('store')}
+                      className={`px-2 py-1 rounded font-bold transition-all cursor-pointer ${
+                        healthMedSource === 'store' ? 'bg-blue-600 text-white shadow-2xs' : 'text-stone-600 dark:text-stone-300'
+                      }`}
+                    >
+                      Farm Store
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHealthMedSource('external')}
+                      className={`px-2 py-1 rounded font-bold transition-all cursor-pointer ${
+                        healthMedSource === 'external' ? 'bg-blue-600 text-white shadow-2xs' : 'text-stone-600 dark:text-stone-300'
+                      }`}
+                    >
+                      Vet Provided
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHealthMedSource('procedure')}
+                      className={`px-2 py-1 rounded font-bold transition-all cursor-pointer ${
+                        healthMedSource === 'procedure' ? 'bg-blue-600 text-white shadow-2xs' : 'text-stone-600 dark:text-stone-300'
+                      }`}
+                    >
+                      Procedure Only
+                    </button>
+                  </div>
+                </div>
+
+                {healthMedSource === 'store' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
+                        Select Medicine (Pharmacy Store)
+                      </span>
+                      <select
+                        value={healthMedId}
+                        onChange={e => {
+                          setHealthMedId(e.target.value);
+                          const m = medications.find(med => med.id === e.target.value);
+                          if (m) setHealthMedDose(`3.4 ${m.unit || 'ml'}`);
+                        }}
+                        className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold"
+                      >
+                        <option value="">-- Choose Medication --</option>
+                        {(medications || []).map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.quantity} {m.unit || 'units'} available)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
+                        Dosage Administered
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="e.g. 3.4 ml or 2 bolus"
+                        value={healthMedDose}
+                        onChange={e => setHealthMedDose(e.target.value)}
+                        className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
+                      Administration Route
+                    </span>
+                    <select
+                      value={healthRoute}
+                      onChange={e => setHealthRoute(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      <option value="Intramuscular (IM)">Intramuscular (IM)</option>
+                      <option value="Subcutaneous (SC)">Subcutaneous (SC)</option>
+                      <option value="Oral Drench">Oral Drench</option>
+                      <option value="Topical / Wound Dressing">Topical / Wound Dressing</option>
+                      <option value="Eye Drops">Eye Drops</option>
+                      <option value="Intravenous (IV)">Intravenous (IV)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
+                      Clinical Instructions / Notes
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="e.g. Disinfected wound, repeat in 48h"
+                      value={healthTreatment}
+                      onChange={e => setHealthTreatment(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Outcome & Attending Vet */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Animal Status Outcome *
+                  </label>
+                  {selectedHealthGoat?.status === 'Quarantine' ? (
+                    <div className="w-full px-3 py-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-200">
+                      Quarantine Maintained (SOP Ongoing)
+                    </div>
+                  ) : (
+                    <select
+                      value={healthStatus}
+                      onChange={e => setHealthStatus(e.target.value as any)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-400 cursor-pointer"
+                    >
+                      <option value="Under Treatment">Under Treatment</option>
+                      <option value="Observation">Under Observation</option>
+                      <option value="Healthy">Healthy / Cleared</option>
+                      <option value="Recovered">Recovered</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Attending Veterinarian *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Doctor / Officer name"
+                    value={healthVetName}
+                    onChange={e => setHealthVetName(e.target.value)}
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
@@ -2257,9 +2674,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingHealth}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmittingHealth ? 'Saving...' : 'Save Health Checkup'}
+                  {isSubmittingHealth ? 'Saving...' : 'Save Clinical Treatment'}
                 </button>
               </div>
             </form>
@@ -2552,6 +2969,134 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         >
           <Plus className="w-8 h-8 text-white stroke-[2.75]" />
         </button>
+      )}
+      {/* Mortality Post-Mortem & Necropsy Details Modal (For Owner / Admin) */}
+      {viewingMortalityItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-lg p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                    Post-Mortem &amp; Necropsy Details
+                  </h3>
+                  <p className="text-xs text-stone-500 font-mono">
+                    Goat #{viewingMortalityItem.goat_id?.replace(/^#+/, '')} {viewingMortalityItem.name ? `(${viewingMortalityItem.name})` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingMortalityItem(null)}
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              {/* Status Callout */}
+              <div className={`p-3 rounded-xl border flex items-center justify-between ${
+                viewingMortalityItem.is_attended
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+              }`}>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span className="font-bold">
+                    {viewingMortalityItem.is_attended ? 'Clinically Attended & Certified' : 'Awaiting Veterinary Feedback'}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] font-semibold">{viewingMortalityItem.death_date}</span>
+              </div>
+
+              {/* Cause of death banner */}
+              <div className="p-3 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-700">
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
+                  Clinical Cause of Mortality
+                </span>
+                <p className="text-sm font-black text-rose-600 dark:text-rose-400 mt-0.5">
+                  {viewingMortalityItem.death_cause}
+                </p>
+              </div>
+
+              {/* 2-column info grid */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 uppercase font-bold">Attending Examiner / Vet</span>
+                  <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                    {viewingMortalityItem.death_examiner || 'Dr. Wekesa (Veterinary Officer)'}
+                  </p>
+                </div>
+                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 uppercase font-bold">Breed &amp; Gender</span>
+                  <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                    {viewingMortalityItem.breed} · {viewingMortalityItem.gender}
+                  </p>
+                </div>
+                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 uppercase font-bold">Age at Death</span>
+                  <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                    {viewingMortalityItem.death_age || '—'}
+                  </p>
+                </div>
+                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                  <span className="text-[10px] text-stone-400 uppercase font-bold">Weight at Death</span>
+                  <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                    {viewingMortalityItem.death_weight_kg ? `${viewingMortalityItem.death_weight_kg} kg` : '—'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Staff Sighting Notes if available */}
+              {(viewingMortalityItem.reported_by || viewingMortalityItem.sighting_notes) && (
+                <div className="p-3 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-200/80 dark:border-amber-900/60">
+                  <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase">
+                    Initial Staff Sighting Report ({viewingMortalityItem.reported_by || 'Staff'})
+                  </span>
+                  <p className="text-xs text-stone-700 dark:text-stone-300 mt-1">
+                    {viewingMortalityItem.sighting_notes || 'Found in pen during routine monitoring.'}
+                  </p>
+                </div>
+              )}
+
+              {/* Clinical Necropsy Notes / Findings */}
+              <div className="p-3 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
+                  Clinical Necropsy Findings &amp; Post-Mortem Notes
+                </span>
+                <p className="text-xs text-stone-700 dark:text-stone-300 mt-1 leading-relaxed whitespace-pre-wrap">
+                  {viewingMortalityItem.death_notes || 'Full necropsy completed. Lesions and pathology consistent with official cause of death.'}
+                </p>
+              </div>
+
+              {/* Financial Loss write-off if available */}
+              {Number(viewingMortalityItem.financial_loss || viewingMortalityItem.purchase_price) > 0 && (
+                <div className="p-2.5 bg-rose-50/50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-900/40 flex items-center justify-between text-xs">
+                  <span className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">
+                    Livestock Asset Loss Write-Off:
+                  </span>
+                  <span className="font-mono font-bold text-rose-700 dark:text-rose-300">
+                    ${Number(viewingMortalityItem.financial_loss || viewingMortalityItem.purchase_price).toFixed(2)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setViewingMortalityItem(null)}
+                className="px-4 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -377,11 +377,10 @@ export const StaffFrontlineView: React.FC = () => {
   // 3. RECORD ACTIONS STATE & HANDLERS
   // -------------------------------------------------------------
 
-  // 1. Report Sick
+  // 1. Report Sick & Observation (System automatically applies Observation state)
   const [sickTag, setSickTag] = useState('');
   const [sickCheckupDate, setSickCheckupDate] = useState(todayStr);
   const [sickCheckupType, setSickCheckupType] = useState<'Illness' | 'Routine' | 'Deworming' | 'Observation' | 'Pregnancy Check'>('Illness');
-  const [sickStatus, setSickStatus] = useState<'Observation' | 'Under Treatment' | 'Critical' | 'Quarantine' | 'Deceased' | 'Active'>('Observation');
   const [sickSymptoms, setSickSymptoms] = useState<string[]>([]);
   const [sickCustomSymptoms, setSickCustomSymptoms] = useState('');
   const [sickDiagnosis, setSickDiagnosis] = useState('');
@@ -393,12 +392,15 @@ export const StaffFrontlineView: React.FC = () => {
       showToast('Select a goat tag', 'error');
       return;
     }
-    const cleanSearch = sickTag.replace(/^#+/, '').trim().toLowerCase();
+    const cleanSearch = sickTag.replace(/^#+/, '').trim().toUpperCase();
     const goat = goats.find(
-      g => g.tag_number.replace(/^#+/, '').toLowerCase() === cleanSearch || g.id.toLowerCase() === cleanSearch
+      g =>
+        (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanSearch ||
+        (g.tag_number || '').trim().toUpperCase() === cleanSearch ||
+        g.id.toLowerCase() === cleanSearch.toLowerCase()
     );
     if (!goat) {
-      showToast(`Goat ${sickTag.replace(/^#+/, '')} not found`, 'error');
+      showToast(`Goat ${cleanSearch} not found in herd list`, 'error');
       return;
     }
 
@@ -406,34 +408,34 @@ export const StaffFrontlineView: React.FC = () => {
       async () => {
         const conditionStr = sickDiagnosis.trim() || sickCheckupType;
         const symptomsList = [...sickSymptoms, sickCustomSymptoms].filter(Boolean).join(', ');
-        const healthRecordStatus: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased' =
-          sickStatus === 'Active' ? 'Healthy' : sickStatus === 'Quarantine' ? 'Observation' : sickStatus;
-
         const cleanTag = goat.tag_number.replace(/^#+/, '').trim();
 
+        // System knows observation state naturally when staff reports an animal
         await addHealth({
           goat_id: cleanTag,
           condition: conditionStr,
-          treatment: sickTreatment.trim() || 'Observed and isolated by staff',
+          treatment: sickTreatment.trim() || 'Observed and recorded by staff',
           checkup_date: sickCheckupDate,
           checkup_type: sickCheckupType,
-          status: healthRecordStatus,
+          status: 'Observation',
           notes: symptomsList ? `Symptoms: ${symptomsList}` : undefined,
           reported_by: staffName || 'Blasio Ochieng',
           vet_name: '',
         });
 
+        // Animal enters Observation naturally (if already Quarantined, quarantine takes precedence)
+        const nextStatus = goat.status === 'Quarantine' ? 'Quarantine' : 'Observation';
         await updateGoat(goat.id, {
-          status: sickStatus as any,
+          status: nextStatus,
         });
 
         await logActivity(
-          `Logged health checkup for ${cleanTag} - Status updated to ${sickStatus}`,
+          `Reported goat #${cleanTag} under observation`,
           'Health',
           conditionStr
         );
 
-        showToast(`Health checkup saved. ${cleanTag} status set to ${sickStatus}`, 'success');
+        showToast(`Goat #${cleanTag} reported and placed under observation.`, 'success');
         setSickTag('');
         setSickDiagnosis('');
         setSickTreatment('');
@@ -441,8 +443,8 @@ export const StaffFrontlineView: React.FC = () => {
         setSickCustomSymptoms('');
         setActiveRecordAction(null);
       },
-      'Saving Health Checkup...',
-      `Updating animal ${goat.tag_number.replace(/^#+/, '')} status`
+      'Saving Report...',
+      `Placing #${goat.tag_number.replace(/^#+/, '')} under observation`
     );
   };
 
@@ -453,17 +455,18 @@ export const StaffFrontlineView: React.FC = () => {
 
   const selectedMortalityGoat = useMemo(() => {
     if (!deathTag.trim()) return null;
-    const cleanTag = deathTag.trim().toUpperCase();
+    const cleanTag = deathTag.trim().toUpperCase().replace(/^#+/, '');
     return goats.find(
       g =>
-        g.tag_number.toUpperCase() === cleanTag ||
+        (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag ||
+        (g.tag_number || '').trim().toUpperCase() === cleanTag ||
         (g.name && g.name.trim().toUpperCase() === cleanTag) ||
         g.id === deathTag.trim()
     );
   }, [goats, deathTag]);
 
   const handleSelectMortalityGoat = (val: string) => {
-    setDeathTag(val);
+    setDeathTag(val.replace(/^#+/, ''));
     setDeathError(null);
   };
 
@@ -473,10 +476,11 @@ export const StaffFrontlineView: React.FC = () => {
       setDeathError('Please select or enter a goat tag.');
       return;
     }
-    const cleanTag = deathTag.trim().toUpperCase();
+    const cleanTag = deathTag.trim().toUpperCase().replace(/^#+/, '');
     const matchedGoat = goats.find(
       g =>
-        g.tag_number.toUpperCase() === cleanTag ||
+        (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag ||
+        (g.tag_number || '').trim().toUpperCase() === cleanTag ||
         (g.name && g.name.trim().toUpperCase() === cleanTag) ||
         g.id === deathTag.trim()
     );
@@ -490,35 +494,65 @@ export const StaffFrontlineView: React.FC = () => {
       return;
     }
 
-    await runWithLoading(
-      async () => {
-        // Flag goat with awaiting vet confirmation so it appears in the vet frontline Tasks, Alerts, and Necropsy
-        await updateGoat(matchedGoat.id, {
-          status: 'Awaiting Vet',
-          awaiting_vet_confirmation: true,
-          death_reported_by: staffName,
-          death_reported_at: new Date().toISOString(),
-          death_sighting_notes: deathNotes.trim() || `Deceased animal reported by ${staffName}. Awaiting veterinarian clinical necropsy & feedback.`,
-        });
+    setDeathError(null);
+    try {
+      await runWithLoading(
+        async () => {
+          const cleanTagDisplay = matchedGoat.tag_number.replace(/^#+/, '');
+          // Flag goat with awaiting vet confirmation so it appears in the vet frontline Tasks, Alerts, and Necropsy
+          await updateGoat(matchedGoat.id, {
+            status: 'Awaiting Vet',
+            awaiting_vet_confirmation: true,
+            death_reported_by: staffName || 'Farm Staff',
+            death_reported_at: new Date().toISOString(),
+            death_sighting_notes: deathNotes.trim() || `Deceased animal reported by ${staffName || 'Farm Staff'}. Awaiting veterinarian clinical necropsy & feedback.`,
+          });
 
-        await logActivity(
-          `Reported deceased goat ${matchedGoat.tag_number.replace(/^#+/, '')}`,
-          'Mortality',
-          `Reported by ${staffName} • Awaiting Veterinary Clinical Necropsy`
-        );
+          // Add task so it appears immediately on the Task Page
+          try {
+            await addFarmTask({
+              title: `Post-Mortem Necropsy & Death Verification: #${cleanTagDisplay}`,
+              category: 'medical',
+              tag: 'Health Check',
+              goat_id: cleanTagDisplay,
+              goat_name: matchedGoat.name,
+              due_date: new Date().toISOString().split('T')[0],
+              urgency: 'urgent',
+              description: `Reported by ${staffName || 'Farm Staff'}. Sighting notes: "${deathNotes.trim() || 'Found deceased'}" - Requires veterinary feedback & clinical post-mortem examination.`,
+              is_important: true,
+              is_completed: false,
+            });
+          } catch (tErr) {
+            console.warn('Could not add task for death report:', tErr);
+          }
 
-        showToast(
-          `Deceased goat ${matchedGoat.tag_number.replace(/^#+/, '')} reported. Veterinary officer notified for examination and feedback.`,
-          'success'
-        );
-        setDeathTag('');
-        setDeathNotes('');
-        setDeathError(null);
-        setActiveRecordAction(null);
-      },
-      `Reporting deceased animal ${matchedGoat.tag_number.replace(/^#+/, '')}...`,
-      'Notifying veterinary officer for clinical examination'
-    );
+          try {
+            await logActivity(
+              `Reported deceased goat #${cleanTagDisplay}`,
+              'Mortality',
+              `Reported by ${staffName || 'Farm Staff'} • Awaiting Veterinary Clinical Necropsy & Feedback`
+            );
+          } catch (lErr) {
+            console.warn('Could not log activity for death report:', lErr);
+          }
+
+          showToast(
+            `Deceased goat #${cleanTagDisplay} reported. Veterinary officer notified.`,
+            'success'
+          );
+          setDeathTag('');
+          setDeathNotes('');
+          setDeathError(null);
+          setActiveRecordAction(null);
+        },
+        `Reporting deceased animal #${matchedGoat.tag_number.replace(/^#+/, '')}...`,
+        'Notifying veterinary officer for clinical examination'
+      );
+    } catch (err: any) {
+      console.error('Error reporting deceased goat:', err);
+      setDeathError(err?.message || 'Failed to submit death report.');
+      showToast(err?.message || 'Failed to submit death report.', 'error');
+    }
   };
 
   // 3. Pre-Breeding
@@ -1310,6 +1344,24 @@ export const StaffFrontlineView: React.FC = () => {
       icon: Package,
       circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
+    {
+      id: 'machinery' as const,
+      label: 'Machinery & Tools',
+      icon: Wrench,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+    },
+    {
+      id: 'expense' as const,
+      label: 'Record Expense',
+      icon: Receipt,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+    },
+    {
+      id: 'sales' as const,
+      label: 'Sell Goat',
+      icon: ShoppingBag,
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+    },
   ];
 
   return (
@@ -1699,7 +1751,7 @@ export const StaffFrontlineView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setSickTag(selectedGoatProfile.tag_number);
+                      setSickTag(selectedGoatProfile.tag_number.replace(/^#+/, ''));
                       setActiveRecordAction('sick');
                       setActiveTab('record');
                     }}
@@ -1712,7 +1764,7 @@ export const StaffFrontlineView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setDeathTag(selectedGoatProfile.tag_number);
+                      setDeathTag(selectedGoatProfile.tag_number.replace(/^#+/, ''));
                       setActiveRecordAction('death');
                       setActiveTab('record');
                     }}
@@ -1901,41 +1953,21 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Checkup Type *
-                        </label>
-                        <select
-                          value={sickCheckupType}
-                          onChange={e => setSickCheckupType(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                        >
-                          <option value="Illness">Illness / Injury</option>
-                          <option value="Routine">Routine Checkup</option>
-                          <option value="Deworming">Deworming Check</option>
-                          <option value="Observation">General Observation</option>
-                          <option value="Pregnancy Check">Pregnancy Check</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Change Animal Status *
-                        </label>
-                        <select
-                          value={sickStatus}
-                          onChange={e => setSickStatus(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-400 cursor-pointer"
-                        >
-                          <option value="Observation">Observation</option>
-                          <option value="Under Treatment">Under Treatment</option>
-                          <option value="Critical">Critical</option>
-                          <option value="Quarantine">Quarantine</option>
-                          <option value="Deceased">Deceased</option>
-                          <option value="Active">Active</option>
-                        </select>
-                      </div>
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        Checkup Type *
+                      </label>
+                      <select
+                        value={sickCheckupType}
+                        onChange={e => setSickCheckupType(e.target.value as any)}
+                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                      >
+                        <option value="Illness">Illness / Injury</option>
+                        <option value="Routine">Routine Checkup</option>
+                        <option value="Deworming">Deworming Check</option>
+                        <option value="Observation">General Observation</option>
+                        <option value="Pregnancy Check">Pregnancy Check</option>
+                      </select>
                     </div>
 
                     <div>
@@ -2046,7 +2078,7 @@ export const StaffFrontlineView: React.FC = () => {
                       <div className="space-y-2">
                         <div>
                           <select
-                            value={selectedMortalityGoat ? selectedMortalityGoat.tag_number : ''}
+                            value={selectedMortalityGoat ? selectedMortalityGoat.tag_number.replace(/^#+/, '') : ''}
                             onChange={e => {
                               if (e.target.value) handleSelectMortalityGoat(e.target.value);
                             }}

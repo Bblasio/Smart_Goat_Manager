@@ -192,9 +192,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label: 'Health & Vet',
               icon: Stethoscope,
               subItems: [
-                { id: 'checkups', label: 'Checkups' },
+                { id: 'health_records', label: 'Health records' },
                 { id: 'vaccinations', label: 'Vaccinations' },
-                { id: 'treatments', label: 'Treatments' },
                 { id: 'quarantine', label: 'Quarantine' },
                 { id: 'mortality', label: 'Mortality Logs' },
               ],
@@ -291,9 +290,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             label: 'Health & Vet',
             icon: Stethoscope,
             subItems: [
-              { id: 'checkups', label: 'Checkups' },
+              { id: 'health_records', label: 'Health records' },
               { id: 'vaccinations', label: 'Vaccinations' },
-              { id: 'treatments', label: 'Treatments' },
               { id: 'quarantine', label: 'Quarantine' },
               { id: 'mortality', label: 'Mortality' },
             ],

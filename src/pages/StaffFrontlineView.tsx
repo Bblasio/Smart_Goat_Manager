@@ -413,7 +413,7 @@ export const StaffFrontlineView: React.FC = () => {
           checkup_type: sickCheckupType,
           status: healthRecordStatus,
           notes: symptomsList ? `Symptoms: ${symptomsList}` : undefined,
-          vet_name: staffName,
+          vet_name: '',
         });
 
         await updateGoat(goat.id, {

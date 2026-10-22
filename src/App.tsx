@@ -291,7 +291,7 @@ const MainLayout: React.FC = () => {
 
   const [breedingInitialTab, setBreedingInitialTab] = useState<'pre_breeding' | 'mating_breeding' | 'pregnancy_kidding'>('pre_breeding');
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor'>('goats');
-  const [healthInitialTab, setHealthInitialTab] = useState<'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality'>('checkups');
+  const [healthInitialTab, setHealthInitialTab] = useState<'health_records' | 'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality'>('health_records');
   const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'fodder' | 'meds'>('overview');
   const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
@@ -302,7 +302,7 @@ const MainLayout: React.FC = () => {
   const currentActiveSubTab = useMemo(() => {
     if (activeTab === 'breeding_estimator') return breedingInitialTab;
     if (activeTab === 'records') return recordsInitialTab;
-    if (activeTab === 'health_vet') return healthInitialTab;
+    if (activeTab === 'health_vet') return healthInitialTab === 'checkups' || healthInitialTab === 'treatments' ? 'health_records' : healthInitialTab;
     if (activeTab === 'feed_supply') return feedInitialTab;
     if (activeTab === 'reports') return reportsInitialTab;
     return undefined;
@@ -325,7 +325,11 @@ const MainLayout: React.FC = () => {
       setRecordsInitialTab(subTab as any);
     }
     if (newTab === 'health_vet' && subTab) {
-      setHealthInitialTab(subTab as any);
+      if (subTab === 'checkups' || subTab === 'treatments' || subTab === 'health_records') {
+        setHealthInitialTab('health_records');
+      } else {
+        setHealthInitialTab(subTab as any);
+      }
     }
     if (newTab === 'feed_supply') {
       if (subTab) {
@@ -464,7 +468,7 @@ const MainLayout: React.FC = () => {
                 onNavigateToFarmStaff={() => handleNavigate('users')}
                 onNavigateToReports={() => handleNavigate('reports')}
                 onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
-                onNavigateToHealth={(subTab?: string) => handleNavigate('health_vet', subTab || 'checkups')}
+                onNavigateToHealth={(subTab?: string) => handleNavigate('health_vet', subTab || 'health_records')}
                 onNavigateToMortality={() => handleNavigate('health_vet', 'mortality')}
                 onNavigateToTasks={() => handleNavigate('tasks')}
                 onNavigateToFeedSupply={() => handleNavigate('feed_supply')}

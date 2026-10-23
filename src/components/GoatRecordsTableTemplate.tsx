@@ -80,7 +80,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
     if (!onDeleteGoat) return;
     confirmDelete({
       title: 'Delete Record?',
-      itemName: `Goat #${goat.tag_number || goat.id}${goat.name ? ` (${goat.name})` : ''}`,
+      itemName: `Goat ${goat.tag_number || goat.id}${goat.name ? ` (${goat.name})` : ''}`,
       message: 'Are you sure you want to delete this record? This action cannot be undone.',
       confirmText: 'Delete',
       cancelText: 'Cancel',

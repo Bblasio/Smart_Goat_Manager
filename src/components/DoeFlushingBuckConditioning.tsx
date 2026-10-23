@@ -994,7 +994,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     const grp = d.group ? ` • Group ${d.group}` : '';
                     return (
                       <option key={d.id} value={d.tag_number}>
-                        #{d.tag_number} — {d.breed}{grp}
+                        {d.tag_number.replace(/^#+/, '')} — {d.breed}{grp}
                       </option>
                     );
                   })}
@@ -1153,7 +1153,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     const grp = b.group ? ` • Group ${b.group}` : '';
                     return (
                       <option key={b.id} value={b.tag_number}>
-                        #{b.tag_number} — {b.breed}{grp}
+                        {b.tag_number.replace(/^#+/, '')} — {b.breed}{grp}
                       </option>
                     );
                   })}

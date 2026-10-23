@@ -16,7 +16,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useUnits } from '../context/UnitsContext';
-import { GoatRecord, HealthRecord, BreedingRecord, SaleRecord, ExpenseRecord, UserRole } from '../types';
+import { GoatRecord, HealthRecord, BreedingRecord, SaleRecord, ExpenseRecord, MortalityRecord, QuarantineRecord, UserRole } from '../types';
 
 interface DashboardInsightsRowProps {
   role?: UserRole;
@@ -25,6 +25,8 @@ interface DashboardInsightsRowProps {
   breeding: BreedingRecord[];
   sales: SaleRecord[];
   expenses?: ExpenseRecord[];
+  mortalities?: MortalityRecord[];
+  quarantineRecords?: QuarantineRecord[];
   onNavigateToRecords?: () => void;
   onNavigateToHealth?: (subTab?: string) => void;
   onNavigateToBreeding?: () => void;
@@ -41,6 +43,8 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
   breeding = [],
   sales = [],
   expenses = [],
+  mortalities = [],
+  quarantineRecords = [],
   onNavigateToRecords,
   onNavigateToHealth,
   onNavigateToBreeding,
@@ -52,53 +56,146 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
   const { formatCurrency } = useUnits();
   const isAdminOrOwner = role === 'Owner';
 
-  // 1. Population Overview (Females vs Males)
-  const activeHerd = useMemo(() => {
-    return goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold');
-  }, [goats]);
+  // Set of deceased goat tags/IDs (from Mortality module records, status Dead/Deceased, death_date)
+  const deadGoatIds = useMemo(() => {
+    const set = new Set<string>();
+    (mortalities || []).forEach(m => {
+      const tag = (m.goat_id || (m as any).tag_number || m.id || '').trim().toUpperCase();
+      if (tag) set.add(tag);
+    });
+    (goats || []).forEach(g => {
+      const st = (g.status || '').toLowerCase();
+      if (st === 'dead' || st === 'deceased' || Boolean(g.death_date)) {
+        if (g.id) set.add(g.id.trim().toUpperCase());
+        if (g.tag_number) set.add(g.tag_number.trim().toUpperCase());
+      }
+    });
+    return set;
+  }, [mortalities, goats]);
 
-  const totalGoats = activeHerd.length;
-  const females = activeHerd.filter(g => (g.gender || '').toLowerCase().startsWith('f')).length;
-  const males = activeHerd.filter(g => (g.gender || '').toLowerCase().startsWith('m')).length;
-  const femalePercent = totalGoats > 0 ? Math.round((females / totalGoats) * 100) : 0;
-  const malePercent = totalGoats > 0 ? Math.round((males / totalGoats) * 100) : 0;
+  // Set of sold goat tags/IDs (from Sales records and status Sold)
+  const soldGoatIds = useMemo(() => {
+    const set = new Set<string>();
+    (sales || []).forEach(s => {
+      const tag = (s.goat_id || (s as any).tag_number || s.id || '').trim().toUpperCase();
+      if (tag) set.add(tag);
+    });
+    (goats || []).forEach(g => {
+      const st = (g.status || '').toLowerCase();
+      if (st === 'sold') {
+        if (g.id) set.add(g.id.trim().toUpperCase());
+        if (g.tag_number) set.add(g.tag_number.trim().toUpperCase());
+      }
+    });
+    return set;
+  }, [sales, goats]);
+
+  // 1. Population Overview: Strictly living, on-farm herd (excluding deceased & sold animals, and ghost tags)
+  const livingHerd = useMemo(() => {
+    return (goats || []).filter(g => {
+      const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      const cleanId = (g.id || '').trim().toUpperCase();
+      if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(cleanTag)) return false;
+      if (deadGoatIds.has(cleanTag) || deadGoatIds.has(cleanId)) return false;
+      if (soldGoatIds.has(cleanTag) || soldGoatIds.has(cleanId)) return false;
+      const st = (g.status || '').toLowerCase();
+      if (st === 'dead' || st === 'deceased' || st === 'sold') return false;
+      return true;
+    });
+  }, [goats, deadGoatIds, soldGoatIds]);
+
+  // Active flock on main pasture (living goats not in isolation quarantine)
+  const activeFlock = useMemo(() => {
+    return livingHerd.filter(g => g.status !== 'Quarantine');
+  }, [livingHerd]);
+
+  const totalLivingGoats = livingHerd.length;
+  const females = livingHerd.filter(g => (g.gender || '').toLowerCase().startsWith('f')).length;
+  const males = livingHerd.filter(g => (g.gender || '').toLowerCase().startsWith('m')).length;
+  const femalePercent = totalLivingGoats > 0 ? Math.round((females / totalLivingGoats) * 100) : 0;
+  const malePercent = totalLivingGoats > 0 ? Math.round((males / totalLivingGoats) * 100) : 0;
 
   const pieData = useMemo(() => {
-    if (totalGoats === 0) {
+    if (totalLivingGoats === 0) {
       return [{ name: 'None', value: 1, color: '#94a3b8' }];
     }
     return [
       { name: 'Female', value: females, color: '#10b981' },
       { name: 'Male', value: males, color: '#0ea5e9' },
     ];
-  }, [females, males, totalGoats]);
+  }, [females, males, totalLivingGoats]);
+
+  // Map of latest health record per goat tag/id
+  const latestHealthMap = useMemo(() => {
+    const map = new Map<string, HealthRecord>();
+    const sorted = [...(health || [])].sort(
+      (a, b) => new Date(b.checkup_date || 0).getTime() - new Date(a.checkup_date || 0).getTime()
+    );
+    sorted.forEach(h => {
+      const tag = (h.goat_id || '').trim().toUpperCase().replace(/^#/, '');
+      if (tag && !map.has(tag)) {
+        map.set(tag, h);
+      }
+    });
+    return map;
+  }, [health]);
 
   // -------------------------------------------------------------
   // Card 2: Health Alerts (Quarantine, Undertreatment, Critical, Observation)
-  // For Admin/Owner: structured exactly in 4 quadrant boxes like Quick Summary
+  // Structured to fetch directly from Quarantine module and Health records with respective status
   // -------------------------------------------------------------
+  // Isolation / Quarantine: strictly living herd members currently in quarantine (matches Quarantine page)
   const quarantineCount = useMemo(() => {
-    return goats.filter(g => g.status === 'Quarantine').length;
-  }, [goats]);
+    const activeQuarantineKeys = new Set(
+      (quarantineRecords || [])
+        .filter(q => q.status === 'Active')
+        .flatMap(q => [
+          (q.goat_id || '').toUpperCase().trim(),
+          (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
+        ])
+    );
+    return (goats || []).filter(g => {
+      const st = (g.status || '').toLowerCase();
+      if (st === 'dead' || st === 'deceased' || st === 'sold') return false;
+      const gTag = (g.tag_number || '').toUpperCase().trim();
+      const gTagClean = gTag.replace(/^#/, '');
+      const gId = (g.id || '').toUpperCase().trim();
+      if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
+      return (
+        g.status === 'Quarantine' ||
+        activeQuarantineKeys.has(gTag) ||
+        activeQuarantineKeys.has(gTagClean) ||
+        activeQuarantineKeys.has(gId)
+      );
+    }).length;
+  }, [goats, quarantineRecords]);
 
+  // Under Treatment: fetched directly from Health records with status 'Under Treatment'
   const underTreatmentCount = useMemo(() => {
-    return health.filter(h => h.status === 'Under Treatment' || h.checkup_type === 'Illness').length;
+    return (health || []).filter(h => {
+      const st = (h.status || '').toLowerCase().trim();
+      return st === 'under treatment' || st === 'treatment';
+    }).length;
   }, [health]);
 
+  // Critical: fetched directly from Health records with status 'Critical'
   const criticalCount = useMemo(() => {
-    return health.filter(h => h.status === 'Critical').length;
+    return (health || []).filter(h => {
+      const st = (h.status || '').toLowerCase().trim();
+      return st === 'critical';
+    }).length;
   }, [health]);
 
+  // Observation: fetched directly from Health records with status 'Observation'
   const observationCount = useMemo(() => {
-    return health.filter(h => h.status === 'Observation').length;
+    return (health || []).filter(h => {
+      const st = (h.status || '').toLowerCase().trim();
+      return st === 'observation' || st === 'under observation';
+    }).length;
   }, [health]);
 
   // -------------------------------------------------------------
   // Card 3: Quick Summary (For Admin / Owner)
-  // 1. Pregnant Does (replaces Feed stock)
-  // 2. Health alerts -> Expense Value
-  // 3. Sales This Month
-  // 4. Due dates -> Mortality
   // -------------------------------------------------------------
   const pregnantDoesCount = useMemo(() => {
     return breeding.filter(
@@ -117,9 +214,10 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       .reduce((acc, s) => acc + (Number(s.price) || 0), 0);
   }, [sales]);
 
+  // Mortality count: fetched directly from Mortality module records
   const mortalityCount = useMemo(() => {
-    return goats.filter(g => g.status === 'Dead').length;
-  }, [goats]);
+    return (mortalities || []).length;
+  }, [mortalities]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
@@ -158,10 +256,10 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             {/* Center Absolute Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
               <span className="text-2xl font-extrabold font-mono text-stone-900 dark:text-white leading-none">
-                {totalGoats}
+                {totalLivingGoats}
               </span>
               <span className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
-                Total Goats
+                Total Herds
               </span>
             </div>
           </div>
@@ -191,7 +289,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
         </div>
 
         <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
-          <span>Active breeding stock on farm</span>
+          <span>Active: {activeFlock.length} &bull; Quarantine: {quarantineCount}</span>
           {onNavigateToRecords && (
             <button
               type="button"

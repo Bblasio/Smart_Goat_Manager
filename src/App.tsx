@@ -403,7 +403,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex transition-colors duration-200">
       {/* Navigation Loading Animation Overlay */}
       {isNavigating && (
         <AppLaunchLoader
@@ -457,7 +457,7 @@ const MainLayout: React.FC = () => {
         )}
 
         {/* Dynamic Main Views */}
-        <main className="flex-1 w-full max-w-full overflow-x-hidden pb-24 md:pb-12">
+        <main className="flex-1 w-full max-w-full overflow-x-clip pb-24 md:pb-12">
           {!recordsLoaded ? (
             <PageContentSkeleton targetTab={activeTab} />
           ) : (

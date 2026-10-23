@@ -61,6 +61,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     goats,
     deleteHealth,
     updateGoat,
+    deleteGoat,
     addHealth,
     updateHealth,
     addGoat,
@@ -170,6 +171,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   // Quick Health Log & Clinical Treatment Modal State
   const [isHealthLogModalOpen, setIsHealthLogModalOpen] = useState(false);
   const [healthGoatTag, setHealthGoatTag] = useState('');
+  const [healthReportedBy, setHealthReportedBy] = useState('Blasio Ochieng');
   const [healthCheckupDate, setHealthCheckupDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [healthCheckupType, setHealthCheckupType] = useState<'Illness' | 'Routine' | 'Deworming' | 'Observation' | 'Pregnancy Check'>('Illness');
   const [healthStatus, setHealthStatus] = useState<'Observation' | 'Under Treatment' | 'Critical' | 'Quarantine' | 'Healthy' | 'Recovered' | 'Active'>('Under Treatment');
@@ -178,6 +180,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const [healthCondition, setHealthCondition] = useState('');
   const [healthTreatment, setHealthTreatment] = useState('');
   const [healthVetName, setHealthVetName] = useState('');
+  const [healthNotes, setHealthNotes] = useState('');
   const [isSubmittingHealth, setIsSubmittingHealth] = useState(false);
   // Medication dispenser for Health Log / Clinical Treatment Form
   const [healthMedSource, setHealthMedSource] = useState<'store' | 'external' | 'procedure'>('store');
@@ -440,12 +443,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       handleOpenAddMortality();
     } else {
       setHealthGoatTag('');
+      setHealthReportedBy(activeStaffUser?.full_name || 'Blasio Ochieng');
       setHealthCheckupType('Illness');
       setHealthCondition('');
       setHealthTreatment('');
       setHealthStatus('Under Treatment');
       setHealthSymptoms([]);
       setHealthCustomSymptoms('');
+      setHealthNotes('');
       const defaultVet = activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Vet Wekesa' : 'Veterinary Officer');
       setHealthVetName(defaultVet);
       setHealthCheckupDate(new Date().toISOString().split('T')[0]);
@@ -491,6 +496,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       sighting_notes?: string;
       purchase_price?: number;
       financial_loss?: number;
+      raw_goat_id?: string;
     }> = [];
 
     const recordedTags = new Set<string>();
@@ -501,13 +507,26 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       if (cleanTag) recordedTags.add(cleanTag);
       const goatMatch = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id);
 
+      // Resolve human tag: prefer authentic tag number over internal database keys
+      let resolvedTag = m.goat_id;
+      if (goatMatch?.tag_number && !/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(goatMatch.tag_number)) {
+        resolvedTag = goatMatch.tag_number;
+      } else if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(resolvedTag)) {
+        if (m.goat_name && !/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(m.goat_name)) {
+          resolvedTag = m.goat_name;
+        } else if (goatMatch?.name && !/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(goatMatch.name)) {
+          resolvedTag = goatMatch.name;
+        }
+      }
+
       const isAttended = m.is_attended !== undefined
         ? m.is_attended
         : Boolean(m.death_examiner && m.death_examiner !== '—' && !m.death_examiner.toLowerCase().includes('pending'));
 
       list.push({
         id: m.id,
-        goat_id: m.goat_id,
+        goat_id: resolvedTag,
+        raw_goat_id: m.goat_id,
         name: m.goat_name || goatMatch?.name,
         breed: m.breed || goatMatch?.breed || 'Recorded Deceased',
         gender: m.gender || goatMatch?.gender || 'Unknown',
@@ -529,6 +548,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     // 2. Also backfill any goat registered as Dead in the herd not yet in mortalities
     deceasedGoats.forEach(g => {
       const cleanTag = (g.tag_number || '').trim().toUpperCase();
+      // Skip internal database keys
+      if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(cleanTag)) return;
       if (cleanTag && recordedTags.has(cleanTag)) return;
       recordedTags.add(cleanTag);
 
@@ -875,6 +896,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   // Delete Mortality Record Permanently with "Are you sure?" confirmation dialogue
   const handleDeleteMortalityRecord = (item: any) => {
     const cleanTag = (item.goat_id || '').replace(/^#+/, '');
+    const isGhostTag =
+      /^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(cleanTag) ||
+      /^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(item.raw_goat_id || '') ||
+      /^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(item.id || '');
+
     confirmDelete({
       title: 'Delete Record?',
       itemName: `Mortality Record: Goat ${cleanTag}`,
@@ -887,18 +913,25 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             async () => {
               if (item.id.startsWith('dead-goat-')) {
                 if (item.goatRecordId) {
-                  await updateGoat(item.goatRecordId, {
-                    status: 'Active',
-                    death_date: undefined,
-                    death_cause: undefined,
-                    death_notes: undefined,
-                    death_examiner: undefined,
-                    death_age: undefined,
-                    death_weight_kg: undefined,
-                  });
+                  if (isGhostTag) {
+                    await deleteGoat(item.goatRecordId);
+                  } else {
+                    await updateGoat(item.goatRecordId, {
+                      status: 'Active',
+                      death_date: undefined,
+                      death_cause: undefined,
+                      death_notes: undefined,
+                      death_examiner: undefined,
+                      death_age: undefined,
+                      death_weight_kg: undefined,
+                    });
+                  }
                 }
               } else {
                 await deleteMortality(item.id);
+                if (item.goatRecordId && isGhostTag) {
+                  await deleteGoat(item.goatRecordId).catch(() => {});
+                }
               }
             },
             `Deleting mortality record for ${cleanTag}...`,
@@ -1143,7 +1176,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             finalTreatmentSummary = healthTreatment.trim() ? `${medDesc} — ${healthTreatment.trim()}` : medDesc;
 
             await logActivity(
-              `Dispensed ${qtyDeducted} ${selectedHealthMedication.unit} of ${selectedHealthMedication.name} for goat #${cleanTag}`,
+              `Dispensed ${qtyDeducted} ${selectedHealthMedication.unit} of ${selectedHealthMedication.name} for goat ${cleanTag}`,
               'Health'
             );
           } else if (healthMedSource === 'external') {
@@ -1164,8 +1197,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             checkup_date: healthCheckupDate,
             checkup_type: healthCheckupType,
             status: healthRecordStatus,
-            notes: symptomsList ? `Symptoms: ${symptomsList}` : undefined,
-            reported_by: activeStaffUser?.full_name || 'Blasio Ochieng',
+            notes: [symptomsList ? `Symptoms: ${symptomsList}` : '', healthNotes.trim()].filter(Boolean).join(' • ') || undefined,
+            reported_by: healthReportedBy.trim() || activeStaffUser?.full_name || 'Blasio Ochieng',
             vet_name: healthVetName.trim() || (activeStaffUser?.full_name || 'Veterinary Officer'),
           });
 
@@ -1178,17 +1211,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             });
           }
         },
-        `Recording clinical treatment for #${cleanTag}...`,
+        `Recording clinical treatment for ${cleanTag}...`,
         'Updating veterinary health records'
       );
 
       const storeStockMsg = healthMedSource === 'store' && selectedHealthMedication ? ` (${selectedHealthMedication.name} stock updated)` : '';
-      showToast(`Treatment recorded for #${cleanTag}.${storeStockMsg}`, 'success');
+      showToast(`Treatment recorded for ${cleanTag}.${storeStockMsg}`, 'success');
       setIsHealthLogModalOpen(false);
       setHealthGoatTag('');
       setHealthCondition('');
       setHealthTreatment('');
       setHealthSymptoms([]);
+      setHealthNotes('');
       setHealthCustomSymptoms('');
       setHealthVetName('');
     } catch (err: any) {
@@ -2360,11 +2394,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-stone-900 dark:text-white leading-tight">
-                    Clinical Examination &amp; Treatment
+                    Vet Clinical Treatment
                   </h3>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Veterinary diagnosis &amp; medication record
-                  </p>
                 </div>
               </div>
               <button
@@ -2376,56 +2407,72 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveHealthLog} className="space-y-4 text-xs overflow-y-auto pr-1">
-              {/* Goat Selection & Live Status Badge */}
-              <div className="space-y-2">
-                <label className="block font-bold text-stone-700 dark:text-stone-300">
-                  Select Animal Tag *
-                </label>
-                <select
-                  id="select-health-modal-goat-tag"
-                  required
-                  value={healthGoatTag}
-                  onChange={e => setHealthGoatTag(e.target.value.replace(/^#+/, ''))}
-                  className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">-- Choose Animal from Herd --</option>
-                  {goats
-                    .filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Deceased')
-                    .map(g => {
-                      const cleanTag = g.tag_number.replace(/^#+/, '');
-                      return (
-                        <option key={g.id} value={cleanTag}>
-                          #{cleanTag} — {g.name ? `${g.name} · ` : ''}{g.breed || 'Goat'} ({g.gender || 'Unknown'} · Group {g.group || 'A'} · {g.status || 'Active'})
-                        </option>
-                      );
-                    })}
-                </select>
-
-                {selectedHealthGoat && (
-                  <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${
-                    selectedHealthGoat.status === 'Quarantine'
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-                      : 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200'
-                  }`}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-sm">#{selectedHealthGoat.tag_number.replace(/^#+/, '')}</span>
-                      <span className="text-[11px] opacity-80">
-                        {selectedHealthGoat.breed} · Group {selectedHealthGoat.group || 'A'} {selectedHealthGoat.weight_kg ? `· ${selectedHealthGoat.weight_kg}kg` : ''}
-                      </span>
-                    </div>
-                    <span className="font-bold px-2 py-0.5 rounded text-[10px] bg-white dark:bg-stone-900 shadow-2xs">
-                      {selectedHealthGoat.status === 'Quarantine' ? 'Quarantine Maintained' : selectedHealthGoat.status || 'Active'}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Date & Checkup Type */}
+            <form onSubmit={handleSaveHealthLog} className="space-y-3.5 text-xs overflow-y-auto pr-1">
+              {/* Row 1: Animal Tag & Reporter Name */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Examination Date *
+                    Animal Tag *
+                  </label>
+                  <select
+                    id="select-health-modal-goat-tag"
+                    required
+                    value={healthGoatTag}
+                    onChange={e => setHealthGoatTag(e.target.value.replace(/^#+/, ''))}
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">-- Choose Animal --</option>
+                    {goats
+                      .filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Deceased')
+                      .map(g => {
+                        const cleanTag = g.tag_number.replace(/^#+/, '');
+                        return (
+                          <option key={g.id} value={cleanTag}>
+                            {cleanTag} — {g.name ? `${g.name} · ` : ''}{g.breed || 'Goat'} ({g.gender || 'Unknown'} · Group {g.group || 'A'})
+                          </option>
+                        );
+                      })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Reporter Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Blasio Ochieng"
+                    value={healthReportedBy}
+                    onChange={e => setHealthReportedBy(e.target.value)}
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              {selectedHealthGoat && (
+                <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${
+                  selectedHealthGoat.status === 'Quarantine'
+                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                    : 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-sm">{selectedHealthGoat.tag_number.replace(/^#+/, '')}</span>
+                    <span className="text-[11px] opacity-80">
+                      {selectedHealthGoat.breed} · Group {selectedHealthGoat.group || 'A'} {selectedHealthGoat.weight_kg ? `· ${selectedHealthGoat.weight_kg}kg` : ''}
+                    </span>
+                  </div>
+                  <span className="font-bold px-2 py-0.5 rounded text-[10px] bg-white dark:bg-stone-900 shadow-2xs">
+                    {selectedHealthGoat.status === 'Quarantine' ? 'Quarantine Maintained' : selectedHealthGoat.status || 'Active'}
+                  </span>
+                </div>
+              )}
+
+              {/* Row 2: Date & Checkup Type */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Date *
                   </label>
                   <input
                     type="date"
@@ -2454,7 +2501,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
               </div>
 
-              {/* Observed Symptoms */}
+              {/* Row 3: Observed Symptoms */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                   Observed Symptoms
@@ -2478,14 +2525,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
                 <input
                   type="text"
-                  placeholder="Additional symptoms..."
+                  placeholder="Additional symptoms (optional)..."
                   value={healthCustomSymptoms}
                   onChange={e => setHealthCustomSymptoms(e.target.value)}
                   className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-1.5"
                 />
               </div>
 
-              {/* Clinical Condition / Diagnosis with Fast Chips */}
+              {/* Row 4: Clinical Diagnosis */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                   Clinical Diagnosis *
@@ -2512,13 +2559,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
               </div>
 
-              {/* Treatment & Pharmacy Store Medication Dispenser */}
-              <div className="p-3 bg-stone-50 dark:bg-stone-800/70 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-2.5">
+              {/* Row 5: Medication & Treatment */}
+              <div className="p-3 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-stone-800 dark:text-stone-200 text-xs">
                     Medication &amp; Treatment
                   </label>
-                  {/* Segmented Source Toggle */}
                   <div className="flex gap-1 p-0.5 bg-stone-200 dark:bg-stone-700 rounded-lg text-[10px]">
                     <button
                       type="button"
@@ -2554,7 +2600,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                        Select Medicine (Pharmacy Store)
+                        Select Medicine
                       </span>
                       <select
                         value={healthMedId}
@@ -2576,7 +2622,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
                     <div>
                       <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                        Dosage Administered
+                        Dosage
                       </span>
                       <input
                         type="text"
@@ -2592,7 +2638,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                      Administration Route
+                      Route
                     </span>
                     <select
                       value={healthRoute}
@@ -2610,11 +2656,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
                   <div>
                     <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                      Clinical Instructions / Notes
+                      Treatment Instructions
                     </span>
                     <input
                       type="text"
-                      placeholder="e.g. Disinfected wound, repeat in 48h"
+                      placeholder="e.g. Injected 3.4ml IM, wound dressed"
                       value={healthTreatment}
                       onChange={e => setHealthTreatment(e.target.value)}
                       className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs"
@@ -2623,7 +2669,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
               </div>
 
-              {/* Status Outcome & Attending Vet */}
+              {/* Row 6: Status Outcome & Attending Vet */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
@@ -2631,7 +2677,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   </label>
                   {selectedHealthGoat?.status === 'Quarantine' ? (
                     <div className="w-full px-3 py-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-200">
-                      Quarantine Maintained (SOP Ongoing)
+                      Quarantine Maintained
                     </div>
                   ) : (
                     <select
@@ -2661,6 +2707,20 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold"
                   />
                 </div>
+              </div>
+
+              {/* Row 7: Clinical Notes */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Clinical Notes <span className="font-normal text-stone-400">(optional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Additional instructions or clinical observations..."
+                  value={healthNotes}
+                  onChange={e => setHealthNotes(e.target.value)}
+                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs resize-none"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
@@ -2984,7 +3044,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     Post-Mortem &amp; Necropsy Details
                   </h3>
                   <p className="text-xs text-stone-500 font-mono">
-                    Goat #{viewingMortalityItem.goat_id?.replace(/^#+/, '')} {viewingMortalityItem.name ? `(${viewingMortalityItem.name})` : ''}
+                    Goat {viewingMortalityItem.goat_id?.replace(/^#+/, '')} {viewingMortalityItem.name ? `(${viewingMortalityItem.name})` : ''}
                   </p>
                 </div>
               </div>

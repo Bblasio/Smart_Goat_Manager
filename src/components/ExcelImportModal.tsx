@@ -340,7 +340,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           }
         }
       }
-      const tag_number = String(rawTag || `GT-${String(idx + 1).padStart(3, '0')}`).trim();
+      const tag_number = String(rawTag || '').trim().replace(/^#+/, '');
+      if (!tag_number) {
+        return null;
+      }
 
       // 2. Name
       const name = String(getVal(row, 'name') || '').trim();

@@ -674,7 +674,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                       const grp = d.group ? ` • Group ${d.group}` : '';
                       return (
                         <option key={d.id} value={d.tag_number}>
-                          #{d.tag_number} — {d.breed}{grp}
+                          {d.tag_number.replace(/^#+/, '')} — {d.breed}{grp}
                         </option>
                       );
                     })}
@@ -705,7 +705,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                       const grp = b.group ? ` • Group ${b.group}` : '';
                       return (
                         <option key={b.id} value={b.tag_number}>
-                          #{b.tag_number} — {b.breed}{grp}
+                          {b.tag_number.replace(/^#+/, '')} — {b.breed}{grp}
                         </option>
                       );
                     })}
@@ -851,7 +851,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              Doe: #{b.female_id}
+                              Doe: {b.female_id?.replace(/^#+/, '')}
                             </span>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                               {dGoat?.breed || b.breed || 'Doe'}
@@ -872,7 +872,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                         </div>
 
                         <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
-                          <span>Sire (Buck): <strong className="text-stone-800 dark:text-stone-200 font-mono">#{b.male_id}</strong> ({sGoat?.breed || 'Sire'})</span>
+                          <span>Sire (Buck): <strong className="text-stone-800 dark:text-stone-200 font-mono">{b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'}</strong> ({sGoat?.breed || 'Sire'})</span>
                           <span>Mated: <strong className="font-mono text-stone-700 dark:text-stone-300">{b.mating_date}</strong></span>
                         </div>
 
@@ -1133,7 +1133,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                               <span className="text-xs text-stone-500">· {dGoat?.breed || b.breed}</span>
                             </div>
                             <div className="text-xs text-stone-500 mt-0.5">
-                              Sire: #{b.male_id} ({sGoat?.breed || 'Sire'})
+                              Sire: {b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'} ({sGoat?.breed || 'Sire'})
                             </div>
                           </div>
 
@@ -1337,7 +1337,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 <div className="flex items-center gap-2">
                   <Baby className="w-4 h-4 text-emerald-600" />
                   <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                    Delivery Details: #{b.female_id} × #{b.male_id}
+                    Delivery Details: {b.female_id?.replace(/^#+/, '')} × {b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'}
                   </h3>
                 </div>
                 <button

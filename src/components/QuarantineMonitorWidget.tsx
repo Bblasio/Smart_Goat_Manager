@@ -658,7 +658,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             />
                             <div>
                               <span className="font-bold text-sm text-stone-900 dark:text-white block font-sans">
-                                #{goat.tag_number}
+                                {goat.tag_number.replace(/^#+/, '')}
                               </span>
                               <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
                                 {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')} · Group {info.group}
@@ -982,7 +982,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    <span>30-Day Quarantine Protocol: #{selectedGoatForTasks.tag_number}</span>
+                    <span>30-Day Quarantine Protocol: {selectedGoatForTasks.tag_number.replace(/^#+/, '')}</span>
                     {selectedGoatForTasks.name && (
                       <span className="text-xs font-normal text-white/80">
                         (&ldquo;{selectedGoatForTasks.name}&rdquo;)
@@ -1197,7 +1197,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                     Herd Clearance Approval
                   </h3>
                   <p className="text-xs text-white/80">
-                    Re-integrate Goat #{selectedGoatForClearance.tag_number} into General Herd
+                    Re-integrate Goat {selectedGoatForClearance.tag_number.replace(/^#+/, '')} into General Herd
                   </p>
                 </div>
               </div>
@@ -1216,7 +1216,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
                 <div>
                   <span className="font-bold text-sm text-stone-900 dark:text-white block font-mono">
-                    #{selectedGoatForClearance.tag_number}
+                    {selectedGoatForClearance.tag_number.replace(/^#+/, '')}
                     {selectedGoatForClearance.name && (
                       <span className="font-sans font-normal text-xs text-stone-600 dark:text-stone-300 ml-1.5">
                         (&ldquo;{selectedGoatForClearance.name}&rdquo;)

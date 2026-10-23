@@ -1171,7 +1171,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
                         {item.goat_id && (
                           <div className="mt-2.5 pt-2 border-t border-stone-200/60 dark:border-stone-700/60 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                            Goat Tag: #{item.goat_id}
+                            Goat Tag: {item.goat_id.replace(/^#+/, '')}
                           </div>
                         )}
                       </div>
@@ -1228,7 +1228,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     type="text"
                     value={newGoatId}
                     onChange={e => handleGoatIdChange(e.target.value)}
-                    placeholder="e.g. GT-101 or Doe Name"
+                    placeholder="Enter ear tag or animal name"
                     className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
                   />
                 </div>

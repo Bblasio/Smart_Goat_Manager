@@ -1196,198 +1196,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               </div>
             )}
 
-            {/* Merged Single Filter Bar for Goats: Herd Status + Health Status + Breed + Clear All */}
-            {activeTab === 'goats' && (
-              <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-3 pt-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  {/* Herd Status Chips with colored light and dark mode themes */}
-                  <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mr-0.5 flex items-center gap-1">
-                    <Filter className="w-3 h-3 text-emerald-600" />
-                    Herd:
-                  </span>
-                  {[
-                    { id: 'all', label: 'All Registered', count: totalHerdRegistered, colorClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', activeClass: 'bg-emerald-700 text-white' },
-                    { id: 'remaining', label: 'Remaining', count: remainingHeadCount, colorClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800', activeClass: 'bg-teal-700 text-white' },
-                    { id: 'Active', label: 'Active', count: goatCalculations.activeCount, colorClass: 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800', activeClass: 'bg-sky-700 text-white' },
-                    { id: 'Quarantine', label: 'Quarantine', count: goatCalculations.quarantineCount, colorClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800', activeClass: 'bg-amber-600 text-white' },
-                    { id: 'Sold', label: 'Sold', count: soldCount, colorClass: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', activeClass: 'bg-indigo-700 text-white' },
-                    { id: 'Dead', label: 'Deceased', count: deceasedCount, colorClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800', activeClass: 'bg-rose-700 text-white' },
-                  ].map(pill => {
-                    const isSelected = goatStatusFilter === pill.id;
-                    const isZero = pill.count === 0;
-                    return (
-                      <button
-                        key={pill.id}
-                        id={`pill-goat-status-${pill.id.toLowerCase()}`}
-                        type="button"
-                        onClick={() => setGoatStatusFilter(pill.id as any)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
-                          isZero ? 'opacity-45 hover:opacity-80' : 'cursor-pointer'
-                        } ${
-                          isSelected
-                            ? `${pill.activeClass} font-bold shadow-2xs border-transparent`
-                            : `${pill.colorClass} hover:opacity-90`
-                        }`}
-                      >
-                        <span>{pill.label}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                            isSelected
-                              ? 'bg-black/25 text-white'
-                              : 'bg-white/80 dark:bg-black/30 text-current'
-                          }`}
-                        >
-                          {pill.count}
-                        </span>
-                      </button>
-                    );
-                  })}
 
-                  {/* Hairline Divider between Herd and Health */}
-                  <div className="h-4 w-px bg-stone-300 dark:bg-stone-700 mx-1 hidden sm:block" />
-
-                  {/* Health Status Chips with colored light and dark mode themes */}
-                  <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mr-0.5 flex items-center gap-1">
-                    <HeartPulse className="w-3 h-3 text-rose-500" />
-                    Health:
-                  </span>
-                  {[
-                    { id: 'all', label: 'All Health', count: goats.length, dot: 'bg-emerald-500', colorClass: 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700', activeClass: 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' },
-                    { id: 'Healthy', label: 'Healthy', count: goatCalculations.healthCounts.Healthy, dot: 'bg-emerald-500', colorClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', activeClass: 'bg-emerald-700 text-white' },
-                    { id: 'Under Treatment', label: 'Under Treatment', count: goatCalculations.healthCounts['Under Treatment'], dot: 'bg-rose-500', colorClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800', activeClass: 'bg-rose-600 text-white', isCritical: true },
-                    { id: 'Critical', label: 'Critical', count: goatCalculations.healthCounts.Critical, dot: 'bg-rose-600', colorClass: 'bg-rose-100/80 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-700', activeClass: 'bg-rose-700 text-white', isCritical: true },
-                    { id: 'Observation', label: 'Observation', count: goatCalculations.healthCounts.Observation, dot: 'bg-amber-500', colorClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800', activeClass: 'bg-amber-600 text-white' },
-                    { id: 'Pregnant', label: 'Pregnant', count: goatCalculations.healthCounts.Pregnant, dot: 'bg-teal-500', colorClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800', activeClass: 'bg-teal-700 text-white' },
-                  ].map(pill => {
-                    const isSelected = goatHealthFilter === pill.id;
-                    const isZero = pill.count === 0;
-                    return (
-                      <button
-                        key={pill.id}
-                        id={`pill-goat-health-${pill.id.toLowerCase().replace(/\s+/g, '-')}`}
-                        type="button"
-                        onClick={() => setGoatHealthFilter(pill.id as any)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
-                          isZero ? 'opacity-45 hover:opacity-80' : 'cursor-pointer'
-                        } ${
-                          isSelected
-                            ? `${pill.activeClass} font-bold shadow-2xs border-transparent`
-                            : `${pill.colorClass} hover:opacity-90`
-                        }`}
-                      >
-                        {pill.dot && <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : pill.dot}`} />}
-                        <span>{pill.label}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                            isSelected
-                              ? 'bg-black/25 text-white'
-                              : 'bg-white/80 dark:bg-black/30 text-current'
-                          }`}
-                        >
-                          {pill.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-
-                  {/* Breed Selector */}
-                  {availableBreeds.length > 0 && (
-                    <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-stone-200 dark:border-stone-700">
-                      <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
-                        Breed:
-                      </span>
-                      <select
-                        id="select-goat-breed-filter"
-                        value={goatBreedFilter}
-                        onChange={e => setGoatBreedFilter(e.target.value)}
-                        className="text-xs bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg px-2 py-1 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-2xs"
-                      >
-                        <option value="all">All Breeds ({goats.length})</option>
-                        {availableBreeds.map(b => (
-                          <option key={b} value={b}>
-                            {b} ({goatCalculations.breedCounts.get(b) || 0})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-
-                {/* Count Summary & "Clear all" button */}
-                <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-                  <span className="text-stone-500 dark:text-stone-400 text-xs">
-                    Showing <strong className="text-stone-800 dark:text-stone-200">{filteredGoats.length}</strong> of{' '}
-                    <strong className="text-stone-800 dark:text-stone-200">{goats.length}</strong> goats
-                  </span>
-                  {(searchQuery || goatGroupFilter !== 'all' || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
-                    <button
-                      id="btn-reset-goat-filters"
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setGoatGroupFilter('all');
-                        setGoatStatusFilter('all');
-                        setGoatHealthFilter('all');
-                        setGoatBreedFilter('all');
-                      }}
-                      className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 font-semibold px-2 py-0.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                      <span>Clear all</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Active Filter Tags */}
-            {activeTab === 'goats' && (searchQuery || goatGroupFilter !== 'all' || goatStatusFilter !== 'all' || goatHealthFilter !== 'all' || goatBreedFilter !== 'all') && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400 dark:text-stone-500">
-                  Active Filters:
-                </span>
-                {goatGroupFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                    <span>Group: {goatGroupFilter}</span>
-                    <button type="button" onClick={() => setGoatGroupFilter('all')} className="hover:text-purple-950 dark:hover:text-white">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {searchQuery && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <span>Keyword: &ldquo;{searchQuery}&rdquo;</span>
-                    <button type="button" onClick={() => setSearchQuery('')} className="hover:text-emerald-950 dark:hover:text-white">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {goatHealthFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    <span>Health: {goatHealthFilter}</span>
-                    <button type="button" onClick={() => setGoatHealthFilter('all')} className="hover:text-rose-950 dark:hover:text-white">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {goatStatusFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <span>Herd: {goatStatusFilter}</span>
-                    <button type="button" onClick={() => setGoatStatusFilter('all')} className="hover:text-emerald-950 dark:hover:text-white">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-                {goatBreedFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700">
-                    <span>Breed: {goatBreedFilter}</span>
-                    <button type="button" onClick={() => setGoatBreedFilter('all')} className="hover:text-stone-900 dark:hover:text-white">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -1813,7 +1622,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               onClick={() => {
                                 confirmDelete({
                                   title: 'Delete Record?',
-                                  itemName: `Breeding Record: Sire #${item.male_id} x Dam #${item.female_id}`,
+                                  itemName: `Breeding Record: Sire ${item.male_id} x Dam ${item.female_id}`,
                                   message: 'Are you sure you want to delete this record? This action cannot be undone.',
                                   confirmText: 'Delete',
                                   cancelText: 'Cancel',
@@ -1980,7 +1789,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               onClick={() => {
                                 confirmDelete({
                                   title: 'Delete Record?',
-                                  itemName: `Health Record: Goat #${item.goat_id} (${item.condition || item.treatment || 'Treatment'})`,
+                                  itemName: `Health Record: Goat ${item.goat_id} (${item.condition || item.treatment || 'Treatment'})`,
                                   message: 'Are you sure you want to delete this record? This action cannot be undone.',
                                   confirmText: 'Delete',
                                   cancelText: 'Cancel',
@@ -2097,7 +1906,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               onClick={() => {
                                 confirmDelete({
                                   title: 'Delete Record?',
-                                  itemName: `Milk Log: Doe #${m.goat_id} (${m.date})`,
+                                  itemName: `Milk Log: Doe ${m.goat_id} (${m.date})`,
                                   message: 'Are you sure you want to delete this record? This action cannot be undone.',
                                   confirmText: 'Delete',
                                   cancelText: 'Cancel',
@@ -2205,7 +2014,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               onClick={() => {
                                 confirmDelete({
                                   title: 'Delete Sale Record?',
-                                  itemName: `Sale Record: Goat #${item.goat_id} (${formatCurrency(item.price)})`,
+                                  itemName: `Sale Record: Goat ${item.goat_id} (${formatCurrency(item.price)})`,
                                   message: 'Do you want to return this animal back to the farm herd, or delete only the transaction record?',
                                   confirmText: 'Delete Record',
                                   cancelText: 'Back to the farm',
@@ -2213,10 +2022,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                     try {
                                       await runWithLoading(
                                         () => deleteSale(item.id, true),
-                                        `Returning Goat #${item.goat_id} back to the farm herd...`,
+                                        `Returning Goat ${item.goat_id} back to the farm herd...`,
                                         'Reintegrating animal into active herd records and removing sale entry'
                                       );
-                                      showToast(`Goat #${item.goat_id} returned back to the farm herd.`, 'success');
+                                      showToast(`Goat ${item.goat_id} returned back to the farm herd.`, 'success');
                                     } catch (err: any) {
                                       showToast(err?.message || 'Failed to return animal to herd', 'error');
                                     }

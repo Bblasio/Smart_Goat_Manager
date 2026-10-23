@@ -151,7 +151,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
                   Kid Weight Trajectory & ADG Performance
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                  Tag #{kid.kid_tag}
+                  Tag {kid.kid_tag.replace(/^#+/, '')}
                 </span>
               </div>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">

@@ -74,7 +74,10 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 h-13 w-full bg-white dark:bg-[#1A1A18] border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-5 flex items-center justify-between shadow-2xs transition-colors">
+    <header
+      style={{ position: 'sticky', top: 0, zIndex: 40 }}
+      className="no-print sticky top-0 z-40 h-14 w-full bg-white/95 dark:bg-[#1A1A18]/95 backdrop-blur-md border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-5 flex items-center justify-between shadow-xs transition-colors shrink-0"
+    >
       {/* Left: Navigation Menu Toggle + Current Page Title */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
         {onToggleSidebar && (

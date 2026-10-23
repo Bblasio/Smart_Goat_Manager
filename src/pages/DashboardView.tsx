@@ -541,6 +541,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           breeding={breeding}
           sales={sales}
           expenses={expenses}
+          mortalities={mortalities}
+          quarantineRecords={quarantineRecords}
           onNavigateToRecords={onNavigateToRecords}
           onNavigateToHealth={onNavigateToHealth}
           onNavigateToBreeding={onNavigateToBreedingEstimator}
@@ -907,7 +909,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       >
                         <div>
                           <p className="font-bold text-rose-950 dark:text-rose-200">
-                            Goat #{q.goat_id} {q.goat_name ? `(${q.goat_name})` : ''}
+                            Goat {q.goat_id?.replace(/^#+/, '')} {q.goat_name ? `(${q.goat_name})` : ''}
                           </p>
                           <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                             Pen: {q.pen_location} • Reason: {q.reason}
@@ -977,6 +979,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           breeding={breeding}
           sales={sales}
           expenses={expenses}
+          mortalities={mortalities}
+          quarantineRecords={quarantineRecords}
           onNavigateToRecords={onNavigateToRecords}
           onNavigateToHealth={onNavigateToHealth}
           onNavigateToBreeding={onNavigateToBreedingEstimator}
@@ -1266,10 +1270,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       >
                         <div>
                           <p className="font-bold text-blue-950 dark:text-blue-200">
-                            Doe #{b.female_id}
+                            Doe {b.female_id?.replace(/^#+/, '')}
                           </p>
                           <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                            Sire #{b.male_id || 'Buck'} • Due: {b.expected_birth}
+                            Sire {b.male_id ? b.male_id.replace(/^#+/, '') : 'Buck'} • Due: {b.expected_birth}
                           </p>
                         </div>
                         <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
@@ -1417,6 +1421,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         breeding={breeding}
         sales={sales}
         expenses={expenses}
+        mortalities={mortalities}
+        quarantineRecords={quarantineRecords}
         onNavigateToRecords={onNavigateToRecords}
         onNavigateToHealth={onNavigateToHealth}
         onNavigateToBreeding={onNavigateToBreedingEstimator}

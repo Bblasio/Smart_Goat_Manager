@@ -259,7 +259,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search goat tag (e.g. GT-101), breed, name, or navigate view..."
+            placeholder="Search goat tag, breed, name, or navigate view..."
             value={query}
             onChange={e => {
               setQuery(e.target.value);

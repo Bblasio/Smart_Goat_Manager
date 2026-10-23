@@ -769,7 +769,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. GT-104 or Pen 2"
+                    placeholder="Target ear tag or pen..."
                     value={newTaskTarget}
                     onChange={e => setNewTaskTarget(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"

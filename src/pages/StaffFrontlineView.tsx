@@ -444,7 +444,7 @@ export const StaffFrontlineView: React.FC = () => {
         setActiveRecordAction(null);
       },
       'Saving Report...',
-      `Placing #${goat.tag_number.replace(/^#+/, '')} under observation`
+      `Placing ${goat.tag_number.replace(/^#+/, '')} under observation`
     );
   };
 
@@ -511,7 +511,7 @@ export const StaffFrontlineView: React.FC = () => {
           // Add task so it appears immediately on the Task Page
           try {
             await addFarmTask({
-              title: `Post-Mortem Necropsy & Death Verification: #${cleanTagDisplay}`,
+              title: `Post-Mortem Necropsy & Death Verification: ${cleanTagDisplay}`,
               category: 'medical',
               tag: 'Health Check',
               goat_id: cleanTagDisplay,
@@ -528,7 +528,7 @@ export const StaffFrontlineView: React.FC = () => {
 
           try {
             await logActivity(
-              `Reported deceased goat #${cleanTagDisplay}`,
+              `Reported deceased goat ${cleanTagDisplay}`,
               'Mortality',
               `Reported by ${staffName || 'Farm Staff'} • Awaiting Veterinary Clinical Necropsy & Feedback`
             );
@@ -537,7 +537,7 @@ export const StaffFrontlineView: React.FC = () => {
           }
 
           showToast(
-            `Deceased goat #${cleanTagDisplay} reported. Veterinary officer notified.`,
+            `Deceased goat ${cleanTagDisplay} reported. Veterinary officer notified.`,
             'success'
           );
           setDeathTag('');
@@ -545,7 +545,7 @@ export const StaffFrontlineView: React.FC = () => {
           setDeathError(null);
           setActiveRecordAction(null);
         },
-        `Reporting deceased animal #${matchedGoat.tag_number.replace(/^#+/, '')}...`,
+        `Reporting deceased animal ${matchedGoat.tag_number.replace(/^#+/, '')}...`,
         'Notifying veterinary officer for clinical examination'
       );
     } catch (err: any) {

@@ -1025,18 +1025,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         aliasKeys.forEach(a => collect(userData.farm.records[a]));
       }
 
-      // 4. Any records inside userData.users
+      // 4. Scoped to the authenticated farm user node (strictly preventing prepopulated or other user tags from bleeding in)
       if (userData.users && typeof userData.users === 'object') {
-        Object.values(userData.users).forEach((uVal: any) => {
-          if (uVal && typeof uVal === 'object') {
-            if (uVal.records) {
-              collect(uVal.records[key]);
-              aliasKeys.forEach(a => collect(uVal.records[a]));
-            }
-            collect(uVal[key]);
-            aliasKeys.forEach(a => collect(uVal[a]));
+        const targetUser = userData.users[uid];
+        if (targetUser && typeof targetUser === 'object') {
+          if (targetUser.records) {
+            collect(targetUser.records[key]);
+            aliasKeys.forEach(a => collect(targetUser.records[a]));
           }
-        });
+          collect(targetUser[key]);
+          aliasKeys.forEach(a => collect(targetUser[a]));
+        }
       }
 
       return foundAny && Object.keys(merged).length > 0 ? merged : null;
@@ -1227,6 +1226,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .filter(g => {
           if (!g.id || seenGoatIds.has(g.id)) return false;
+          const strId = String(g.id).toLowerCase();
+          const strTag = String(g.tag_number || '').toLowerCase();
+          if (strId.startsWith('mock-') || strId.startsWith('sample-') || strId.startsWith('demo-')) return false;
+          if (strTag.startsWith('mock-') || strTag.startsWith('sample-')) return false;
+          if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(strTag)) return false;
           seenGoatIds.add(g.id);
           return true;
         });
@@ -3412,7 +3416,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         status: 'Active',
         quarantine_start_date: undefined,
         group: targetGroup || matched.group || 'A',
-      });
+        is_quarantine_release: true,
+      } as any);
     }
 
     await logActivity(
@@ -3783,8 +3788,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? (data.quarantine_routines || createInitialQuarantineRoutines(startDateStr))
       : undefined;
 
+    const cleanTag = String(data.tag_number || '').trim().replace(/^#+/, '');
     const newGoat: GoatRecord = {
       ...data,
+      tag_number: cleanTag,
       name: data.name || '',
       id,
       created_at: createdAt,
@@ -3801,7 +3808,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Immediate optimistic update
     setGoats(prev => {
-      const updated = [newGoat, ...prev.filter(g => g.id !== id && g.tag_number.toUpperCase() !== newGoat.tag_number.toUpperCase())];
+      const updated = [newGoat, ...prev.filter(g => g.id !== id && g.tag_number.toUpperCase() !== cleanTag.toUpperCase())];
       persistRecordsLocally(activeUid, { goats: updated });
       return updated;
     });
@@ -3845,7 +3852,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const dueStr = rDate.toISOString().split('T')[0];
           return {
             id: `tsk-q-${id}-${r.id}`,
-            title: `[Quarantine] #${newGoat.tag_number} - ${r.name}`,
+            title: `[Quarantine] ${newGoat.tag_number} - ${r.name}`,
             subtitle: `Group ${assignedGroup} • Seller: ${newGoat.seller_name || 'Vendor'}`,
             category: (r.category === 'deworming' ? 'deworming' : r.category === 'vaccine' ? 'vaccination' : 'medical') as any,
             due_date: dueStr,
@@ -3904,7 +3911,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     await syncWriteToRtdb('goats', id, goatPayload);
     await logActivity(
-      `Registered new herd #${newGoat.tag_number} (Group ${assignedGroup} • ${newGoat.breed})`,
+      `Registered new herd ${newGoat.tag_number} (Group ${assignedGroup} • ${newGoat.breed})`,
       'Quarantine',
       `Seller: ${newGoat.seller_name || 'Vendor'} • Price: $${newGoat.purchase_price || 0} • Status: ${newGoat.status}`
     );
@@ -3932,8 +3939,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const assignedGrp = (data as any).group || 'A';
+      const cleanMultipleTag = String(data.tag_number || '').trim().replace(/^#+/, '');
       const newGoat: GoatRecord = {
         ...data,
+        tag_number: cleanMultipleTag,
         name: data.name || '',
         id,
         created_at: createdAt,
@@ -3946,7 +3955,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const payload: Record<string, any> = {
         id,
-        tag_number: newGoat.tag_number,
+        tag_number: cleanMultipleTag,
         name: newGoat.name || '',
         breed: newGoat.breed,
         gender: newGoat.gender,
@@ -4040,10 +4049,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setGoats(prevGoats => {
       const nextGoats = prevGoats.map(g => {
         if (g.id !== id) return g;
-        const next = { ...g, ...updates };
-        if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
-          next.quarantine_start_date = g.quarantine_start_date || nowIso;
-        } else if (updates.status && updates.status !== 'Quarantine') {
+        let newStatus = updates.status !== undefined ? updates.status : g.status;
+        // Strictly preserve Quarantine status: once an animal is in quarantine, its status remains 'Quarantine'
+        // even if routine activities, treatments, or vaccinations are performed,
+        // UNLESS the update is an explicit quarantine release (is_quarantine_release: true),
+        // or the animal died ('Dead') or was sold ('Sold').
+        if (g.status === 'Quarantine' && updates.status && updates.status !== 'Quarantine') {
+          if (updates.status !== 'Dead' && updates.status !== 'Sold' && !(updates as any).is_quarantine_release) {
+            newStatus = 'Quarantine';
+          }
+        }
+
+        const next = { ...g, ...updates, status: newStatus };
+        if (newStatus === 'Quarantine') {
+          next.quarantine_start_date = g.quarantine_start_date || updates.quarantine_start_date || nowIso;
+        } else {
           next.quarantine_start_date = undefined;
         }
         return next;
@@ -4055,17 +4075,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeUid) {
       try {
         const itemRef = ref(rtdb, `users/${activeUid}/records/goats/${id}`);
+        const targetGoat = goats.find(g => g.id === id);
+        let finalStatus = updates.status;
+        if (targetGoat?.status === 'Quarantine' && updates.status && updates.status !== 'Quarantine') {
+          if (updates.status !== 'Dead' && updates.status !== 'Sold' && !(updates as any).is_quarantine_release) {
+            finalStatus = 'Quarantine';
+          }
+        }
+
         const sanitizedUpdates: Record<string, any> = {};
         Object.entries(updates).forEach(([k, v]) => {
-          if (v !== undefined) {
+          if (k === 'status' && finalStatus !== undefined) {
+            sanitizedUpdates.status = finalStatus;
+          } else if (k === 'is_quarantine_release') {
+            // omit internal flag from RTDB
+          } else if (v !== undefined) {
             sanitizedUpdates[k] = v;
           } else if (k === 'photo_url' || k === 'quarantine_start_date') {
             sanitizedUpdates[k] = null;
           }
         });
-        if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
-          sanitizedUpdates.quarantine_start_date = nowIso;
-        } else if (updates.status && updates.status !== 'Quarantine') {
+        if (finalStatus === 'Quarantine') {
+          sanitizedUpdates.quarantine_start_date = targetGoat?.quarantine_start_date || updates.quarantine_start_date || nowIso;
+        } else if (finalStatus) {
           sanitizedUpdates.quarantine_start_date = null;
         }
         await update(itemRef, sanitizedUpdates);
@@ -4521,10 +4553,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    const cleanTag = (data.goat_id || '').trim().toUpperCase();
+    const rawInputTag = (data.goat_id || '').trim();
     const targetGoat = goats.find(
-      g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === data.goat_id
+      g => (g.tag_number || '').trim().toUpperCase() === rawInputTag.toUpperCase() || g.id === data.goat_id
     );
+    const cleanTag = (targetGoat ? targetGoat.tag_number : rawInputTag).replace(/^#+/, '').trim().toUpperCase();
+    const finalGoatTag = targetGoat?.tag_number || (cleanTag.match(/^gt-[a-z0-9]{6,}-[a-z0-9]+/i) ? (data.goat_name || 'Deceased Goat') : cleanTag);
 
     const purchasePrice = Number(data.purchase_price ?? targetGoat?.purchase_price ?? 0);
     const sellerName = data.seller_name || targetGoat?.seller_name || '';
@@ -4533,7 +4567,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newRecord: MortalityRecord = {
       ...data,
       id,
-      goat_id: cleanTag,
+      goat_id: finalGoatTag,
+      goat_name: data.goat_name || targetGoat?.name,
       purchase_price: purchasePrice,
       financial_loss: purchasePrice,
       seller_name: sellerName,
@@ -4577,7 +4612,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updatedGoats = prevGoats.map(g => {
         if (
           (g.tag_number || '').trim().toUpperCase() === cleanTag ||
-          g.id === data.goat_id
+          g.id === data.goat_id ||
+          (targetGoat && g.id === targetGoat.id)
         ) {
           goatFound = true;
           matchedGoatId = g.id;
@@ -4596,6 +4632,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (!goatFound) {
+        // Strictly prevent creating ghost goats with auto-generated internal database IDs
+        if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(cleanTag) || !cleanTag) {
+          persistRecordsLocally(activeUid, { goats: updatedGoats });
+          return updatedGoats;
+        }
+
         const deceasedGoat: GoatRecord = {
           id: 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
           tag_number: cleanTag,
@@ -4719,7 +4761,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     syncRemoveFromRtdb('expenses', 'exp-mort-' + id).catch(() => {});
 
-    if (cleanTag) {
+    const isGhostTag = /^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(cleanTag) || /^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(target?.goat_id || '');
+    if (isGhostTag) {
+      setGoats(prev => {
+        const updated = prev.filter(g => {
+          const gTag = (g.tag_number || '').trim().toUpperCase();
+          return gTag !== cleanTag && g.id !== target?.goat_id && !/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag);
+        });
+        persistRecordsLocally(activeUid, { goats: updated });
+        return updated;
+      });
+      if (target?.goat_id) {
+        syncRemoveFromRtdb('goats', target.goat_id).catch(() => {});
+      }
+    } else if (cleanTag) {
       setGoats(prev => {
         const updated = prev.map(g => {
           if (((g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === target?.goat_id) && g.status === 'Dead') {

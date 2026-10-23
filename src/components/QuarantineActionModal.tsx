@@ -127,7 +127,7 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
               <option value="">-- Choose Goat from Herd --</option>
               {availableGoats.map(g => (
                 <option key={g.id} value={g.tag_number}>
-                  #{g.tag_number} {g.name ? `(${g.name})` : ''} — {g.breed} {g.gender} {g.status === 'Quarantine' ? '[Currently Quarantined]' : ''}
+                  {g.tag_number.replace(/^#+/, '')} {g.name ? `(${g.name})` : ''} — {g.breed} {g.gender} {g.status === 'Quarantine' ? '[Currently Quarantined]' : ''}
                 </option>
               ))}
             </select>

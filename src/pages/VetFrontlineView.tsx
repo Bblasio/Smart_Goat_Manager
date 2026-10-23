@@ -177,7 +177,7 @@ export const VetFrontlineView: React.FC = () => {
         id: t.id,
         source: 'task',
         title: t.title,
-        target: t.tag ? `#${t.tag}` : 'Scheduled Herd',
+        target: t.tag ? t.tag.replace(/^#+/, '') : 'Scheduled Herd',
         targetGroup: undefined,
         date: t.due_date,
         status: t.urgency === 'urgent' ? ('Overdue' as const) : ('Scheduled' as const),
@@ -254,7 +254,7 @@ export const VetFrontlineView: React.FC = () => {
   ) => {
     try {
       await updateQuarantineRoutine(goatTag, routineId, true, vetName, 'Clinical protocol certified');
-      showToast(`Certified: ${routineName} for #${goatTag}`, 'success');
+      showToast(`Certified: ${routineName} for ${goatTag.replace(/^#+/, '')}`, 'success');
     } catch {
       showToast('Could not record routine', 'error');
     }
@@ -670,7 +670,7 @@ export const VetFrontlineView: React.FC = () => {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              #{g.tag_number.replace(/^#+/, '')}
+                              {g.tag_number.replace(/^#+/, '')}
                             </span>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
@@ -766,7 +766,7 @@ export const VetFrontlineView: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
-                        #{selectedGoatProfile.tag_number}
+                        {selectedGoatProfile.tag_number.replace(/^#+/, '')}
                       </h2>
                       <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
                         Group {selectedGoatProfile.group || 'A'}
@@ -825,7 +825,7 @@ export const VetFrontlineView: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              #{goat.tag_number}
+                              {goat.tag_number.replace(/^#+/, '')}
                             </span>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                               Group {goat.group || 'A'}

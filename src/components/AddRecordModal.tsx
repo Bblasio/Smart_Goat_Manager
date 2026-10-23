@@ -566,7 +566,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-goat-tag"
                     type="text"
-                    placeholder="e.g. GT-109"
+                    placeholder="Enter ear tag number..."
                     value={goatTag}
                     onChange={e => setGoatTag(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -839,7 +839,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-kid-dam"
                     type="text"
-                    placeholder="e.g. GT-102"
+                    placeholder="Enter Dam ear tag..."
                     value={kidDamTag}
                     onChange={e => setKidDamTag(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -855,7 +855,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-kid-sire"
                     type="text"
-                    placeholder="e.g. GT-101"
+                    placeholder="Enter Sire ear tag..."
                     value={kidSireTag}
                     onChange={e => setKidSireTag(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -889,7 +889,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-breed-female"
                     type="text"
-                    placeholder="e.g. GT-102"
+                    placeholder="Enter Female Doe tag..."
                     value={breedFemale}
                     onChange={e => setBreedFemale(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -904,7 +904,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-breed-male"
                     type="text"
-                    placeholder="e.g. GT-101"
+                    placeholder="Enter Male Buck tag..."
                     value={breedMale}
                     onChange={e => setBreedMale(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -985,7 +985,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     <input
                       id="input-health-goat-id"
                       type="text"
-                      placeholder="Or type Goat Tag ID (e.g. GT-103)..."
+                      placeholder="Or type Goat ear tag number..."
                       value={healthGoatId}
                       onChange={e => setHealthGoatId(e.target.value)}
                       className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -1134,7 +1134,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-milk-goat-id"
                     type="text"
-                    placeholder="e.g. GT-104"
+                    placeholder="Enter lactating Doe tag..."
                     value={milkGoatId}
                     onChange={e => setMilkGoatId(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
@@ -1252,7 +1252,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                         <input
                           id="input-sale-goat-id-or-name"
                           type="text"
-                          placeholder="Or type Goat ID (e.g. GT-101) or Goat Name..."
+                          placeholder="Or type Goat ear tag or name..."
                           value={saleGoatId}
                           onChange={e => {
                             const val = e.target.value;

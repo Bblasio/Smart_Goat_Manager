@@ -172,7 +172,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-500 dark:text-stone-400 mt-1">
           {tag && (
             <span className="font-mono font-semibold text-stone-700 dark:text-stone-300">
-              #{tag}
+              {tag.replace(/^#+/, '')}
             </span>
           )}
           {displayBreed && (

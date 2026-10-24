@@ -1,4 +1,15 @@
-import { GoatRecord, BreedingRecord, HealthRecord, FeedRecord, MedicationRecord, FodderRecord, AppView, VaccinationEvent } from '../types';
+import {
+  GoatRecord,
+  BreedingRecord,
+  HealthRecord,
+  FeedRecord,
+  MedicationRecord,
+  FodderRecord,
+  AppView,
+  VaccinationEvent,
+  SaleRecord,
+  QuarantineRecord,
+} from '../types';
 
 export interface FarmNotification {
   id: string;
@@ -26,6 +37,7 @@ export interface TaskLikeItem {
   is_completed?: boolean;
   description?: string;
   category?: string;
+  goat_id?: string;
 }
 
 /**
@@ -75,7 +87,9 @@ export function getFarmNotifications(
   tasks: TaskLikeItem[] = [],
   customToday?: string,
   fodder: FodderRecord[] = [],
-  vaccinationEvents: VaccinationEvent[] = []
+  vaccinationEvents: VaccinationEvent[] = [],
+  sales: SaleRecord[] = [],
+  quarantineRecords: QuarantineRecord[] = []
 ): {
   all: FarmNotification[];
   todayNotifications: FarmNotification[];
@@ -87,6 +101,40 @@ export function getFarmNotifications(
   alertingCategories: string[];
 } {
   const todayStr = customToday || getSystemDateStr();
+
+  // Set of sold goat tags / IDs (from sales records and status 'Sold')
+  const soldGoatKeys = new Set<string>();
+  (sales || []).forEach(s => {
+    const t = (s.goat_id || '').toUpperCase().trim();
+    if (t) {
+      soldGoatKeys.add(t);
+      soldGoatKeys.add(t.replace(/^#/, ''));
+    }
+    const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
+    if (tagNum) {
+      soldGoatKeys.add(tagNum);
+      soldGoatKeys.add(tagNum.replace(/^#/, ''));
+    }
+  });
+
+  // Set of dead/deceased goat tags / IDs
+  const deadGoatKeys = new Set<string>();
+  goats.forEach(g => {
+    const st = (g.status || '').toLowerCase().trim();
+    if (st === 'sold') {
+      const t = (g.tag_number || '').toUpperCase().trim();
+      soldGoatKeys.add(t);
+      soldGoatKeys.add(t.replace(/^#/, ''));
+      soldGoatKeys.add((g.id || '').toUpperCase().trim());
+    }
+    if (st === 'dead' || st === 'deceased' || Boolean(g.death_date)) {
+      const t = (g.tag_number || '').toUpperCase().trim();
+      deadGoatKeys.add(t);
+      deadGoatKeys.add(t.replace(/^#/, ''));
+      deadGoatKeys.add((g.id || '').toUpperCase().trim());
+    }
+  });
+
   const goatMap = new Map<string, GoatRecord>();
   goats.forEach(g => {
     goatMap.set(g.tag_number, g);
@@ -216,6 +264,39 @@ export function getFarmNotifications(
 
   effectiveTasks.forEach(t => {
     if (t.is_completed || completedTasksMap[t.id]) return;
+
+    // Strictly exclude tasks for sold or dead animals
+    if (t.goat_id) {
+      const gid = t.goat_id.toUpperCase().trim();
+      const gidClean = gid.replace(/^#/, '');
+      if (soldGoatKeys.has(gid) || soldGoatKeys.has(gidClean) || deadGoatKeys.has(gid) || deadGoatKeys.has(gidClean)) {
+        return;
+      }
+    }
+    const taskText = `${t.title || ''} ${t.description || ''}`.toUpperCase();
+    let matchesInactive = false;
+    for (const key of soldGoatKeys) {
+      if (key && key.length >= 3) {
+        const regex = new RegExp(`(^|[^A-Z0-9])#?${key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^A-Z0-9]|$)`, 'i');
+        if (regex.test(taskText)) {
+          matchesInactive = true;
+          break;
+        }
+      }
+    }
+    if (!matchesInactive) {
+      for (const key of deadGoatKeys) {
+        if (key && key.length >= 3) {
+          const regex = new RegExp(`(^|[^A-Z0-9])#?${key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^A-Z0-9]|$)`, 'i');
+          if (regex.test(taskText)) {
+            matchesInactive = true;
+            break;
+          }
+        }
+      }
+    }
+    if (matchesInactive) return;
+
     const diff = getDaysDiff(t.due_date, todayStr);
     if (diff <= 0) {
       notifications.push({
@@ -236,25 +317,52 @@ export function getFarmNotifications(
     }
   });
 
-  // Quarantine biosecurity daily health checks
+  // Active quarantine records keys
+  const activeQuarantineGoatTags = new Set(
+    (quarantineRecords || [])
+      .filter(q => q.status === 'Active')
+      .flatMap(q => [
+        (q.goat_id || '').toUpperCase().trim(),
+        (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
+      ])
+  );
+
+  // Quarantine biosecurity daily health checks (strictly for living, on-farm, non-sold herd members)
   goats.forEach(g => {
-    if (g.status === 'Quarantine') {
+    const gTag = (g.tag_number || '').toUpperCase().trim();
+    const gTagClean = gTag.replace(/^#/, '');
+    const gId = (g.id || '').toUpperCase().trim();
+
+    // STRICT: Any animal sold MUST NOT have quarantine alerts or appear in quarantine
+    if (soldGoatKeys.has(gTag) || soldGoatKeys.has(gTagClean) || soldGoatKeys.has(gId)) return;
+    if (deadGoatKeys.has(gTag) || deadGoatKeys.has(gTagClean) || deadGoatKeys.has(gId)) return;
+    if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased' || Boolean(g.death_date)) return;
+    if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return;
+
+    const isQuarantined =
+      g.status === 'Quarantine' ||
+      activeQuarantineGoatTags.has(gTag) ||
+      activeQuarantineGoatTags.has(gTagClean) ||
+      activeQuarantineGoatTags.has(gId);
+
+    if (isQuarantined) {
       notifications.push({
         id: `notif-quarantine-${g.id}`,
-        category: 'tasks',
+        category: 'health_vet',
         type: 'task',
         priority: 'urgent',
-        title: `Quarantine Protocol: ${g.tag_number}${g.name ? ` (${g.name})` : ''}`,
-        message: `Biosecurity isolation in progress. Daily clinical inspection and hygiene disinfection required.`,
+        title: `Quarantine Protocol: #${gTagClean}${g.name && g.name !== g.tag_number ? ` (${g.name})` : ''}`,
+        message: `Biosecurity isolation in progress. Daily clinical inspection, pen disinfection, and quarantine SOP routines required.`,
         date: todayStr,
         isToday: true,
         daysDiff: 0,
-        goatId: g.tag_number,
+        goatId: gTagClean,
         goatName: g.name,
-        details: 'Daily isolation observation',
-        badge: '🛡️ Quarantine Task',
-        actionView: 'tasks',
-        actionLabel: 'Open Tasks & Checkup',
+        details: 'Daily isolation observation & biosecurity protocol',
+        badge: '🛡️ Quarantine SOP',
+        actionView: 'health_vet',
+        actionSubTab: 'quarantine',
+        actionLabel: 'Open Quarantine Monitor',
       });
     }
   });
@@ -265,8 +373,13 @@ export function getFarmNotifications(
   breeding.forEach(b => {
     if (b.status === 'Delivered' || b.status === 'Failed') return;
 
+    const damTag = (b.female_id || '').toUpperCase().trim();
+    const damTagClean = damTag.replace(/^#/, '');
+    if (soldGoatKeys.has(damTag) || soldGoatKeys.has(damTagClean)) return;
+    if (deadGoatKeys.has(damTag) || deadGoatKeys.has(damTagClean)) return;
+
     const femaleGoat = goatMap.get(b.female_id) || goatMap.get((b.female_id || '').toUpperCase());
-    if (femaleGoat && (femaleGoat.status === 'Sold' || femaleGoat.status === 'Dead')) return;
+    if (femaleGoat && (femaleGoat.status === 'Sold' || femaleGoat.status === 'Dead' || femaleGoat.status === 'Deceased')) return;
 
     const femaleName = femaleGoat?.name ? `${femaleGoat.name} (${b.female_id})` : b.female_id;
 
@@ -369,8 +482,13 @@ export function getFarmNotifications(
   // 4. VACCINATION & HEALTH NOTIFICATIONS
   // =========================================================================
   health.forEach(h => {
+    const hTag = (h.goat_id || '').toUpperCase().trim();
+    const hTagClean = hTag.replace(/^#/, '');
+    if (soldGoatKeys.has(hTag) || soldGoatKeys.has(hTagClean)) return;
+    if (deadGoatKeys.has(hTag) || deadGoatKeys.has(hTagClean)) return;
+
     const goat = goatMap.get(h.goat_id) || goatMap.get((h.goat_id || '').toUpperCase());
-    if (goat && (goat.status === 'Sold' || goat.status === 'Dead')) return;
+    if (goat && (goat.status === 'Sold' || goat.status === 'Dead' || goat.status === 'Deceased' || Boolean(goat.death_date))) return;
 
     const goatDisplayName = goat?.name ? `${goat.name} (${h.goat_id})` : h.goat_id;
     const isVaccine =

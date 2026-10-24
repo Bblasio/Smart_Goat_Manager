@@ -4930,6 +4930,76 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
 
+    // Automatically deactivate and release any active quarantine records for this sold animal
+    const cleanGoatTagClean = cleanGoatInput.replace(/^#/, '');
+    const nowIso = new Date().toISOString();
+    setQuarantineRecords(prev => {
+      const updated = prev.map(q => {
+        const qTag = (q.goat_id || '').toUpperCase().trim();
+        const qTagClean = qTag.replace(/^#/, '');
+        if (
+          q.status === 'Active' &&
+          (qTag === cleanGoatInput ||
+            qTagClean === cleanGoatTagClean ||
+            (matchedSaleGoatId && q.goat_id === matchedSaleGoatId))
+        ) {
+          if (q.id && !q.id.startsWith('temp-')) {
+            syncWriteToRtdb('quarantine', q.id, {
+              status: 'Released',
+              released_date: nowIso,
+              clearance_notes: 'Animal sold - excluded from quarantine',
+            }).catch(() => {});
+          }
+          return {
+            ...q,
+            status: 'Released' as const,
+            released_date: nowIso,
+            clearance_notes: 'Animal sold - excluded from quarantine',
+          };
+        }
+        return q;
+      });
+      try {
+        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    // Automatically complete any pending farm tasks referencing this sold animal
+    setFarmTasks(prev => {
+      const updated = prev.map(t => {
+        const tGoatId = (t.goat_id || '').toUpperCase().trim();
+        const tTitle = (t.title || '').toUpperCase();
+        const tDesc = (t.description || '').toUpperCase();
+        const matchesSoldGoat =
+          (tGoatId && (tGoatId === cleanGoatInput || tGoatId === cleanGoatTagClean || (matchedSaleGoatId && tGoatId === matchedSaleGoatId))) ||
+          tTitle.includes(cleanGoatInput) ||
+          tTitle.includes(cleanGoatTagClean) ||
+          tDesc.includes(cleanGoatInput);
+
+        if (matchesSoldGoat && !t.is_completed) {
+          if (t.id) {
+            syncWriteToRtdb('farm_tasks', t.id, {
+              is_completed: true,
+              completed_at: nowIso,
+              completed_by: 'System (Animal Sold)',
+            }).catch(() => {});
+          }
+          return {
+            ...t,
+            is_completed: true,
+            completed_at: nowIso,
+            completed_by: 'System (Animal Sold)',
+          };
+        }
+        return t;
+      });
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
     // Write to canonical root nodes in Realtime Database
     await syncWriteToRtdb('sales', id, {
       goat_id: newRecord.goat_id,

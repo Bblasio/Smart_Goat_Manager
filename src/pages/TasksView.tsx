@@ -159,6 +159,55 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     }
   };
 
+  // Real-time sold goat keys - strictly excluded from all farm task displays
+  const soldGoatKeys = useMemo(() => {
+    const keys = new Set<string>();
+    (sales || []).forEach(s => {
+      const gTag = (s.goat_id || '').toUpperCase().trim();
+      if (gTag) {
+        keys.add(gTag);
+        keys.add(gTag.replace(/^#/, ''));
+      }
+      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
+      if (tagNum) {
+        keys.add(tagNum);
+        keys.add(tagNum.replace(/^#/, ''));
+      }
+    });
+    goats.forEach(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold') {
+        const tag = (g.tag_number || '').toUpperCase().trim();
+        const id = (g.id || '').toUpperCase().trim();
+        if (tag) {
+          keys.add(tag);
+          keys.add(tag.replace(/^#/, ''));
+        }
+        if (id) {
+          keys.add(id);
+          keys.add(id.replace(/^#/, ''));
+        }
+      }
+    });
+    return keys;
+  }, [sales, goats]);
+
+  const isTaskForSoldGoat = (t: FarmTaskItem): boolean => {
+    if (t.goat_id) {
+      const gid = t.goat_id.toUpperCase().trim();
+      const gidClean = gid.replace(/^#/, '');
+      if (soldGoatKeys.has(gid) || soldGoatKeys.has(gidClean)) return true;
+    }
+    const text = `${t.title || ''} ${t.description || ''}`.toUpperCase();
+    for (const key of soldGoatKeys) {
+      if (key && key.length >= 3) {
+        const regex = new RegExp(`(^|[^A-Z0-9])#?${key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^A-Z0-9]|$)`, 'i');
+        if (regex.test(text)) return true;
+      }
+    }
+    return false;
+  };
+
   // Derive system tasks from real herd, health, and breeding data
   const systemGeneratedTasks = useMemo(() => {
     const list: FarmTaskItem[] = [];
@@ -366,7 +415,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     const seen = new Set<string>();
     const uniqueCombined: FarmTaskItem[] = [];
     for (const t of rawList) {
-      if (!dismissedTaskIds.includes(t.id) && !seen.has(t.id)) {
+      if (!dismissedTaskIds.includes(t.id) && !seen.has(t.id) && !isTaskForSoldGoat(t)) {
         seen.add(t.id);
         uniqueCombined.push(t);
       }
@@ -376,7 +425,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       is_completed: completedTaskMap[t.id] ? true : t.is_completed,
       completed_at: completedTaskMap[t.id]?.completed_at || t.completed_at,
     }));
-  }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds]);
+  }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds, soldGoatKeys]);
 
   // Handler to permanently delete or dismiss a task (Owner only) with confirmation dialogue
   const handleDeleteTask = (taskId: string) => {

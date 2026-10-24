@@ -49,6 +49,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 }) => {
   const {
     goats,
+    sales,
     quarantineRecords,
     releaseGoatFromQuarantine,
     updateQuarantineRoutine,
@@ -59,9 +60,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
-
-  // Primary Subtab: 'tasks' (Quarantine Tasks table) vs 'routines' (SOP Protocol reference)
-  const [activeTab, setActiveTab] = useState<'tasks' | 'routines'>('tasks');
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState('');
@@ -87,7 +85,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     activeStaffUser?.full_name ||
     (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
 
-  // Keep selectedGoatForTasks in sync with live goats updates from context
+  // Keep selectedGoatForTasks in sync with live goats updates from context (dismiss if sold/deceased)
   React.useEffect(() => {
     if (selectedGoatForTasks) {
       const selClean = (selectedGoatForTasks.tag_number || '').toUpperCase().trim().replace(/^#/, '');
@@ -97,6 +95,22 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           (g.tag_number || '').toUpperCase().trim().replace(/^#/, '') === selClean
       );
       if (refreshed) {
+        const isSoldOrDead =
+          refreshed.status === 'Sold' ||
+          refreshed.status === 'Dead' ||
+          refreshed.status === 'Deceased' ||
+          Boolean(refreshed.death_date) ||
+          sales.some(s => {
+            const sid = (s.goat_id || '').toUpperCase().trim().replace(/^#/, '');
+            const stid = ((s as any).tag_number || '').toUpperCase().trim().replace(/^#/, '');
+            return sid === selClean || sid === (refreshed.id || '').toUpperCase().trim() || stid === selClean;
+          });
+
+        if (isSoldOrDead) {
+          setSelectedGoatForTasks(null);
+          return;
+        }
+
         setSelectedGoatForTasks(prev => {
           if (!prev) return refreshed;
           return {
@@ -110,10 +124,25 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         });
       }
     }
-  }, [goats]);
+  }, [goats, sales]);
 
   // Strictly real quarantined goats from farm database (NO PREPOPULATED DUMMY DATA)
+  // Any animal sold: they are NOT supposed to be on the quarantine list even if they haven't finished activities
   const activeQuarantineGoats = useMemo(() => {
+    const soldGoatKeys = new Set<string>();
+    (sales || []).forEach(s => {
+      const gTag = (s.goat_id || '').toUpperCase().trim();
+      if (gTag) {
+        soldGoatKeys.add(gTag);
+        soldGoatKeys.add(gTag.replace(/^#/, ''));
+      }
+      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
+      if (tagNum) {
+        soldGoatKeys.add(tagNum);
+        soldGoatKeys.add(tagNum.replace(/^#/, ''));
+      }
+    });
+
     const activeQuarantineKeys = new Set(
       quarantineRecords
         .filter(q => q.status === 'Active')
@@ -122,10 +151,22 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
         ])
     );
+
     return goats.filter(g => {
+      // Exclude dead or deceased goats
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
+
       const gTag = (g.tag_number || '').toUpperCase().trim();
       const gTagClean = gTag.replace(/^#/, '');
       const gId = (g.id || '').toUpperCase().trim();
+
+      // STRICT RULE: Any animal sold MUST NOT be on the quarantine list under any circumstances
+      if (soldGoatKeys.has(gTag) || soldGoatKeys.has(gTagClean) || soldGoatKeys.has(gId)) return false;
+
+      // Filter ghost tags
+      if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
+
       return (
         g.status === 'Quarantine' ||
         activeQuarantineKeys.has(gTag) ||
@@ -133,7 +174,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         activeQuarantineKeys.has(gId)
       );
     });
-  }, [goats, quarantineRecords]);
+  }, [goats, quarantineRecords, sales]);
 
   // Helper to extract quarantine details, pen, 30-day timeline, routines and progress for a goat
   const getGoatQuarantineInfo = (goat: GoatRecord) => {
@@ -238,22 +279,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   // Strictly Real Stat Card Counts
   const totalInQuarantine = activeQuarantineGoats.length;
   const readyForClearanceCount = activeQuarantineGoats.filter(g => getGoatQuarantineInfo(g).isAllCompleted).length;
-
-  // Real Routines Statistics (Total routines scheduled across 30-day work)
-  const { totalRoutinesCount, completedRoutinesCount, pendingRoutinesCount } = useMemo(() => {
-    let total = 0;
-    let completed = 0;
-    activeQuarantineGoats.forEach(g => {
-      const info = getGoatQuarantineInfo(g);
-      total += info.totalCount;
-      completed += info.completedCount;
-    });
-    return {
-      totalRoutinesCount: total,
-      completedRoutinesCount: completed,
-      pendingRoutinesCount: Math.max(0, total - completed),
-    };
-  }, [activeQuarantineGoats]);
 
   // Handler: Tap routine checkbox to toggle completion
   // CRITICAL REQUIREMENT: DOES NOT MOVE THE ANIMAL TO HERD!
@@ -396,32 +421,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         )}
       </div>
 
-      {/* Pill Subtabs: Quarantine Animals (Active) / Routines (Reference) */}
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab('tasks')}
-          className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'tasks'
-              ? 'bg-[#0F4C3A] text-white shadow-xs'
-              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-          }`}
-        >
-          Quarantine Animals
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('routines')}
-          className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'routines'
-              ? 'bg-[#0F4C3A] text-white shadow-xs'
-              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-          }`}
-        >
-          Routines
-        </button>
-      </div>
-
       {/* ========================================================================= */}
       {/* 2. THREE STAT CARDS ROW (Hidden for Vet to simplify frontline view)       */}
       {/* ========================================================================= */}
@@ -449,31 +448,22 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             </div>
           </div>
 
-          {/* Card 2: Routines (Functional: tracks all 30-day routines & toggles routines view on click) */}
-          <div
-            onClick={() => setActiveTab(activeTab === 'routines' ? 'tasks' : 'routines')}
-            title="Click to view full 30-Day Biosecurity Protocol & Routines Reference"
-            className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-600 rounded-2xl p-5 shadow-2xs flex items-center gap-4 transition-all cursor-pointer group"
-          >
-            <div className="w-14 h-14 rounded-full bg-amber-100/90 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Stethoscope className="w-7 h-7" />
+          {/* Card 2: In Observation (Active clinical isolation monitoring) */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-amber-100/90 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-7 h-7" />
             </div>
             <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
-                  Routines
-                </span>
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
-                  30-Day Work
-                </span>
-              </div>
+              <span className="text-xs font-semibold text-stone-600 dark:text-stone-400 block">
+                In Observation
+              </span>
               <div className="text-3xl sm:text-4xl font-black text-stone-900 dark:text-white mt-0.5 tracking-tight font-sans">
-                {totalRoutinesCount}
+                {activeQuarantineGoats.filter(g => !getGoatQuarantineInfo(g).isAllCompleted).length}
               </div>
               <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
-                {totalRoutinesCount > 0
-                  ? `${completedRoutinesCount} completed · ${pendingRoutinesCount} scheduled`
-                  : '6 routines per 30-day quarantine'}
+                {availablePens.length > 0
+                  ? `${availablePens.length} isolation pen${availablePens.length === 1 ? '' : 's'} assigned`
+                  : 'Active clinical monitoring'}
               </span>
             </div>
           </div>
@@ -496,10 +486,9 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       )}
 
       {/* ========================================================================= */}
-      {/* 3. MAIN CONTENT: TASKS VIEW VS ROUTINES SOP VIEW                         */}
+      {/* 3. MAIN CONTENT: QUARANTINE ANIMALS MONITOR                               */}
       {/* ========================================================================= */}
-      {activeTab === 'tasks' ? (
-        <div className="space-y-4">
+      <div className="space-y-4">
           {/* FILTER & SEARCH BAR */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-3 sm:p-3.5 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             {/* Search Input */}
@@ -898,72 +887,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             </div>
           </div>
         </div>
-      ) : (
-        /* ========================================================================= */
-        /* ROUTINES TAB: STANDARD 30-DAY BIOSECURITY PROTOCOLS & SOP REFERENCE      */
-        /* ========================================================================= */
-        <div className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-stone-800">
-            <div>
-              <h3 className="text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-[#0F4C3A] dark:text-emerald-400" />
-                <span>Standard 30-Day Biosecurity Quarantine Protocol</span>
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                Quarantine activities are conducted across a full 30-day clinical observation timeline before releasing livestock to the general herd.
-              </p>
-            </div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-              30-Day Protocol Work
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-            {DEFAULT_QUARANTINE_ROUTINES.map((routine, idx) => {
-              const icons = [
-                <Syringe key="1" className="w-4 h-4 text-emerald-600" />,
-                <Stethoscope key="2" className="w-4 h-4 text-blue-600" />,
-                <ShieldCheck key="3" className="w-4 h-4 text-amber-600" />,
-                <Activity key="4" className="w-4 h-4 text-purple-600" />,
-                <CheckSquare key="5" className="w-4 h-4 text-teal-600" />,
-                <UserCheck key="6" className="w-4 h-4 text-rose-600" />,
-              ];
-
-              return (
-                <div
-                  key={routine.id}
-                  className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-850/60 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                      {icons[idx % icons.length]}
-                      <span>Routine {idx + 1}</span>
-                    </span>
-                    <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
-                      Day {routine.dayOffset} of 30
-                    </span>
-                  </div>
-                  <h4 className="font-semibold text-stone-800 dark:text-stone-200 text-xs">
-                    {routine.name}
-                  </h4>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
-                    {routine.category === 'deworming' &&
-                      'Broad-spectrum anthelmintic drench (e.g., Albendazole or Levamisole) to eliminate internal nematodes and barber pole worms.'}
-                    {routine.category === 'checkup' &&
-                      'Physical vitals audit: rectal temp (38.5–39.7°C), eye conjunctiva mucous membranes, pulse rate, and rumen motility inspection.'}
-                    {routine.category === 'vaccine' &&
-                      'Primary or booster CD&T immunization (Clostridium perfringens Types C & D and Tetanus toxoid vaccine).'}
-                    {routine.category === 'hoof' &&
-                      'Foot rot disinfection with 10% zinc sulfate footbath, hoof wall trimming, and ectoparasite / mange mite skin screening.'}
-                    {routine.category === 'clearance' &&
-                      'Final veterinary review and clinical health confirmation. Must be completed before release to General Herd.'}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
       {/* 4. MODAL: QUARANTINE TASKS / ACTIVITIES DRAWER (30-DAY TIMELINE)          */}

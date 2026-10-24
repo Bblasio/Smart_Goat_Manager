@@ -60,6 +60,8 @@ const MainLayout: React.FC = () => {
     setActiveStaffUser,
     recordsLoaded,
     vaccinationEvents,
+    sales,
+    quarantineRecords,
   } = useFarm();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
@@ -83,8 +85,32 @@ const MainLayout: React.FC = () => {
   });
 
   const notifications = useMemo(
-    () => getFarmNotifications(goats, breeding, health, feeds, medications, farmTasks || [], undefined, fodder, vaccinationEvents),
-    [goats, breeding, health, feeds, medications, farmTasks, fodder, vaccinationEvents]
+    () =>
+      getFarmNotifications(
+        goats,
+        breeding,
+        health,
+        feeds,
+        medications,
+        farmTasks || [],
+        undefined,
+        fodder,
+        vaccinationEvents,
+        sales,
+        quarantineRecords
+      ),
+    [
+      goats,
+      breeding,
+      health,
+      feeds,
+      medications,
+      farmTasks,
+      fodder,
+      vaccinationEvents,
+      sales,
+      quarantineRecords,
+    ]
   );
 
   // Active un-dismissed alerts for today

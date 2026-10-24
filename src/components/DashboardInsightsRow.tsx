@@ -160,6 +160,8 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       const gTag = (g.tag_number || '').toUpperCase().trim();
       const gTagClean = gTag.replace(/^#/, '');
       const gId = (g.id || '').toUpperCase().trim();
+      if (soldGoatIds.has(gTag) || soldGoatIds.has(gTagClean) || soldGoatIds.has(gId)) return false;
+      if (deadGoatIds.has(gTag) || deadGoatIds.has(gTagClean) || deadGoatIds.has(gId)) return false;
       if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
       return (
         g.status === 'Quarantine' ||
@@ -168,7 +170,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
         activeQuarantineKeys.has(gId)
       );
     }).length;
-  }, [goats, quarantineRecords]);
+  }, [goats, quarantineRecords, soldGoatIds, deadGoatIds]);
 
   // Under Treatment: fetched directly from Health records with status 'Under Treatment'
   const underTreatmentCount = useMemo(() => {

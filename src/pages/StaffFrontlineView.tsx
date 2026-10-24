@@ -108,8 +108,7 @@ export const StaffFrontlineView: React.FC = () => {
     | 'weigh'
     | 'stock'
     | 'machinery'
-    | 'expense'
-    | 'sales';
+    | 'expense';
 
   const [activeRecordAction, setActiveRecordAction] = useState<RecordSubAction | null>(null);
 
@@ -122,9 +121,8 @@ export const StaffFrontlineView: React.FC = () => {
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // -------------------------------------------------------------
-  // 1. TASKS: Standard Daily Tasks & Recent Operations Feed
+  // 1. TASKS: Standard Daily Tasks
   // -------------------------------------------------------------
-  const [taskTab, setTaskTab] = useState<'pending' | 'recent'>('pending');
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskCategory, setNewTaskCategory] = useState<'feeding' | 'routine' | 'hoof' | 'farm_record'>('feeding');
@@ -163,150 +161,64 @@ export const StaffFrontlineView: React.FC = () => {
     return false;
   };
 
+  // Real-time set of sold and dead animals - strictly excluded from all frontline daily tasks
+  const soldAndDeadGoatKeys = useMemo(() => {
+    const keys = new Set<string>();
+    (sales || []).forEach(s => {
+      const gTag = (s.goat_id || '').toUpperCase().trim();
+      if (gTag) {
+        keys.add(gTag);
+        keys.add(gTag.replace(/^#/, ''));
+      }
+      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
+      if (tagNum) {
+        keys.add(tagNum);
+        keys.add(tagNum.replace(/^#/, ''));
+      }
+    });
+    goats.forEach(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) {
+        const tag = (g.tag_number || '').toUpperCase().trim();
+        const id = (g.id || '').toUpperCase().trim();
+        if (tag) {
+          keys.add(tag);
+          keys.add(tag.replace(/^#/, ''));
+        }
+        if (id) {
+          keys.add(id);
+          keys.add(id.replace(/^#/, ''));
+        }
+      }
+    });
+    return keys;
+  }, [sales, goats]);
+
+  const isTaskForSoldOrDeadGoat = (t: FarmTaskItem): boolean => {
+    if (t.goat_id) {
+      const gid = t.goat_id.toUpperCase().trim();
+      const gidClean = gid.replace(/^#/, '');
+      if (soldAndDeadGoatKeys.has(gid) || soldAndDeadGoatKeys.has(gidClean)) return true;
+    }
+    const text = `${t.title || ''} ${t.description || ''}`.toUpperCase();
+    for (const key of soldAndDeadGoatKeys) {
+      if (key && key.length >= 3) {
+        const regex = new RegExp(`(^|[^A-Z0-9])#?${key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^A-Z0-9]|$)`, 'i');
+        if (regex.test(text)) return true;
+      }
+    }
+    return false;
+  };
+
   const staffDailyTasks = useMemo(() => {
-    return farmTasks.filter(t => !isMedicalTask(t));
-  }, [farmTasks]);
+    return farmTasks.filter(t => !isMedicalTask(t) && !isTaskForSoldOrDeadGoat(t));
+  }, [farmTasks, soldAndDeadGoatKeys]);
 
   const pendingTasks = useMemo(() => {
     return staffDailyTasks.filter(t => !t.is_completed);
   }, [staffDailyTasks]);
 
-  // Strictly personal activities performed by this staff member (max 20, privacy-preserved & deduplicated)
-  const myRecentActivities = useMemo(() => {
-    const currentId = activeStaffUser?.id;
-    const currentName = (activeStaffUser?.full_name || staffName || '').toLowerCase().trim();
-    const currentUsername = (activeStaffUser?.username || '').toLowerCase().trim();
 
-    const userActivities = (activities || []).filter(act => {
-      // 1. Direct ID match
-      if (currentId && act.user_id && act.user_id === currentId) {
-        return true;
-      }
-      // 2. Exact user_name match
-      const actUserName = (act.user_name || '').toLowerCase().trim();
-      if (currentName && actUserName === currentName) {
-        return true;
-      }
-      if (currentUsername && actUserName === currentUsername) {
-        return true;
-      }
-      // 3. Action string starts with or mentions staff name
-      if (currentName && act.action) {
-        const actLower = act.action.toLowerCase();
-        if (actLower.startsWith(currentName) || actLower.includes(`${currentName} `)) {
-          return true;
-        }
-      }
-      // 4. Fallback for username match in act.action
-      if (currentUsername && act.action) {
-        const actLower = act.action.toLowerCase();
-        if (actLower.startsWith(currentUsername) || actLower.includes(`${currentUsername} `)) {
-          return true;
-        }
-      }
-      return false;
-    });
-
-    // Most recent first
-    const sorted = [...userActivities].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-
-    // Deduplicate same-time or companion double-logged actions (e.g. stock movement + stock usage)
-    const deduped: typeof userActivities = [];
-    for (const item of sorted) {
-      const itemActionNorm = item.action ? item.action.toLowerCase() : '';
-      const itemTime = new Date(item.timestamp).getTime();
-
-      const isDuplicate = deduped.some(existing => {
-        const existingTime = new Date(existing.timestamp).getTime();
-        // If logged within 10 seconds of each other
-        if (Math.abs(itemTime - existingTime) > 10000) return false;
-
-        const existingActionNorm = existing.action ? existing.action.toLowerCase() : '';
-
-        // Exact match
-        if (itemActionNorm === existingActionNorm) return true;
-
-        // Stock duplicate pair (e.g. "issued stock: ..." & "recorded stock movement: ...")
-        if (itemActionNorm.includes('stock') && existingActionNorm.includes('stock')) return true;
-
-        // Breeding duplicate pair
-        if (itemActionNorm.includes('mating') && existingActionNorm.includes('mating')) return true;
-
-        // Mortality duplicate pair
-        if (
-          (itemActionNorm.includes('mortality') || itemActionNorm.includes('death')) &&
-          (existingActionNorm.includes('mortality') || existingActionNorm.includes('death'))
-        ) {
-          return true;
-        }
-
-        // Expense duplicate pair
-        if (itemActionNorm.includes('expense') && existingActionNorm.includes('expense')) return true;
-
-        // Sale duplicate pair
-        if (itemActionNorm.includes('sale') && existingActionNorm.includes('sale')) return true;
-
-        return false;
-      });
-
-      if (!isDuplicate) {
-        deduped.push(item);
-      }
-    }
-
-    return deduped.slice(0, 20);
-  }, [activities, activeStaffUser, staffName]);
-
-  const formatActionDisplay = (actionText: string) => {
-    if (!actionText) return '';
-    let formatted = actionText.trim();
-
-    // Strip staff name/username if prepended at the start (e.g. "blasio issued stock: ..." -> "Issued stock: ...")
-    const knownNames = [
-      activeStaffUser?.full_name,
-      activeStaffUser?.username,
-      staffName,
-      'blasio',
-      'lula',
-    ].filter(Boolean) as string[];
-
-    for (const name of knownNames) {
-      const trimmed = name.trim();
-      if (!trimmed) continue;
-      const regex = new RegExp(`^${trimmed}\\s+`, 'i');
-      if (regex.test(formatted)) {
-        formatted = formatted.replace(regex, '');
-        // Capitalize first letter
-        formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-        break;
-      }
-    }
-
-    // Clean up common prefixes to match active record statement style
-    if (/^logged mating:\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^logged mating:\s*/i, 'Recorded mating event: ');
-    } else if (/^logged kidding:\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^logged kidding:\s*/i, 'Recorded birth / kidding delivery: ');
-    } else if (/^reported sick goat:?\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^reported sick goat:?\s*/i, 'Reported sick goat: ');
-    } else if (/^reported death of:?\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^reported death of:?\s*/i, 'Reported death of: ');
-    } else if (/^reported mortality:?\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^reported mortality:?\s*/i, 'Recorded mortality: ');
-    } else if (/^weighed kid:?\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^weighed kid:?\s*/i, 'Weighed kid: ');
-    } else if (/^issued stock:\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^issued stock:\s*/i, 'Issued stock: ');
-    } else if (/^started Doe Flushing protocol for\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^started Doe Flushing protocol for\s*/i, 'Started Doe Flushing for ');
-    } else if (/^recorded Buck Prep for\s*/i.test(formatted)) {
-      formatted = formatted.replace(/^recorded Buck Prep for\s*/i, 'Recorded Buck Prep for ');
-    }
-
-    return formatted;
-  };
 
   const handleToggleTask = async (task: FarmTaskItem) => {
     await runWithLoading(
@@ -1144,118 +1056,6 @@ export const StaffFrontlineView: React.FC = () => {
     );
   };
 
-  // 10. Record Sale - Connected directly to Sale Module on main system
-  const [saleGoatTag, setSaleGoatTag] = useState('');
-  const [saleBuyerName, setSaleBuyerName] = useState('');
-  const [saleAmount, setSaleAmount] = useState<number | ''>('');
-  const [saleDate, setSaleDate] = useState(todayStr);
-  const [saleError, setSaleError] = useState<string | null>(null);
-
-  const selectedSaleGoat = useMemo(() => {
-    if (!saleGoatTag.trim()) return null;
-    const cleanInput = saleGoatTag.trim().toUpperCase();
-    return goats.find(
-      g =>
-        g.tag_number.toUpperCase() === cleanInput ||
-        g.id === saleGoatTag.trim() ||
-        (g.name && g.name.trim().toUpperCase() === cleanInput)
-    );
-  }, [goats, saleGoatTag]);
-
-  const handleSaleGoatSelect = (tag: string) => {
-    setSaleGoatTag(tag);
-    setSaleError(null);
-  };
-
-  const handleSubmitSale = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!saleGoatTag.trim()) {
-      setSaleError('Please select a goat from the herd.');
-      return;
-    }
-
-    const trimmedInput = saleGoatTag.trim();
-    const existingGoat = goats.find(
-      g =>
-        g.tag_number.toUpperCase() === trimmedInput.toUpperCase() ||
-        g.id === trimmedInput ||
-        (g.name && g.name.trim().toLowerCase() === trimmedInput.toLowerCase())
-    );
-
-    if (!existingGoat) {
-      setSaleError(`Cannot sell goat: "${trimmedInput}" is not in your herd list by Tag ID or Name.`);
-      return;
-    }
-
-    if (existingGoat.status === 'Sold') {
-      setSaleError(
-        `Cannot sell goat: Goat ${existingGoat.tag_number}${
-          existingGoat.name ? ` (${existingGoat.name})` : ''
-        } is already marked as Sold.`
-      );
-      return;
-    }
-
-    if (existingGoat.status === 'Dead' || existingGoat.status === 'Deceased') {
-      setSaleError(
-        `Cannot sell goat: Goat ${existingGoat.tag_number}${
-          existingGoat.name ? ` (${existingGoat.name})` : ''
-        } is recorded as Deceased / Dead in farm records.`
-      );
-      return;
-    }
-
-    if (!saleAmount || Number(saleAmount) <= 0) {
-      setSaleError('Please enter a valid sale price.');
-      return;
-    }
-
-    await runWithLoading(
-      async () => {
-        const costPrice =
-          typeof existingGoat.purchase_price === 'number' ? existingGoat.purchase_price : 0;
-        const profitLossVal = Number(saleAmount) - costPrice;
-
-        await addSale({
-          goat_id: existingGoat.tag_number,
-          buyer_name: saleBuyerName.trim() || 'Verified Buyer',
-          price: Number(saleAmount),
-          sale_date: saleDate || todayStr,
-          purchase_price: costPrice,
-          profit_loss: profitLossVal,
-          seller_name: staffName,
-          group: existingGoat.group,
-        });
-
-        await updateGoat(existingGoat.id, {
-          status: 'Sold',
-        });
-
-        await logActivity(
-          `Recorded sale of Goat ${existingGoat.tag_number.replace(/^#+/, '')} to ${saleBuyerName.trim() || 'Verified Buyer'}`,
-          'General',
-          `Amount: ${formatCurrency(Number(saleAmount))} • Profit/Loss: ${
-            profitLossVal >= 0 ? '+' : ''
-          }${formatCurrency(profitLossVal)}`
-        );
-
-        showToast(
-          `Goat ${existingGoat.tag_number} sale of ${formatCurrency(
-            Number(saleAmount)
-          )} recorded! Status updated to Sold.`,
-          'success'
-        );
-        setSaleGoatTag('');
-        setSaleBuyerName('');
-        setSaleAmount('');
-        setSaleError(null);
-        setActiveRecordAction(null);
-      },
-      `Recording sale for ${existingGoat.tag_number.replace(/^#+/, '')}...`,
-      `Updating livestock & accounts`
-    );
-  };
-
   // -------------------------------------------------------------
   // 4. ALERTS DATA
   // -------------------------------------------------------------
@@ -1300,7 +1100,7 @@ export const StaffFrontlineView: React.FC = () => {
     return alertsList.filter(a => !dismissedAlerts.includes(a.id));
   }, [alertsList, dismissedAlerts]);
 
-  // Record action menu definition matching image_17c9a09e.png
+  // Record action menu definition matching frontline staff operations (Sales reserved for Farm Owner)
   const RECORD_ACTION_MENU = [
     {
       id: 'sick' as const,
@@ -1356,12 +1156,6 @@ export const StaffFrontlineView: React.FC = () => {
       icon: Receipt,
       circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
     },
-    {
-      id: 'sales' as const,
-      label: 'Sell Goat',
-      icon: ShoppingBag,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
-    },
   ];
 
   return (
@@ -1413,192 +1207,81 @@ export const StaffFrontlineView: React.FC = () => {
         {activeTab === 'tasks' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
-                <button
-                  type="button"
-                  id="tab-tasks-pending"
-                  onClick={() => setTaskTab('pending')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    taskTab === 'pending'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                      : 'text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Pending ({pendingTasks.length})
-                </button>
-                <button
-                  type="button"
-                  id="tab-tasks-recent"
-                  onClick={() => setTaskTab('recent')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    taskTab === 'recent'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                      : 'text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Recent ({myRecentActivities.length})
-                </button>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
+                  <CheckSquare className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2 leading-none">
+                    <span>Daily Farm Tasks</span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      {pendingTasks.length} pending
+                    </span>
+                  </h2>
+                  <p className="text-xs text-stone-500 mt-1">Operational assignments & routine checklist</p>
+                </div>
               </div>
 
               <button
                 type="button"
+                id="btn-add-frontline-task"
                 onClick={() => setShowAddTaskModal(true)}
-                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Task</span>
               </button>
             </div>
 
-            {/* Task list or Recent Personal Activities list */}
-            {taskTab === 'pending' ? (
-              pendingTasks.length === 0 ? (
-                <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                  <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-                  <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Pending Tasks</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {pendingTasks.map(task => (
-                    <div
-                      key={task.id}
-                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                            {task.category}
+            {/* Task list */}
+            {pendingTasks.length === 0 ? (
+              <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Pending Tasks</p>
+                <p className="text-xs text-stone-500 mt-1">All daily operational tasks have been completed.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {pendingTasks.map(task => (
+                  <div
+                    key={task.id}
+                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                          {task.category}
+                        </span>
+                        {task.due_date && (
+                          <span className="text-[11px] text-stone-500 flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {task.due_date}
                           </span>
-                          {task.due_date && (
-                            <span className="text-[11px] text-stone-500 flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {task.due_date}
-                            </span>
-                          )}
-                          {task.urgency === 'urgent' && (
-                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                              Urgent
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
-                          {task.title}
-                        </p>
-                        {task.description && (
-                          <p className="text-xs text-stone-500 mt-0.5 line-clamp-1">{task.description}</p>
+                        )}
+                        {task.urgency === 'urgent' && (
+                          <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
+                            Urgent
+                          </span>
                         )}
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTask(task)}
-                        className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Done</span>
-                      </button>
+                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
+                        {task.title}
+                      </p>
+                      {task.description && (
+                        <p className="text-xs text-stone-500 mt-0.5 line-clamp-1">{task.description}</p>
+                      )}
                     </div>
-                  ))}
-                </div>
-              )
-            ) : (
-              /* Strictly Personal Recent Activities (Privacy-Preserved, Max 20) */
-              <div className="space-y-3">
-                {myRecentActivities.length === 0 ? (
-                  <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-2">
-                    <Clock className="w-9 h-9 text-stone-400 mx-auto mb-1" />
-                    <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Personal Activities Recorded Yet</p>
-                    <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                      Operations you perform (such as mating records, health checkups, kid weighing, feeding, and task completions) will be logged here in your personal history (max 20).
-                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTask(task)}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Done</span>
+                    </button>
                   </div>
-                ) : (
-                  <div className="space-y-2">
-                    {myRecentActivities.map(act => {
-                      let timeStr = '';
-                      if (act.timestamp) {
-                        try {
-                          const dateObj = new Date(act.timestamp);
-                          const isToday = act.timestamp.startsWith(todayStr);
-                          if (isToday) {
-                            timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                          } else {
-                            timeStr = `${dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-                          }
-                        } catch {
-                          timeStr = act.timestamp;
-                        }
-                      }
-
-                      return (
-                        <div
-                          key={act.id}
-                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-start gap-3"
-                        >
-                          <div
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-                              act.category === 'Breeding'
-                                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
-                                : act.category === 'Health'
-                                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400'
-                                : act.category === 'Feed'
-                                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400'
-                                : act.category === 'Mortality'
-                                ? 'bg-stone-100 dark:bg-stone-800 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
-                                : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
-                            }`}
-                          >
-                            {act.category === 'Breeding' ? (
-                              <GitMerge className="w-4 h-4" />
-                            ) : act.category === 'Health' ? (
-                              <Stethoscope className="w-4 h-4" />
-                            ) : act.category === 'Feed' ? (
-                              <Package className="w-4 h-4" />
-                            ) : act.category === 'Mortality' ? (
-                              <Skull className="w-4 h-4" />
-                            ) : (
-                              <CheckCircle2 className="w-4 h-4" />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                                  act.category === 'Breeding'
-                                    ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                                    : act.category === 'Health'
-                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
-                                    : act.category === 'Feed'
-                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                }`}
-                              >
-                                {act.category}
-                              </span>
-                              {timeStr && (
-                                <span className="text-[11px] font-medium text-stone-400 flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {timeStr}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
-                              {formatActionDisplay(act.action)}
-                            </p>
-
-                            {act.details && (
-                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 bg-stone-50 dark:bg-stone-800/60 px-2 py-1 rounded-lg border border-stone-200/60 dark:border-stone-800">
-                                {act.details}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                ))}
               </div>
             )}
 
@@ -2606,180 +2289,7 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 10. RECORD SALE - Directly connected to Sale Module on main system */}
-                {activeRecordAction === 'sales' && (
-                  <form onSubmit={handleSubmitSale} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                          <TrendingUp className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
-                            Log Farm Revenue / Sale
-                          </h3>
-                          <p className="text-xs text-stone-500">
-                            Record animal sale proceeds and update herd status to Sold
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveRecordAction(null)}
-                        className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 p-1 cursor-pointer"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    </div>
 
-                    {saleError && (
-                      <div className="p-3 bg-rose-50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                        <span>{saleError}</span>
-                      </div>
-                    )}
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
-                          Select Goat from Herd to Sell *
-                        </label>
-                        <span className="text-[11px] text-stone-500 font-medium">
-                          {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased').length} available to sell
-                        </span>
-                      </div>
-
-                      {goats.length === 0 ? (
-                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
-                          ⚠️ No goats currently registered in your herd. Please add goats first before recording sales.
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <select
-                            id="input-revenue-goat-id"
-                            value={selectedSaleGoat ? selectedSaleGoat.tag_number : ''}
-                            onChange={e => handleSaleGoatSelect(e.target.value)}
-                            className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
-                          >
-                            <option value="">-- Choose Goat from Herd --</option>
-                            {goats.map(g => (
-                              <option
-                                key={g.id}
-                                value={g.tag_number}
-                                disabled={g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased'}
-                              >
-                                {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Sold' : (g.status === 'Dead' || g.status === 'Deceased') ? ' — Deceased (Dead)' : ''}
-                              </option>
-                            ))}
-                          </select>
-
-                          <input
-                            type="text"
-                            placeholder="Or enter Goat ID or Name..."
-                            value={saleGoatTag}
-                            onChange={e => handleSaleGoatSelect(e.target.value)}
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono font-semibold"
-                          />
-
-                          {selectedSaleGoat && (
-                            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold">
-                                {selectedSaleGoat.tag_number.replace(/^#+/, '')} {selectedSaleGoat.name ? `• ${selectedSaleGoat.name}` : ''} • {selectedSaleGoat.breed}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                {typeof selectedSaleGoat.purchase_price === 'number' && selectedSaleGoat.purchase_price > 0 && (
-                                  <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                                    Cost: {formatCurrency(selectedSaleGoat.purchase_price)}
-                                  </span>
-                                )}
-                                <span className="text-[11px] font-mono bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-md text-emerald-800 dark:text-emerald-300">
-                                  Status: {selectedSaleGoat.status || 'Active'}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Buyer Name / Client *
-                      </label>
-                      <input
-                        id="input-revenue-buyer"
-                        type="text"
-                        required
-                        value={saleBuyerName}
-                        onChange={e => {
-                          setSaleBuyerName(e.target.value);
-                          setSaleError(null);
-                        }}
-                        placeholder="e.g. David Mwangi or Rift Valley Livestock"
-                        className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Sale Price ({currency}) *
-                        </label>
-                        <input
-                          id="input-revenue-price"
-                          type="number"
-                          min="1"
-                          required
-                          value={saleAmount}
-                          onChange={e => {
-                            setSaleAmount(e.target.value ? parseFloat(e.target.value) : '');
-                            setSaleError(null);
-                          }}
-                          placeholder="e.g. 28000"
-                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-bold"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Sale Date *
-                        </label>
-                        <input
-                          id="input-revenue-date"
-                          type="date"
-                          required
-                          value={saleDate}
-                          onChange={e => setSaleDate(e.target.value)}
-                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Projected Profit / Loss Display */}
-                    {selectedSaleGoat && typeof selectedSaleGoat.purchase_price === 'number' && Number(saleAmount) > 0 && (
-                      <div
-                        className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold ${
-                          Number(saleAmount) - selectedSaleGoat.purchase_price >= 0
-                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                            : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
-                        }`}
-                      >
-                        <span>Projected Financial Return:</span>
-                        <span className="text-sm font-mono">
-                          {Number(saleAmount) - selectedSaleGoat.purchase_price >= 0 ? '+' : ''}
-                          {formatCurrency(Number(saleAmount) - selectedSaleGoat.purchase_price)}
-                        </span>
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                    >
-                      Record Farm Sale
-                    </button>
-                  </form>
-                )}
               </div>
             )}
           </div>

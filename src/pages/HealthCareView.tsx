@@ -1416,7 +1416,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
-                        <span>Feedback</span>
+                        <span>Attend</span>
                       </button>
                     ) : (
                       <button
@@ -1611,10 +1611,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                               type="button"
                               onClick={() => handleOpenEditMortality(item)}
                               className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
-                              title="Provide Clinical Necropsy Feedback"
+                              title="Attend to Clinical Necropsy"
                             >
                               <Edit2 className="w-3 h-3" />
-                              <span>Feedback</span>
+                              <span>Attend</span>
                             </button>
                           )}
 
@@ -1705,16 +1705,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   </span>
                                 )}
 
-                                {/* Vet Side: Feedback button only when unattended; disappears when attended! */}
+                                {/* Vet Side: Attend button only when unattended; disappears when attended! */}
                                 {isVet && !item.is_attended && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditMortality(item)}
                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
-                                    title="Provide Veterinary Clinical Feedback & Necropsy Findings"
+                                    title="Attend to Veterinary Clinical Necropsy Findings"
                                   >
                                     <Edit2 className="w-3 h-3" />
-                                    <span>Feedback</span>
+                                    <span>Attend</span>
                                   </button>
                                 )}
 
@@ -2372,7 +2372,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   {isSubmittingMortality
                     ? 'Saving...'
                     : editingMortalityItem
-                    ? 'Save Feedback'
+                    ? (isVet ? 'Save & Attend' : 'Save Details')
                     : 'Record Mortality'}
                 </button>
               </div>

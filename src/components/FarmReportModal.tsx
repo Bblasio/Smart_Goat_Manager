@@ -19,9 +19,12 @@ import {
   TrendingUp,
   AlertCircle,
   CheckCircle2,
-  FileCode,
-  Tag
+  Tag,
+  FileSpreadsheet
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 export type ReportCategory = 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding';
 export type DurationPreset = 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
@@ -840,145 +843,663 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 </html>`;
   };
 
-  // 1. Direct Print Function (Uses dedicated hidden iframe with native print fallback)
-  const handlePrint = () => {
+  // 1. Download Genuine PDF File (jsPDF + autoTable with branded headers and clean pagination)
+  const handleDownloadPDF = () => {
     try {
-      showToast('Opening print dialog for ' + durationLabel + ' ' + reportCategory + ' report...');
-      
-      // Attempt iframe printing for isolated clean styling
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
+      showToast('Generating official PDF report...');
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 14;
 
-      const htmlContent = generatePrintableHTML();
-      const doc = iframe.contentWindow?.document;
-      if (doc) {
-        doc.open();
-        doc.write(htmlContent);
-        doc.close();
+      const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
+      const activeEmail = user?.email || 'farm@smartgoatfarm.com';
+      const activePhone = user?.phone || '—';
+      const activeLocation = user?.location || '—';
 
-        setTimeout(() => {
-          try {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-          } catch (e) {
-            console.warn('Iframe print failed, falling back to window.print():', e);
-            window.print();
-          } finally {
-            setTimeout(() => {
-              try { document.body.removeChild(iframe); } catch {}
-            }, 3000);
+      let reportTitle = 'FARM OPERATIONS & PRODUCTION REPORT';
+      if (reportCategory === 'sales') reportTitle = 'OFFICIAL GOAT SALES & COMMERCIAL REVENUE LEDGER';
+      else if (reportCategory === 'expenditure') reportTitle = 'OFFICIAL FARM EXPENDITURE & OPERATING COST AUDIT';
+      else if (reportCategory === 'milk') reportTitle = 'DAIRY PRODUCTION & MILK HARVEST REPORT';
+      else if (reportCategory === 'health') reportTitle = 'VETERINARY CARE & CLINICAL INTERVENTIONS AUDIT';
+      else if (reportCategory === 'breeding') reportTitle = 'BREEDING CYCLES & GESTATION REGISTRY';
+
+      // Top green accent bar
+      doc.setFillColor(15, 110, 86);
+      doc.rect(margin, 10, pageWidth - margin * 2, 2.5, 'F');
+
+      // Farm Brand Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(17, 24, 39);
+      doc.text(activeFarmName, margin, 20);
+
+      // Category badge
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 110, 86);
+      doc.text(`OFFICIAL ${reportCategory.toUpperCase()} AUDIT REPORT`, margin, 25.5);
+
+      // Farm contact metadata
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`Email: ${activeEmail}  |  Phone: ${activePhone}  |  Location: ${activeLocation}`, margin, 30.5);
+
+      // Right-side document metadata
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`Reporting Window: ${durationLabel}`, pageWidth - margin, 19, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`Date Range: ${startDate} to ${endDate}`, pageWidth - margin, 24, { align: 'right' });
+      doc.text(`Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, pageWidth - margin, 29, { align: 'right' });
+      doc.text(`Audit Ref: ${docRefId}`, pageWidth - margin, 34, { align: 'right' });
+
+      // Divider line
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.4);
+      doc.line(margin, 36.5, pageWidth - margin, 36.5);
+
+      // Section title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(reportTitle, margin, 42.5);
+
+      const startY = 48;
+
+      if (reportCategory === 'expenditure') {
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Date' },
+            { content: 'Category' },
+            { content: 'Expense Title' },
+            { content: 'Receipt / Ref #' },
+            { content: 'Notes' },
+            { content: 'Amount (KES)', styles: { halign: 'right' } }
+          ]],
+          body: filteredExpenses.length > 0
+            ? filteredExpenses.map(e => [
+                e.date,
+                e.category || 'Other',
+                e.title,
+                e.receipt_number || '—',
+                e.notes || '—',
+                Number(e.amount).toLocaleString()
+              ])
+            : [['—', '—', 'No expenditure logged in this duration', '—', '—', '0']],
+          foot: [[
+            { content: 'TOTAL OPERATING OUTFLOWS:', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } },
+            { content: `KES ${totalExpenditure.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } }
+          ]],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5, overflow: 'linebreak' },
+          columnStyles: {
+            0: { cellWidth: 22 },
+            1: { cellWidth: 24 },
+            2: { cellWidth: 46 },
+            3: { cellWidth: 26 },
+            4: { cellWidth: 34 },
+            5: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
           }
-        }, 500);
+        });
+
+        if (filteredMortalities.length > 0) {
+          const finalY = (doc as any).lastAutoTable?.finalY || startY + 50;
+          if (finalY < pageHeight - 40) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(185, 28, 28);
+            doc.text('Livestock Mortality Financial Loss Audit', margin, finalY + 7);
+
+            autoTable(doc, {
+              startY: finalY + 10,
+              head: [[
+                { content: 'Date' },
+                { content: 'Goat Tag' },
+                { content: 'Breed' },
+                { content: 'Cause of Death' },
+                { content: 'Recorded Loss (KES)', styles: { halign: 'right' } }
+              ]],
+              body: filteredMortalities.map(m => {
+                const g = goatMap.get((m.goat_id || '').toUpperCase());
+                const loss = Number(m.financial_loss ?? m.purchase_price ?? g?.purchase_price ?? 0);
+                return [m.death_date, m.goat_id, g?.breed || 'Goat', m.death_cause || 'Unspecified', `KES ${loss.toLocaleString()}`];
+              }),
+              foot: [[
+                { content: 'TOTAL MORTALITY LOSS:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+                { content: `KES ${totalMortalityLosses.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } }
+              ]],
+              theme: 'striped',
+              headStyles: { fillColor: [185, 28, 28], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+              footStyles: { fillColor: [254, 242, 242], textColor: [185, 28, 28], fontStyle: 'bold', fontSize: 8 },
+              styles: { fontSize: 7.5, cellPadding: 2.5 },
+              columnStyles: {
+                0: { cellWidth: 24 },
+                1: { cellWidth: 28 },
+                2: { cellWidth: 35 },
+                3: { cellWidth: 55 },
+                4: { cellWidth: 40, halign: 'right', fontStyle: 'bold' }
+              }
+            });
+          }
+        }
+      } else if (reportCategory === 'sales') {
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Date' },
+            { content: 'Goat Tag' },
+            { content: 'Breed' },
+            { content: 'Buyer Name' },
+            { content: 'Sale Price (KES)', styles: { halign: 'right' } }
+          ]],
+          body: filteredSales.length > 0
+            ? filteredSales.map(s => {
+                const g = goatMap.get(s.goat_id.toUpperCase());
+                return [s.sale_date, s.goat_id, g?.breed || 'Goat', s.buyer_name || 'Direct Sale', Number(s.price).toLocaleString()];
+              })
+            : [['—', '—', '—', 'No sales logged in this duration', '0']],
+          foot: [[
+            { content: 'TOTAL SALES REVENUE:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+            { content: `KES ${totalSalesRevenue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } }
+          ]],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 26 },
+            1: { cellWidth: 30 },
+            2: { cellWidth: 36 },
+            3: { cellWidth: 50 },
+            4: { cellWidth: 40, halign: 'right', fontStyle: 'bold' }
+          }
+        });
+      } else if (reportCategory === 'milk') {
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Date' },
+            { content: 'Goat Tag' },
+            { content: 'Morning (L)', styles: { halign: 'right' } },
+            { content: 'Evening (L)', styles: { halign: 'right' } },
+            { content: 'Daily Total (L)', styles: { halign: 'right' } }
+          ]],
+          body: filteredMilk.length > 0
+            ? filteredMilk.map(m => [m.date, m.goat_id, `${m.morning_liters} L`, `${m.evening_liters} L`, `${m.total_liters} L`])
+            : [['—', '—', '—', 'No milk harvest logged in this duration', '0 L']],
+          foot: [[
+            { content: 'TOTAL PERIOD HARVEST:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+            { content: `${totalMilkLiters} Liters`, styles: { halign: 'right', fontStyle: 'bold' } }
+          ]],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 32 },
+            1: { cellWidth: 40 },
+            2: { cellWidth: 35, halign: 'right' },
+            3: { cellWidth: 35, halign: 'right' },
+            4: { cellWidth: 40, halign: 'right', fontStyle: 'bold' }
+          }
+        });
+      } else if (reportCategory === 'health') {
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Date' },
+            { content: 'Goat Tag' },
+            { content: 'Condition / Diagnosis' },
+            { content: 'Treatment Given' },
+            { content: 'Attending Vet' },
+            { content: 'Clinical Status', styles: { halign: 'center' } }
+          ]],
+          body: filteredHealth.length > 0
+            ? filteredHealth.map(h => [h.checkup_date, h.goat_id, h.condition || '—', h.treatment || '—', h.vet_name || '—', h.status || 'Treated'])
+            : [['—', '—', 'No health records in this duration', '—', '—', '—']],
+          foot: [[
+            { content: 'TOTAL CLINICAL EVENTS:', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } },
+            { content: `${filteredHealth.length} Records`, styles: { halign: 'center', fontStyle: 'bold' } }
+          ]],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 24 },
+            1: { cellWidth: 26 },
+            2: { cellWidth: 42 },
+            3: { cellWidth: 40 },
+            4: { cellWidth: 28 },
+            5: { cellWidth: 22, halign: 'center' }
+          }
+        });
+      } else if (reportCategory === 'breeding') {
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Mating Date' },
+            { content: 'Dam (Female)' },
+            { content: 'Sire (Male)' },
+            { content: 'Expected Kidding' },
+            { content: 'Status', styles: { halign: 'center' } }
+          ]],
+          body: filteredBreeding.length > 0
+            ? filteredBreeding.map(b => [b.mating_date, b.female_id, b.male_id || '—', b.expected_birth || '—', b.status || 'Active'])
+            : [['—', '—', 'No breeding events in this duration', '—', '—']],
+          foot: [[
+            { content: 'TOTAL BREEDING RECORDS:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+            { content: `${filteredBreeding.length} Records`, styles: { halign: 'center', fontStyle: 'bold' } }
+          ]],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 32 },
+            1: { cellWidth: 38 },
+            2: { cellWidth: 38 },
+            3: { cellWidth: 44 },
+            4: { cellWidth: 30, halign: 'center' }
+          }
+        });
       } else {
-        window.print();
+        // Summary
+        // Table 1: Financial Performance
+        autoTable(doc, {
+          startY: startY,
+          head: [[
+            { content: 'Operational Department' },
+            { content: 'Activity Volume' },
+            { content: 'Financial Inflow / Outflow', styles: { halign: 'right' } },
+            { content: 'Context / Status' }
+          ]],
+          body: [
+            ['Goat Livestock Sales', `${filteredSales.length} Transactions`, `+KES ${totalSalesRevenue.toLocaleString()}`, 'Commercial revenue'],
+            ['Farm Operating Expenditures', `${filteredExpenses.length} Expenses`, `-KES ${totalExpenditure.toLocaleString()}`, 'Feed, veterinary, labor'],
+            ['Livestock Mortality Asset Losses', `${filteredMortalities.length} Deceased`, `-KES ${totalMortalityLosses.toLocaleString()}`, 'Biological write-off'],
+            ['Net Operating Cash Flow', 'All Farm Channels', `KES ${netOperatingProfit.toLocaleString()}`, netOperatingProfit >= 0 ? 'Net Operational Surplus' : 'Net Operational Deficit']
+          ],
+          theme: 'striped',
+          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 50 },
+            1: { cellWidth: 36 },
+            2: { cellWidth: 46, halign: 'right', fontStyle: 'bold' },
+            3: { cellWidth: 50 }
+          }
+        });
+
+        const nextY = (doc as any).lastAutoTable?.finalY || startY + 40;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Herd Census & Biological Classification Breakdown', margin, nextY + 7);
+
+        // Table 2: Herd Census
+        autoTable(doc, {
+          startY: nextY + 10,
+          head: [[
+            { content: 'Classification Category' },
+            { content: 'Headcount', styles: { halign: 'right' } },
+            { content: '% of Total', styles: { halign: 'right' } },
+            { content: 'Management Protocol Status' }
+          ]],
+          body: [
+            ['Active Herd (On-farm)', `${statusCounts.active}`, `${statusCounts.total > 0 ? Math.round((statusCounts.active / statusCounts.total) * 100) : 0}%`, 'Active grazing, breeding & milk production'],
+            ['Pregnant Does', `${statusCounts.pregnant}`, `${statusCounts.total > 0 ? Math.round((statusCounts.pregnant / statusCounts.total) * 100) : 0}%`, 'Confirmed gestation / maternity pens'],
+            ['Quarantined Animals', `${statusCounts.quarantine}`, `${statusCounts.total > 0 ? Math.round((statusCounts.quarantine / statusCounts.total) * 100) : 0}%`, 'Medical isolation / biosecurity protocol'],
+            ['Sold / Commercial Offtake', `${statusCounts.sold}`, `${statusCounts.total > 0 ? Math.round((statusCounts.sold / statusCounts.total) * 100) : 0}%`, 'Completed commercial livestock sales'],
+            ['Total Registered Herd History', `${statusCounts.total}`, '100%', 'Full historical herd registry']
+          ],
+          theme: 'striped',
+          headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          styles: { fontSize: 7.5, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 54 },
+            1: { cellWidth: 26, halign: 'right', fontStyle: 'bold' },
+            2: { cellWidth: 24, halign: 'right' },
+            3: { cellWidth: 78 }
+          }
+        });
       }
+
+      // Add Page Numbers and Footer to all pages
+      const totalPages = (doc as any).internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(148, 163, 184);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(margin, pageHeight - 11, pageWidth - margin, pageHeight - 11);
+        doc.text(`© ${new Date().getFullYear()} ${activeFarmName}. Verified Farm Operations Audit.`, margin, pageHeight - 7);
+        doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 7, { align: 'right' });
+      }
+
+      const cleanFarm = activeFarmName.replace(/[^a-zA-Z0-9]/g, '_');
+      doc.save(`Farm_Report_${reportCategory}_${cleanFarm}_${startDate}_to_${endDate}.pdf`);
+      showToast(`Downloaded official ${reportCategory.toUpperCase()} PDF successfully!`);
     } catch (err) {
-      console.warn('Print error fallback:', err);
+      console.error('PDF generation error:', err);
+      showToast('Error generating PDF, opening print preview fallback...');
       window.print();
     }
   };
 
-  // 2. Download Standalone Printable HTML Report
-  const handleDownloadHTML = () => {
-    const html = generatePrintableHTML();
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Farm_Report_${reportCategory}_${(user?.farm_name || farmName).replace(/\s+/g, '_')}_${startDate}_to_${endDate}.html`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showToast('Printable HTML Report downloaded! You can open it in any browser and print.');
+  // 2. Download True Excel Workbook (.xlsx) with Formatted Sheets and Columns
+  const handleExportExcel = () => {
+    try {
+      const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
+      const cleanFarm = activeFarmName.replace(/[^a-zA-Z0-9]/g, '_');
+      const wb = XLSX.utils.book_new();
+
+      if (reportCategory === 'expenditure') {
+        const rows: any[][] = [
+          ['Date', 'Category', 'Expense Title', 'Receipt / Ref #', 'Notes', 'Amount (KES)']
+        ];
+        filteredExpenses.forEach(e => {
+          rows.push([
+            e.date,
+            e.category || 'Other',
+            e.title,
+            e.receipt_number || '',
+            e.notes || '',
+            Number(e.amount) || 0
+          ]);
+        });
+        rows.push(['TOTAL', '', '', '', 'Total Operating Outflows', totalExpenditure]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 18 }, { wch: 28 }, { wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Operating Expenses');
+
+        if (filteredMortalities.length > 0) {
+          const mRows: any[][] = [
+            ['Death Date', 'Goat Tag', 'Breed', 'Cause of Death', 'Recorded Financial Loss (KES)']
+          ];
+          filteredMortalities.forEach(m => {
+            const g = goatMap.get((m.goat_id || '').toUpperCase());
+            const loss = Number(m.financial_loss ?? m.purchase_price ?? g?.purchase_price ?? 0);
+            mRows.push([m.death_date, m.goat_id, g?.breed || 'Goat', m.death_cause || 'Unspecified', loss]);
+          });
+          mRows.push(['TOTAL', '', '', 'Total Mortality Losses', totalMortalityLosses]);
+          const mWs = XLSX.utils.aoa_to_sheet(mRows);
+          mWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 28 }, { wch: 22 }];
+          XLSX.utils.book_append_sheet(wb, mWs, 'Mortality Losses');
+        }
+      } else if (reportCategory === 'sales') {
+        const rows: any[][] = [
+          ['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Sale Price (KES)']
+        ];
+        filteredSales.forEach(s => {
+          const g = goatMap.get(s.goat_id.toUpperCase());
+          rows.push([
+            s.sale_date,
+            s.goat_id,
+            g?.name || '',
+            g?.breed || '',
+            s.buyer_name || 'Direct Sale',
+            Number(s.price) || 0
+          ]);
+        });
+        rows.push(['TOTAL', '', '', '', 'Total Sales Revenue', totalSalesRevenue]);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 28 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Goat Sales');
+      } else if (reportCategory === 'milk') {
+        const rows: any[][] = [
+          ['Date', 'Goat Tag', 'Morning Yield (L)', 'Evening Yield (L)', 'Daily Total (L)']
+        ];
+        filteredMilk.forEach(m => {
+          rows.push([
+            m.date,
+            m.goat_id,
+            Number(m.morning_liters) || 0,
+            Number(m.evening_liters) || 0,
+            Number(m.total_liters) || 0
+          ]);
+        });
+        rows.push(['TOTAL', '', '', 'Total Period Harvest', totalMilkLiters]);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Milk Production');
+      } else if (reportCategory === 'health') {
+        const rows: any[][] = [
+          ['Checkup Date', 'Goat Tag', 'Condition / Diagnosis', 'Treatment Prescribed', 'Attending Vet', 'Clinical Status']
+        ];
+        filteredHealth.forEach(h => {
+          rows.push([
+            h.checkup_date,
+            h.goat_id,
+            h.condition || '',
+            h.treatment || '',
+            h.vet_name || '',
+            h.status || 'Treated'
+          ]);
+        });
+        rows.push(['TOTAL RECORDS', `${filteredHealth.length}`, '', '', '', '']);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 28 }, { wch: 32 }, { wch: 24 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Veterinary Care');
+      } else if (reportCategory === 'breeding') {
+        const rows: any[][] = [
+          ['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Expected Kidding', 'Actual Kidding', 'Kids Born', 'Status']
+        ];
+        filteredBreeding.forEach(b => {
+          rows.push([
+            b.mating_date,
+            b.female_id,
+            b.male_id || '',
+            b.expected_birth || '',
+            b.actual_birth_date || '',
+            Number(b.kids_born) || 0,
+            b.status || 'Active'
+          ]);
+        });
+        rows.push(['TOTAL RECORDS', `${filteredBreeding.length}`, '', '', '', '', '']);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, ws, 'Breeding Registry');
+      } else {
+        // Summary: Multi-sheet workbook
+        const sumRows: any[][] = [
+          ['Operational Department', 'Activity Volume', 'Cash Inflow / Outflow (KES)', 'Status / Context'],
+          ['Goat Livestock Sales', `${filteredSales.length} Transactions`, totalSalesRevenue, 'Commercial revenue'],
+          ['Farm Operating Expenditures', `${filteredExpenses.length} Expenses`, -totalExpenditure, 'Feed, vet, labor outflows'],
+          ['Livestock Mortality Asset Losses', `${filteredMortalities.length} Deceased`, -totalMortalityLosses, 'Biological write-off'],
+          ['Net Operating Cash Flow', 'All Farm Channels', netOperatingProfit, netOperatingProfit >= 0 ? 'Surplus' : 'Deficit']
+        ];
+        const sumWs = XLSX.utils.aoa_to_sheet(sumRows);
+        sumWs['!cols'] = [{ wch: 30 }, { wch: 20 }, { wch: 26 }, { wch: 28 }];
+        XLSX.utils.book_append_sheet(wb, sumWs, 'Financial Summary');
+
+        const censusRows: any[][] = [
+          ['Classification Category', 'Headcount', '% of Total', 'Protocol Status'],
+          ['Active Herd (On-farm)', statusCounts.active, `${statusCounts.total > 0 ? Math.round((statusCounts.active / statusCounts.total) * 100) : 0}%`, 'Active grazing & milking'],
+          ['Pregnant Does', statusCounts.pregnant, `${statusCounts.total > 0 ? Math.round((statusCounts.pregnant / statusCounts.total) * 100) : 0}%`, 'Confirmed gestation'],
+          ['Quarantined Animals', statusCounts.quarantine, `${statusCounts.total > 0 ? Math.round((statusCounts.quarantine / statusCounts.total) * 100) : 0}%`, 'Medical isolation'],
+          ['Sold / Commercial Offtake', statusCounts.sold, `${statusCounts.total > 0 ? Math.round((statusCounts.sold / statusCounts.total) * 100) : 0}%`, 'Completed transfers'],
+          ['Total Herd Registered', statusCounts.total, '100%', 'Historical inventory']
+        ];
+        const censusWs = XLSX.utils.aoa_to_sheet(censusRows);
+        censusWs['!cols'] = [{ wch: 26 }, { wch: 14 }, { wch: 14 }, { wch: 30 }];
+        XLSX.utils.book_append_sheet(wb, censusWs, 'Herd Census');
+
+        if (filteredSales.length > 0) {
+          const sRows: any[][] = [['Date', 'Goat Tag', 'Buyer Name', 'Sale Price (KES)']];
+          filteredSales.forEach(s => sRows.push([s.sale_date, s.goat_id, s.buyer_name || '', Number(s.price) || 0]));
+          sRows.push(['TOTAL', '', 'Total Sales', totalSalesRevenue]);
+          const sWs = XLSX.utils.aoa_to_sheet(sRows);
+          sWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 18 }];
+          XLSX.utils.book_append_sheet(wb, sWs, 'Sales Detail');
+        }
+
+        if (filteredExpenses.length > 0) {
+          const eRows: any[][] = [['Date', 'Category', 'Expense Title', 'Amount (KES)']];
+          filteredExpenses.forEach(e => eRows.push([e.date, e.category || 'Other', e.title, Number(e.amount) || 0]));
+          eRows.push(['TOTAL', '', 'Total Expenses', totalExpenditure]);
+          const eWs = XLSX.utils.aoa_to_sheet(eRows);
+          eWs['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 30 }, { wch: 18 }];
+          XLSX.utils.book_append_sheet(wb, eWs, 'Expenses Detail');
+        }
+      }
+
+      XLSX.writeFile(wb, `Farm_Report_${reportCategory}_${cleanFarm}_${startDate}_to_${endDate}.xlsx`);
+      showToast(`Downloaded ${reportCategory.toUpperCase()} Excel workbook successfully!`);
+    } catch (err) {
+      console.error('Excel generation error:', err);
+      showToast('Error generating Excel file.');
+    }
   };
 
-  // 3. Download Specific CSV
+  // 3. Download Clean, Structured CSV (with \uFEFF UTF-8 BOM for Microsoft Excel)
   const handleExportCSV = () => {
-    let csv = '';
+    const rows: string[][] = [];
     const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
+    const cleanFarm = activeFarmName.replace(/[^a-zA-Z0-9]/g, '_');
 
-    const activeFarmName = user?.farm_name || farmName;
-    const activeEmail = user?.email || 'farm@smartgoatfarm.com';
-
-    csv += `# SMART GOAT FARM - ${activeFarmName.toUpperCase()}\n`;
-    csv += `# Farm Email: ${activeEmail}\n`;
-    csv += `# Report Category: ${reportCategory.toUpperCase()}\n`;
-    csv += `# Duration Window: ${durationLabel} (${startDate} to ${endDate})\n`;
-    csv += `# Total Duration: ${durationDays} day(s)\n`;
-    csv += `# Generated On: ${new Date().toLocaleString()}\n\n`;
-
-    if (reportCategory === 'sales') {
-      csv += `--- GOAT SALES LEDGER (${filteredSales.length} records, Total: KES ${totalSalesRevenue.toLocaleString()}) ---\n`;
-      csv += ['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Sale Price (KES)'].map(escapeCsv).join(',') + '\n';
+    if (reportCategory === 'expenditure') {
+      rows.push(['Date', 'Category', 'Expense Title', 'Receipt / Ref #', 'Notes', 'Amount (KES)']);
+      filteredExpenses.forEach(e => {
+        rows.push([
+          e.date,
+          e.category || 'Other',
+          e.title,
+          e.receipt_number || '',
+          e.notes || '',
+          String(e.amount || 0)
+        ]);
+      });
+      rows.push(['TOTAL', 'All Categories', 'Total Operating Outflows', '', '', String(totalExpenditure)]);
+    } else if (reportCategory === 'sales') {
+      rows.push(['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Sale Price (KES)']);
       filteredSales.forEach(s => {
         const g = goatMap.get(s.goat_id.toUpperCase());
-        csv += [s.sale_date, s.goat_id, g?.name || '—', g?.breed || '—', s.buyer_name, s.price].map(escapeCsv).join(',') + '\n';
+        rows.push([
+          s.sale_date,
+          s.goat_id,
+          g?.name || '',
+          g?.breed || '',
+          s.buyer_name || 'Direct Sale',
+          String(s.price || 0)
+        ]);
       });
-    } else if (reportCategory === 'expenditure') {
-      csv += `--- FARM EXPENDITURE & OPERATING EXPENSES (${filteredExpenses.length} records, Total: KES ${totalExpenditure.toLocaleString()}) ---\n`;
-      csv += ['Date', 'Category', 'Expense Title', 'Receipt / Ref #', 'Notes', 'Amount (KES)'].map(escapeCsv).join(',') + '\n';
-      filteredExpenses.forEach(e => {
-        csv += [e.date, e.category, e.title, e.receipt_number || '—', e.notes || '—', e.amount].map(escapeCsv).join(',') + '\n';
-      });
+      rows.push(['TOTAL', '', '', '', 'Total Sales Revenue', String(totalSalesRevenue)]);
     } else if (reportCategory === 'milk') {
-      csv += `--- MILK HARVEST LOGS (${filteredMilk.length} records, Total: ${totalMilkLiters} L) ---\n`;
-      csv += ['Date', 'Goat Tag', 'Morning (L)', 'Evening (L)', 'Total (L)'].map(escapeCsv).join(',') + '\n';
+      rows.push(['Date', 'Goat Tag', 'Morning Yield (L)', 'Evening Yield (L)', 'Daily Total (L)']);
       filteredMilk.forEach(m => {
-        csv += [m.date, m.goat_id, m.morning_liters, m.evening_liters, m.total_liters].map(escapeCsv).join(',') + '\n';
+        rows.push([
+          m.date,
+          m.goat_id,
+          String(m.morning_liters || 0),
+          String(m.evening_liters || 0),
+          String(m.total_liters || 0)
+        ]);
       });
+      rows.push(['TOTAL', '', '', 'Total Period Harvest', String(totalMilkLiters)]);
     } else if (reportCategory === 'health') {
-      csv += `--- VETERINARY CARE & CLINICAL HEALTH (${filteredHealth.length} records) ---\n`;
-      csv += ['Checkup Date', 'Goat Tag', 'Condition', 'Treatment', 'Attending Vet', 'Clinical Status'].map(escapeCsv).join(',') + '\n';
+      rows.push(['Checkup Date', 'Goat Tag', 'Condition / Diagnosis', 'Treatment Prescribed', 'Attending Vet', 'Clinical Status']);
       filteredHealth.forEach(h => {
-        csv += [h.checkup_date, h.goat_id, h.condition, h.treatment, h.vet_name || '—', h.status || '—'].map(escapeCsv).join(',') + '\n';
+        rows.push([
+          h.checkup_date,
+          h.goat_id,
+          h.condition || '',
+          h.treatment || '',
+          h.vet_name || '',
+          h.status || 'Treated'
+        ]);
       });
+      rows.push(['TOTAL RECORDS', `${filteredHealth.length}`, '', '', '', '']);
     } else if (reportCategory === 'breeding') {
-      csv += `--- BREEDING & GESTATION REGISTRY (${filteredBreeding.length} records) ---\n`;
-      csv += ['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Expected Kidding', 'Status'].map(escapeCsv).join(',') + '\n';
+      rows.push(['Mating Date', 'Dam (Female)', 'Sire (Male)', 'Expected Kidding', 'Actual Kidding', 'Kids Born', 'Status']);
       filteredBreeding.forEach(b => {
-        csv += [b.mating_date, b.female_id, b.male_id, b.expected_birth || '—', b.status || 'Active'].map(escapeCsv).join(',') + '\n';
+        rows.push([
+          b.mating_date,
+          b.female_id,
+          b.male_id || '',
+          b.expected_birth || '',
+          b.actual_birth_date || '',
+          String(b.kids_born || 0),
+          b.status || 'Active'
+        ]);
       });
+      rows.push(['TOTAL RECORDS', `${filteredBreeding.length}`, '', '', '', '', '']);
     } else {
-      // Combined Summary
-      csv += `--- FINANCIAL SUMMARY ---\n`;
-      csv += `Total Sales Revenue: KES ${totalSalesRevenue.toLocaleString()}\n`;
-      csv += `Total Expenditures: KES ${totalExpenditure.toLocaleString()}\n`;
-      csv += `Net Operating Cash Flow: KES ${netOperatingProfit.toLocaleString()}\n\n`;
-
-      csv += `--- SALES TRANSACTIONS (${filteredSales.length} records) ---\n`;
-      csv += ['Date', 'Goat Tag', 'Buyer Name', 'Sale Price (KES)'].map(escapeCsv).join(',') + '\n';
+      // Summary: Unified Financial & Operations Ledger (Uniform columns across all rows)
+      rows.push(['Date', 'Transaction Type', 'Category / Department', 'Item Description', 'Reference / Tag ID', 'Cash Inflow (KES)', 'Cash Outflow (KES)', 'Net Amount (KES)']);
+      
+      const combinedItems: Array<{ date: string; type: string; cat: string; desc: string; ref: string; inflow: number; outflow: number }> = [];
       filteredSales.forEach(s => {
-        csv += [s.sale_date, s.goat_id, s.buyer_name, s.price].map(escapeCsv).join(',') + '\n';
+        combinedItems.push({
+          date: s.sale_date,
+          type: 'Sales Inflow',
+          cat: 'Livestock Sale',
+          desc: `Goat ${s.goat_id} sold to ${s.buyer_name || 'Buyer'}`,
+          ref: s.goat_id,
+          inflow: Number(s.price) || 0,
+          outflow: 0
+        });
       });
-      csv += '\n';
-
-      csv += `--- EXPENSES (${filteredExpenses.length} records) ---\n`;
-      csv += ['Date', 'Category', 'Expense Title', 'Amount (KES)'].map(escapeCsv).join(',') + '\n';
       filteredExpenses.forEach(e => {
-        csv += [e.date, e.category, e.title, e.amount].map(escapeCsv).join(',') + '\n';
+        combinedItems.push({
+          date: e.date,
+          type: 'Operating Expense',
+          cat: e.category || 'Expense',
+          desc: e.title,
+          ref: e.receipt_number || '',
+          inflow: 0,
+          outflow: Number(e.amount) || 0
+        });
       });
-      csv += '\n';
+      combinedItems.sort((a, b) => a.date.localeCompare(b.date));
 
-      csv += `--- MILK HARVESTS (${filteredMilk.length} records) ---\n`;
-      csv += ['Date', 'Goat Tag', 'Total (L)'].map(escapeCsv).join(',') + '\n';
-      filteredMilk.forEach(m => {
-        csv += [m.date, m.goat_id, m.total_liters].map(escapeCsv).join(',') + '\n';
+      combinedItems.forEach(item => {
+        rows.push([
+          item.date,
+          item.type,
+          item.cat,
+          item.desc,
+          item.ref,
+          String(item.inflow),
+          String(item.outflow),
+          String(item.inflow - item.outflow)
+        ]);
       });
+
+      rows.push([
+        'TOTAL',
+        'Consolidated Ledger',
+        'All Farm Channels',
+        `Net Operating Cash Flow (${durationLabel})`,
+        docRefId,
+        String(totalSalesRevenue),
+        String(totalExpenditure),
+        String(netOperatingProfit)
+      ]);
     }
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    // Convert rows to RFC 4180 CSV with UTF-8 BOM so Microsoft Excel splits columns cleanly
+    const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCsv).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Farm_Report_${reportCategory}_${(user?.farm_name || farmName).replace(/\s+/g, '_')}_${startDate}_to_${endDate}.csv`;
+    link.download = `Farm_Report_${reportCategory}_${cleanFarm}_${startDate}_to_${endDate}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast(`Exported ${reportCategory.toUpperCase()} CSV successfully!`);
+    showToast(`Exported clean ${reportCategory.toUpperCase()} CSV successfully!`);
   };
 
   if (!isOpen) return null;
@@ -1010,50 +1531,15 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-            <button
-              type="button"
-              id="btn-print-report"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
-              title="Print document directly or save as A4 PDF"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save PDF (A4)</span>
-            </button>
-
-            <button
-              type="button"
-              id="btn-download-report-html"
-              onClick={handleDownloadHTML}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
-              title="Download standalone A4 printable HTML document"
-            >
-              <FileCode className="w-3.5 h-3.5" />
-              <span>Download A4 Report (HTML)</span>
-            </button>
-
-            <button
-              type="button"
-              id="btn-download-report-csv"
-              onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-xl text-xs font-semibold transition-colors"
-              title="Export filtered data to CSV"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
-            </button>
-
-            <button
-              type="button"
-              id="btn-close-report-modal"
-              onClick={onClose}
-              className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700"
-              aria-label="Close Report Modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            id="btn-close-report-modal"
+            onClick={onClose}
+            className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 cursor-pointer self-start sm:self-center transition-colors"
+            aria-label="Close Report Modal"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Dual Toolbar: Category Selector & Duration Selector (Hidden when printing) */}
@@ -1274,156 +1760,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             </div>
           </div>
 
-          {/* Highlights KPI Grid tailored to category (Screen only, hidden in print) */}
-          <div className="no-print print:hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {reportCategory === 'sales' ? (
-              <>
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Gross Sales Receipts</span>
-                    <DollarSign className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
-                    KES {grossSalesReceipts.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredSales.length} sale transactions</div>
-                </div>
 
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Buying Cost</span>
-                    <Tag className="w-4 h-4 text-stone-500" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    KES {totalSalesBuyingCost.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Carried acquisition price (KES 0 for kids)</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Revenue (Net Profit)</span>
-                    <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className={`text-2xl font-black ${totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] font-semibold mt-1">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                      totalRevenue >= 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                    }`}>
-                      {totalRevenue >= 0 ? 'Net Sales Profit' : 'Net Sales Loss'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Animals Sold</span>
-                    <Tag className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    {filteredSales.length} Goats
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Avg KES {filteredSales.length > 0 ? Math.round(grossSalesReceipts / filteredSales.length).toLocaleString() : '0'}/head</div>
-                </div>
-              </>
-            ) : reportCategory === 'expenditure' ? (
-              <>
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Operating Outflows</span>
-                    <Receipt className="w-4 h-4 text-rose-600" />
-                  </div>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                    KES {totalExpenditure.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredExpenses.length} expense records</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Feed & Fodder</span>
-                    <TrendingDown className="w-4 h-4 text-amber-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    KES {(expensesByCategory['Feed'] || 0).toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Nutrition & grazing costs</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Veterinary & Meds</span>
-                    <Stethoscope className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div className="text-2xl font-black text-stone-900 dark:text-stone-100">
-                    KES {(expensesByCategory['Vet'] || 0).toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Vaccines, vet visits & drugs</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Mortality Losses</span>
-                    <AlertCircle className="w-4 h-4 text-rose-600" />
-                  </div>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                    KES {totalMortalityLosses.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredMortalities.length} deceased goat loss</div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Total Revenue (Sales Profit)</span>
-                    <DollarSign className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className={`text-2xl font-black ${totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">
-                    Gross: KES {grossSalesReceipts.toLocaleString()} • Cost: -KES {totalSalesBuyingCost.toLocaleString()}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Expenditures</span>
-                    <Receipt className="w-4 h-4 text-rose-600" />
-                  </div>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                    KES {totalExpenditure.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredExpenses.length} expense entries</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Mortality Losses</span>
-                    <AlertCircle className="w-4 h-4 text-rose-600" />
-                  </div>
-                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                    KES {totalMortalityLosses.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">{filteredMortalities.length} deceased goat asset loss</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                    <span>Net Farm Operating Profit</span>
-                    <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className={`text-2xl font-black ${netOperatingProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {netOperatingProfit >= 0 ? '+' : ''}KES {netOperatingProfit.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-stone-500 mt-1">Total revenue minus expenses &amp; mortalities</div>
-                </div>
-              </>
-            )}
-          </div>
 
           {/* Section: SALES (Rendered if category is 'sales' or 'summary') */}
           {(reportCategory === 'sales' || reportCategory === 'summary') && (
@@ -1930,22 +2267,24 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handlePrint}
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-xs transition-colors"
+              onClick={handleDownloadPDF}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
             >
-              Print Document
+              <FileText className="w-3.5 h-3.5" />
+              <span>Download PDF</span>
             </button>
             <button
               type="button"
-              onClick={handleDownloadHTML}
-              className="px-3.5 py-1.5 bg-stone-900 hover:bg-black text-white font-semibold rounded-xl transition-colors"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
             >
-              Download File
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Download Excel</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 font-semibold rounded-xl hover:bg-stone-100 dark:hover:bg-stone-700 transition-colors"
+              className="px-3.5 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium rounded-xl hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer"
             >
               Close
             </button>

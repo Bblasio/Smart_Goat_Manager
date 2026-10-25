@@ -1035,10 +1035,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                               }
                             }}
                             className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                            title="Provide Clinical Necropsy Feedback"
+                            title="Attend to Clinical Necropsy"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
-                            <span>Feedback</span>
+                            <span>Attend</span>
                           </button>
                         ) : (
                           <button

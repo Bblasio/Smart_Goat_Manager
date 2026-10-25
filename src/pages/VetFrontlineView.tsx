@@ -365,7 +365,7 @@ export const VetFrontlineView: React.FC = () => {
         urgency: 'high',
         desc: `${count} ${count === 1 ? 'death' : 'deaths'} reported by staff awaiting clinical verification and cause of death entry.`,
         date: todayStr,
-        actionLabel: 'Feedback',
+        actionLabel: 'Attend',
         onAction: () => {
           setActiveRecordAction('death');
           setActiveTab('record');
@@ -705,7 +705,7 @@ export const VetFrontlineView: React.FC = () => {
                           }}
                           className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
                         >
-                          {isDeathReport ? 'Feedback' : 'Examine'}
+                          {isDeathReport ? 'Attend' : 'Examine'}
                         </button>
                       </div>
                     );

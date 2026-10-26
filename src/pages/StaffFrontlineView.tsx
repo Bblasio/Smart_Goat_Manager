@@ -32,6 +32,7 @@ import {
   AlertTriangle,
   Plus,
   TrendingUp,
+  ShieldAlert,
 } from 'lucide-react';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import {
@@ -48,6 +49,7 @@ import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
 export const StaffFrontlineView: React.FC = () => {
   const {
     farmName,
+    user,
     activeStaffUser,
     activeRole,
     setActiveRole,
@@ -121,14 +123,8 @@ export const StaffFrontlineView: React.FC = () => {
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // -------------------------------------------------------------
-  // 1. TASKS: Standard Daily Tasks
+  // 1. TASKS: Daily Operations & Routine Checklist
   // -------------------------------------------------------------
-  const [showAddTaskModal, setShowAddTaskModal] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskCategory, setNewTaskCategory] = useState<'feeding' | 'routine' | 'hoof' | 'farm_record'>('feeding');
-  const [newTaskUrgency, setNewTaskUrgency] = useState<'normal' | 'urgent'>('normal');
-  const [newTaskDesc, setNewTaskDesc] = useState('');
-  const [newTaskDueDate, setNewTaskDueDate] = useState(todayStr);
 
   // Exclude clinical/medical tasks (belong strictly to Vet)
   const isMedicalTask = (t: FarmTaskItem): boolean => {
@@ -210,15 +206,46 @@ export const StaffFrontlineView: React.FC = () => {
     return false;
   };
 
+  const isQuarantineTask = (t: FarmTaskItem): boolean => {
+    const text = `${t.title || ''} ${t.description || ''} ${t.category || ''} ${t.tag || ''}`.toLowerCase();
+    return text.includes('quarant');
+  };
+
+  const quarantineGoats = useMemo(() => {
+    return goats.filter(g => (g.status || '').toLowerCase() === 'quarantine');
+  }, [goats]);
+
+  const quarantineTasks = useMemo(() => {
+    return farmTasks.filter(t => !isTaskForSoldOrDeadGoat(t) && isQuarantineTask(t) && !t.is_completed);
+  }, [farmTasks, soldAndDeadGoatKeys]);
+
+  const hasActiveQuarantine = quarantineGoats.length > 0 || quarantineTasks.length > 0;
+  const isQuarantineOverdue = quarantineTasks.some(t => t.due_date && t.due_date < todayStr);
+
   const staffDailyTasks = useMemo(() => {
-    return farmTasks.filter(t => !isMedicalTask(t) && !isTaskForSoldOrDeadGoat(t));
+    // Strictly exclude medical tasks, tasks for dead/sold animals, and individual quarantine tasks (which are grouped as one)
+    return farmTasks.filter(t => !isMedicalTask(t) && !isTaskForSoldOrDeadGoat(t) && !isQuarantineTask(t));
   }, [farmTasks, soldAndDeadGoatKeys]);
 
   const pendingTasks = useMemo(() => {
     return staffDailyTasks.filter(t => !t.is_completed);
   }, [staffDailyTasks]);
 
+  const overdueTasks = useMemo(() => {
+    return pendingTasks.filter(t => t.due_date && t.due_date < todayStr);
+  }, [pendingTasks, todayStr]);
 
+  const totalPendingDisplayCount = pendingTasks.length + (hasActiveQuarantine && quarantineTasks.length > 0 ? 1 : 0);
+  const totalOverdueDisplayCount = overdueTasks.length + (isQuarantineOverdue ? 1 : 0);
+
+  const sortedPendingTasks = useMemo(() => {
+    return [...pendingTasks].sort((a, b) => {
+      const aOverdue = a.due_date && a.due_date < todayStr ? 1 : 0;
+      const bOverdue = b.due_date && b.due_date < todayStr ? 1 : 0;
+      if (aOverdue !== bOverdue) return bOverdue - aOverdue; // overdue tasks at the top
+      return (a.due_date || '').localeCompare(b.due_date || '');
+    });
+  }, [pendingTasks, todayStr]);
 
   const handleToggleTask = async (task: FarmTaskItem) => {
     await runWithLoading(
@@ -228,31 +255,6 @@ export const StaffFrontlineView: React.FC = () => {
       },
       task.is_completed ? 'Reopening Task...' : 'Completing Task...',
       task.title
-    );
-  };
-
-  const handleCreateTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-
-    await runWithLoading(
-      async () => {
-        await addFarmTask({
-          title: newTaskTitle.trim(),
-          category: newTaskCategory,
-          due_date: newTaskDueDate || todayStr,
-          urgency: newTaskUrgency,
-          description: newTaskDesc.trim() || undefined,
-          is_completed: false,
-          created_by: staffName,
-        });
-        showToast('Task added successfully', 'success');
-        setNewTaskTitle('');
-        setNewTaskDesc('');
-        setShowAddTaskModal(false);
-      },
-      'Adding Task...',
-      'Scheduling daily farm task'
     );
   };
 
@@ -1057,9 +1059,35 @@ export const StaffFrontlineView: React.FC = () => {
   };
 
   // -------------------------------------------------------------
-  // 4. ALERTS DATA
+  // 4. ALERTS DATA & NOTIFICATIONS (Persisted to localStorage)
   // -------------------------------------------------------------
-  const [dismissedAlerts, setDismissedAlerts] = useState<string[]>([]);
+  const [dismissedAlerts, setDismissedAlerts] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_staff_checked_alerts');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleDismissAlert = (alertId: string) => {
+    setDismissedAlerts(prev => {
+      const updated = prev.includes(alertId) ? prev : [...prev, alertId];
+      try {
+        localStorage.setItem('sgm_staff_checked_alerts', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const handleMarkAllAlertsRead = () => {
+    const allIds = alertsList.map(a => a.id);
+    setDismissedAlerts(allIds);
+    try {
+      localStorage.setItem('sgm_staff_checked_alerts', JSON.stringify(allIds));
+    } catch {}
+  };
+
   const alertsList = useMemo(() => {
     const list: Array<{
       id: string;
@@ -1067,34 +1095,51 @@ export const StaffFrontlineView: React.FC = () => {
       desc: string;
       urgency: 'high' | 'normal';
       category: string;
+      taskId?: string;
     }> = [];
 
+    // 1. Overdue Farm Tasks for Staff Frontline
+    overdueTasks.forEach(t => {
+      list.push({
+        id: `overdue-${t.id}-${t.due_date}`,
+        title: `Overdue Task: ${t.title}`,
+        desc: `Originally scheduled for ${t.due_date}. Immediate action needed.`,
+        urgency: 'high',
+        category: 'Overdue Task',
+        taskId: t.id,
+      });
+    });
+
+    // 2. Quarantine Activities - GROUPED AS ONE (prevents overpopulating notification centre)
+    if (isQuarantineOverdue || (quarantineGoats.length > 0 && quarantineTasks.length > 0)) {
+      list.push({
+        id: `quarantine-group-alert-${todayStr}`,
+        title: isQuarantineOverdue
+          ? `Quarantine Alert: Overdue Isolation Routines`
+          : `Quarantine Protocol: ${quarantineGoats.length} ${quarantineGoats.length === 1 ? 'Goat' : 'Goats'} in Ward`,
+        desc: isQuarantineOverdue
+          ? `Biosecurity feeding and isolation routines are overdue for the quarantine ward.`
+          : `Daily isolation feeding and biosecurity sanitation required for quarantined animals.`,
+        urgency: isQuarantineOverdue ? 'high' : 'normal',
+        category: 'Quarantine',
+      });
+    }
+
+    // 3. Feed Inventory Low Stock
     feeds.forEach(f => {
       if (f.quantity < 50) {
         list.push({
           id: `low-feed-${f.id}`,
           title: `Low Stock: ${f.name}`,
-          desc: `Only ${f.quantity} ${f.unit} remaining`,
+          desc: `Only ${f.quantity} ${f.unit} remaining in feed inventory.`,
           urgency: 'high',
           category: 'Inventory',
         });
       }
     });
 
-    pendingTasks.forEach(t => {
-      if (t.due_date && t.due_date < todayStr) {
-        list.push({
-          id: `overdue-${t.id}`,
-          title: `Overdue Task: ${t.title}`,
-          desc: `Due on ${t.due_date}`,
-          urgency: 'high',
-          category: 'Tasks',
-        });
-      }
-    });
-
     return list;
-  }, [feeds, pendingTasks, todayStr]);
+  }, [overdueTasks, feeds, isQuarantineOverdue, quarantineGoats, quarantineTasks, todayStr]);
 
   const activeAlerts = useMemo(() => {
     return alertsList.filter(a => !dismissedAlerts.includes(a.id));
@@ -1164,8 +1209,15 @@ export const StaffFrontlineView: React.FC = () => {
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 py-3 shadow-2xs">
         <div className="w-full max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm sm:text-base shadow-2xs shrink-0">
-              SF
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
+              <img
+                src={user?.logo_url || '/app.png'}
+                alt={farmName || 'Farm Logo'}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/app.png';
+                }}
+              />
             </div>
             <div>
               <h1 className="font-bold text-stone-900 dark:text-stone-100 text-sm sm:text-base leading-tight">
@@ -1213,162 +1265,145 @@ export const StaffFrontlineView: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2 leading-none">
-                    <span>Daily Farm Tasks</span>
+                    <span>Daily Farm Operations</span>
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      {pendingTasks.length} pending
+                      {totalPendingDisplayCount} pending
                     </span>
                   </h2>
-                  <p className="text-xs text-stone-500 mt-1">Operational assignments & routine checklist</p>
+                  <p className="text-xs text-stone-500 mt-1">Common morning & daily chores (marked present upon completion)</p>
                 </div>
               </div>
-
-              <button
-                type="button"
-                id="btn-add-frontline-task"
-                onClick={() => setShowAddTaskModal(true)}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Task</span>
-              </button>
             </div>
 
-            {/* Task list */}
-            {pendingTasks.length === 0 ? (
-              <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Pending Tasks</p>
-                <p className="text-xs text-stone-500 mt-1">All daily operational tasks have been completed.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {pendingTasks.map(task => (
-                  <div
-                    key={task.id}
-                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                          {task.category}
-                        </span>
-                        {task.due_date && (
-                          <span className="text-[11px] text-stone-500 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {task.due_date}
-                          </span>
-                        )}
-                        {task.urgency === 'urgent' && (
-                          <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                            Urgent
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 mt-1 leading-snug">
-                        {task.title}
-                      </p>
-                      {task.description && (
-                        <p className="text-xs text-stone-500 mt-0.5 line-clamp-1">{task.description}</p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleTask(task)}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Done</span>
-                    </button>
+            {/* Overdue Tasks Alert Banner */}
+            {totalOverdueDisplayCount > 0 && (
+              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-2xl flex items-center justify-between gap-3 text-rose-800 dark:text-rose-200 shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 font-bold">
+                    <AlertCircle className="w-4 h-4" />
                   </div>
-                ))}
+                  <div>
+                    <p className="text-xs font-bold leading-tight">
+                      {totalOverdueDisplayCount} Overdue Task{totalOverdueDisplayCount > 1 ? 's' : ''} Requiring Immediate Attention
+                    </p>
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">
+                      Please prioritize completing these overdue tasks from earlier dates.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* Add Task Modal */}
-            {showAddTaskModal && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-                <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-stone-200 dark:border-stone-800">
-                  <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
-                    <h3 className="font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                      <CheckSquare className="w-4 h-4 text-emerald-600" />
-                      <span>Add Farm Task</span>
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddTaskModal(false)}
-                      className="text-stone-400 hover:text-stone-600 p-1 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+            {/* 1. QUARANTINE BOX: Grouped as one entry (identical to Vet frontline pattern) */}
+            {hasActiveQuarantine && (
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                    <ShieldAlert className="w-5 h-5" />
                   </div>
-
-                  <form onSubmit={handleCreateTask} className="space-y-3.5">
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Task Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Clean nursery water troughs"
-                        value={newTaskTitle}
-                        onChange={e => setNewTaskTitle(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Category
-                        </label>
-                        <select
-                          value={newTaskCategory}
-                          onChange={e => setNewTaskCategory(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        >
-                          <option value="feeding">Feeding</option>
-                          <option value="routine">Routine / Cleaning</option>
-                          <option value="hoof">Maintenance</option>
-                          <option value="farm_record">General</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Due Date
-                        </label>
-                        <input
-                          type="date"
-                          value={newTaskDueDate}
-                          onChange={e => setNewTaskDueDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Description
-                      </label>
-                      <textarea
-                        rows={2}
-                        placeholder="Task details..."
-                        value={newTaskDesc}
-                        onChange={e => setNewTaskDesc(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
-                    >
-                      Save Task
-                    </button>
-                  </form>
+                  <div>
+                    <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                      {quarantineGoats.length > 0
+                        ? `${quarantineGoats.length} ${quarantineGoats.length === 1 ? 'animal' : 'animals'} under quarantine`
+                        : 'Quarantine Ward Biosecurity Protocol'}
+                    </p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                      Daily isolation feeding, sanitation &amp; biosecurity routines
+                    </p>
+                  </div>
                 </div>
+
+                {quarantineTasks.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await runWithLoading(
+                        async () => {
+                          for (const qt of quarantineTasks) {
+                            await toggleTaskDone(qt.id, true, qt.title);
+                          }
+                          showToast('Quarantine biosecurity routines completed', 'success');
+                        },
+                        'Completing Quarantine Routines...',
+                        'Updating biosecurity ledger'
+                      );
+                    }}
+                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
+                  >
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                    <span>Mark Done</span>
+                  </button>
+                ) : (
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/60 px-3 py-1.5 rounded-xl">
+                    Completed Today
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Task list */}
+            {sortedPendingTasks.length === 0 && (!hasActiveQuarantine || quarantineTasks.length === 0) ? (
+              <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">All Daily Tasks Completed!</p>
+                <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and farm chores are done for today.</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {sortedPendingTasks.map(task => {
+                  const isOverdue = Boolean(task.due_date && task.due_date < todayStr);
+                  return (
+                    <div
+                      key={task.id}
+                      className={`p-4 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs flex items-center justify-between gap-3.5 transition-colors ${
+                        isOverdue
+                          ? 'border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20 hover:border-rose-400'
+                          : 'border-stone-200 dark:border-stone-800 hover:border-emerald-500/50'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-850 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-800">
+                            {task.category}
+                          </span>
+                          {isOverdue ? (
+                            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800 flex items-center gap-1 font-mono">
+                              <AlertCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              Overdue ({task.due_date})
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1 font-mono">
+                              <Clock className="w-3 h-3" />
+                              {task.due_date === todayStr ? 'Today' : task.due_date}
+                            </span>
+                          )}
+                          {task.urgency === 'urgent' && (
+                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
+                              Urgent
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                          {task.title}
+                        </p>
+                        {task.description && (
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">{task.description}</p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTask(task)}
+                        className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95 ${
+                          isOverdue ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                        }`}
+                      >
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                        <span>Mark Done</span>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2305,7 +2340,7 @@ export const StaffFrontlineView: React.FC = () => {
               {activeAlerts.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setDismissedAlerts(alertsList.map(a => a.id))}
+                  onClick={handleMarkAllAlertsRead}
                   className="font-bold text-emerald-600 hover:underline cursor-pointer"
                 >
                   Mark All Read
@@ -2317,6 +2352,7 @@ export const StaffFrontlineView: React.FC = () => {
               <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
                 <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Unread Alerts</p>
+                <p className="text-xs text-stone-500 mt-0.5">Checked alerts remain saved even after page refresh.</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -2326,20 +2362,40 @@ export const StaffFrontlineView: React.FC = () => {
                     className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase text-stone-400">{alert.category}</span>
-                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-0.5">
+                      <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                        alert.category === 'Overdue Task'
+                          ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400'
+                          : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                      }`}>
+                        {alert.category}
+                      </span>
+                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-1">
                         {alert.title}
                       </p>
                       <p className="text-xs text-stone-500 mt-0.5">{alert.desc}</p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setDismissedAlerts(prev => [...prev, alert.id])}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors shrink-0 cursor-pointer"
-                    >
-                      Acknowledge
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {alert.taskId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleDismissAlert(alert.id);
+                            setActiveTab('tasks');
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                        >
+                          Go to Task
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDismissAlert(alert.id)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                      >
+                        Acknowledge
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2363,9 +2419,9 @@ export const StaffFrontlineView: React.FC = () => {
           >
             <div className="relative">
               <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
-              {pendingTasks.length > 0 && (
+              {totalPendingDisplayCount > 0 && (
                 <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
-                  {pendingTasks.length}
+                  {totalPendingDisplayCount}
                 </span>
               )}
             </div>

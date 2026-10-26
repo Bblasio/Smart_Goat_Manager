@@ -109,6 +109,29 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     }
   }, [initialTab]);
 
+  // Helper to compute age at death automatically based on registered DOB and mortality date
+  const computeAgeAtDeath = (dob?: string, deathDate?: string): string => {
+    if (!dob) return '';
+    try {
+      const birth = new Date(dob);
+      const death = new Date(deathDate || new Date());
+      if (isNaN(birth.getTime()) || isNaN(death.getTime())) return '';
+      const diffDays = Math.max(0, Math.floor((death.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
+      if (diffDays < 30) {
+        return `${diffDays} days (Kid)`;
+      }
+      const totalMonths = Math.floor(diffDays / 30.4375);
+      if (totalMonths < 12) {
+        return `${totalMonths} months`;
+      }
+      const years = Math.floor(totalMonths / 12);
+      const remainingMonths = totalMonths % 12;
+      return remainingMonths > 0 ? `${years} yr, ${remainingMonths} mos` : `${years} yrs`;
+    } catch {
+      return '';
+    }
+  };
+
   // If navigated with initialGoatTag (e.g. from Vet Frontline Tasks), automatically open mortality feedback modal
   useEffect(() => {
     if (initialTab === 'mortality' && initialGoatTag) {
@@ -117,6 +140,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTarget
       );
       if (matchInAwaiting) {
+        const todayDate = new Date().toISOString().split('T')[0];
+        const autoAge = computeAgeAtDeath(matchInAwaiting.dob, todayDate);
         setEditingMortalityItem({
           id: '',
           goat_id: matchInAwaiting.tag_number,
@@ -124,13 +149,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           breed: matchInAwaiting.breed,
           gender: matchInAwaiting.gender,
           goatRecordId: matchInAwaiting.id,
-          death_date: new Date().toISOString().split('T')[0],
+          death_date: todayDate,
           death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
           death_notes: matchInAwaiting.death_sighting_notes || '',
           death_examiner: activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Dr. Wekesa (Veterinary Officer)' : 'Veterinary Officer'),
+          death_age: autoAge,
+          death_weight_kg: matchInAwaiting.weight_kg,
         });
         setMortalityGoatTag(matchInAwaiting.tag_number);
+        setMortalityDate(todayDate);
         setMortalityNotes(matchInAwaiting.death_sighting_notes || '');
+        if (autoAge) setMortalityAge(autoAge);
+        if (matchInAwaiting.weight_kg) setMortalityWeight(String(matchInAwaiting.weight_kg));
         setIsMortalityModalOpen(true);
       }
     }
@@ -802,21 +832,39 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     setIsMortalityModalOpen(true);
   };
 
+  // Current selected goat in mortality modal
+  const currentMortalityGoat = useMemo(() => {
+    if (!mortalityGoatTag.trim()) return null;
+    const clean = mortalityGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    return (
+      goats.find(
+        g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean || g.id === clean
+      ) || null
+    );
+  }, [goats, mortalityGoatTag]);
+
+  // Keep mortalityAge automatically synced whenever goat or death date changes
+  useEffect(() => {
+    if (currentMortalityGoat?.dob) {
+      const computed = computeAgeAtDeath(currentMortalityGoat.dob, mortalityDate);
+      if (computed) {
+        setMortalityAge(computed);
+      }
+    }
+  }, [currentMortalityGoat, mortalityDate]);
+
   // Determine age and auto-fill when selecting an active goat
   const handleSelectMortalityGoat = (tag: string) => {
     setMortalityGoatTag(tag);
-    const selectedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === tag.trim().toUpperCase());
+    const clean = tag.replace(/^#+/, '').trim().toUpperCase();
+    const selectedGoat = goats.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean || g.id === clean
+    );
     if (selectedGoat) {
       if (selectedGoat.dob) {
-        const birth = new Date(selectedGoat.dob);
-        const death = new Date(mortalityDate || new Date());
-        const diffDays = Math.max(0, Math.floor((death.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
-        if (diffDays < 60) {
-          setMortalityAge(`${diffDays} days (Kid)`);
-        } else if (diffDays < 730) {
-          setMortalityAge(`${Math.floor(diffDays / 30)} months`);
-        } else {
-          setMortalityAge(`${(diffDays / 365).toFixed(1)} yrs`);
+        const computed = computeAgeAtDeath(selectedGoat.dob, mortalityDate);
+        if (computed) {
+          setMortalityAge(computed);
         }
       }
       if (selectedGoat.weight_kg) {
@@ -1397,6 +1445,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
+                          const todayDate = new Date().toISOString().split('T')[0];
+                          const autoAge = computeAgeAtDeath(goat.dob, todayDate);
                           setEditingMortalityItem({
                             id: '',
                             goat_id: goat.tag_number,
@@ -1404,13 +1454,18 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             breed: goat.breed,
                             gender: goat.gender,
                             goatRecordId: goat.id,
-                            death_date: new Date().toISOString().split('T')[0],
+                            death_date: todayDate,
                             death_cause: 'Acute Pneumonia (PPR / Pasteurellosis)',
                             death_notes: goat.death_sighting_notes || '',
                             death_examiner: activeStaffUser?.full_name || 'Dr. Wekesa (Veterinary Officer)',
+                            death_age: autoAge,
+                            death_weight_kg: goat.weight_kg,
                           });
                           setMortalityGoatTag(goat.tag_number);
+                          setMortalityDate(todayDate);
                           setMortalityNotes(goat.death_sighting_notes || '');
+                          if (autoAge) setMortalityAge(autoAge);
+                          if (goat.weight_kg) setMortalityWeight(String(goat.weight_kg));
                           setIsMortalityModalOpen(true);
                         }}
                         className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
@@ -2298,16 +2353,28 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               {/* Age, Weight, and Examiner */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Age at Death
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-bold text-stone-700 dark:text-stone-300 text-xs sm:text-sm">
+                      Age at Death
+                    </label>
+                    {currentMortalityGoat?.dob && (
+                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-800">
+                        Auto
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="text"
-                    placeholder="e.g. 14 months, 2 yrs"
+                    readOnly
+                    placeholder={currentMortalityGoat?.dob ? "Auto-calculating..." : "Auto-calculated from DOB"}
                     value={mortalityAge}
-                    onChange={e => setMortalityAge(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800/80 rounded-xl text-stone-900 dark:text-stone-100 font-mono text-xs cursor-not-allowed opacity-95"
                   />
+                  <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
+                    {currentMortalityGoat?.dob
+                      ? `Calculated from DOB: ${currentMortalityGoat.dob}`
+                      : 'Auto-calculated once animal is selected.'}
+                  </p>
                 </div>
 
                 <div>

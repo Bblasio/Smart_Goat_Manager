@@ -1,4 +1,4 @@
-import { GoatRecord, BreedingRecord, HealthRecord } from '../types';
+import { GoatRecord, BreedingRecord, HealthRecord, FarmTaskItem } from '../types';
 
 export interface GoatTaskSuggestion {
   suggestedTag: 'Health Check' | 'Gestation' | null;
@@ -193,5 +193,86 @@ export function createQuarantineBiosecurityTasks(
       is_important: true,
     },
   ];
+}
+
+/**
+ * Standard daily operational farm tasks automatically populated for staff each morning:
+ * - Morning Feeding & Water Supply
+ * - Cleaning Pens & Barn Sanitation
+ * - Feeding Kids & Creep Area Care
+ * - Evening Feeding & Pen Lockdown
+ * Plus a quarantine routine task if live goats are currently isolated in quarantine.
+ */
+export function getDailyFarmOperationTasks(
+  todayStr: string = new Date().toISOString().split('T')[0],
+  hasQuarantinedGoats: boolean = false
+): FarmTaskItem[] {
+  const tasks: FarmTaskItem[] = [
+    {
+      id: `daily-chore-morning-feeding-${todayStr}`,
+      title: 'Morning Feeding & Fresh Water',
+      category: 'feeding',
+      description: 'Distribute morning forage, roughage, and mineral lick rations. Verify and refill clean drinking water troughs across all pens.',
+      due_date: todayStr,
+      urgency: 'due_today',
+      is_important: true,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    },
+    {
+      id: `daily-chore-pen-cleaning-${todayStr}`,
+      title: 'Cleaning Pens & Barn Sanitation',
+      category: 'routine',
+      description: 'Muck out dung and soiled bedding from pens, sweep paddock runs, spread agricultural lime on damp areas, and lay fresh dry straw.',
+      due_date: todayStr,
+      urgency: 'due_today',
+      is_important: true,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    },
+    {
+      id: `daily-chore-kid-feeding-${todayStr}`,
+      title: 'Feeding Kids & Creep Area Care',
+      category: 'feeding',
+      description: 'Prepare milk replacer rations and bottle-feed / creep-feed nursery kids, monitor suckling vigor, and ensure dry warm bedding.',
+      due_date: todayStr,
+      urgency: 'due_today',
+      is_important: true,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    },
+    {
+      id: `daily-chore-evening-lockdown-${todayStr}`,
+      title: 'Evening Feeding & Pen Lockdown',
+      category: 'feeding',
+      description: 'Distribute evening silage/fodder supplements, perform herd evening headcount, and securely latch all barn doors for the night.',
+      due_date: todayStr,
+      urgency: 'routine',
+      is_important: false,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    },
+  ];
+
+  if (hasQuarantinedGoats) {
+    tasks.push({
+      id: `daily-chore-quarantine-${todayStr}`,
+      title: 'Quarantine Ward Biosecurity & Feeding',
+      category: 'routine',
+      description: 'Replenish biosecurity footbath disinfectant, feed isolated goats using dedicated utensils, and inspect isolation pen barriers.',
+      due_date: todayStr,
+      urgency: 'due_today',
+      is_important: true,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    });
+  }
+
+  return tasks;
 }
 

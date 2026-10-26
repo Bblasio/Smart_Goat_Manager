@@ -76,7 +76,7 @@ import {
   sanitizeRecordsForLocalCache,
   cleanStorageQuota
 } from '../utils/safeStorage';
-import { createQuarantineBiosecurityTasks } from '../utils/taskHelper';
+import { createQuarantineBiosecurityTasks, getDailyFarmOperationTasks } from '../utils/taskHelper';
 import { createInitialQuarantineRoutines, ensureArray } from '../utils/quarantineHelper';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
@@ -558,9 +558,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [farmTasks, setFarmTasks] = useState<FarmTaskItem[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_farm_tasks_list');
-      return saved ? JSON.parse(saved) : [];
+      const loaded: FarmTaskItem[] = saved ? JSON.parse(saved) : [];
+      const todayStr = new Date().toISOString().split('T')[0];
+      const dailyChores = getDailyFarmOperationTasks(todayStr, false);
+      const existingIds = new Set(loaded.map(t => t.id));
+      const toAdd = dailyChores.filter(c => !existingIds.has(c.id));
+      return toAdd.length > 0 ? [...toAdd, ...loaded] : loaded;
     } catch {
-      return [];
+      return getDailyFarmOperationTasks(new Date().toISOString().split('T')[0], false);
     }
   });
 
@@ -679,6 +684,27 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, 800);
     return () => clearTimeout(safetyTimer);
   }, []);
+
+  // Auto-populate daily operational farm tasks (feeding, pen cleaning, kid feeding, evening lockdown)
+  useEffect(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const hasQuarantine = goats.some(g => g.status === 'Quarantine');
+    const dailyChores = getDailyFarmOperationTasks(todayStr, hasQuarantine);
+
+    setFarmTasks(prev => {
+      const existingIds = new Set(prev.map(t => t.id));
+      const toAdd = dailyChores.filter(c => !existingIds.has(c.id));
+      if (toAdd.length === 0) return prev;
+      const updated = [...toAdd, ...prev];
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      toAdd.forEach(t => {
+        syncWriteToRtdb('farm_tasks', t.id, t).catch(() => {});
+      });
+      return updated;
+    });
+  }, [goats]);
 
   // Helper to safely cache user profile without hitting quota limit or crashing on QuotaExceededError
   const cacheUserProfileLocally = (profile: FarmUser, uid?: string) => {

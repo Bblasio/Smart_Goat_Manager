@@ -1478,53 +1478,6 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     </div>
                   </div>
                 )}
-
-                {/* Batch, Manufacturer & Expiry inputs (prefilled from inventory, editable) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Manufacturer / Brand
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. KEVEVAPI / Zoetis"
-                      value={adminManufacturer}
-                      onChange={e => setAdminManufacturer(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Batch / Lot Number
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="e.g. B-9042"
-                        value={adminBatchNumber}
-                        onChange={e => setAdminBatchNumber(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                      />
-                      <Tag className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Vaccine Expiry Date
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        value={adminExpiryDate}
-                        onChange={e => setAdminExpiryDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                      />
-                      <Calendar className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* STEP 2: DOSE & ROUTE CONFIRMATION */}

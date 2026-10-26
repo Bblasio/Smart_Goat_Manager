@@ -165,54 +165,74 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     return Array.from(map.values());
   }, [activities, workers, user]);
 
-  // Filtered Activities
+  // Filtered Activities (strictly deduplicated)
   const filteredActivities = useMemo(() => {
     const now = Date.now();
-    return [...activities]
-      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
-      .filter(item => {
-        // Search Query
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const matchAction = (item.action || '').toLowerCase().includes(q);
-          const matchDetails = (item.details || '').toLowerCase().includes(q);
-          const matchUser = (item.user_name || '').toLowerCase().includes(q);
-          const matchCategory = (item.category || '').toLowerCase().includes(q);
-          if (!matchAction && !matchDetails && !matchUser && !matchCategory) {
-            return false;
-          }
-        }
+    const seenIds = new Set<string>();
+    const seenSignatures = new Set<string>();
+    const uniqueList: FarmActivity[] = [];
 
-        // Category Filter
-        if (categoryFilter !== 'All' && item.category !== categoryFilter) {
+    const sorted = [...activities].sort(
+      (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+    );
+
+    for (const item of sorted) {
+      if (!item) continue;
+      const id = String(item.id || '');
+      const actionText = String(item.action || '').trim().toLowerCase();
+      const timeStr = String(item.timestamp || '').slice(0, 16);
+      const userStr = String(item.user_name || '').trim().toLowerCase();
+      const sig = `${actionText}::${timeStr}::${userStr}`;
+
+      if (seenIds.has(id) || seenSignatures.has(sig)) continue;
+      seenIds.add(id);
+      seenSignatures.add(sig);
+      uniqueList.push(item);
+    }
+
+    return uniqueList.filter(item => {
+      // Search Query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchAction = (item.action || '').toLowerCase().includes(q);
+        const matchDetails = (item.details || '').toLowerCase().includes(q);
+        const matchUser = (item.user_name || '').toLowerCase().includes(q);
+        const matchCategory = (item.category || '').toLowerCase().includes(q);
+        if (!matchAction && !matchDetails && !matchUser && !matchCategory) {
           return false;
         }
+      }
 
-        // User Filter
-        if (userFilter !== 'all') {
-          const itemUser = (item.user_name || '').trim().toLowerCase();
-          if (itemUser !== userFilter.toLowerCase()) {
-            return false;
-          }
+      // Category Filter
+      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
+        return false;
+      }
+
+      // User Filter
+      if (userFilter !== 'all') {
+        const itemUser = (item.user_name || '').trim().toLowerCase();
+        if (itemUser !== userFilter.toLowerCase()) {
+          return false;
         }
+      }
 
-        // Date Filter
-        if (dateFilter !== 'all') {
-          const itemTime = new Date(item.timestamp || 0).getTime();
-          if (dateFilter === 'today') {
-            const todayStart = new Date().setHours(0, 0, 0, 0);
-            if (itemTime < todayStart) return false;
-          } else if (dateFilter === '7days') {
-            const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
-            if (itemTime < sevenDaysAgo) return false;
-          } else if (dateFilter === '30days') {
-            const thirtyDaysAgo = now - 30 * 24 * 3600 * 1000;
-            if (itemTime < thirtyDaysAgo) return false;
-          }
+      // Date Filter
+      if (dateFilter !== 'all') {
+        const itemTime = new Date(item.timestamp || 0).getTime();
+        if (dateFilter === 'today') {
+          const todayStart = new Date().setHours(0, 0, 0, 0);
+          if (itemTime < todayStart) return false;
+        } else if (dateFilter === '7days') {
+          const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
+          if (itemTime < sevenDaysAgo) return false;
+        } else if (dateFilter === '30days') {
+          const thirtyDaysAgo = now - 30 * 24 * 3600 * 1000;
+          if (itemTime < thirtyDaysAgo) return false;
         }
+      }
 
-        return true;
-      });
+      return true;
+    });
   }, [activities, searchQuery, categoryFilter, userFilter, dateFilter]);
 
   // Pagination calculation

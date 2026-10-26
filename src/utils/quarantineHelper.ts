@@ -93,3 +93,44 @@ export const getQuarantineStatus = (
   }
   return 'In progress';
 };
+
+/**
+ * Realistic daily activities map for each day of the 30-day quarantine biosecurity protocol.
+ * Divided per day so that each day displays its specific activity on daily tasks.
+ */
+export const DAILY_QUARANTINE_SCHEDULE: Record<number, string> = {
+  1: 'Broad-Spectrum Deworming & Intake Health Exam',
+  2: 'Vital Signs & Rectal Temperature Monitoring',
+  3: 'Baseline Clinical Screening & Temperature Check',
+  4: 'Respiratory Sounds & Appetite Evaluation',
+  5: 'Biosecurity Pen Disinfection & Footbath Refresh',
+  6: 'Fecal Sample & External Parasite Screening',
+  7: 'Core Herd Vaccination (CD&T Clostridial)',
+  8: 'Post-Vaccine Reaction & Wellness Observation',
+  9: 'Nutritional Adaptation & Rumen Function Audit',
+  10: 'Cudding Rhythm & Hydration Inspection',
+  11: 'Body Condition Scoring & Mucous Membrane Audit',
+  12: 'Isolation Pen Deep Cleaning & Bedding Renewal',
+  13: 'Mid-Protocol Clinical Health Evaluation',
+  14: 'Deworming Efficacy & FAMACHA Check',
+  15: 'Post-Treatment Recovery & Vital Signs Check',
+  16: 'Skin, Coat & Dermatitis Screening',
+  17: 'Mineral Lick & Clean Water Intake Audit',
+  18: 'Locomotion & Gait Analysis',
+  19: 'Biosecurity Ward Disinfection & Paddock Sanitation',
+  20: 'Pre-Trimming Hoof Wall & Sole Examination',
+  21: 'Hoof Trimming, Disinfection & Skin Inspection',
+  22: 'Post-Trimming Mobility Assessment',
+  23: 'Secondary Contagious Infection Screening',
+  24: 'Supplementary Protein & Forage Ration Audit',
+  25: 'Follow-Up Temperature & Clinical Observation',
+  26: 'Isolation Paddock Hygiene & Barrier Check',
+  27: 'Pre-Clearance Weight & Vital Signs Assessment',
+  28: 'Final Parasite Screening & Clinical Health Audit',
+  29: 'Discharge Preparation & Herd Pen Allocation',
+  30: 'Final Clinical Biosecurity Assessment',
+};
+
+export const getQuarantineActionForDay = (day: number): string => {
+  return DAILY_QUARANTINE_SCHEDULE[day] || (day > 30 ? 'Post-Clearance Health Follow-up' : 'Clinical Biosecurity Observation');
+};

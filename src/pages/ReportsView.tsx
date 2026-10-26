@@ -3,6 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useUnits } from '../context/UnitsContext';
 import { FinancialTrackingModule } from '../components/FinancialTrackingModule';
 import { FarmReportModal } from '../components/FarmReportModal';
+import { GenerateFarmReportView } from '../components/GenerateFarmReportView';
 import { StatCard } from '../components/StatCard';
 import { Pagination } from '../components/Pagination';
 import { HealthRecord } from '../types';
@@ -379,7 +380,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
 
     setShowExportMenu(false);
     setDownloadSuccess(successText);
@@ -889,6 +890,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
       {/* ------------------------------------------------------------- */}
       {/* 3. FARM REPORTS: Complete Reports, Projections, Audits        */}
       {/* ------------------------------------------------------------- */}
+      {/* ------------------------------------------------------------- */}
+      {/* 3. FARM REPORTS: Generate Farm Report (Non-Repetitive UI)   */}
+      {/* ------------------------------------------------------------- */}
+      {/* 3. FARM REPORTS: Complete Reports, Projections, Audits        */}
+      {/* ------------------------------------------------------------- */}
       {activeSection === 'analytics' && (
         <div className="space-y-6">
           {/* Title & Action Bar (screen only) */}
@@ -903,17 +909,65 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
             </div>
 
             {/* Download & Print Report Actions */}
-            <div className="shrink-0 w-full sm:w-auto flex items-center">
+            <div className="shrink-0 w-full sm:w-auto flex flex-wrap items-center gap-2.5">
               <button
                 id="btn-generate-duration-report"
                 type="button"
                 onClick={() => openReportModalWithCategory('summary')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-                title="Generate custom duration report (Yesterday, Today, Specific Day, 2 Days, 1 Month) for Sales, Expenses, Milk, Health, Breeding, or Summary"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                title="Generate custom duration report dialog"
               >
-                <FileText className="w-4 h-4 shrink-0" />
-                <span className="truncate">Generate Duration Report</span>
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Generate Farm Report</span>
               </button>
+
+              {/* Download CSV / Audit Dropdown Menu */}
+              <div className="relative">
+                <button
+                  type="button"
+                  id="btn-download-reports-dropdown"
+                  onClick={() => setShowExportMenu(!showExportMenu)}
+                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-850 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Download Report (CSV)</span>
+                  <ChevronDown className="w-3 h-3 text-stone-400" />
+                </button>
+
+                {showExportMenu && (
+                  <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl z-30 py-2 animate-in fade-in">
+                    <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-stone-400 dark:text-stone-500 tracking-wider">
+                      Export Direct Data Sheets
+                    </div>
+                    {[
+                      { id: 'all', label: 'Complete Farm Audit Report', desc: 'All financial, herd, and clinical data' },
+                      { id: 'herd_health', label: 'Herd & Health Records', desc: 'Active goats & medical treatments' },
+                      { id: 'herd', label: 'Herd Livestock Inventory', desc: 'All registered goat records' },
+                      { id: 'health', label: 'Veterinary & Clinical Logs', desc: 'Diagnoses, vaccines & checkups' },
+                      { id: 'financial', label: 'Financial Expenses Ledger', desc: 'All farm operational expenditures' },
+                      { id: 'sales', label: 'Sales & Commercial Inflow', desc: 'All animal sales transactions' },
+                      { id: 'gestation', label: 'Breeding & Gestation Calendar', desc: 'Matings & upcoming kidding dates' },
+                      { id: 'inventory', label: 'Feed & Supplies Inventory', desc: 'Feed, fodder & medicine stock' },
+                    ].map(opt => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          handleDownloadReport(opt.id as any);
+                          setShowExportMenu(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-800 dark:text-stone-200 transition-colors cursor-pointer flex flex-col"
+                      >
+                        <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center justify-between">
+                          <span>{opt.label}</span>
+                          <Download className="w-3 h-3 text-emerald-600 opacity-60" />
+                        </span>
+                        <span className="text-[10px] text-stone-500 dark:text-stone-400">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -927,7 +981,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
             </div>
           )}
 
-          {/* 1B. VETERINARY CARE, CLINICAL HEALTH & BIOSECURITY AUDIT OVERVIEW */}
+          {/* 1. VETERINARY CARE, CLINICAL HEALTH & BIOSECURITY AUDIT OVERVIEW */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
               <button
@@ -950,11 +1004,20 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => handleDownloadReport('health')}
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
+                  title="Download Health Records CSV"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download CSV</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => openReportModalWithCategory('health')}
                   className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Health Audit</span>
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Generate Health Report</span>
                 </button>
                 <button
                   type="button"
@@ -990,265 +1053,182 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                       {vaccinationRecords.length}
                     </div>
                     <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                      Immunization &amp; prophylaxis
+                      Immunization coverage
                     </div>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                      Clinical Treatments
+                      Under Treatment
                     </div>
                     <div className="text-2xl font-black text-amber-950 dark:text-amber-100 font-mono mt-1">
-                      {clinicalTreatmentRecords.length}
+                      {underTreatmentRecords.length}
                     </div>
                     <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
-                      Illness &amp; deworming logs
+                      {quarantinedGoats.length} in quarantine
                     </div>
                   </div>
 
-                  <div className={`p-3.5 rounded-xl border ${
-                    activeSickOrTreatedLabels.length > 0
-                      ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
-                      : 'bg-stone-50 dark:bg-stone-800/50 border-stone-200 dark:border-stone-700'
-                  }`}>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
-                      Active Sick / Isolated
+                  <div className="p-3.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                      Mortality Rate
                     </div>
-                    <div className="text-2xl font-black text-rose-700 dark:text-rose-300 font-mono mt-1">
-                      {activeSickOrTreatedLabels.length}
+                    <div className="text-2xl font-black text-purple-950 dark:text-purple-100 font-mono mt-1">
+                      {annualMortalityRate}%
                     </div>
-                    <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
-                      {quarantinedGoats.length} in quarantine pen
+                    <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+                      Benchmark &lt; 8.0%
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                      Herd Survival Rate
+                  <div className="p-3.5 rounded-xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                      Herd Survival
                     </div>
-                    <div className={`text-2xl font-black font-mono mt-1 ${
-                      annualMortalityRate <= 8 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                    }`}>
+                    <div className="text-2xl font-black text-teal-950 dark:text-teal-100 font-mono mt-1">
                       {herdSurvivalRate}%
                     </div>
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                      {totalMortalityCount} deceased ({annualMortalityRate}% mortality)
+                    <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
+                      Target &gt; 95.0%
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
-                      Vet &amp; Med Expenditure
+                  <div className="p-3.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                      Vet Expenses
                     </div>
-                    <div className="text-lg font-black text-sky-950 dark:text-sky-100 font-mono mt-1 truncate">
+                    <div className="text-lg font-black text-rose-950 dark:text-rose-100 font-mono mt-1 truncate" title={formatCurrency(vetExpensesTotal)}>
                       {formatCurrency(vetExpensesTotal)}
                     </div>
-                    <div className="text-[11px] text-sky-700 dark:text-sky-400 mt-0.5">
-                      {medications.length} med stock item(s)
+                    <div className="text-[11px] text-rose-700 dark:text-rose-400 mt-0.5">
+                      Medical &amp; clinical cost
                     </div>
                   </div>
                 </div>
 
-                {/* Complete Veterinary & Clinical Interventions Table */}
-                <div className="space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                        Veterinary Consultation &amp; Clinical Log Register ({sortedAndFilteredHealth.length} of {health.length})
-                      </h4>
-                      <p className="text-[11px] text-stone-500">
-                        Synchronized records of physical checkups, vaccinations administered, medical diagnoses, and attending staff
-                      </p>
-                    </div>
-
-                    {/* Category Filter Pills */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                {/* Clinical Table Controls & Search */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+                  {/* Category Tabs */}
+                  <div className="flex flex-wrap items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-xs font-semibold">
+                    {[
+                      { id: 'all', label: `All Logs (${health.length})` },
+                      { id: 'routine', label: `Routine (${routineCheckupRecords.length})` },
+                      { id: 'vaccination', label: `Vaccine (${vaccinationRecords.length})` },
+                      { id: 'treatment', label: `Treatment (${clinicalTreatmentRecords.length})` },
+                      { id: 'pregnancy', label: `Pregnancy (${pregnancyExamRecords.length})` },
+                    ].map(tab => (
                       <button
+                        key={tab.id}
                         type="button"
-                        onClick={() => setClinicalTabFilter('all')}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                          clinicalTabFilter === 'all'
-                            ? 'bg-[#0F6E56] text-white shadow-2xs'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        onClick={() => setClinicalTabFilter(tab.id as any)}
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                          clinicalTabFilter === tab.id
+                            ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
+                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
                         }`}
                       >
-                        All ({health.length})
+                        {tab.label}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setClinicalTabFilter('routine')}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                          clinicalTabFilter === 'routine'
-                            ? 'bg-blue-600 text-white shadow-2xs'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-                        }`}
-                      >
-                        Routine ({routineCheckupRecords.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setClinicalTabFilter('vaccination')}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                          clinicalTabFilter === 'vaccination'
-                            ? 'bg-emerald-600 text-white shadow-2xs'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-                        }`}
-                      >
-                        Vaccines ({vaccinationRecords.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setClinicalTabFilter('treatment')}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                          clinicalTabFilter === 'treatment'
-                            ? 'bg-amber-600 text-white shadow-2xs'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-                        }`}
-                      >
-                        Treatments ({clinicalTreatmentRecords.length})
-                      </button>
-                    </div>
+                    ))}
                   </div>
 
-                  {/* Search Bar */}
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  {/* Search bar */}
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search clinical register by goat tag, diagnosed condition, prescribed drug, or attending vet..."
+                      placeholder="Search tag, disease, drug..."
                       value={clinicalSearchQuery}
                       onChange={e => setClinicalSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-9 py-1.5 bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                     />
                     {clinicalSearchQuery && (
                       <button
                         type="button"
                         onClick={() => setClinicalSearchQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-
-                  {sortedAndFilteredHealth.length > 0 ? (
-                    <>
-                      <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                        <table className="w-full text-left text-xs record-table-grid">
-                          <thead className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-300 font-bold uppercase tracking-wider">
-                            <tr>
-                              <th className="px-4 py-2.5">Date</th>
-                              <th className="px-4 py-2.5">Goat Tag / Info</th>
-                              <th className="px-4 py-2.5">Category / Type</th>
-                              <th className="px-4 py-2.5">Condition / Diagnosis</th>
-                              <th className="px-4 py-2.5">Treatment / Protocol Administered</th>
-                              <th className="px-4 py-2.5">Attending Vet / Officer</th>
-                              <th className="px-4 py-2.5">Clinical Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-stone-100 dark:divide-stone-800 bg-white dark:bg-stone-900">
-                            {paginatedHealthRecords.map(h => {
-                              const goat = goatMap.get((h.goat_id || '').toUpperCase());
-                              const statusStr = h.status || 'Healthy';
-                              const isCritOrTreat = statusStr === 'Under Treatment' || statusStr === 'Critical' || statusStr === 'Observation';
-                              return (
-                                <tr key={h.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/50">
-                                  <td className="px-4 py-2.5 font-mono text-stone-500 whitespace-nowrap">{h.checkup_date || '—'}</td>
-                                  <td className="px-4 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
-                                    <div className="flex items-center gap-1.5">
-                                      <span>{h.goat_id}</span>
-                                      {goat && (
-                                        <span className="text-[10px] font-normal text-stone-500">
-                                          ({goat.breed} · {goat.gender})
-                                        </span>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-2.5">
-                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                      {h.checkup_type || 'Routine'}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-2.5 font-semibold text-stone-800 dark:text-stone-200">{h.condition || 'General Checkup'}</td>
-                                  <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.treatment || '—'}</td>
-                                  <td className="px-4 py-2.5 text-stone-600 dark:text-stone-400">{h.vet_name || <span className="text-stone-400 italic">—</span>}</td>
-                                  <td className="px-4 py-2.5">
-                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                      isCritOrTreat
-                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                    }`}>
-                                      {statusStr}
-                                    </span>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Pagination Controls */}
-                      <Pagination
-                        currentPage={clinicalPage}
-                        totalPages={totalClinicalPages}
-                        totalRecords={sortedAndFilteredHealth.length}
-                        pageSize={clinicalPageSize}
-                        onPageChange={setClinicalPage}
-                        onPageSizeChange={setClinicalPageSize}
-                        pageSizeOptions={[10, 15, 25, 50, 'all']}
-                        itemName="clinical logs"
-                        className="mt-3"
-                      />
-                    </>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-stone-500 text-xs">
-                      {clinicalSearchQuery ? `No clinical records match "${clinicalSearchQuery}".` : 'No veterinary or clinical health records logged for this category yet.'}
-                    </div>
-                  )}
                 </div>
 
-                {/* Mortality Audit Summary if any mortalities exist */}
-                {mortalities.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
-                      Recorded Mortality &amp; Post-Mortem Audit Log ({mortalities.length})
-                    </h4>
-                    <div className="overflow-x-auto rounded-xl border border-rose-200/80 dark:border-rose-800/60">
-                      <table className="w-full text-left text-xs record-table-grid">
-                        <thead className="bg-rose-50/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 font-bold uppercase">
-                          <tr>
-                            <th className="px-4 py-2">Date of Death</th>
-                            <th className="px-4 py-2">Goat Tag</th>
-                            <th className="px-4 py-2">Breed / Gender</th>
-                            <th className="px-4 py-2">Primary Cause of Death</th>
-                            <th className="px-4 py-2">Age / Weight</th>
-                            <th className="px-4 py-2">Examiner / Vet</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100 dark:divide-stone-800 bg-white dark:bg-stone-900">
-                          {mortalities.map(m => (
-                            <tr key={m.id}>
-                              <td className="px-4 py-2 font-mono text-stone-600 dark:text-stone-400">{m.death_date}</td>
-                              <td className="px-4 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
-                              <td className="px-4 py-2 text-stone-600 dark:text-stone-400">{m.breed || '—'} ({m.gender || '—'})</td>
-                              <td className="px-4 py-2 font-semibold text-rose-700 dark:text-rose-300">{m.death_cause}</td>
-                              <td className="px-4 py-2 text-stone-600 dark:text-stone-400">
-                                {m.death_age || '—'}{m.death_weight_kg ? ` • ${m.death_weight_kg} kg` : ''}
+                {/* Health Records Table */}
+                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
+                      <tr>
+                        <th className="px-3 py-2.5">Goat Tag</th>
+                        <th className="px-3 py-2.5">Date</th>
+                        <th className="px-3 py-2.5">Condition / Purpose</th>
+                        <th className="px-3 py-2.5">Treatment / Drug</th>
+                        <th className="px-3 py-2.5">Vet / Examiner</th>
+                        <th className="px-3 py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                      {paginatedHealthRecords.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
+                            No clinical records found matching filter.
+                          </td>
+                        </tr>
+                      ) : (
+                        paginatedHealthRecords.map((h: HealthRecord) => {
+                          const goat = goatMap.get((h.goat_id || '').toUpperCase());
+                          return (
+                            <tr key={h.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                              <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
+                                <div className="flex items-center gap-1.5">
+                                  <span>{h.goat_id}</span>
+                                  {goat && (
+                                    <span className="text-[10px] font-normal text-stone-500">
+                                      ({goat.breed} · {goat.gender})
+                                    </span>
+                                  )}
+                                </div>
                               </td>
-                              <td className="px-4 py-2 text-stone-600 dark:text-stone-400">{m.death_examiner || '—'}</td>
+                              <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{h.checkup_date}</td>
+                              <td className="px-3 py-2 font-semibold text-stone-800 dark:text-stone-200">{h.condition}</td>
+                              <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{h.treatment}</td>
+                              <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || <span className="text-stone-400 italic">—</span>}</td>
+                              <td className="px-3 py-2">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  h.status === 'Healthy'
+                                    ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                    : h.status === 'Under Treatment' || h.status === 'Critical'
+                                    ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
+                                    : 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300'
+                                }`}>
+                                  {h.status || 'Routine'}
+                                </span>
+                              </td>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                {sortedAndFilteredHealth.length > 0 && (
+                  <Pagination
+                    currentPage={clinicalPage}
+                    totalPages={totalClinicalPages}
+                    totalRecords={sortedAndFilteredHealth.length}
+                    pageSize={clinicalPageSize}
+                    onPageChange={setClinicalPage}
+                    onPageSizeChange={setClinicalPageSize}
+                    itemName="clinical logs"
+                  />
                 )}
               </div>
             )}
           </div>
 
-          {/* 1C. BREEDING, MATING & REPRODUCTIVE PERFORMANCE OVERVIEW */}
+          {/* 2. BREEDING, GESTATION & REPRODUCTIVE PERFORMANCE */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
               <button
@@ -1256,26 +1236,35 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 onClick={() => setExpandBreedingOverview(!expandBreedingOverview)}
                 className="flex items-center gap-3 text-left flex-1 cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-[#0F6E56] dark:text-[#5DCAA5] shrink-0">
-                  <Calendar className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                  <PawPrint className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                    Breeding, Gestation &amp; Kidding Overview Report
+                    Breeding &amp; Reproductive Performance
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Full reproductive cycle metrics, mating pairs, conception efficiency, confirmed pregnancies &amp; kid growth
+                    Mating efficiency, confirmed doe gestations, kidding yield and conception rate analytics
                   </p>
                 </div>
               </button>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => openReportModalWithCategory('breeding')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  onClick={() => handleDownloadReport('gestation')}
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
+                  title="Download Breeding & Gestation CSV"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Breeding Report</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openReportModalWithCategory('breeding')}
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Generate Breeding Report</span>
                 </button>
                 <button
                   type="button"
@@ -1289,437 +1278,461 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
             {expandBreedingOverview && (
               <div className="p-6 space-y-5">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-                  <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                      Total Mating Cycles
-                    </div>
-                    <div className="text-2xl font-black text-stone-900 dark:text-stone-100 font-mono mt-1">
-                      {breeding.length}
-                    </div>
-                    <div className="text-[11px] text-stone-500 mt-0.5">
-                      Recorded breeding events
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                      Confirmed Pregnant
-                    </div>
-                    <div className="text-2xl font-black text-emerald-900 dark:text-emerald-100 font-mono mt-1">
-                      {confirmedBreedingList.length}
-                    </div>
-                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                      Active gestation does
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                      Awaiting Check
-                    </div>
-                    <div className="text-2xl font-black text-amber-900 dark:text-amber-100 font-mono mt-1">
-                      {awaitingConfirmationBreeding.length}
-                    </div>
-                    <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
-                      Pending pregnancy scan
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
-                      Delivered / Kidded
-                    </div>
-                    <div className="text-2xl font-black text-blue-900 dark:text-blue-100 font-mono mt-1">
-                      {deliveredBreedingList.length}
-                    </div>
-                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
-                      {totalKidsBornFromBreeding} total kids born
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div className="p-3.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
-                      Active Kids &amp; Weaners
+                      Doe Utilization
                     </div>
-                    <div className="text-2xl font-black text-purple-900 dark:text-purple-100 font-mono mt-1">
-                      {activeKidsCount}
+                    <div className="text-2xl font-black text-purple-950 dark:text-purple-100 font-mono mt-1">
+                      {Math.round(breedingDoeRatio * 100)}%
                     </div>
                     <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
-                      Tracked in Kid Growth
+                      {activeConfirmedBreedingCount}/{breedingDoesCount} mature females
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                      Conception Success
+                  <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Conception Rate
                     </div>
-                    <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400 font-mono mt-1">
+                    <div className="text-2xl font-black text-emerald-950 dark:text-emerald-100 font-mono mt-1">
                       {conceptionRate}%
                     </div>
-                    <div className="text-[11px] text-stone-500 mt-0.5">
-                      {failedBreedingList.length} failed cycle(s)
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      Target &gt; 85%
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                      Total Kids Born
+                    </div>
+                    <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-mono mt-1">
+                      {totalKidsBornFromBreeding}
+                    </div>
+                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                      {deliveredBreedingList.length} successful deliveries
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      Active Nursery Kids
+                    </div>
+                    <div className="text-2xl font-black text-amber-950 dark:text-amber-100 font-mono mt-1">
+                      {activeKidsCount}
+                    </div>
+                    <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
+                      Nursing &amp; growing
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
 
-      {/* 2. PREDICTED BIRTH DATES (GESTATION TRACKER) */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandPredictedBirths(!expandPredictedBirths)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">🤰</span>
-            <div>
-              <h3 className="text-base font-bold text-stone-900">Predicted Birth Dates (Gestation Schedule)</h3>
-              <p className="text-xs text-stone-500">150-day biological gestation countdown per breeding record</p>
-            </div>
-          </div>
-          {expandPredictedBirths ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
-
-        {expandPredictedBirths && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
-            {dueSoonBirths.length > 0 && (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-900 text-sm font-semibold">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-                <span>
-                  ⚠️ {dueSoonBirths.length} birth(s) due within 7 days! Prepare maternity pen and sterile kits.
-                </span>
-              </div>
-            )}
-
-            {predictedBirthsList.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                <table className="w-full text-left text-sm record-table-grid">
-                  <thead className="bg-stone-50 dark:bg-stone-800/80 text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
-                    <tr>
-                      <th className="px-5 py-3">Female Tag</th>
-                      <th className="px-5 py-3">Sire (Male Tag)</th>
-                      <th className="px-5 py-3">Mating Date</th>
-                      <th className="px-5 py-3">Predicted Birth</th>
-                      <th className="px-5 py-3">Days Left</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white dark:bg-stone-900">
-                    {predictedBirthsList.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-stone-50/50">
-                        <td className="px-5 py-3 font-bold text-stone-900">{item!.femaleId}</td>
-                        <td className="px-5 py-3 text-stone-600">{item!.maleId}</td>
-                        <td className="px-5 py-3 text-stone-500 font-mono text-xs">{item!.matingDate}</td>
-                        <td className="px-5 py-3 font-semibold text-stone-900 font-mono text-xs">
-                          {item!.expectedBirthFormatted}
-                        </td>
-                        <td className="px-5 py-3">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
-                              item!.daysLeft <= 7
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-stone-100 text-stone-700'
-                            }`}
-                          >
-                            {item!.daysLeft === 0 ? 'Today!' : `${item!.daysLeft} days`}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-stone-400 text-sm py-4">No active breeding records available.</p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 3. TRANSACTION ANOMALY DETECTION */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandAnomalyDetection(!expandAnomalyDetection)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">📊</span>
-            <div>
-              <h3 className="text-base font-bold text-stone-900">Transaction Anomaly Detection</h3>
-              <p className="text-xs text-stone-500">Statistical outlier detection for transaction pricing</p>
-            </div>
-          </div>
-          {expandAnomalyDetection ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
-
-        {expandAnomalyDetection && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
-            {sales.length < 3 ? (
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-sm">
-                ℹ️ Not enough sales data for anomaly detection (minimum 3 records required).
-              </div>
-            ) : anomalies.length > 0 ? (
-              <>
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-900 text-sm font-semibold">
-                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                  <span>
-                    🚨 Detected {anomalies.length} unusual sale(s) — possible pricing anomalies or premium outliers.
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
-                  <table className="w-full text-left text-sm record-table-grid">
-                    <thead className="bg-rose-50/50 dark:bg-rose-950/40 text-xs font-semibold text-rose-900 dark:text-rose-200 uppercase tracking-wider">
+                {/* Breeding summary table */}
+                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
                       <tr>
-                        <th className="px-5 py-3">Goat ID</th>
-                        <th className="px-5 py-3">Price ({currency})</th>
-                        <th className="px-5 py-3">Buyer Name</th>
-                        <th className="px-5 py-3">Sale Date</th>
-                        <th className="px-5 py-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white dark:bg-stone-900">
-                      {anomalies.map(a => (
-                        <tr key={a.id} className="hover:bg-rose-50/20">
-                          <td className="px-5 py-3 font-bold text-stone-900">{a.goat_id}</td>
-                          <td className="px-5 py-3 font-bold text-rose-700">
-                            {formatCurrency(a.price)}
-                          </td>
-                          <td className="px-5 py-3 text-stone-600">{a.buyer_name}</td>
-                          <td className="px-5 py-3 text-stone-500 font-mono text-xs">{a.sale_date}</td>
-                          <td className="px-5 py-3">
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
-                              Outlier Deviation
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3 text-emerald-900 text-sm font-semibold">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span>✅ No anomalies detected in sales data. Transaction prices follow normal distribution.</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 4. REVENUE FORECAST (LINEAR REGRESSION) */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandRevenueForecast(!expandRevenueForecast)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">📈</span>
-            <div>
-              <h3 className="text-base font-bold text-stone-900">Revenue Forecast & Projections</h3>
-              <p className="text-xs text-stone-500">Ordinary Least Squares regression projecting future quarterly sales</p>
-            </div>
-          </div>
-          {expandRevenueForecast ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
-
-        {expandRevenueForecast && (
-          <div className="p-6 pt-2 border-t border-stone-100 space-y-4">
-            {forecastRows.length > 0 ? (
-              <>
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>📊 Forecast generated using linear regression across historic monthly sales totals.</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {forecastRows.map((f, i) => (
-                    <StatCard
-                      key={i}
-                      label={f.month}
-                      value={formatCurrency(f.predictedRevenue)}
-                      subtext="Predicted Yield"
-                      icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
-                    />
-                  ))}
-                </div>
-
-                {/* Forecast Chart */}
-                <div className="h-64 w-full pt-4">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={forecastChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
-                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#78716c' }} />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: '#78716c' }}
-                        tickFormatter={(val: number) => `${Math.round(val / 1000)}k`}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => val ? [formatCurrency(Number(val)), 'Revenue'] : ['—', '']}
-                        contentStyle={{ borderRadius: '12px', fontSize: '12px', border: '1px solid #e7e5e4' }}
-                      />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="ActualRevenue"
-                        name={`Actual Revenue (${currency})`}
-                        stroke="#10b981"
-                        strokeWidth={2.5}
-                        dot={{ r: 4 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="ForecastRevenue"
-                        name={`Projected Forecast (${currency})`}
-                        stroke="#f59e0b"
-                        strokeWidth={2.5}
-                        strokeDasharray="5 5"
-                        dot={{ r: 4 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </>
-            ) : (
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 text-sm">
-                ℹ️ Not enough historical data for revenue forecasting (at least 2 months with sales required).
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 6. FARM SUMMARY */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden">
-        <button
-          onClick={() => setExpandFarmSummary(!expandFarmSummary)}
-          className="w-full px-6 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">📋</span>
-            <div>
-              <h3 className="text-base font-bold text-stone-900">Farm Summary Metrics</h3>
-              <p className="text-xs text-stone-500">Core operational index count</p>
-            </div>
-          </div>
-          {expandFarmSummary ? <ChevronUp className="w-5 h-5 text-stone-400" /> : <ChevronDown className="w-5 h-5 text-stone-400" />}
-        </button>
-
-        {expandFarmSummary && (
-          <div className="p-6 pt-2 border-t border-stone-100 dark:border-stone-800 space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <StatCard
-                label="Active Herd"
-                value={totalGoats}
-                icon={<PawPrint className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
-                subtext={`${goats.length} total registered`}
-              />
-              <StatCard
-                label="Under Treatment"
-                value={activeSickOrTreatedLabels.length}
-                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
-                variant={activeSickOrTreatedLabels.length > 0 ? 'rose' : 'default'}
-                subtext={
-                  activeSickOrTreatedLabels.length > 0
-                    ? `${underTreatmentRecords.length} active treatment(s)`
-                    : '0 sick animals'
-                }
-              />
-              <StatCard
-                label="Breeding & Pregnant"
-                value={activeConfirmedBreedingCount}
-                icon={<Calendar className="w-5 h-5 text-[#0F6E56] dark:text-[#5DCAA5]" />}
-                variant="brand"
-                subtext={`${breedingDoesCount} breeding doe(s) · ${deliveredBreedingList.length} delivered`}
-              />
-              <StatCard
-                label="Sales Revenue"
-                value={sales.length}
-                icon={<TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
-                variant="blue"
-                subtext={formatCurrency(totalSalesAmount)}
-              />
-              <StatCard
-                label="Expenses"
-                value={expenses.length}
-                icon={<DollarSign className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
-                variant="amber"
-                subtext={formatCurrency(expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}
-              />
-              <StatCard
-                label="Clinical Logs"
-                value={health.length}
-                icon={<Stethoscope className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
-                variant="rose"
-                subtext={`${routineCheckupRecords.length} checkups · ${vaccinationRecords.length} vaccines`}
-              />
-            </div>
-
-            {/* Active Clinical / Treatment Snapshot inside Reports */}
-            {underTreatmentRecords.length > 0 && (
-              <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-2.5">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
-                    <Stethoscope className="w-4 h-4 text-rose-600" />
-                    <span>Animals Currently Under Veterinary Treatment ({underTreatmentRecords.length})</span>
-                  </h4>
-                </div>
-                <div className="overflow-x-auto rounded-lg border border-rose-200/80 dark:border-rose-800/60 bg-white dark:bg-stone-900">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-rose-50/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold uppercase">
-                      <tr>
-                        <th className="px-3 py-2">Goat Tag / Info</th>
-                        <th className="px-3 py-2">Date</th>
-                        <th className="px-3 py-2">Condition / Diagnosis</th>
-                        <th className="px-3 py-2">Prescribed Treatment</th>
-                        <th className="px-3 py-2">Attending Vet / Officer</th>
-                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2.5">Female Doe</th>
+                        <th className="px-3 py-2.5">Sire Buck</th>
+                        <th className="px-3 py-2.5">Mating Date</th>
+                        <th className="px-3 py-2.5">Expected Kidding</th>
+                        <th className="px-3 py-2.5">Conception</th>
+                        <th className="px-3 py-2.5">Kids Born</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {underTreatmentRecords.map((h: HealthRecord) => {
-                        const goat = goatMap.get((h.goat_id || '').toUpperCase());
-                        return (
-                          <tr key={h.id}>
-                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
-                              <div className="flex items-center gap-1.5">
-                                <span>{h.goat_id}</span>
-                                {goat && (
-                                  <span className="text-[10px] font-normal text-stone-500">
-                                    ({goat.breed} · {goat.gender})
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{h.checkup_date}</td>
-                            <td className="px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">{h.condition}</td>
-                            <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{h.treatment}</td>
-                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || <span className="text-stone-400 italic">—</span>}</td>
+                      {breeding.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
+                            No breeding logs recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        breeding.slice(0, 10).map(b => (
+                          <tr key={b.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.female_id}</td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.male_id}</td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.mating_date}</td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.expected_birth || '—'}</td>
                             <td className="px-3 py-2">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                                {h.status || 'Under Treatment'}
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                b.conception_status === 'Confirmed'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  : b.conception_status === 'Failed'
+                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                              }`}>
+                                {b.conception_status || b.status || 'Pending'}
                               </span>
                             </td>
+                            <td className="px-3 py-2 font-mono font-bold text-stone-800 dark:text-stone-200">{b.kids_born != null ? b.kids_born : '—'}</td>
                           </tr>
-                        );
-                      })}
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
               </div>
             )}
           </div>
-        )}
-      </div>
-    </div>
-  )}
 
-      {/* Printable Report Footer */}
-      <div className="hidden print:block mt-8 pt-4 border-t border-stone-300 text-stone-600 text-center text-xs">
-        © {new Date().getFullYear()} {farmName}. All rights reserved. • Generated on {new Date().toLocaleDateString()}
-      </div>
+          {/* 3. PREDICTED PARTURITION & GESTATION WATCH */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+              <button
+                type="button"
+                onClick={() => setExpandPredictedBirths(!expandPredictedBirths)}
+                className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    Predicted Parturition &amp; Gestation Schedule
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Target kidding windows calculated from mating dates and 150-day biological gestation cycle
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandPredictedBirths(!expandPredictedBirths)}
+                className="p-1 text-stone-400 hover:text-stone-600"
+              >
+                {expandPredictedBirths ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {expandPredictedBirths && (
+              <div className="p-6 space-y-4">
+                {dueSoonBirths.length > 0 && (
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl flex items-center gap-2 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{dueSoonBirths.length} doe(s) due within next 7 days — prepare warm kidding pens and colostrum.</span>
+                  </div>
+                )}
+                {overdueBirths.length > 0 && (
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center gap-2 text-rose-800 dark:text-rose-300 text-xs font-semibold">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{overdueBirths.length} doe(s) past predicted delivery date — verify clinical status or log delivery.</span>
+                  </div>
+                )}
+
+                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
+                      <tr>
+                        <th className="px-3 py-2.5">Female Doe</th>
+                        <th className="px-3 py-2.5">Sire Buck</th>
+                        <th className="px-3 py-2.5">Mating Date</th>
+                        <th className="px-3 py-2.5">Expected Kidding</th>
+                        <th className="px-3 py-2.5">Window / Countdown</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                      {predictedBirthsList.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-8 text-center text-stone-400 italic">
+                            No active gestating does scheduled for parturition.
+                          </td>
+                        </tr>
+                      ) : (
+                        predictedBirthsList.slice(0, 8).map((b, i) => (
+                          <tr key={i} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.femaleId}</td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.maleId}</td>
+                            <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.matingDate}</td>
+                            <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200 font-semibold">{b.expectedBirthFormatted}</td>
+                            <td className="px-3 py-2">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                b.isOverdue
+                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                  : b.isDueSoon
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              }`}>
+                                {b.daysLeft < 0 ? `${Math.abs(b.daysLeft)}d overdue` : b.daysLeft === 0 ? 'Due Today' : `in ${b.daysLeft} days`}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 4. STATISTICAL OUTLIER & ANOMALY DETECTION */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+              <button
+                type="button"
+                onClick={() => setExpandAnomalyDetection(!expandAnomalyDetection)}
+                className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                  <BrainCircuit className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    Livestock Commercial Pricing Anomaly Detection
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Statistical standard deviation model identifying commercial pricing outliers
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandAnomalyDetection(!expandAnomalyDetection)}
+                className="p-1 text-stone-400 hover:text-stone-600"
+              >
+                {expandAnomalyDetection ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {expandAnomalyDetection && (
+              <div className="p-6">
+                {anomalies.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>All recorded goat sales fall within expected normal commercial price distribution.</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-xs text-stone-600 dark:text-stone-400">
+                      The following transactions deviate significantly (&gt;1.3σ) from the farm average sale price of <strong>{formatCurrency(avgPricePerGoat)}</strong>:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {anomalies.map(a => (
+                        <div key={a.id} className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs">
+                          <div className="flex justify-between items-start font-bold">
+                            <span className="font-mono text-stone-900 dark:text-white">#{a.goat_id}</span>
+                            <span className="text-amber-800 dark:text-amber-300 font-mono">{formatCurrency(a.price)}</span>
+                          </div>
+                          <div className="text-[11px] text-stone-500 mt-1">
+                            Buyer: {a.buyer_name} • Date: {a.sale_date}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 5. REVENUE TREND & LINEAR REGRESSION FORECAST */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+              <button
+                type="button"
+                onClick={() => setExpandRevenueForecast(!expandRevenueForecast)}
+                className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    Revenue Trend &amp; Predictive Forecast
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Linear regression forecast of commercial sales trajectory based on historical transaction volumes
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandRevenueForecast(!expandRevenueForecast)}
+                className="p-1 text-stone-400 hover:text-stone-600"
+              >
+                {expandRevenueForecast ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {expandRevenueForecast && (
+              <div className="p-6 space-y-5">
+                {forecastChartData.length >= 2 ? (
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={forecastChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                        <XAxis dataKey="name" stroke="#888888" fontSize={11} />
+                        <YAxis stroke="#888888" fontSize={11} tickFormatter={val => `${currency} ${val}`} />
+                        <Tooltip formatter={(value: any) => [`${currency} ${Number(value).toLocaleString()}`, 'Revenue']} />
+                        <Legend />
+                        <Line type="monotone" dataKey="ActualRevenue" stroke="#0F6E56" strokeWidth={2.5} name="Actual Revenue" />
+                        <Line type="monotone" dataKey="ForecastRevenue" stroke="#2563EB" strokeDasharray="5 5" strokeWidth={2.5} name="Predicted Forecast" />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="p-6 text-center text-xs text-stone-500 bg-stone-50 dark:bg-stone-800/40 rounded-xl">
+                    Need at least two months of historical sales transactions to project linear regression forecast.
+                  </div>
+                )}
+
+                {forecastRows.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+                    {forecastRows.map((f, i) => (
+                      <div key={i} className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                          {f.month}
+                        </div>
+                        <div className="text-xl font-black text-blue-950 dark:text-blue-100 font-mono mt-1">
+                          {formatCurrency(f.predictedRevenue)}
+                        </div>
+                        <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                          Estimated commercial revenue
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 6. ENTERPRISE BIOSECURITY & ADVISORIES */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+              <button
+                type="button"
+                onClick={() => setExpandFarmRecommendations(!expandFarmRecommendations)}
+                className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <Lightbulb className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    Enterprise Biosecurity &amp; Operational Advisories
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Data-driven farm health, reproductive timing, and financial optimization directives
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandFarmRecommendations(!expandFarmRecommendations)}
+                className="p-1 text-stone-400 hover:text-stone-600"
+              >
+                {expandFarmRecommendations ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {expandFarmRecommendations && (
+              <div className="p-6 space-y-3">
+                {recs.map(r => (
+                  <div
+                    key={r.id}
+                    className={`p-4 rounded-xl border text-xs leading-relaxed ${
+                      r.type === 'warning'
+                        ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                        : r.type === 'success'
+                        ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                        : 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200'
+                    }`}
+                  >
+                    {r.text}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 7. HERD CENSUS & OVERALL PERFORMANCE SUMMARY */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+              <button
+                type="button"
+                onClick={() => setExpandFarmSummary(!expandFarmSummary)}
+                className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 flex items-center justify-center text-stone-700 dark:text-stone-300 shrink-0">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                    Herd Census &amp; Commercial Performance Summary
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Consolidated herd asset inventory, active living census, and financial yield
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandFarmSummary(!expandFarmSummary)}
+                className="p-1 text-stone-400 hover:text-stone-600"
+              >
+                {expandFarmSummary ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {expandFarmSummary && (
+              <div className="p-6 space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                      Total Registered
+                    </div>
+                    <div className="text-2xl font-black text-stone-900 dark:text-stone-100 font-mono mt-1">
+                      {goats.length}
+                    </div>
+                    <div className="text-[11px] text-stone-500 mt-0.5">
+                      All-time herd records
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Active On Farm
+                    </div>
+                    <div className="text-2xl font-black text-emerald-950 dark:text-emerald-100 font-mono mt-1">
+                      {totalGoats}
+                    </div>
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      {activeNurseryKids.length} nursing kids
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                      Gross Sales Inflow
+                    </div>
+                    <div className="text-lg font-black text-blue-950 dark:text-blue-100 font-mono mt-1 truncate">
+                      {formatCurrency(totalGrossSalesAmount)}
+                    </div>
+                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                      {sales.length} goat sale(s)
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                      Net Cash Flow
+                    </div>
+                    <div className="text-lg font-black text-purple-950 dark:text-purple-100 font-mono mt-1 truncate">
+                      {formatCurrency(netCashFlow)}
+                    </div>
+                    <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+                      Revenue minus expenses
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Farm Performance, Sales, Expenditure & Operations Report Modal */}
       <FarmReportModal

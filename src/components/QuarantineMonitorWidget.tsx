@@ -333,8 +333,9 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       showToast('All 6 quarantine activities across the 30-day protocol must be completed before herd clearance.', 'warning');
       return;
     }
-    setSelectedGoatForClearance(goat);
-    setClearanceTargetGroup(goat.group || 'A');
+    const resolvedGroup = goat.group || info.matchingRecord?.group || info.group || 'A';
+    setSelectedGoatForClearance({ ...goat, group: resolvedGroup });
+    setClearanceTargetGroup(resolvedGroup);
     setClearanceTargetPen('Main General Herd Pen');
     setClearanceExaminer(currentUserName);
     setClearanceNotes('');
@@ -736,6 +737,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                     <thead>
                       <tr className="bg-stone-50/80 dark:bg-stone-850/80 text-stone-600 dark:text-stone-400 font-bold border-b border-stone-200/90 dark:border-stone-800">
                         <th className="py-3.5 px-5">Animal</th>
+                        <th className="py-3.5 px-5">Group</th>
                         <th className="py-3.5 px-5">Details</th>
                         <th className="py-3.5 px-5">Routines Progress</th>
                         <th className="py-3.5 px-5">Status</th>
@@ -778,7 +780,14 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                               </div>
                             </td>
 
-                            {/* Column 2: Details */}
+                            {/* Column 2: Animal Herd Group */}
+                            <td className="py-4 px-5">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono">
+                                Group {info.group || goat.group || 'A'}
+                              </span>
+                            </td>
+
+                            {/* Column 3: Details */}
                             <td className="py-4 px-5">
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-1.5 text-xs text-stone-700 dark:text-stone-300 font-medium">
@@ -1155,38 +1164,19 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 </span>
               </div>
 
-              {/* Destination Group Selection */}
+              {/* Destination Herd Group (Retained from Herd Registration) */}
               <div>
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                   Destination Herd Group
                 </label>
-                {selectedGoatForClearance.group ? (
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                    <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs">
-                      Group {selectedGoatForClearance.group}
-                    </span>
-                    <span className="text-xs text-stone-600 dark:text-stone-400">
-                      Carried along from herd registration
-                    </span>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    {(['A', 'B', 'C', 'D'] as const).map(grp => (
-                      <button
-                        key={grp}
-                        type="button"
-                        onClick={() => setClearanceTargetGroup(grp)}
-                        className={`py-2 px-3 rounded-xl border text-center font-bold text-xs transition-all cursor-pointer ${
-                          clearanceTargetGroup === grp
-                            ? 'bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-xs'
-                            : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
-                        }`}
-                      >
-                        Group {grp}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                  <span className="px-3 py-1 rounded-lg bg-[#0F4C3A] text-white font-bold text-xs font-mono">
+                    Group {selectedGoatForClearance.group || clearanceTargetGroup || 'A'}
+                  </span>
+                  <span className="text-xs text-stone-600 dark:text-stone-400">
+                    Retained from animal registration
+                  </span>
+                </div>
               </div>
 
               {/* Destination Pen */}

@@ -30,8 +30,9 @@ import {
   Edit2,
   Eye,
 } from 'lucide-react';
-import { AppView, FarmTaskItem } from '../types';
-import { suggestTaskTagAndCategory, GoatTaskSuggestion, createQuarantineBiosecurityTasks } from '../utils/taskHelper';
+import { AppView, FarmTaskItem, GoatRecord } from '../types';
+import { suggestTaskTagAndCategory, GoatTaskSuggestion } from '../utils/taskHelper';
+import { getQuarantineActionForDay } from '../utils/quarantineHelper';
 
 export type TaskTab = 'pending' | 'done' | 'important_history';
 export type TaskCategory = 'all' | 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
@@ -313,30 +314,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       });
     });
 
-    // 3. Clinical follow-up for Sick / Quarantined Goats (Vital health task)
-    goats.forEach(g => {
-      if (g.status === 'Quarantine') {
-        const diff = 0;
-        list.push({
-          id: `task-quarantine-eval-${g.tag_number}`,
-          title: `Daily Quarantine Protocol & Health Check: ${g.tag_number}`,
-          goat_id: g.tag_number,
-          goat_name: g.name,
-          tag: 'Health Check',
-          category: 'medical',
-          due_date: todayStr,
-          days_remaining: 0,
-          urgency: 'due_today',
-          description: `Monitor vitals (temperature 38.5-39.7°C, rumen motility, appetite). Ensure strict biosecurity separation from main herd.`,
-          is_important: true,
-          is_completed: !!completedTaskMap[`task-quarantine-eval-${g.tag_number}`],
-          completed_at: completedTaskMap[`task-quarantine-eval-${g.tag_number}`]?.completed_at,
-          created_at: g.dob || g.created_at || todayStr,
-        });
-      }
-    });
-
-    // 4. Follow-up on Health Records made by the farm owner (Under Treatment or Critical)
+    // 3. Follow-up on Health Records made by the farm owner (Under Treatment or Critical)
     // Strictly limited to active clinical cases logged within the last 14 days
     health.forEach(h => {
       const cond = (h.condition || '').toLowerCase();
@@ -374,58 +352,99 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       }
     });
 
-    // 5. Automated Biosecurity Quarantine Timers (7-Day Intermediate & 14-Day Clearance)
-    // Automatically schedules midway checkup and clearance evaluation for any goat in quarantine
-    goats.filter(g => g.status === 'Quarantine').forEach(qGoat => {
-      const qStartStr = qGoat.quarantine_start_date ? qGoat.quarantine_start_date.split('T')[0] : todayStr;
-      const qTasks = createQuarantineBiosecurityTasks(qGoat, qStartStr);
-      qTasks.forEach(qt => {
-        const diff = getDaysDiff(qt.due_date);
-        let urgency: TaskUrgency = 'upcoming';
-        if (diff < 0) urgency = 'overdue';
-        else if (diff === 0) urgency = 'due_today';
-        else if (diff <= 7) urgency = 'upcoming';
-        else urgency = 'routine';
-
-        list.push({
-          id: qt.id,
-          title: qt.title,
-          goat_id: qt.goat_id,
-          goat_name: qt.goat_name,
-          tag: qt.tag,
-          category: qt.category,
-          due_date: qt.due_date,
-          days_remaining: diff,
-          urgency,
-          description: qt.description,
-          is_important: qt.is_important,
-          is_completed: !!completedTaskMap[qt.id],
-          completed_at: completedTaskMap[qt.id]?.completed_at,
-          created_at: todayStr,
-        });
-      });
+    // 4. Active Quarantine Daily Activity (Strictly today's current elapsed day only: "Quarantine activity day X( action) for N animals")
+    // Never schedules future day milestones ahead of time; each day's task appears strictly on that day.
+    const activeQuarantined = goats.filter(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
+      return g.status === 'Quarantine';
     });
+
+    if (activeQuarantined.length > 0) {
+      const todayMidnight = new Date(todayStr).getTime();
+      const dayGroups = new Map<number, GoatRecord[]>();
+
+      activeQuarantined.forEach(goat => {
+        const qStartStr = goat.quarantine_start_date ? goat.quarantine_start_date.split('T')[0] : todayStr;
+        const startMidnight = new Date(qStartStr).getTime();
+        const daysDiff = Math.floor((todayMidnight - startMidnight) / (1000 * 60 * 60 * 24));
+        const dayElapsed = Math.max(1, daysDiff + 1);
+
+        const existing = dayGroups.get(dayElapsed) || [];
+        existing.push(goat);
+        dayGroups.set(dayElapsed, existing);
+      });
+
+      Array.from(dayGroups.entries())
+        .sort(([a], [b]) => a - b)
+        .forEach(([dayNumber, groupGoats]) => {
+          const action = getQuarantineActionForDay(dayNumber);
+          const count = groupGoats.length;
+          const animalLabel = count === 1 ? '1 animal' : `${count} animals`;
+          const tagList = groupGoats.map(g => `#${g.tag_number.replace(/^#+/, '')}`).join(', ');
+          const primaryGoat = groupGoats[0];
+          const taskId = `daily-quarantine-day${dayNumber}-${todayStr}`;
+
+          list.push({
+            id: taskId,
+            title: `Quarantine activity day ${dayNumber}( ${action}) for ${animalLabel}`,
+            goat_id: count === 1 ? primaryGoat.tag_number : undefined,
+            goat_name: count === 1 ? primaryGoat.name : undefined,
+            tag: 'Health Check',
+            category: 'routine',
+            due_date: todayStr,
+            days_remaining: 0,
+            urgency: 'due_today',
+            description: `Quarantine Day ${dayNumber} protocol: ${action}. Animals: ${tagList}. Dedicated feeding utensils and biosecurity sanitation required.`,
+            is_important: true,
+            is_completed: !!completedTaskMap[taskId],
+            completed_at: completedTaskMap[taskId]?.completed_at,
+            created_at: todayStr,
+          });
+        });
+    }
 
     return list;
   }, [goats, health, breeding, completedTaskMap, todayStr]);
 
-  // Combine system tasks with custom farm tasks (excluding dismissed tasks)
+  // Combine system tasks with farm tasks (strictly deduplicated, excluding dismissed tasks and sold animal tasks)
   const allTasks: FarmTaskItem[] = useMemo(() => {
-    const rawList = [...systemGeneratedTasks, ...customTasks, ...(farmTasks || [])];
-    const seen = new Set<string>();
+    const rawList = [...systemGeneratedTasks, ...(farmTasks || [])];
+    const seenIds = new Set<string>();
+    const seenSignatures = new Set<string>();
     const uniqueCombined: FarmTaskItem[] = [];
+
     for (const t of rawList) {
-      if (!dismissedTaskIds.includes(t.id) && !seen.has(t.id) && !isTaskForSoldGoat(t)) {
-        seen.add(t.id);
-        uniqueCombined.push(t);
+      if (!t || dismissedTaskIds.includes(t.id) || isTaskForSoldGoat(t)) continue;
+
+      const titleLower = (t.title || '').toLowerCase();
+      // Purge obsolete/legacy quarantine tasks and future day quarantine tasks
+      const isLegacyOrFutureQuarantine =
+        t.id.startsWith('task-quarantine-') ||
+        t.id.startsWith('daily-chore-quarantine-') ||
+        titleLower.includes('daily quarantine protocol') ||
+        titleLower.includes('quarantine 7-day') ||
+        titleLower.includes('quarantine 14-day') ||
+        (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
+
+      if (isLegacyOrFutureQuarantine && !t.id.startsWith('daily-quarantine-')) {
+        continue;
       }
+
+      const normSig = `${(t.title || '').trim().toLowerCase()}::${t.due_date}::${(t.goat_id || '').trim().toLowerCase()}`;
+      if (seenIds.has(t.id) || seenSignatures.has(normSig)) continue;
+
+      seenIds.add(t.id);
+      seenSignatures.add(normSig);
+      uniqueCombined.push(t);
     }
+
     return uniqueCombined.map(t => ({
       ...t,
       is_completed: completedTaskMap[t.id] ? true : t.is_completed,
       completed_at: completedTaskMap[t.id]?.completed_at || t.completed_at,
     }));
-  }, [systemGeneratedTasks, customTasks, farmTasks, completedTaskMap, dismissedTaskIds, soldGoatKeys]);
+  }, [systemGeneratedTasks, farmTasks, completedTaskMap, dismissedTaskIds, soldGoatKeys, todayStr]);
 
   // Handler to permanently delete or dismiss a task (Owner only) with confirmation dialogue
   const handleDeleteTask = (taskId: string) => {
@@ -556,36 +575,17 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
     await runWithLoading(
       async () => {
-        const updatedTasks = [newTask, ...customTasks];
-        setCustomTasks(updatedTasks);
-        try {
-          localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(updatedTasks));
-        } catch (err) {
-          console.warn('Failed to save custom task', err);
-        }
-
-        try {
-          await addFarmTask({
-            title: newTask.title,
-            category: newTask.category,
-            due_date: newTask.due_date,
-            urgency: newTask.urgency,
-            description: newTask.description,
-            goat_id: newTask.goat_id,
-            tag: newTask.tag,
-            is_important: newTask.is_important,
-            is_completed: false,
-          });
-        } catch (err) {
-          console.warn('addFarmTask notice:', err);
-        }
-
-        const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : 'Farm Manager');
-        logActivity(
-          `${currentUserName} (${activeRole}) scheduled farm task "${newTask.title}"`,
-          'Task',
-          `Category: ${newTask.category} • Due: ${newTask.due_date}`
-        );
+        await addFarmTask({
+          title: newTask.title,
+          category: newTask.category,
+          due_date: newTask.due_date,
+          urgency: newTask.urgency,
+          description: newTask.description,
+          goat_id: newTask.goat_id,
+          tag: newTask.tag,
+          is_important: newTask.is_important,
+          is_completed: false,
+        });
       },
       `Scheduling task: ${newTask.title}...`,
       'Saving chore to farm operational schedule'

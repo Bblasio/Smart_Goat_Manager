@@ -17,6 +17,7 @@ import {
   Stethoscope,
   Info
 } from 'lucide-react';
+import { getQuarantineActionForDay } from '../utils/quarantineHelper';
 
 export type PendingTaskCategory = 'all' | 'vaccination' | 'deworming' | 'hoof' | 'clinical' | 'breeding';
 export type TaskUrgency = 'overdue' | 'due_today' | 'upcoming' | 'routine';
@@ -184,21 +185,30 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       });
     });
 
-    // C. Urgent Bio-Security & Clinical Observation for Quarantined Animals
+    // C. Urgent Bio-Security & Clinical Observation for Quarantined Animals (Strictly today's elapsed day only)
     goats.forEach(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return;
       if (g.status === 'Quarantine') {
+        const startDateStr = g.quarantine_start_date ? g.quarantine_start_date.split('T')[0] : todayStr;
+        const startMidnight = new Date(startDateStr).getTime();
+        const todayMidnight = new Date(todayStr).getTime();
+        const daysDiff = Math.floor((todayMidnight - startMidnight) / (1000 * 60 * 60 * 24));
+        const dayElapsed = Math.max(1, daysDiff + 1);
+        const action = getQuarantineActionForDay(dayElapsed);
+
         tasks.push({
           id: `quarantine-check-${g.tag_number}`,
           category: 'clinical',
-          title: `Daily Quarantine Protocol & Health Check: ${g.tag_number}`,
+          title: `Quarantine activity day ${dayElapsed}( ${action}) for #${g.tag_number.replace(/^#+/, '')}`,
           goat_id: g.tag_number,
           goat_name: g.name,
           goat_breed: g.breed,
           due_date: todayStr,
           days_remaining: 0,
           urgency: 'due_today',
-          description: `Monitor vitals (temperature 38.5-39.7°C, rumen motility, appetite). Ensure strict biosecurity separation from main herd.`,
-          recommended_treatment: 'Take rectal temperature, assess mucus membranes, record feed intake',
+          description: `Quarantine Day ${dayElapsed} protocol: ${action}. Monitor vitals and maintain isolation biosecurity.`,
+          recommended_treatment: action,
         });
       }
     });

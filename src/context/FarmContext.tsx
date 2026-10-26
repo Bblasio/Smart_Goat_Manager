@@ -560,10 +560,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const saved = localStorage.getItem('sgm_farm_tasks_list');
       const loaded: FarmTaskItem[] = saved ? JSON.parse(saved) : [];
       const todayStr = new Date().toISOString().split('T')[0];
+      const sanitizedLoaded = loaded.filter(t => {
+        if (!t) return false;
+        const titleLower = (t.title || '').toLowerCase();
+        const isObsolete =
+          t.id.startsWith('task-quarantine-') ||
+          t.id.startsWith('daily-chore-quarantine-') ||
+          titleLower.includes('daily quarantine protocol') ||
+          titleLower.includes('quarantine 7-day') ||
+          titleLower.includes('quarantine 14-day') ||
+          (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
+        return !isObsolete || t.id.startsWith('daily-quarantine-');
+      });
       const dailyChores = getDailyFarmOperationTasks(todayStr, false);
-      const existingIds = new Set(loaded.map(t => t.id));
+      const existingIds = new Set(sanitizedLoaded.map(t => t.id));
       const toAdd = dailyChores.filter(c => !existingIds.has(c.id));
-      return toAdd.length > 0 ? [...toAdd, ...loaded] : loaded;
+      return toAdd.length > 0 ? [...toAdd, ...sanitizedLoaded] : sanitizedLoaded;
     } catch {
       return getDailyFarmOperationTasks(new Date().toISOString().split('T')[0], false);
     }
@@ -685,17 +697,46 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => clearTimeout(safetyTimer);
   }, []);
 
-  // Auto-populate daily operational farm tasks (feeding, pen cleaning, kid feeding, evening lockdown)
+  // Auto-populate daily operational farm tasks (feeding, pen cleaning, kid feeding, evening lockdown, and per-day quarantine activity)
   useEffect(() => {
     const todayStr = new Date().toISOString().split('T')[0];
-    const hasQuarantine = goats.some(g => g.status === 'Quarantine');
-    const dailyChores = getDailyFarmOperationTasks(todayStr, hasQuarantine);
+    const activeQuarantined = goats.filter(g => {
+      const st = (g.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
+      return g.status === 'Quarantine';
+    });
+    const dailyChores = getDailyFarmOperationTasks(todayStr, activeQuarantined);
 
     setFarmTasks(prev => {
-      const existingIds = new Set(prev.map(t => t.id));
+      // Clean out obsolete lumped generic quarantine tasks, legacy 7-day/14-day tasks, and future quarantine tasks
+      const obsoleteTaskIds: string[] = [];
+      const sanitizedPrev = prev.filter(t => {
+        if (!t) return false;
+        const titleLower = (t.title || '').toLowerCase();
+        const isObsolete =
+          t.id.startsWith('daily-chore-quarantine-') ||
+          t.id.startsWith('task-quarantine-') ||
+          titleLower.includes('daily quarantine protocol') ||
+          titleLower.includes('quarantine 7-day') ||
+          titleLower.includes('quarantine 14-day') ||
+          (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
+
+        if (isObsolete && !t.id.startsWith('daily-quarantine-')) {
+          obsoleteTaskIds.push(t.id);
+          return false;
+        }
+        return true;
+      });
+
+      // Asynchronously purge obsolete tasks from RTDB
+      obsoleteTaskIds.forEach(id => {
+        remove(ref(rtdb, `farm_tasks/${id}`)).catch(() => {});
+      });
+
+      const existingIds = new Set(sanitizedPrev.map(t => t.id));
       const toAdd = dailyChores.filter(c => !existingIds.has(c.id));
-      if (toAdd.length === 0) return prev;
-      const updated = [...toAdd, ...prev];
+      if (toAdd.length === 0 && sanitizedPrev.length === prev.length) return prev;
+      const updated = [...toAdd, ...sanitizedPrev];
       try {
         localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
       } catch {}
@@ -1968,14 +2009,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {}
     }
 
-    // Activities
+    // Activities (strictly deduplicated to prevent multi-path RTDB duplicate rows)
     const rawAct = mergeRawEntity('activities', ['recent_activities', 'audit_log']);
     if (rawAct) {
       const actEntries: [string, any][] = Array.isArray(rawAct)
         ? rawAct.map((val: any) => [val?.id || '', val])
         : Object.entries(rawAct);
 
-      const parsedActivities: FarmActivity[] = actEntries
+      const seenActIds = new Set<string>();
+      const seenActSignatures = new Set<string>();
+      const parsedActivities: FarmActivity[] = [];
+
+      actEntries
         .filter(([key, val]: [string, any]) => {
           const id = val?.id || key;
           const cleanId = String(id || '').replace(/^act-/, '');
@@ -1992,18 +2037,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           return true;
         })
-        .map(([key, val]: [string, any]) => ({
-          id: val?.id || key || 'act-' + Math.random().toString(36).slice(2, 8),
-          user_id: val?.user_id || val?.userId || undefined,
-          user_name: val?.user_name || val?.userName || 'Farm User',
-          user_role: val?.user_role || val?.userRole || 'Staff',
-          user_location: val?.user_location || val?.userLocation || val?.location || undefined,
-          action: val?.action || '',
-          category: val?.category || 'Herd',
-          timestamp: val?.timestamp || new Date().toISOString(),
-          details: val?.details || undefined,
-        }))
-        .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+        .forEach(([key, val]: [string, any]) => {
+          const id = String(val?.id || key || 'act-' + Math.random().toString(36).slice(2, 8));
+          const actionText = String(val?.action || '').trim();
+          const timestamp = String(val?.timestamp || new Date().toISOString());
+          const userName = String(val?.user_name || val?.userName || 'Farm User').trim();
+          // Signature grouping actions within the same minute by the same user
+          const signature = `${actionText.toLowerCase()}::${timestamp.slice(0, 16)}::${userName.toLowerCase()}`;
+
+          if (seenActIds.has(id) || seenActSignatures.has(signature)) {
+            return;
+          }
+          seenActIds.add(id);
+          seenActSignatures.add(signature);
+
+          parsedActivities.push({
+            id,
+            user_id: val?.user_id || val?.userId || undefined,
+            user_name: userName,
+            user_role: val?.user_role || val?.userRole || 'Staff',
+            user_location: val?.user_location || val?.userLocation || val?.location || undefined,
+            action: actionText,
+            category: val?.category || 'General',
+            timestamp,
+            details: val?.details || undefined,
+          });
+        });
+
+      parsedActivities.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
       setActivities(parsedActivities);
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(parsedActivities));
@@ -2013,7 +2074,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Farm tasks
     const rawTasks = mergeRawEntity('farm_tasks', ['tasks', 'chores']);
     if (rawTasks) {
-      const parsedTasks: FarmTaskItem[] = (Array.isArray(rawTasks) ? rawTasks : Object.values(rawTasks)).map((val: any) => ({
+      const todayStr = new Date().toISOString().split('T')[0];
+      const parsedTasks: FarmTaskItem[] = (Array.isArray(rawTasks) ? rawTasks : Object.values(rawTasks))
+        .filter((val: any) => {
+          if (!val) return false;
+          const id = String(val.id || '');
+          const title = String(val.title || '').toLowerCase();
+          const isObsolete =
+            id.startsWith('task-quarantine-') ||
+            id.startsWith('daily-chore-quarantine-') ||
+            title.includes('daily quarantine protocol') ||
+            title.includes('quarantine 7-day') ||
+            title.includes('quarantine 14-day') ||
+            (title.includes('quarantine') && val.due_date && String(val.due_date) > todayStr);
+          return !isObsolete || id.startsWith('daily-quarantine-');
+        })
+        .map((val: any) => ({
         id: val.id || 'task-' + Math.random().toString(36).slice(2, 8),
         title: val.title || 'Farm Task',
         category: val.category || 'routine',
@@ -3155,6 +3231,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     setActivities(prev => {
+      // Guard against double submission or duplicate logging of identical action within 5 seconds
+      const isDuplicate = prev.slice(0, 5).some(
+        a => a.action === action && Math.abs(new Date(a.timestamp).getTime() - new Date(newActivity.timestamp).getTime()) < 5000
+      );
+      if (isDuplicate) return prev;
       const updated = [newActivity, ...prev].slice(0, 50);
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
@@ -3330,6 +3411,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetGoat = goats.find(g => g.id === goatIdOrTag || (g.tag_number || '').toLowerCase() === goatIdOrTag.toLowerCase());
     const goatTag = targetGoat?.tag_number || goatIdOrTag;
     const goatName = targetGoat?.name || '';
+    const goatGroup = targetGoat?.group || 'A';
     const now = new Date();
     const startDateStr = now.toISOString().split('T')[0];
     const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
@@ -3343,6 +3425,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       goat_id: goatTag,
       goat_name: goatName,
       breed: targetGoat?.breed || '',
+      group: goatGroup,
       reason,
       pen_location: penLocation || 'Isolation Pen 1',
       start_date: startDateStr,
@@ -3355,10 +3438,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       routines: initialRoutines,
     };
 
-    // 1. Update goat status to Quarantine with 30-day routines
+    // 1. Update goat status to Quarantine with 30-day routines (strictly maintaining registered group)
     if (targetGoat) {
       await updateGoat(targetGoat.id, {
         status: 'Quarantine',
+        group: goatGroup,
         quarantine_start_date: now.toISOString(),
         quarantine_routines: initialRoutines,
       });
@@ -3374,40 +3458,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     await syncWriteToRtdb('quarantine', qRecord.id, qRecord);
 
-    // 3. Automatically schedule Day 7 and Day 14 biosecurity monitoring tasks
-    if (targetGoat) {
-      try {
-        const bioTasks = createQuarantineBiosecurityTasks(targetGoat, startDateStr);
-        const newFarmTasks: FarmTaskItem[] = bioTasks.map(bt => ({
-          id: bt.id,
-          title: bt.title,
-          description: bt.description,
-          due_date: bt.due_date,
-          tag: 'Health Check' as const,
-          category: 'medical' as const,
-          assigned_to: 'Unassigned',
-          is_completed: false,
-          created_by: currentUserName,
-          created_at: now.toISOString(),
-        }));
-
-        setFarmTasks(prev => {
-          const existingIds = new Set(prev.map(p => p.id));
-          const toAdd = newFarmTasks.filter(t => !existingIds.has(t.id));
-          const updated = [...toAdd, ...prev];
-          try {
-            localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
-          } catch {}
-          return updated;
-        });
-
-        for (const t of newFarmTasks) {
-          syncWriteToRtdb('farm_tasks', t.id, t).catch(() => {});
-        }
-      } catch (err) {
-        console.warn('Failed to auto-schedule quarantine tasks:', err);
-      }
-    }
+    // 3. Daily quarantine activity is automatically populated for staff each morning via getDailyFarmOperationTasks.
+    // Future milestone tasks (Day 7, Day 14) are not pre-scheduled into the daily task list ahead of time.
 
     // 4. Log activity
     await logActivity(

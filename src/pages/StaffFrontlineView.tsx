@@ -223,9 +223,25 @@ export const StaffFrontlineView: React.FC = () => {
   const isQuarantineOverdue = quarantineTasks.some(t => t.due_date && t.due_date < todayStr);
 
   const staffDailyTasks = useMemo(() => {
-    // Strictly exclude medical tasks, tasks for dead/sold animals, and individual quarantine tasks (which are grouped as one)
-    return farmTasks.filter(t => !isMedicalTask(t) && !isTaskForSoldOrDeadGoat(t) && !isQuarantineTask(t));
-  }, [farmTasks, soldAndDeadGoatKeys]);
+    // Exclude clinical vet records and tasks for dead/sold animals. Includes daily operational tasks and realistic per-day quarantine activities
+    return farmTasks.filter(t => {
+      if (isMedicalTask(t) || isTaskForSoldOrDeadGoat(t)) return false;
+      if (isQuarantineTask(t)) {
+        const titleLower = (t.title || '').toLowerCase();
+        if (
+          t.id.startsWith('task-quarantine-') ||
+          t.id.startsWith('daily-chore-quarantine-') ||
+          titleLower.includes('daily quarantine protocol') ||
+          titleLower.includes('quarantine 7-day') ||
+          titleLower.includes('quarantine 14-day') ||
+          (t.due_date && t.due_date > todayStr)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [farmTasks, soldAndDeadGoatKeys, todayStr]);
 
   const pendingTasks = useMemo(() => {
     return staffDailyTasks.filter(t => !t.is_completed);
@@ -235,8 +251,8 @@ export const StaffFrontlineView: React.FC = () => {
     return pendingTasks.filter(t => t.due_date && t.due_date < todayStr);
   }, [pendingTasks, todayStr]);
 
-  const totalPendingDisplayCount = pendingTasks.length + (hasActiveQuarantine && quarantineTasks.length > 0 ? 1 : 0);
-  const totalOverdueDisplayCount = overdueTasks.length + (isQuarantineOverdue ? 1 : 0);
+  const totalPendingDisplayCount = pendingTasks.length;
+  const totalOverdueDisplayCount = overdueTasks.length;
 
   const sortedPendingTasks = useMemo(() => {
     return [...pendingTasks].sort((a, b) => {
@@ -1294,59 +1310,12 @@ export const StaffFrontlineView: React.FC = () => {
               </div>
             )}
 
-            {/* 1. QUARANTINE BOX: Grouped as one entry (identical to Vet frontline pattern) */}
-            {hasActiveQuarantine && (
-              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-xs flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-                    <ShieldAlert className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                      {quarantineGoats.length > 0
-                        ? `${quarantineGoats.length} ${quarantineGoats.length === 1 ? 'animal' : 'animals'} under quarantine`
-                        : 'Quarantine Ward Biosecurity Protocol'}
-                    </p>
-                    <p className="text-xs text-amber-800 dark:text-amber-300">
-                      Daily isolation feeding, sanitation &amp; biosecurity routines
-                    </p>
-                  </div>
-                </div>
-
-                {quarantineTasks.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await runWithLoading(
-                        async () => {
-                          for (const qt of quarantineTasks) {
-                            await toggleTaskDone(qt.id, true, qt.title);
-                          }
-                          showToast('Quarantine biosecurity routines completed', 'success');
-                        },
-                        'Completing Quarantine Routines...',
-                        'Updating biosecurity ledger'
-                      );
-                    }}
-                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95"
-                  >
-                    <Check className="w-4 h-4 stroke-[2.5]" />
-                    <span>Mark Done</span>
-                  </button>
-                ) : (
-                  <span className="text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/60 px-3 py-1.5 rounded-xl">
-                    Completed Today
-                  </span>
-                )}
-              </div>
-            )}
-
             {/* Task list */}
-            {sortedPendingTasks.length === 0 && (!hasActiveQuarantine || quarantineTasks.length === 0) ? (
+            {sortedPendingTasks.length === 0 ? (
               <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
                 <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">All Daily Tasks Completed!</p>
-                <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and farm chores are done for today.</p>
+                <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and quarantine farm chores are done for today.</p>
               </div>
             ) : (
               <div className="space-y-2.5">

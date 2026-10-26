@@ -146,66 +146,31 @@ export interface QuarantineTaskDefinition {
 }
 
 /**
- * Creates standardized 7-day intermediate and 14-day clearance biosecurity tasks
- * whenever one or more goats are isolated in quarantine.
+ * Suppressed pre-population of future 7-day and 14-day quarantine milestones.
+ * Daily quarantine activities are divided per day and displayed strictly on that specific day
+ * (e.g. Day 1 on day 1, Day 2 on day 2) via getDailyFarmOperationTasks.
  */
 export function createQuarantineBiosecurityTasks(
-  goat: GoatRecord,
-  startDateStr: string = new Date().toISOString().split('T')[0]
+  _goat: GoatRecord,
+  _startDateStr: string = new Date().toISOString().split('T')[0]
 ): QuarantineTaskDefinition[] {
-  const addDays = (base: string, days: number): string => {
-    try {
-      const d = new Date(base);
-      d.setDate(d.getDate() + days);
-      return d.toISOString().split('T')[0];
-    } catch {
-      return base;
-    }
-  };
-
-  const day7Date = addDays(startDateStr, 7);
-  const day14Date = addDays(startDateStr, 14);
-  const goatLabel = goat.tag_number + (goat.name ? ` (${goat.name})` : '');
-
-  return [
-    {
-      id: `task-quarantine-day7-${goat.id}-${startDateStr}`,
-      title: `Quarantine 7-Day Health Review: ${goatLabel}`,
-      goat_id: goat.tag_number,
-      goat_name: goat.name,
-      tag: 'Health Check',
-      category: 'medical',
-      due_date: day7Date,
-      days_from_start: 7,
-      description: `Midway biosecurity evaluation for ${goatLabel}. Audit respiratory sound, rectal temperature, ocular/nasal discharges, and feed intake.`,
-      is_important: true,
-    },
-    {
-      id: `task-quarantine-day14-${goat.id}-${startDateStr}`,
-      title: `Quarantine 14-Day Clearance & Herd Re-entry: ${goatLabel}`,
-      goat_id: goat.tag_number,
-      goat_name: goat.name,
-      tag: 'Health Check',
-      category: 'medical',
-      due_date: day14Date,
-      days_from_start: 14,
-      description: `Final biosecurity clearance inspection for ${goatLabel}. If asymptomatic and healthy for 14 continuous days, authorize transfer into general herd paddocks.`,
-      is_important: true,
-    },
-  ];
+  return [];
 }
+
+import { getQuarantineActionForDay } from './quarantineHelper';
 
 /**
  * Standard daily operational farm tasks automatically populated for staff each morning:
- * - Morning Feeding & Water Supply
+ * - Morning Feeding & Fresh Water
  * - Cleaning Pens & Barn Sanitation
  * - Feeding Kids & Creep Area Care
  * - Evening Feeding & Pen Lockdown
- * Plus a quarantine routine task if live goats are currently isolated in quarantine.
+ * Plus realistic quarantine daily activities divided for each day (Day 1 up to Day 30)
+ * formatted strictly as: "Quarantine activity day X( action) for N animals".
  */
 export function getDailyFarmOperationTasks(
   todayStr: string = new Date().toISOString().split('T')[0],
-  hasQuarantinedGoats: boolean = false
+  quarantinedGoatsInput: GoatRecord[] | boolean = []
 ): FarmTaskItem[] {
   const tasks: FarmTaskItem[] = [
     {
@@ -258,12 +223,56 @@ export function getDailyFarmOperationTasks(
     },
   ];
 
-  if (hasQuarantinedGoats) {
+  // Derive per-day realistic quarantine activity tasks for today
+  if (Array.isArray(quarantinedGoatsInput) && quarantinedGoatsInput.length > 0) {
+    const todayMidnight = new Date(todayStr).getTime();
+    const dayGroups = new Map<number, GoatRecord[]>();
+
+    quarantinedGoatsInput.forEach(goat => {
+      // Exclude dead or sold goats
+      const st = (goat.status || '').toLowerCase().trim();
+      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(goat.death_date)) return;
+
+      const startDateStr = goat.quarantine_start_date?.split('T')[0] || todayStr;
+      const startMidnight = new Date(startDateStr).getTime();
+      const daysDiff = Math.floor((todayMidnight - startMidnight) / (1000 * 60 * 60 * 24));
+      const dayElapsed = Math.max(1, daysDiff + 1);
+
+      const existing = dayGroups.get(dayElapsed) || [];
+      existing.push(goat);
+      dayGroups.set(dayElapsed, existing);
+    });
+
+    // Generate individual daily task for each active quarantine day group
+    Array.from(dayGroups.entries())
+      .sort(([a], [b]) => a - b)
+      .forEach(([dayNumber, groupGoats]) => {
+        const action = getQuarantineActionForDay(dayNumber);
+        const count = groupGoats.length;
+        const animalLabel = count === 1 ? '1 animal' : `${count} animals`;
+        const tagList = groupGoats.map(g => `#${g.tag_number.replace(/^#+/, '')}`).join(', ');
+
+        tasks.push({
+          id: `daily-quarantine-day${dayNumber}-${todayStr}`,
+          title: `Quarantine activity day ${dayNumber}( ${action}) for ${animalLabel}`,
+          category: 'routine',
+          description: `Quarantine Day ${dayNumber} protocol: ${action}. Animals: ${tagList}. Dedicated feeding utensils and biosecurity sanitation required.`,
+          due_date: todayStr,
+          urgency: 'due_today',
+          is_important: true,
+          is_completed: false,
+          created_by: 'Daily Operations',
+          created_at: todayStr,
+        });
+      });
+  } else if (quarantinedGoatsInput === true) {
+    // Backward compatibility fallback
+    const action = getQuarantineActionForDay(1);
     tasks.push({
-      id: `daily-chore-quarantine-${todayStr}`,
-      title: 'Quarantine Ward Biosecurity & Feeding',
+      id: `daily-quarantine-day1-${todayStr}`,
+      title: `Quarantine activity day 1( ${action}) for 1 animal`,
       category: 'routine',
-      description: 'Replenish biosecurity footbath disinfectant, feed isolated goats using dedicated utensils, and inspect isolation pen barriers.',
+      description: `Quarantine Day 1 protocol: ${action}. Biosecurity footbath refresh and separate feeding utensils required.`,
       due_date: todayStr,
       urgency: 'due_today',
       is_important: true,

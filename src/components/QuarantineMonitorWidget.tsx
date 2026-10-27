@@ -157,6 +157,9 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       const st = (g.status || '').toLowerCase().trim();
       if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
 
+      // STRICT RULE: Only animals explicitly in Quarantine status are included in Quarantine Monitor
+      if (g.status !== 'Quarantine') return false;
+
       const gTag = (g.tag_number || '').toUpperCase().trim();
       const gTagClean = gTag.replace(/^#/, '');
       const gId = (g.id || '').toUpperCase().trim();
@@ -167,12 +170,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       // Filter ghost tags
       if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
 
-      return (
-        g.status === 'Quarantine' ||
-        activeQuarantineKeys.has(gTag) ||
-        activeQuarantineKeys.has(gTagClean) ||
-        activeQuarantineKeys.has(gId)
-      );
+      return true;
     });
   }, [goats, quarantineRecords, sales]);
 
@@ -774,7 +772,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                                     {goat.tag_number}
                                   </span>
                                   <span className="text-xs text-stone-500 dark:text-stone-400 block font-normal">
-                                    {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')}
+                                    {goat.breed || (goat.gender === 'Male' ? 'Buck' : 'Doe')} · <span className="font-semibold text-stone-700 dark:text-stone-300">Group {info.group}</span>
                                   </span>
                                 </div>
                               </div>
@@ -922,7 +920,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                     )}
                   </h3>
                   <p className="text-xs text-white/80">
-                    {selectedGoatForTasks.breed} · {getGoatQuarantineInfo(selectedGoatForTasks).penLocation} · Day {getGoatQuarantineInfo(selectedGoatForTasks).daysElapsed} of 30
+                    {selectedGoatForTasks.breed} · Group {getGoatQuarantineInfo(selectedGoatForTasks).group} · {getGoatQuarantineInfo(selectedGoatForTasks).penLocation} · Day {getGoatQuarantineInfo(selectedGoatForTasks).daysElapsed} of 30
                   </p>
                 </div>
               </div>

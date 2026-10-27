@@ -1539,7 +1539,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Workers
-    const rawWorkers = mergeRawEntity('workers', ['farm_workers', 'staff', 'staff_accounts']);
+    const rawWorkers = mergeRawEntity('workers', ['farm_workers', 'staff']);
     let parsedWorkers: WorkerRecord[] = [];
     if (rawWorkers) {
       const seenStaffKeys = new Set<string>();
@@ -1552,7 +1552,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (deletedStaffIdsSet.has(wId) || (wUser && deletedStaffIdsSet.has(wUser)) || (wEmail && deletedStaffIdsSet.has(wEmail))) {
             return false;
           }
-          const dedupeKey = wId || wUser || wEmail;
+          const dedupeKey = wId;
           if (seenStaffKeys.has(dedupeKey)) return false;
           if (dedupeKey) seenStaffKeys.add(dedupeKey);
           return true;
@@ -1570,6 +1570,38 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           notes: val.notes || '',
           created_at: val.created_at || undefined,
         }));
+
+      // In case there are accounts created strictly in staff_accounts that are not yet in workers node, add them
+      const rawStaffAccounts = (userData as any)?.staff_accounts;
+      if (rawStaffAccounts && typeof rawStaffAccounts === 'object') {
+        const existingIds = new Set(parsedWorkers.map(w => w.id.toLowerCase()));
+        const existingEmails = new Set(parsedWorkers.map(w => (w.email || '').toLowerCase()).filter(Boolean));
+        const existingUsers = new Set(parsedWorkers.map(w => (w.username || '').toLowerCase()).filter(Boolean));
+
+        Object.entries(rawStaffAccounts).forEach(([saKey, saVal]: [string, any]) => {
+          if (!saVal || saVal.deleted) return;
+          const saId = String(saVal.id || saKey).toLowerCase();
+          const saEmail = String(saVal.email || '').toLowerCase();
+          const saUser = String(saVal.username || saKey).toLowerCase();
+          if (deletedStaffIdsSet.has(saId) || (saEmail && deletedStaffIdsSet.has(saEmail)) || (saUser && deletedStaffIdsSet.has(saUser))) return;
+          if (existingIds.has(saId) || (saEmail && existingEmails.has(saEmail)) || (saUser && existingUsers.has(saUser))) return;
+
+          parsedWorkers.push({
+            id: saVal.id || saKey,
+            full_name: saVal.full_name || saVal.name || saKey,
+            username: saVal.username || saKey,
+            phone: saVal.phone || '',
+            location: saVal.location || '',
+            role: (['Owner', 'Vet', 'Staff'].includes(saVal.role) ? saVal.role : 'Staff') as UserRole,
+            email: saVal.email || '',
+            password: saVal.password || '',
+            permissions: Array.isArray(saVal.permissions) ? saVal.permissions : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
+            notes: saVal.notes || '',
+            created_at: saVal.created_at || undefined,
+          });
+          existingIds.add(saId);
+        });
+      }
 
       setWorkers(prev => {
         // Retain any pending added worker that has not yet synced to snapshot
@@ -4124,7 +4156,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let id = 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
     const assignedGroup = data.group || 'A';
-    const assignedStatus = data.status || 'Quarantine';
+    const assignedStatus = data.status || 'Active';
     const startDateStr = createdAt.split('T')[0];
     const isQuarantine = assignedStatus === 'Quarantine';
     const quarantineDays = data.quarantine_days || 30;
@@ -4201,7 +4233,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dob: newGoat.dob,
       created_at: createdAt,
       weight_kg: newGoat.weight_kg || 45,
-      status: newGoat.status || 'Quarantine',
+      status: newGoat.status || 'Active',
       group: assignedGroup,
     };
     if (newGoat.seller_name) goatPayload.seller_name = newGoat.seller_name;
@@ -4224,7 +4256,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await syncWriteToRtdb('goats', id, goatPayload);
     await logActivity(
       `Registered new herd ${newGoat.tag_number} (Group ${assignedGroup} • ${newGoat.breed})`,
-      'Quarantine',
+      newGoat.status === 'Quarantine' ? 'Quarantine' : 'General',
       `Seller: ${newGoat.seller_name || 'Vendor'} • Price: $${newGoat.purchase_price || 0} • Status: ${newGoat.status}`
     );
   };
@@ -5589,58 +5621,123 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateWorker = async (id: string, updates: Partial<WorkerRecord>) => {
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
-    let fullUpdated: WorkerRecord | null = null;
-    let oldWorker: WorkerRecord | undefined;
 
-    setWorkers(prev => {
-      oldWorker = prev.find(w => w.id === id);
-      const updated = prev.map(w => {
-        if (w.id === id) {
-          fullUpdated = {
-            ...w,
-            ...updates,
-            id,
-            role: (updates.role || w.role || 'Staff') as UserRole,
-            permissions: updates.permissions || w.permissions || (updates.role === 'Owner' ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings'] : updates.role === 'Vet' ? ['tasks', 'records', 'health', 'breeding'] : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances']),
-          };
-          return fullUpdated;
+    // 1. Resolve existing worker synchronously from state or local storage
+    const existingFromState = workers.find(w => w.id === id || String(w.id).toLowerCase() === String(id).toLowerCase());
+    let oldWorker: WorkerRecord | undefined = existingFromState;
+    if (!oldWorker) {
+      try {
+        const cachedRaw = localStorage.getItem('sgm_farm_workers');
+        if (cachedRaw) {
+          const cachedList: WorkerRecord[] = JSON.parse(cachedRaw);
+          oldWorker = cachedList.find(w => w.id === id || String(w.id).toLowerCase() === String(id).toLowerCase());
         }
-        return w;
-      });
+      } catch {}
+    }
+
+    const resolvedRole = (updates.role || oldWorker?.role || 'Staff') as UserRole;
+    const defaultPerms = resolvedRole === 'Owner'
+      ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings']
+      : resolvedRole === 'Vet'
+      ? ['tasks', 'records', 'health', 'breeding']
+      : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'];
+
+    const fullUpdated: WorkerRecord = {
+      ...(oldWorker || {
+        id,
+        full_name: '',
+        email: '',
+        role: 'Staff',
+        permissions: defaultPerms,
+      } as WorkerRecord),
+      ...updates,
+      id,
+      role: resolvedRole,
+      permissions: updates.permissions || oldWorker?.permissions || defaultPerms,
+    };
+
+    // 2. Immediately update local state synchronously
+    setWorkers(prev => {
+      const exists = prev.some(w => w.id === id || String(w.id).toLowerCase() === String(id).toLowerCase());
+      const updated = exists
+        ? prev.map(w => (w.id === id || String(w.id).toLowerCase() === String(id).toLowerCase()) ? fullUpdated : w)
+        : [...prev, fullUpdated];
       persistRecordsLocally(activeUid, { workers: updated });
       try {
         localStorage.setItem('sgm_farm_workers', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      } catch {}
       return updated;
     });
 
-    const targetPayload = cleanRTDB(fullUpdated || { ...oldWorker, ...updates, id });
+    // 3. If currently logged in as this staff member, update activeStaffUser
+    if (activeStaffUser && (activeStaffUser.id === id || activeStaffUser.username === oldWorker?.username || activeStaffUser.email === oldWorker?.email)) {
+      setActiveStaffUserState(fullUpdated);
+      try {
+        localStorage.setItem('sgm_active_staff_user', JSON.stringify(fullUpdated));
+      } catch {}
+    }
 
-    // 1. Write the full updated worker record to RTDB workers & farm_workers across all branches
-    await syncWriteToRtdb('workers', id, targetPayload);
-    await syncWriteToRtdb('farm_workers', id, targetPayload);
+    const targetPayload = cleanRTDB(fullUpdated);
 
-    // 2. Manage staff accounts lookup keys
+    // 4. Calculate clean keys for staff_accounts lookup
     const cleanUsernameKey = (targetPayload.username || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const cleanEmailKey = (targetPayload.email || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const oldUsernameKey = (oldWorker?.username || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const oldEmailKey = (oldWorker?.email || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
 
-    if (oldUsernameKey && oldUsernameKey !== cleanUsernameKey) {
-      await remove(ref(rtdb, `staff_accounts/${oldUsernameKey}`)).catch(() => {});
+    // 5. Build atomic update dictionary across all RTDB worker nodes
+    const workerUpdates: Record<string, any> = {
+      [`workers/${id}`]: targetPayload,
+      [`records/workers/${id}`]: targetPayload,
+      [`farm/records/workers/${id}`]: targetPayload,
+      [`farm_workers/${id}`]: targetPayload,
+      [`deleted_staff/${id}`]: null,
+      [`deleted_records/workers/${id}`]: null,
+      [`deleted_records/${id}`]: null,
+    };
+
+    if (activeUid) {
+      workerUpdates[`users/${activeUid}/records/workers/${id}`] = targetPayload;
+      workerUpdates[`users/${activeUid}/workers/${id}`] = targetPayload;
     }
-    if (oldEmailKey && oldEmailKey !== cleanEmailKey) {
-      await remove(ref(rtdb, `staff_accounts/${oldEmailKey}`)).catch(() => {});
+    workerUpdates[`users/tqKas7ZbvKTnE0FEiGAV0IXXxv63/records/workers/${id}`] = targetPayload;
+    workerUpdates[`users/one_farm/records/workers/${id}`] = targetPayload;
+
+    // Purge old staff_accounts keys if username or email changed
+    if (oldUsernameKey && oldUsernameKey !== cleanUsernameKey) {
+      workerUpdates[`staff_accounts/${oldUsernameKey}`] = null;
+    }
+    if (oldEmailKey && oldEmailKey !== cleanEmailKey && oldEmailKey !== cleanUsernameKey) {
+      workerUpdates[`staff_accounts/${oldEmailKey}`] = null;
     }
 
+    // Set new staff_accounts keys
     if (cleanUsernameKey) {
-      await set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), targetPayload).catch(() => {});
+      workerUpdates[`deleted_staff_accounts/${cleanUsernameKey}`] = null;
+      workerUpdates[`staff_accounts/${cleanUsernameKey}`] = targetPayload;
     }
     if (cleanEmailKey) {
-      await set(ref(rtdb, `staff_accounts/${cleanEmailKey}`), targetPayload).catch(() => {});
+      workerUpdates[`deleted_staff_accounts/${cleanEmailKey}`] = null;
+      workerUpdates[`staff_accounts/${cleanEmailKey}`] = targetPayload;
     }
+
+    await update(ref(rtdb), workerUpdates).catch(async () => {
+      // Fallback writes if atomic root update has constraints
+      await syncWriteToRtdb('workers', id, targetPayload);
+      await syncWriteToRtdb('farm_workers', id, targetPayload);
+      if (oldUsernameKey && oldUsernameKey !== cleanUsernameKey) {
+        await remove(ref(rtdb, `staff_accounts/${oldUsernameKey}`)).catch(() => {});
+      }
+      if (oldEmailKey && oldEmailKey !== cleanEmailKey) {
+        await remove(ref(rtdb, `staff_accounts/${oldEmailKey}`)).catch(() => {});
+      }
+      if (cleanUsernameKey) {
+        await set(ref(rtdb, `staff_accounts/${cleanUsernameKey}`), targetPayload).catch(() => {});
+      }
+      if (cleanEmailKey) {
+        await set(ref(rtdb, `staff_accounts/${cleanEmailKey}`), targetPayload).catch(() => {});
+      }
+    });
 
     await logActivity(`Updated staff account: ${targetPayload.full_name} (${targetPayload.role || 'Staff'})`, 'General');
   };
@@ -5983,8 +6080,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateFodder = async (id: string, updates: Partial<FodderRecord>) => {
-    const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'available_quantity' || k === 'quantity' || k === 'notes' || k === 'last_harvested');
-    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
+    const isOperationalUpdate = Object.keys(updates).every(k =>
+      k === 'available_quantity' ||
+      k === 'quantity' ||
+      k === 'total_used' ||
+      k === 'total_produced' ||
+      k === 'last_used_date' ||
+      k === 'last_harvested' ||
+      k === 'last_harvested_date' ||
+      k === 'growth_stage' ||
+      k === 'notes'
+    );
+    if (activeRole !== 'Owner' && !isOperationalUpdate) {
       throw new Error('Permission denied: Only the Farm Owner can edit fodder resource details.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
@@ -6034,7 +6141,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const consumeFodder = async (id: string, amount: number, notes?: string, targetGroup?: string) => {
-    const target = fodder.find(f => f.id === id);
+    const target = fodder.find(f => f.id === id || String(f.id).toLowerCase() === String(id).toLowerCase());
     if (!target) return;
     if (amount > target.quantity) {
       throw new Error(`Feeding amount (${amount} ${target.unit}) exceeds available forage stock (${target.quantity} ${target.unit}).`);
@@ -6042,7 +6149,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newQty = Math.max(0, target.quantity - amount);
     const newUsed = (target.total_used || 0) + amount;
     const now = new Date().toISOString().split('T')[0];
-    await updateFodder(id, {
+    await updateFodder(target.id, {
       quantity: newQty,
       total_used: newUsed,
       last_used_date: now,

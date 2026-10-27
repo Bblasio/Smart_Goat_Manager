@@ -222,6 +222,12 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         category: 'goat',
         aliases: ['status', 'goatstatus', 'state', 'healthstatus', 'reproductivestatus', 'condition', 'stage', 'pregnancy'],
       },
+      {
+        field: 'group',
+        label: 'Herd Group (A, B, C, D)',
+        category: 'goat',
+        aliases: ['group', 'herdgroup', 'pengroup', 'pen', 'batch', 'subherd', 'lot'],
+      },
       // Breeding fields
       {
         field: 'mating_date',
@@ -510,6 +516,14 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         }
       }
 
+      // Group (A, B, C, D)
+      const rawGroup = String(getVal(row, 'group') || 'A').trim().toUpperCase();
+      let goatGroup: 'A' | 'B' | 'C' | 'D' = 'A';
+      if (rawGroup.includes('B')) goatGroup = 'B';
+      else if (rawGroup.includes('C')) goatGroup = 'C';
+      else if (rawGroup.includes('D')) goatGroup = 'D';
+      else goatGroup = 'A';
+
       mappedGoats.push({
         tag_number,
         name: name || undefined,
@@ -518,6 +532,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         dob,
         weight_kg,
         status,
+        group: goatGroup,
         rawStatusText,
         breedingPayload: attachedBreeding,
         healthPayload: attachedHealth,
@@ -774,6 +789,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         dob: g.dob,
         weight_kg: g.weight_kg,
         status: g.status,
+        group: (g as any).group || 'A',
       }));
 
       const payload = {

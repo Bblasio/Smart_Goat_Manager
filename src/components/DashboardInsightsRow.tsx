@@ -146,14 +146,6 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
   // -------------------------------------------------------------
   // Isolation / Quarantine: strictly living herd members currently in quarantine (matches Quarantine page)
   const quarantineCount = useMemo(() => {
-    const activeQuarantineKeys = new Set(
-      (quarantineRecords || [])
-        .filter(q => q.status === 'Active')
-        .flatMap(q => [
-          (q.goat_id || '').toUpperCase().trim(),
-          (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
-        ])
-    );
     return (goats || []).filter(g => {
       const st = (g.status || '').toLowerCase();
       if (st === 'dead' || st === 'deceased' || st === 'sold') return false;
@@ -163,14 +155,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       if (soldGoatIds.has(gTag) || soldGoatIds.has(gTagClean) || soldGoatIds.has(gId)) return false;
       if (deadGoatIds.has(gTag) || deadGoatIds.has(gTagClean) || deadGoatIds.has(gId)) return false;
       if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
-      return (
-        g.status === 'Quarantine' ||
-        activeQuarantineKeys.has(gTag) ||
-        activeQuarantineKeys.has(gTagClean) ||
-        activeQuarantineKeys.has(gId)
-      );
+      return g.status === 'Quarantine';
     }).length;
-  }, [goats, quarantineRecords, soldGoatIds, deadGoatIds]);
+  }, [goats, soldGoatIds, deadGoatIds]);
 
   // Under Treatment: fetched directly from Health records with status 'Under Treatment'
   const underTreatmentCount = useMemo(() => {

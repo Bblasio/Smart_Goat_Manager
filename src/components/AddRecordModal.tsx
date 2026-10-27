@@ -77,7 +77,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [goatGender, setGoatGender] = useState<'Male' | 'Female'>('Female');
   const [goatDob, setGoatDob] = useState(todayStr);
   const [goatWeight, setGoatWeight] = useState('45');
-  const [goatStatus, setGoatStatus] = useState<'Active' | 'Pregnant' | 'Quarantine' | 'Sold'>('Quarantine');
+  const [goatStatus, setGoatStatus] = useState<'Active' | 'Quarantine'>('Active');
   const [goatGroup, setGoatGroup] = useState<'A' | 'B' | 'C' | 'D'>('A');
   const [goatSeller, setGoatSeller] = useState('');
   const [goatPrice, setGoatPrice] = useState('');
@@ -162,6 +162,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           }
           const priceNum = goatPrice ? parseFloat(goatPrice) : undefined;
           const cleanTag = goatTag.trim().replace(/^#+/, '').toUpperCase();
+          const isQuarantine = goatStatus === 'Quarantine';
           await addGoat({
             tag_number: cleanTag,
             name: goatName.trim() || undefined,
@@ -169,18 +170,23 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             gender: goatGender,
             dob: goatDob,
             weight_kg: parseFloat(goatWeight) || 45,
-            status: 'Quarantine', // Automatically 30 days quarantine as requested
+            status: isQuarantine ? 'Quarantine' : 'Active',
             group: goatGroup,
             seller_name: goatSeller.trim() || undefined,
             purchase_price: priceNum,
-            quarantine_days: 30,
+            quarantine_days: isQuarantine ? 30 : undefined,
             photo_url: goatPhoto || undefined,
           });
-          setSuccessMsg(`Goat ${cleanTag}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} and placed into 30-day Quarantine!`);
+          if (isQuarantine) {
+            setSuccessMsg(`Goat ${cleanTag}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} and placed into 30-day Quarantine!`);
+          } else {
+            setSuccessMsg(`Goat ${cleanTag}${goatName ? ` (${goatName})` : ''} registered in Group ${goatGroup} as Active!`);
+          }
           setGoatTag('');
           setGoatName('');
           setGoatSeller('');
           setGoatPrice('');
+          setGoatStatus('Active');
           setGoatPhoto(undefined);
         } else if (recordType === 'kid_growth') {
         if (!kidTag.trim() || !kidBreed.trim()) {
@@ -623,10 +629,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Initial Status *
                   </label>
-                  <div className="px-3 py-2 border border-amber-300 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                    <span>30-Day Quarantine Intake</span>
-                  </div>
+                  <select
+                    id="select-goat-status"
+                    value={goatStatus}
+                    onChange={e => setGoatStatus(e.target.value as 'Active' | 'Quarantine')}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                  >
+                    <option value="Active">Active (No Quarantine)</option>
+                    <option value="Quarantine">30-Day Quarantine</option>
+                  </select>
                 </div>
               </div>
 

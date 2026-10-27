@@ -153,17 +153,15 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
     });
 
     if (expectantNear.length > 0) {
-      expectantNear.slice(0, 2).forEach(exp => {
-        tasks.push({
-          id: `health-maternity-${exp.female_id}`,
-          category: 'health',
-          title: `Pre-Kidding Maternity Check: ${exp.female_id}`,
-          subtitle: `Examine udder fill, pelvic ligament softening, and maternity stall sanitation (Due: ${exp.expected_birth})`,
-          time: '10:15 AM',
-          target: `${exp.female_id} (Maternity)`,
-          priority: 'high',
-          relatedGoatId: exp.female_id,
-        });
+      const doeTags = expectantNear.map(exp => exp.female_id.replace(/^#+/, '')).join(', ');
+      tasks.push({
+        id: 'health-maternity-batch',
+        category: 'health',
+        title: `Pre-Kidding Maternity Check (${expectantNear.length} Does)`,
+        subtitle: `Examine udder fill, pelvic ligament softening, and maternity stall sanitation (Does: ${doeTags})`,
+        time: '10:15 AM',
+        target: 'Maternity Stalls',
+        priority: 'high',
       });
     }
 

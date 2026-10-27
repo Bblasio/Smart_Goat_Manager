@@ -71,6 +71,7 @@ export const StaffFrontlineView: React.FC = () => {
     feeds,
     updateFeed,
     fodder,
+    consumeFodder,
     harvestFodder,
     farmInputs,
     updateFarmInput,
@@ -957,7 +958,7 @@ export const StaffFrontlineView: React.FC = () => {
         } else if (stockCategory === 'fodder') {
           const item = fodder.find(f => f.id === stockItemId || String(f.id).toLowerCase() === String(stockItemId).toLowerCase());
           if (!item) return;
-          await harvestFodder(item.id, -stockQuantity);
+          await consumeFodder(item.id, stockQuantity, stockPurpose);
           await addStockMovement({
             item_id: item.id,
             item_name: item.name,
@@ -967,7 +968,7 @@ export const StaffFrontlineView: React.FC = () => {
             unit: item.unit || 'kg',
             date: todayStr,
             handled_by: staffName,
-            notes: stockPurpose || 'Fodder feeding allocation',
+            notes: stockPurpose || 'Fodder cut / feeding deduction',
           });
         }
 

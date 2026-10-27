@@ -1870,34 +1870,56 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawVaccinations) {
       parsedVaccinations = Object.entries(rawVaccinations)
         .filter(([key]) => !isRecordDeleted('vaccination_events', key) && !key.startsWith('vac-evt-00'))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          date: val.date || val.scheduled_date || new Date().toISOString().split('T')[0],
-          vaccine_name: val.vaccine_name || val.name || 'Vaccination Protocol',
-          protocol: val.protocol || '',
-          scope: val.scope || 'all',
-          target_label: val.target_label || (val.scope === 'all' ? 'Entire Herd' : 'Group'),
-          target_group: val.target_group || undefined,
-          animal_count: Number(val.animal_count) || 0,
-          goat_ids: Array.isArray(val.goat_ids) ? val.goat_ids : [],
-          status: (val.status === 'Completed' || val.status === 'Overdue' || val.status === 'Scheduled') ? val.status : 'Scheduled',
-          notes: val.notes || undefined,
-          manufacturer: val.manufacturer || undefined,
-          batch_number: val.batch_number || undefined,
-          expiry_date: val.expiry_date || undefined,
-          dose: val.dose || '2 ml SQ',
-          route: val.route || 'Subcutaneous (SQ)',
-          administrator: val.administrator || 'Farm Veterinarian',
-          administration_date: val.administration_date || undefined,
-          created_at: val.created_at || new Date().toISOString(),
-          individual_statuses: val.individual_statuses || {},
-        }))
+        .map(([key, val]: [string, any]) => {
+          const rawIds = Array.isArray(val.goat_ids)
+            ? val.goat_ids
+            : (val.goat_ids && typeof val.goat_ids === 'object' ? Object.values(val.goat_ids) : []);
+          const indStatuses = val.individual_statuses || {};
+          const statusKeys = Object.keys(indStatuses);
+          const rawCount = Number(val.animal_count) || 0;
+          const resolvedCount = rawCount > 0 ? rawCount : (rawIds.length > 0 ? rawIds.length : (statusKeys.length > 0 ? statusKeys.length : 0));
+          return {
+            id: key,
+            date: val.date || val.scheduled_date || new Date().toISOString().split('T')[0],
+            vaccine_name: val.vaccine_name || val.name || 'Vaccination Protocol',
+            protocol: val.protocol || '',
+            scope: val.scope || 'all',
+            target_label: val.target_label || (val.scope === 'all' ? 'All Herds' : (val.target_group ? `Group ${val.target_group}` : 'Group')),
+            target_group: val.target_group || undefined,
+            animal_count: resolvedCount,
+            goat_ids: rawIds,
+            status: (val.status === 'Completed' || val.status === 'Overdue' || val.status === 'Scheduled') ? val.status : 'Scheduled',
+            notes: val.notes || undefined,
+            manufacturer: val.manufacturer || undefined,
+            batch_number: val.batch_number || undefined,
+            expiry_date: val.expiry_date || undefined,
+            dose: val.dose || '2 ml SQ',
+            route: val.route || 'Subcutaneous (SQ)',
+            administrator: val.administrator || 'Farm Veterinarian',
+            administration_date: val.administration_date || undefined,
+            created_at: val.created_at || new Date().toISOString(),
+            individual_statuses: indStatuses,
+          };
+        })
         .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
       setVaccinationEvents(parsedVaccinations);
       safeSetItem('sgm_vaccination_events_v2', JSON.stringify(parsedVaccinations));
     } else {
-      setVaccinationEvents([]);
-      safeSetItem('sgm_vaccination_events_v2', JSON.stringify([]));
+      try {
+        const localSaved = safeGetItem('sgm_vaccination_events_v2');
+        if (localSaved) {
+          const parsed = JSON.parse(localSaved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setVaccinationEvents(parsed);
+          } else {
+            setVaccinationEvents([]);
+          }
+        } else {
+          setVaccinationEvents([]);
+        }
+      } catch {
+        setVaccinationEvents([]);
+      }
     }
 
     // Registered Suppliers Directory
@@ -7144,7 +7166,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // VACCINATION SCHEDULE & IMMUNIZATION ACTIONS (Connected directly to RTDB)
   const addVaccinationEvent = async (data: Omit<VaccinationEvent, 'id' | 'created_at'>): Promise<VaccinationEvent> => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
     const createdAt = new Date().toISOString();
     let id = 'vac-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
@@ -7158,6 +7180,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updated = [newEvent, ...prev];
       safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { vaccination_events: updated });
+      try {
+        const canonicalRaw = safeGetItem('sgm_farm_canonical_records');
+        if (canonicalRaw) {
+          const parsed = JSON.parse(canonicalRaw);
+          parsed.vaccination_events = updated;
+          safeSetItem('sgm_farm_canonical_records', JSON.stringify(parsed));
+        }
+      } catch {}
       return updated;
     });
 
@@ -7173,7 +7203,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateVaccinationEvent = async (id: string, updates: Partial<VaccinationEvent>) => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
     let targetUpdatedEvent: VaccinationEvent | null = null;
 
     setVaccinationEvents(prev => {
@@ -7187,6 +7217,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { vaccination_events: updated });
+      try {
+        const canonicalRaw = safeGetItem('sgm_farm_canonical_records');
+        if (canonicalRaw) {
+          const parsed = JSON.parse(canonicalRaw);
+          parsed.vaccination_events = updated;
+          safeSetItem('sgm_farm_canonical_records', JSON.stringify(parsed));
+        }
+      } catch {}
       return updated;
     });
 
@@ -7207,15 +7245,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteVaccinationEvent = async (id: string) => {
-    if (activeRole !== 'Owner') {
-      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    const isAllowed =
+      activeRole === 'Owner' ||
+      activeRole === 'Vet' ||
+      activeStaffUser?.role === 'Vet' ||
+      (activeStaffUser?.role as any) === 'Admin';
+
+    if (!isAllowed) {
+      throw new Error('Permission denied: Only the Farm Owner or Attending Veterinarian can manage or delete vaccination events.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
     setVaccinationEvents(prev => {
       const updated = prev.filter(evt => evt.id !== id);
       safeSetItem('sgm_vaccination_events_v2', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { vaccination_events: updated });
+      try {
+        const canonicalRaw = safeGetItem('sgm_farm_canonical_records');
+        if (canonicalRaw) {
+          const parsed = JSON.parse(canonicalRaw);
+          if (Array.isArray(parsed.vaccination_events)) {
+            parsed.vaccination_events = parsed.vaccination_events.filter((e: any) => e.id !== id);
+            safeSetItem('sgm_farm_canonical_records', JSON.stringify(parsed));
+          }
+        }
+      } catch {}
       return updated;
     });
 

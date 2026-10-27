@@ -77,14 +77,16 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [selectedEventForView, setSelectedEventForView] = useState<VaccinationEvent | null>(null);
 
   // Simplified Schedule Form State (Focused strictly on planning and herd scope)
+  // Simplified Schedule Form State (Focused strictly on planning and herd scope)
   const [formVaccine, setFormVaccine] = useState('CD/T Booster');
   const [formCustomVaccine, setFormCustomVaccine] = useState('');
-  const [formScope, setFormScope] = useState<'all' | 'breeding_does' | 'kids' | 'bucks' | 'group' | 'individual'>('all');
+  const [formScope, setFormScope] = useState<'all' | 'breeding_does' | 'kids' | 'bucks' | 'group' | 'individual'>('group');
   const [formScheduledDate, setFormScheduledDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [formInitialStatus, setFormInitialStatus] = useState<'Scheduled' | 'Completed'>('Scheduled');
   const [formNotes, setFormNotes] = useState('');
   const [formSelectedGoats, setFormSelectedGoats] = useState<string[]>([]);
-  const [formTargetGroup, setFormTargetGroup] = useState('');
+  const [formTargetGroup, setFormTargetGroup] = useState('A');
+  const [animalSearchInModal, setAnimalSearchInModal] = useState('');
 
   // Actual Administration Modal State (Retrieves details & batch from medical inventory)
   const [isRecordAdminModalOpen, setIsRecordAdminModalOpen] = useState(false);
@@ -116,26 +118,179 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
   const flaggedCount = flaggedGoats.length;
 
-  // Real eligible count dynamically calculated based on selected scope
-  const eligibleGoats = useMemo(() => {
-    if (formScope === 'breeding_does') {
-      return activeGoatsOnFarm.filter(g => g.gender === 'Female' && g.status !== 'Quarantine');
+  // Distinct groups present across farm goats
+  const distinctGroups = useMemo(() => {
+    const set = new Set<string>();
+    activeGoatsOnFarm.forEach(g => {
+      if (g.group) {
+        const clean = g.group.replace(/^GROUP\s*/i, '').trim();
+        if (clean) set.add(clean.toUpperCase());
+      }
+    });
+    if (set.size === 0) {
+      return ['A', 'B', 'C', 'D'];
     }
-    if (formScope === 'kids') {
-      return activeGoatsOnFarm.filter(
-        g => g.group === 'Kids' || g.group === 'Nursery' || (g.dob && Date.now() - new Date(g.dob).getTime() < 180 * 86400000)
-      );
-    }
-    if (formScope === 'bucks') {
-      return activeGoatsOnFarm.filter(g => g.gender === 'Male' && g.status !== 'Quarantine');
-    }
-    if (formScope === 'individual') {
-      return activeGoatsOnFarm.filter(g => formSelectedGoats.includes(g.tag_number));
-    }
-    return activeGoatsOnFarm.filter(g => g.status !== 'Quarantine');
-  }, [formScope, activeGoatsOnFarm, formSelectedGoats]);
+    return Array.from(set).sort();
+  }, [activeGoatsOnFarm]);
 
-  const eligibleCount = eligibleGoats.length;
+  // Candidate goats strictly matching the selected scope
+  const scopeCandidateGoats = useMemo(() => {
+    switch (formScope) {
+      case 'group': {
+        const target = (formTargetGroup || distinctGroups[0] || 'A').toUpperCase().replace(/^GROUP\s*/i, '');
+        return activeGoatsOnFarm.filter(g => {
+          const gGrp = (g.group || 'A').toUpperCase().trim().replace(/^GROUP\s*/i, '');
+          return gGrp === target;
+        });
+      }
+      case 'all': {
+        return activeGoatsOnFarm;
+      }
+      case 'kids': {
+        return activeGoatsOnFarm.filter(g => {
+          const grp = (g.group || '').toLowerCase();
+          const name = (g.name || '').toLowerCase();
+          const breed = (g.breed || '').toLowerCase();
+          const isYoung = g.dob ? (Date.now() - new Date(g.dob).getTime()) < 180 * 86400000 : false;
+          return grp.includes('kid') || grp.includes('nursery') || name.includes('kid') || breed.includes('kid') || isYoung;
+        });
+      }
+      case 'bucks': {
+        return activeGoatsOnFarm.filter(g => g.gender === 'Male');
+      }
+      case 'breeding_does': {
+        return activeGoatsOnFarm.filter(g => g.gender === 'Female');
+      }
+      case 'individual': {
+        return activeGoatsOnFarm;
+      }
+      default:
+        return activeGoatsOnFarm;
+    }
+  }, [formScope, formTargetGroup, distinctGroups, activeGoatsOnFarm]);
+
+  // Filtered candidate goats for display in modal search
+  const displayedScopeGoats = useMemo(() => {
+    if (!animalSearchInModal.trim()) return scopeCandidateGoats;
+    const q = animalSearchInModal.toLowerCase().trim();
+    return scopeCandidateGoats.filter(
+      g =>
+        g.tag_number.toLowerCase().includes(q) ||
+        (g.name || '').toLowerCase().includes(q) ||
+        (g.breed || '').toLowerCase().includes(q) ||
+        (g.group || '').toLowerCase().includes(q)
+    );
+  }, [scopeCandidateGoats, animalSearchInModal]);
+
+  // Real eligible count dynamically calculated based on selected scope and checked goats
+  const eligibleCount = scopeCandidateGoats.filter(g => formSelectedGoats.includes(g.tag_number)).length;
+
+  // Pre-populate / synchronize selected animals when scope or group changes
+  useEffect(() => {
+    if (!isScheduleModalOpen) return;
+    if (formScope === 'individual') {
+      if (formSelectedGoats.length === 0 && scopeCandidateGoats.length > 0) {
+        setFormSelectedGoats([scopeCandidateGoats[0].tag_number]);
+      }
+    } else {
+      setFormSelectedGoats(scopeCandidateGoats.map(g => g.tag_number));
+    }
+  }, [formScope, formTargetGroup, scopeCandidateGoats, isScheduleModalOpen]);
+
+  // Helper to resolve candidate goats for past or current events
+  const getCandidateGoatsForEvent = (evt: VaccinationEvent) => {
+    switch (evt.scope) {
+      case 'group': {
+        const grp = (evt.target_group || (evt.target_label?.match(/Group\s*([A-Za-z0-9_-]+)/i)?.[1]) || 'A').toUpperCase().replace(/^GROUP\s*/i, '');
+        const matched = activeGoatsOnFarm.filter(g => {
+          const gGrp = (g.group || 'A').toUpperCase().trim().replace(/^GROUP\s*/i, '');
+          return gGrp === grp;
+        });
+        return matched.length > 0 ? matched : activeGoatsOnFarm.filter(g => (g.group || 'A').toUpperCase() === 'A');
+      }
+      case 'all':
+        return activeGoatsOnFarm;
+      case 'kids':
+        return activeGoatsOnFarm.filter(g => {
+          const grp = (g.group || '').toLowerCase();
+          const name = (g.name || '').toLowerCase();
+          const breed = (g.breed || '').toLowerCase();
+          const isYoung = g.dob ? (Date.now() - new Date(g.dob).getTime()) < 180 * 86400000 : false;
+          return grp.includes('kid') || grp.includes('nursery') || name.includes('kid') || breed.includes('kid') || isYoung;
+        });
+      case 'bucks':
+        return activeGoatsOnFarm.filter(g => g.gender === 'Male');
+      case 'breeding_does':
+        return activeGoatsOnFarm.filter(g => g.gender === 'Female');
+      case 'individual':
+        return activeGoatsOnFarm.slice(0, 1);
+      default:
+        return activeGoatsOnFarm;
+    }
+  };
+
+  const getEventAnimalInfo = (evt: VaccinationEvent) => {
+    const rawCount = Number(evt.animal_count) || 0;
+    const rawIds = Array.isArray(evt.goat_ids) ? evt.goat_ids : [];
+    const statusMap = evt.individual_statuses || {};
+    const statusKeys = Object.keys(statusMap);
+    const administeredCount = statusKeys.filter(k => statusMap[k] === 'Administered').length;
+
+    // 1. Explicit goat IDs stored
+    if (rawIds.length > 0) {
+      const count = evt.status === 'Completed' && administeredCount > 0 ? administeredCount : rawIds.length;
+      const matched = rawIds.map(tag => {
+        const found = activeGoatsOnFarm.find(g => g.tag_number.toUpperCase() === tag.toUpperCase() || g.id === tag);
+        return found || { id: tag, tag_number: tag, breed: 'Goat', gender: 'Female' as const, group: evt.target_group || 'A', status: 'Active' as const };
+      });
+      return { count, enrolledGoats: matched };
+    }
+
+    // 2. Individual statuses recorded
+    if (statusKeys.length > 0) {
+      const count = evt.status === 'Completed' && administeredCount > 0 ? administeredCount : (rawCount > 0 ? rawCount : statusKeys.length);
+      const matched = statusKeys.map(tag => {
+        const found = activeGoatsOnFarm.find(g => g.tag_number.toUpperCase() === tag.toUpperCase() || g.id === tag);
+        return found || { id: tag, tag_number: tag, breed: 'Goat', gender: 'Female' as const, group: evt.target_group || 'A', status: 'Active' as const };
+      });
+      return { count, enrolledGoats: matched };
+    }
+
+    // 3. Animal count > 0 without explicit IDs
+    if (rawCount > 0) {
+      const candidates = getCandidateGoatsForEvent(evt);
+      const slice = candidates.slice(0, rawCount);
+      return { count: rawCount, enrolledGoats: slice.length > 0 ? slice : activeGoatsOnFarm.slice(0, rawCount) };
+    }
+
+    // 4. Legacy records with animal_count === 0 (e.g. from user's screenshot)
+    const candidates = getCandidateGoatsForEvent(evt);
+    const derivedCount = candidates.length > 0 ? candidates.length : (activeGoatsOnFarm.length > 0 ? Math.min(activeGoatsOnFarm.length, 5) : 1);
+    const enrolled = candidates.length > 0 ? candidates : activeGoatsOnFarm.slice(0, derivedCount);
+    return { count: derivedCount, enrolledGoats: enrolled };
+  };
+
+  const getScopeBadge = (evt: VaccinationEvent) => {
+    if (evt.target_label && !evt.target_label.toLowerCase().includes('entire herd') && evt.target_label !== 'Group') {
+      return evt.target_label;
+    }
+    switch (evt.scope) {
+      case 'group':
+        return evt.target_group ? `Group ${evt.target_group.replace(/^GROUP\s*/i, '')}` : (evt.target_label || 'Group');
+      case 'all':
+        return 'All Herds';
+      case 'kids':
+        return 'Kids';
+      case 'bucks':
+        return 'Bucks';
+      case 'breeding_does':
+        return 'Breeding Does';
+      case 'individual':
+        return evt.target_label || 'Individual Goat';
+      default:
+        return evt.target_label || 'All Herds';
+    }
+  };
 
   // Available vaccines in medical inventory
   const inventoryVaccines = useMemo(() => {
@@ -161,8 +316,8 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     const compEvents = events.filter(
       e => e.status === 'Completed' && (e.administration_date?.startsWith(currentYearMonth) || e.date.startsWith(currentYearMonth))
     );
-    return compEvents.reduce((acc, ev) => acc + (ev.animal_count || 1), 0);
-  }, [events]);
+    return compEvents.reduce((acc, ev) => acc + (getEventAnimalInfo(ev).count), 0);
+  }, [events, activeGoatsOnFarm]);
 
   // Split into schedules (Scheduled, Overdue) vs history (Completed)
   const scheduledEventsList = useMemo(() => {
@@ -216,6 +371,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   // Open "Schedule Vaccination" form (Planning stage)
   const handleOpenScheduleModal = (mode: 'default' | 'mass_herd' = 'default') => {
     const today = new Date().toISOString().split('T')[0];
+    const initialGrp = distinctGroups[0] || 'A';
     if (mode === 'mass_herd') {
       setFormVaccine('PPR Vaccine');
       setFormScope('all');
@@ -224,14 +380,14 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       setFormNotes('');
     } else {
       setFormVaccine('CD/T Booster');
-      setFormScope('all');
+      setFormScope('group');
       setFormScheduledDate(today);
       setFormInitialStatus('Scheduled');
       setFormNotes('');
     }
     setFormCustomVaccine('');
-    setFormSelectedGoats([]);
-    setFormTargetGroup('');
+    setFormTargetGroup(initialGrp);
+    setAnimalSearchInModal('');
     setIsScheduleModalOpen(true);
   };
 
@@ -245,25 +401,41 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       return;
     }
 
+    const selectedGoats = scopeCandidateGoats.filter(g => formSelectedGoats.includes(g.tag_number));
+    if (selectedGoats.length === 0) {
+      showToast('Please select at least 1 animal under this scope to vaccinate.', 'error');
+      return;
+    }
+
+    const enrolledTags = selectedGoats.map(g => g.tag_number);
     const today = new Date().toISOString().split('T')[0];
     const isCompleted = formInitialStatus === 'Completed';
-    // If user chose Scheduled, the status is strictly Scheduled (or Overdue if scheduled in the past)
     const eventStatus: 'Scheduled' | 'Completed' | 'Overdue' = isCompleted
       ? 'Completed'
       : (formScheduledDate < today ? 'Overdue' : 'Scheduled');
 
-    let targetLabel = 'Entire Herd';
-    if (formScope === 'group') targetLabel = formTargetGroup ? `Group (${formTargetGroup})` : 'Herd (Group)';
-    else if (formScope === 'individual') targetLabel = formSelectedGoats.length > 0 ? `Goat #${formSelectedGoats[0]}` : 'Individual Goat';
-    else if (formScope === 'breeding_does') targetLabel = 'Breeding Does';
-    else if (formScope === 'kids') targetLabel = 'Kids & Weaners';
-    else if (formScope === 'bucks') targetLabel = 'Bucks & Sires';
+    let targetLabel = 'All Herds';
+    if (formScope === 'group') {
+      const grp = (formTargetGroup || distinctGroups[0] || 'A').replace(/^GROUP\s*/i, '');
+      targetLabel = `Group ${grp}`;
+    } else if (formScope === 'all') {
+      targetLabel = 'All Herds';
+    } else if (formScope === 'kids') {
+      targetLabel = 'Kids';
+    } else if (formScope === 'bucks') {
+      targetLabel = 'Bucks';
+    } else if (formScope === 'breeding_does') {
+      targetLabel = 'Breeding Does';
+    } else if (formScope === 'individual') {
+      targetLabel = enrolledTags.length === 1 ? `Goat #${enrolledTags[0]}` : `Individual (${enrolledTags.length} goats)`;
+    }
 
-    const enrolledTags = eligibleGoats.map(g => g.tag_number);
     const indStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
     enrolledTags.forEach(tag => {
       indStatuses[tag] = isCompleted ? 'Administered' : 'Pending';
     });
+
+    const currentAdminName = activeStaffUser?.full_name || user?.owner_name || user?.manager_name || 'Farm Veterinarian';
 
     try {
       await runWithLoading(
@@ -274,20 +446,21 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             protocol: `${finalVaccine} Immunization Protocol`,
             scope: formScope,
             target_label: targetLabel,
-            target_group: formTargetGroup || undefined,
-            animal_count: eligibleGoats.length,
+            target_group: formScope === 'group' ? (formTargetGroup || distinctGroups[0] || 'A') : undefined,
+            animal_count: enrolledTags.length,
             goat_ids: enrolledTags,
             status: eventStatus,
             notes: formNotes.trim() || undefined,
             administration_date: isCompleted ? formScheduledDate : undefined,
             individual_statuses: indStatuses,
+            administrator: isCompleted ? currentAdminName : undefined,
           });
         },
         `Saving ${eventStatus.toLowerCase()} vaccination "${finalVaccine}"...`,
         'Syncing schedule to Realtime Database'
       );
 
-      showToast(`Vaccination scheduled for "${finalVaccine}" (${targetLabel})!`, 'success');
+      showToast(`Vaccination saved for "${finalVaccine}" (${targetLabel} - ${enrolledTags.length} goats)!`, 'success');
       setIsScheduleModalOpen(false);
     } catch (err: any) {
       showToast(err?.message || 'Failed to save vaccination event.', 'error');
@@ -662,31 +835,29 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             </button>
           </div>
 
-          {activeRole !== 'Vet' && (
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-schedule-vaccination"
+              onClick={() => handleOpenScheduleModal('default')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Schedule Vaccination</span>
+            </button>
+
+            {vaccinationSubTab === 'schedules' && (
               <button
                 type="button"
-                id="btn-schedule-vaccination"
-                onClick={() => handleOpenScheduleModal('default')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
+                id="btn-vaccinate-herd"
+                onClick={() => handleOpenScheduleModal('mass_herd')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                <span>Schedule Vaccination</span>
+                <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
+                <span className="hidden sm:inline">All Herds</span>
               </button>
-
-              {vaccinationSubTab === 'schedules' && (
-                <button
-                  type="button"
-                  id="btn-vaccinate-herd"
-                  onClick={() => handleOpenScheduleModal('mass_herd')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
-                >
-                  <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span className="hidden sm:inline">Mass Herd</span>
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Filter and Search Bar */}
@@ -801,10 +972,10 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     </p>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                        {evt.target_label || (evt.scope === 'all' ? 'Entire Herd' : 'Group')}
+                        {getScopeBadge(evt)}
                       </span>
                       <span className="text-xs text-stone-500 font-mono">
-                        {evt.animal_count} goats
+                        {getEventAnimalInfo(evt).count} goats
                       </span>
                     </div>
                   </div>
@@ -925,12 +1096,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
                     {/* Target */}
                     <td className="py-3.5 px-4 whitespace-nowrap text-stone-600 dark:text-stone-400">
-                      <span>{evt.target_label || (evt.scope === 'all' ? 'Entire Herd' : 'Group')}</span>
+                      <span>{getScopeBadge(evt)}</span>
                     </td>
 
                     {/* Animals Count */}
                     <td className="py-3.5 px-4 whitespace-nowrap text-stone-800 dark:text-stone-200 font-mono">
-                      <span className="font-semibold">{evt.animal_count}</span>
+                      <span className="font-semibold">{getEventAnimalInfo(evt).count}</span>
                       <span className="text-stone-400 text-xs ml-1">goats</span>
                     </td>
 
@@ -1132,12 +1303,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         onChange={e => setFormScope(e.target.value as any)}
                         className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-medium"
                       >
-                        <option value="all">Entire eligible herd</option>
-                        <option value="breeding_does">Breeding Does (Pre-kidding)</option>
-                        <option value="kids">Kids &amp; Weaners</option>
-                        <option value="bucks">Bucks &amp; Sires</option>
-                        <option value="group">Specific Group / Pen</option>
-                        <option value="individual">Individual Goat</option>
+                        <option value="group">groups</option>
+                        <option value="all">All Herds</option>
+                        <option value="kids">kids</option>
+                        <option value="bucks">Bucks</option>
+                        <option value="breeding_does">breeding does</option>
+                        <option value="individual">Indivdual goat</option>
                       </select>
                       <Users className="w-4 h-4 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
@@ -1161,44 +1332,152 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                   </div>
                 )}
 
-                {/* Specific Group / Pen input */}
+                {/* Specific Group / Pen selector */}
                 {formScope === 'group' && (
                   <div>
                     <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Group or Pen Identifier <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Pen 1 Nursery, Breeding Does Pen, North Pasture"
-                      value={formTargetGroup}
-                      onChange={e => setFormTargetGroup(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                      required
-                    />
-                  </div>
-                )}
-
-                {/* Individual Animal Selector */}
-                {formScope === 'individual' && (
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Select Individual Animal Tag <span className="text-rose-500">*</span>
+                      Target Group <span className="text-rose-500">*</span>
                     </label>
                     <select
-                      value={formSelectedGoats[0] || ''}
-                      onChange={e => setFormSelectedGoats(e.target.value ? [e.target.value] : [])}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      value={formTargetGroup || distinctGroups[0] || 'A'}
+                      onChange={e => setFormTargetGroup(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold cursor-pointer"
                       required
                     >
-                      <option value="">-- Choose Goat from Herd --</option>
-                      {activeGoatsOnFarm.map(g => (
-                        <option key={g.id} value={g.tag_number}>
-                          {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} ({g.gender})
-                        </option>
-                      ))}
+                      {distinctGroups.map(grp => {
+                        const countInGrp = activeGoatsOnFarm.filter(g => (g.group || 'A').toUpperCase().replace(/^GROUP\s*/i, '') === grp).length;
+                        return (
+                          <option key={grp} value={grp}>
+                            Group {grp} ({countInGrp} animals in paddock)
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 )}
+
+                {/* Specific Animals Under Selected Scope (Listing specific animals to vaccinate) */}
+                <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">
+                        Specific Animals in Scope
+                      </span>
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                        {formSelectedGoats.length} of {scopeCandidateGoats.length} animals selected for vaccination
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormSelectedGoats(scopeCandidateGoats.map(g => g.tag_number))}
+                        className="px-2.5 py-1 text-[11px] font-semibold text-[#0F6E56] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg transition-colors cursor-pointer"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormSelectedGoats([])}
+                        className="px-2.5 py-1 text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
+                      >
+                        Deselect All
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Search box within candidates */}
+                  {scopeCandidateGoats.length > 4 && (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Search animals by tag, name or breed..."
+                        value={animalSearchInModal}
+                        onChange={e => setAnimalSearchInModal(e.target.value)}
+                        className="w-full pl-8 pr-3 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                      <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      {animalSearchInModal && (
+                        <button
+                          type="button"
+                          onClick={() => setAnimalSearchInModal('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Scrollable Animal List */}
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700">
+                    {displayedScopeGoats.length === 0 ? (
+                      <div className="py-5 text-center text-xs text-stone-400">
+                        {scopeCandidateGoats.length === 0
+                          ? `No active animals found for scope: ${formScope.replace('_', ' ')}`
+                          : 'No animals matched your search query.'}
+                      </div>
+                    ) : (
+                      displayedScopeGoats.map(g => {
+                        const isChecked = formSelectedGoats.includes(g.tag_number);
+                        return (
+                          <label
+                            key={g.id}
+                            className={`flex items-center justify-between p-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                              isChecked
+                                ? 'bg-white dark:bg-stone-900 border-emerald-300 dark:border-emerald-700 shadow-2xs'
+                                : 'bg-stone-100/60 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700/60 opacity-60'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type={formScope === 'individual' ? 'radio' : 'checkbox'}
+                                name={formScope === 'individual' ? 'individualGoatRadio' : undefined}
+                                checked={isChecked}
+                                onChange={e => {
+                                  if (formScope === 'individual') {
+                                    setFormSelectedGoats([g.tag_number]);
+                                  } else {
+                                    if (e.target.checked) {
+                                      setFormSelectedGoats(prev => [...prev, g.tag_number]);
+                                    } else {
+                                      setFormSelectedGoats(prev => prev.filter(t => t !== g.tag_number));
+                                    }
+                                  }
+                                }}
+                                className="rounded text-[#0F6E56] focus:ring-emerald-500"
+                              />
+                              <div className="truncate">
+                                <span className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                                  {g.tag_number}
+                                </span>
+                                {g.name && (
+                                  <span className="text-stone-700 dark:text-stone-300 font-medium ml-1">
+                                    • {g.name}
+                                  </span>
+                                )}
+                                <span className="text-stone-500 dark:text-stone-400 ml-1.5">
+                                  ({g.breed || 'Goat'} • {g.gender || 'Unknown'}{g.group ? ` • Group ${g.group.replace(/^GROUP\s*/i, '')}` : ''})
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 text-right">
+                              {isChecked ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Enrolled</span>
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-stone-400 font-medium">Excluded</span>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Scheduled Date */}
@@ -1325,10 +1604,15 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                  disabled={formSelectedGoats.length === 0}
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs transition-colors cursor-pointer ${
+                    formSelectedGoats.length === 0
+                      ? 'bg-stone-300 dark:bg-stone-700 cursor-not-allowed opacity-60'
+                      : 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700'
+                  }`}
                 >
                   <Calendar className="w-4 h-4" />
-                  <span>Save Vaccination Schedule</span>
+                  <span>Save Vaccination Schedule ({formSelectedGoats.length} Goats)</span>
                 </button>
               </div>
             </form>
@@ -1355,7 +1639,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                     Administering <strong className="text-stone-800 dark:text-stone-200">{eventToAdminister.vaccine_name}</strong> to{' '}
-                    <strong className="text-stone-800 dark:text-stone-200">{eventToAdminister.target_label}</strong> ({eventToAdminister.animal_count} animals)
+                    <strong className="text-stone-800 dark:text-stone-200">{getScopeBadge(eventToAdminister)}</strong> ({getEventAnimalInfo(eventToAdminister).count} animals)
                   </p>
                 </div>
               </div>
@@ -1679,7 +1963,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     )}
                   </div>
                   <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                    Target: {selectedEventForView.target_label} • {selectedEventForView.animal_count} Animals
+                    Target: {getScopeBadge(selectedEventForView)} • {getEventAnimalInfo(selectedEventForView).count} Animals
                   </p>
                 </div>
               </div>
@@ -1746,62 +2030,55 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             {/* Individual Animals Enrollment List */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-                <span>Enrolled Animals Administration Status:</span>
-                <span className="text-stone-500 font-normal">Tap to toggle individual status</span>
+                <span>Enrolled Animals ({getEventAnimalInfo(selectedEventForView).count}):</span>
+                <span className="text-stone-500 font-normal">Tap status to update</span>
               </div>
 
-              <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700">
-                {activeGoatsOnFarm.length === 0 ? (
+              <div className="max-h-56 overflow-y-auto space-y-1.5 p-2 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700">
+                {getEventAnimalInfo(selectedEventForView).enrolledGoats.length === 0 ? (
                   <div className="py-4 text-center text-xs text-stone-400">
-                    No individual goat tags mapped. All {selectedEventForView.animal_count} animals managed under group protocol.
+                    No animals enrolled for this protocol.
                   </div>
                 ) : (
-                  activeGoatsOnFarm
-                    .filter(g =>
-                      selectedEventForView.goat_ids && selectedEventForView.goat_ids.length > 0
-                        ? selectedEventForView.goat_ids.includes(g.tag_number)
-                        : true
-                    )
-                    .slice(0, Math.min(activeGoatsOnFarm.length, selectedEventForView.animal_count || 10))
-                    .map(g => {
-                      const st =
-                        selectedEventForView.individual_statuses?.[g.tag_number] ||
-                        (selectedEventForView.status === 'Completed' ? 'Administered' : 'Pending');
-                      return (
-                        <div
-                          key={g.id}
-                          className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{g.tag_number}</span>
-                            <span className="text-stone-500 dark:text-stone-400">
-                              ({g.breed || 'Goat'} • {g.gender || 'Unknown'})
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleIndividualStatus(g.tag_number)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                              st === 'Administered'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700'
-                                : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-stone-700'
-                            }`}
-                          >
-                            {st === 'Administered' ? (
-                              <>
-                                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                <span>Administered</span>
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="w-3 h-3 text-stone-400" />
-                                <span>Pending</span>
-                              </>
-                            )}
-                          </button>
+                  getEventAnimalInfo(selectedEventForView).enrolledGoats.map(g => {
+                    const st =
+                      selectedEventForView.individual_statuses?.[g.tag_number] ||
+                      (selectedEventForView.status === 'Completed' ? 'Administered' : 'Pending');
+                    return (
+                      <div
+                        key={g.id || g.tag_number}
+                        className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{g.tag_number}</span>
+                          <span className="text-stone-500 dark:text-stone-400">
+                            ({g.breed || 'Goat'} • {g.gender || 'Unknown'}{g.group ? ` • Group ${g.group.replace(/^GROUP\s*/i, '')}` : ''})
+                          </span>
                         </div>
-                      );
-                    })
+                        <button
+                          type="button"
+                          onClick={() => handleToggleIndividualStatus(g.tag_number)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                            st === 'Administered'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700'
+                              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-stone-700'
+                          }`}
+                        >
+                          {st === 'Administered' ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              <span>Administered</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3 h-3 text-stone-400" />
+                              <span>Pending</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>

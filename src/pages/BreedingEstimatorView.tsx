@@ -82,12 +82,27 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
 
+  const resolveBreedingTab = (tab: any): BreedingTab => {
+    if (typeof tab !== 'string') return 'pregnancy_kidding';
+    const lower = tab.toLowerCase();
+    if (lower === 'pregnancy_kidding' || lower === 'gestation' || lower === 'gestating' || lower === 'pregnancy') {
+      return 'pregnancy_kidding';
+    }
+    if (lower === 'mating_breeding' || lower === 'mating' || lower === 'breeding') {
+      return 'mating_breeding';
+    }
+    if (lower === 'pre_breeding' || lower === 'flushing') {
+      return 'pre_breeding';
+    }
+    return 'pregnancy_kidding';
+  };
+
   // Active Tab state driven by sidebar navigation
-  const [activeBreedingTab, setActiveBreedingTab] = useState<BreedingTab>(initialTab || 'pre_breeding');
+  const [activeBreedingTab, setActiveBreedingTab] = useState<BreedingTab>(() => resolveBreedingTab(initialTab));
 
   useEffect(() => {
     if (initialTab) {
-      setActiveBreedingTab(initialTab);
+      setActiveBreedingTab(resolveBreedingTab(initialTab));
     }
   }, [initialTab]);
 
@@ -109,6 +124,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
               description: 'Record mating events and track conception cycles.',
             };
       case 'pregnancy_kidding':
+      default:
         return {
           title: 'Pregnancy & Kidding',
           description: 'Monitor confirmed gestating does and delivery records.',
@@ -594,10 +610,10 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
         )}
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
-            {pageDetails.title}
+            {pageDetails?.title || 'Pregnancy & Kidding'}
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
-            {pageDetails.description}
+            {pageDetails?.description || 'Monitor confirmed gestating does and delivery records.'}
           </p>
         </div>
       </div>

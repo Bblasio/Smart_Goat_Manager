@@ -545,7 +545,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           quarantineRecords={quarantineRecords}
           onNavigateToRecords={onNavigateToRecords}
           onNavigateToHealth={onNavigateToHealth}
-          onNavigateToBreeding={onNavigateToBreedingEstimator}
+          onNavigateToBreeding={(subTab?: string) => onNavigateToBreedingEstimator(typeof subTab === 'string' ? subTab : 'pregnancy_kidding')}
           onNavigateToReports={onNavigateToReports}
           onNavigateToFeedSupply={onNavigateToFeedSupply}
           onNavigateToTasks={onNavigateToTasks}
@@ -983,7 +983,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           quarantineRecords={quarantineRecords}
           onNavigateToRecords={onNavigateToRecords}
           onNavigateToHealth={onNavigateToHealth}
-          onNavigateToBreeding={onNavigateToBreedingEstimator}
+          onNavigateToBreeding={(subTab?: string) => onNavigateToBreedingEstimator(typeof subTab === 'string' ? subTab : 'pregnancy_kidding')}
           onNavigateToReports={onNavigateToReports}
           onNavigateToFeedSupply={onNavigateToFeedSupply}
           onNavigateToTasks={onNavigateToTasks}
@@ -1425,7 +1425,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         quarantineRecords={quarantineRecords}
         onNavigateToRecords={onNavigateToRecords}
         onNavigateToHealth={onNavigateToHealth}
-        onNavigateToBreeding={onNavigateToBreedingEstimator}
+        onNavigateToBreeding={(subTab?: string) => onNavigateToBreedingEstimator(typeof subTab === 'string' ? subTab : 'pregnancy_kidding')}
         onNavigateToReports={onNavigateToReports}
         onNavigateToFeedSupply={onNavigateToFeedSupply}
         onNavigateToTasks={onNavigateToTasks}

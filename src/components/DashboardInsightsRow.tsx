@@ -29,7 +29,7 @@ interface DashboardInsightsRowProps {
   quarantineRecords?: QuarantineRecord[];
   onNavigateToRecords?: () => void;
   onNavigateToHealth?: (subTab?: string) => void;
-  onNavigateToBreeding?: () => void;
+  onNavigateToBreeding?: (subTab?: string) => void;
   onNavigateToReports?: () => void;
   onNavigateToFeedSupply?: () => void;
   onNavigateToTasks?: () => void;
@@ -447,7 +447,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           <div className="grid grid-cols-2 gap-3 flex-1">
             {/* 1. Pregnant Does (Replaces Feed Stock) */}
             <div
-              onClick={onNavigateToBreeding}
+              onClick={() => onNavigateToBreeding?.('pregnancy_kidding')}
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
@@ -581,7 +581,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             {/* Record Kidding / Mating */}
             <button
               type="button"
-              onClick={onNavigateToBreeding}
+              onClick={() => onNavigateToBreeding?.('mating_breeding')}
               className="p-3.5 rounded-xl bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/70 border border-purple-200 dark:border-purple-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">

@@ -345,7 +345,16 @@ const MainLayout: React.FC = () => {
   const handleNavigate = (newTab: AppView, subTab?: string) => {
     setIsSettingsDrilledIn(false);
     if (newTab === 'breeding_estimator') {
-      setBreedingInitialTab((subTab || 'pre_breeding') as any);
+      const tabStr = typeof subTab === 'string' ? subTab.toLowerCase() : '';
+      if (tabStr === 'gestation' || tabStr === 'gestating' || tabStr === 'pregnancy' || tabStr === 'pregnancy_kidding') {
+        setBreedingInitialTab('pregnancy_kidding');
+      } else if (tabStr === 'mating' || tabStr === 'breeding' || tabStr === 'mating_breeding') {
+        setBreedingInitialTab('mating_breeding');
+      } else if (tabStr === 'pre_breeding' || tabStr === 'flushing') {
+        setBreedingInitialTab('pre_breeding');
+      } else {
+        setBreedingInitialTab('pregnancy_kidding');
+      }
     }
     if (newTab === 'records' && subTab) {
       setRecordsInitialTab(subTab as any);
@@ -493,7 +502,7 @@ const MainLayout: React.FC = () => {
                 onNavigateToRecords={() => handleNavigate('records')}
                 onNavigateToFarmStaff={() => handleNavigate('users')}
                 onNavigateToReports={() => handleNavigate('reports')}
-                onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', subTab || 'pregnancy_kidding')}
+                onNavigateToBreedingEstimator={(subTab?: string) => handleNavigate('breeding_estimator', typeof subTab === 'string' ? subTab : 'pregnancy_kidding')}
                 onNavigateToHealth={(subTab?: string) => handleNavigate('health_vet', subTab || 'health_records')}
                 onNavigateToMortality={() => handleNavigate('health_vet', 'mortality')}
                 onNavigateToTasks={() => handleNavigate('tasks')}

@@ -1566,27 +1566,78 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       Object.keys(rawDeletedInv).forEach(k => deletedInvSet.add(k));
     }
 
+    // Existing cached items lookup maps to preserve user-entered names and details
+    const cachedInputsMap = new Map<string, FarmInputRecord>();
+    try {
+      const local = safeGetItem('sgm_farm_inputs');
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) parsed.forEach(i => cachedInputsMap.set(String(i.id).toLowerCase(), i));
+      }
+    } catch {}
+
+    const cachedFeedsMap = new Map<string, FeedRecord>();
+    try {
+      const local = safeGetItem('sgm_feeds');
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) parsed.forEach(i => cachedFeedsMap.set(String(i.id).toLowerCase(), i));
+      }
+    } catch {}
+
+    const cachedMedsMap = new Map<string, MedicationRecord>();
+    try {
+      const local = safeGetItem('sgm_medications');
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) parsed.forEach(i => cachedMedsMap.set(String(i.id).toLowerCase(), i));
+      }
+    } catch {}
+
+    const cachedFodderMap = new Map<string, FodderRecord>();
+    try {
+      const local = safeGetItem('sgm_fodder');
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) parsed.forEach(i => cachedFodderMap.set(String(i.id).toLowerCase(), i));
+      }
+    } catch {}
+
+    const cachedMachineryMap = new Map<string, MachineryRecord>();
+    try {
+      const local = safeGetItem('sgm_machinery');
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) parsed.forEach(i => cachedMachineryMap.set(String(i.id).toLowerCase(), i));
+      }
+    } catch {}
+
     // Feeds
     const rawFeeds = mergeRawEntity('feeds', ['feed_inventory']);
     let parsedFeeds: FeedRecord[] = [];
     if (rawFeeds) {
       parsedFeeds = Object.entries(rawFeeds)
         .filter(([key]) => !deletedInvSet.has(key))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          name: val.name || (key.startsWith('feed-') ? 'High-Yield Dairy Concentrate' : 'Feed Stock Item'),
-          category: val.category || 'Concentrate',
-          quantity: Number(val.quantity) || 0,
-          unit: val.unit || 'kg',
-          min_threshold: Number(val.min_threshold) || 0,
-          batch_number: val.batch_number || '',
-          cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
-          supplier: val.supplier || '',
-          storage_location: val.storage_location || '',
-          last_restocked: val.last_restocked || '',
-          expiry_date: val.expiry_date || '',
-          notes: val.notes || '',
-        }));
+        .map(([key, val]: [string, any]) => {
+          const cached = cachedFeedsMap.get(key.toLowerCase());
+          const isGeneric = !val.name || val.name === 'Feed Stock Item';
+          const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || (key.startsWith('feed-') ? 'High-Yield Dairy Concentrate' : 'Feed Stock Item'));
+          return {
+            id: key,
+            name: resolvedName,
+            category: val.category || cached?.category || 'Concentrate',
+            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            unit: val.unit || cached?.unit || 'kg',
+            min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
+            batch_number: val.batch_number || cached?.batch_number || '',
+            cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : cached?.cost_per_unit,
+            supplier: val.supplier || cached?.supplier || '',
+            storage_location: val.storage_location || cached?.storage_location || '',
+            last_restocked: val.last_restocked || cached?.last_restocked || '',
+            expiry_date: val.expiry_date || cached?.expiry_date || '',
+            notes: val.notes || cached?.notes || '',
+          };
+        });
       setFeeds(parsedFeeds);
       safeSetItem('sgm_feeds', JSON.stringify(parsedFeeds));
     } else {
@@ -1600,23 +1651,28 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawMeds) {
       parsedMeds = Object.entries(rawMeds)
         .filter(([key]) => !deletedInvSet.has(key))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          name: val.name || 'Veterinary Supply',
-          category: val.category || 'Antibiotic',
-          quantity: Number(val.quantity) || 0,
-          unit: val.unit || 'vials',
-          min_threshold: Number(val.min_threshold) || 0,
-          batch_number: val.batch_number || '',
-          expiry_date: val.expiry_date || '',
-          target_diseases: val.target_diseases || '',
-          withdrawal_period_days: val.withdrawal_period_days !== undefined ? Number(val.withdrawal_period_days) : undefined,
-          storage_requirements: val.storage_requirements || '',
-          supplier: val.supplier || '',
-          cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : undefined,
-          last_restocked: val.last_restocked || '',
-          notes: val.notes || '',
-        }));
+        .map(([key, val]: [string, any]) => {
+          const cached = cachedMedsMap.get(key.toLowerCase());
+          const isGeneric = !val.name || val.name === 'Veterinary Supply';
+          const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Veterinary Supply');
+          return {
+            id: key,
+            name: resolvedName,
+            category: val.category || cached?.category || 'Antibiotic',
+            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            unit: val.unit || cached?.unit || 'vials',
+            min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
+            batch_number: val.batch_number || cached?.batch_number || '',
+            expiry_date: val.expiry_date || cached?.expiry_date || '',
+            target_diseases: val.target_diseases || cached?.target_diseases || '',
+            withdrawal_period_days: val.withdrawal_period_days !== undefined ? Number(val.withdrawal_period_days) : cached?.withdrawal_period_days,
+            storage_requirements: val.storage_requirements || cached?.storage_requirements || '',
+            supplier: val.supplier || cached?.supplier || '',
+            cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : cached?.cost_per_unit,
+            last_restocked: val.last_restocked || cached?.last_restocked || '',
+            notes: val.notes || cached?.notes || '',
+          };
+        });
       setMedications(parsedMeds);
       safeSetItem('sgm_medications', JSON.stringify(parsedMeds));
     } else {
@@ -1646,29 +1702,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawFodder) {
       parsedFodder = Object.entries(rawFodder)
         .filter(([key]) => !deletedInvSet.has(key))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          name: val.name || 'Napier Grass Reserve',
-          fodder_type: val.fodder_type || 'Napier',
-          growth_stage: val.growth_stage || 'Harvested & Stored',
-          plot_source: val.plot_source || val.field_source || '',
-          plot_acres: val.plot_acres != null ? Number(val.plot_acres) : undefined,
-          total_produced: val.total_produced != null ? Number(val.total_produced) : (Number(val.quantity) || 0),
-          total_used: val.total_used != null ? Number(val.total_used) : 0,
-          quantity: Number(val.quantity) || 0,
-          unit: val.unit || 'kg',
-          min_threshold: Number(val.min_threshold) || 0,
-          storage_location: val.storage_location || 'Storage Shed',
-          source: val.source || 'Harvested on Farm',
-          harvest_date: val.harvest_date || '',
-          field_source: val.field_source || '',
-          dry_matter_percentage: val.dry_matter_percentage != null ? Number(val.dry_matter_percentage) : undefined,
-          cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
-          notes: val.notes || '',
-          last_used_date: val.last_used_date || undefined,
-          last_harvested_date: val.last_harvested_date || undefined,
-          created_at: val.created_at || undefined,
-        }));
+        .map(([key, val]: [string, any]) => {
+          const cached = cachedFodderMap.get(key.toLowerCase());
+          const isGeneric = !val.name || val.name === 'Napier Grass Reserve';
+          const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Napier Grass Reserve');
+          return {
+            id: key,
+            name: resolvedName,
+            fodder_type: val.fodder_type || cached?.fodder_type || 'Napier',
+            growth_stage: val.growth_stage || cached?.growth_stage || 'Harvested & Stored',
+            plot_source: val.plot_source || val.field_source || cached?.plot_source || '',
+            plot_acres: val.plot_acres != null ? Number(val.plot_acres) : cached?.plot_acres,
+            total_produced: val.total_produced != null ? Number(val.total_produced) : (val.quantity != null ? Number(val.quantity) : (cached?.total_produced || 0)),
+            total_used: val.total_used != null ? Number(val.total_used) : (cached?.total_used || 0),
+            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            unit: val.unit || cached?.unit || 'kg',
+            min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
+            storage_location: val.storage_location || cached?.storage_location || 'Storage Shed',
+            source: val.source || cached?.source || 'Harvested on Farm',
+            harvest_date: val.harvest_date || cached?.harvest_date || '',
+            field_source: val.field_source || cached?.field_source || '',
+            dry_matter_percentage: val.dry_matter_percentage != null ? Number(val.dry_matter_percentage) : cached?.dry_matter_percentage,
+            cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : cached?.cost_per_unit,
+            notes: val.notes || cached?.notes || '',
+            last_used_date: val.last_used_date || cached?.last_used_date || undefined,
+            last_harvested_date: val.last_harvested_date || cached?.last_harvested_date || undefined,
+            created_at: val.created_at || cached?.created_at,
+          };
+        });
       setFodder(parsedFodder);
       safeSetItem('sgm_fodder', JSON.stringify(parsedFodder));
     } else {
@@ -1682,23 +1743,28 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawMach) {
       parsedMach = Object.entries(rawMach)
         .filter(([key]) => !deletedInvSet.has(key))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          name: val.name || 'Farm Equipment',
-          category: val.category || 'Other Machinery',
-          model_or_serial: val.model_or_serial || '',
-          quantity: Number(val.quantity) || 1,
-          status: val.status || 'Operational',
-          storage_location: val.storage_location || 'Machinery Bay',
-          purchase_date: val.purchase_date || '',
-          purchase_cost: val.purchase_cost != null ? Number(val.purchase_cost) : undefined,
-          last_service_date: val.last_service_date || '',
-          next_service_due: val.next_service_due || '',
-          assigned_to: val.assigned_to || '',
-          batch_number: val.batch_number || '',
-          notes: val.notes || '',
-          created_at: val.created_at || undefined,
-        }));
+        .map(([key, val]: [string, any]) => {
+          const cached = cachedMachineryMap.get(key.toLowerCase());
+          const isGeneric = !val.name || val.name === 'Farm Equipment';
+          const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Farm Equipment');
+          return {
+            id: key,
+            name: resolvedName,
+            category: val.category || cached?.category || 'Other Machinery',
+            model_or_serial: val.model_or_serial || cached?.model_or_serial || '',
+            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 1),
+            status: val.status || cached?.status || 'Operational',
+            storage_location: val.storage_location || cached?.storage_location || 'Machinery Bay',
+            purchase_date: val.purchase_date || cached?.purchase_date || '',
+            purchase_cost: val.purchase_cost != null ? Number(val.purchase_cost) : cached?.purchase_cost,
+            last_service_date: val.last_service_date || cached?.last_service_date || '',
+            next_service_due: val.next_service_due || cached?.next_service_due || '',
+            assigned_to: val.assigned_to || cached?.assigned_to || '',
+            batch_number: val.batch_number || cached?.batch_number || '',
+            notes: val.notes || cached?.notes || '',
+            created_at: val.created_at || cached?.created_at,
+          };
+        });
       setMachinery(parsedMach);
       safeSetItem('sgm_machinery', JSON.stringify(parsedMach));
     } else {
@@ -1712,23 +1778,28 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (rawInputs) {
       parsedInputs = Object.entries(rawInputs)
         .filter(([key]) => !deletedInvSet.has(key))
-        .map(([key, val]: [string, any]) => ({
-          id: key,
-          name: val.name || 'Farm Input Supply',
-          category: val.category || 'Fertilizer',
-          quantity: Number(val.quantity) || 0,
-          unit: val.unit || 'bags',
-          min_threshold: Number(val.min_threshold) || 0,
-          batch_number: val.batch_number || '',
-          expiry_date: val.expiry_date || '',
-          active_ingredient: val.active_ingredient || '',
-          target_crop_or_plot: val.target_crop_or_plot || '',
-          supplier: val.supplier || '',
-          cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : undefined,
-          storage_location: val.storage_location || '',
-          notes: val.notes || '',
-          created_at: val.created_at || undefined,
-        }));
+        .map(([key, val]: [string, any]) => {
+          const cached = cachedInputsMap.get(key.toLowerCase());
+          const isGeneric = !val.name || val.name === 'Farm Input Supply';
+          const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Farm Input Supply');
+          return {
+            id: key,
+            name: resolvedName,
+            category: val.category || cached?.category || 'Fertilizer',
+            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            unit: val.unit || cached?.unit || 'bags',
+            min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
+            batch_number: val.batch_number || cached?.batch_number || '',
+            expiry_date: val.expiry_date || cached?.expiry_date || '',
+            active_ingredient: val.active_ingredient || cached?.active_ingredient || '',
+            target_crop_or_plot: val.target_crop_or_plot || cached?.target_crop_or_plot || '',
+            supplier: val.supplier || cached?.supplier || '',
+            cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : cached?.cost_per_unit,
+            storage_location: val.storage_location || cached?.storage_location || '',
+            notes: val.notes || cached?.notes || '',
+            created_at: val.created_at || cached?.created_at,
+          };
+        });
       setFarmInputs(parsedInputs);
       safeSetItem('sgm_farm_inputs', JSON.stringify(parsedInputs));
     } else {
@@ -3132,7 +3203,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const multiUpdate: Record<string, any> = {};
       targetPaths.forEach(p => {
-        multiUpdate[p] = sanitized;
+        if (sanitized && typeof sanitized === 'object' && !Array.isArray(sanitized)) {
+          for (const [k, v] of Object.entries(sanitized)) {
+            multiUpdate[`${p}/${k}`] = v;
+          }
+        } else {
+          multiUpdate[p] = sanitized;
+        }
       });
 
       // Perform atomic single-roundtrip write across all paths for maximum speed and instant responsiveness
@@ -5588,21 +5665,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only the Farm Owner can edit feed item details.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
+    let fullRecord: FeedRecord | undefined;
     setFeeds(prev => {
-      const updated = prev.map(f => (f.id === id ? { ...f, ...updates } : f));
+      const updated = prev.map(f => {
+        if (f.id === id || String(f.id).toLowerCase() === String(id).toLowerCase()) {
+          const merged = { ...f, ...updates };
+          fullRecord = merged;
+          return merged;
+        }
+        return f;
+      });
+      safeSetItem('sgm_feeds', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { feeds: updated });
       return updated;
     });
 
-    const cleanUpdates: Record<string, any> = {};
-    for (const [k, v] of Object.entries(updates)) {
-      if (v !== undefined) {
-        cleanUpdates[k] = v;
-      }
-    }
-    await syncWriteToRtdb('feeds', id, cleanUpdates);
+    const payload = fullRecord || updates;
+    await syncWriteToRtdb('feeds', id, payload);
   };
 
   const deleteFeed = async (id: string) => {
@@ -5733,20 +5814,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only the Farm Owner can edit fodder resource details.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
+
+    let fullRecord: FodderRecord | undefined;
     setFodder(prev => {
-      const updated = prev.map(f => (f.id === id ? { ...f, ...updates } : f));
+      const updated = prev.map(f => {
+        if (f.id === id || String(f.id).toLowerCase() === String(id).toLowerCase()) {
+          const merged = { ...f, ...updates };
+          fullRecord = merged;
+          return merged;
+        }
+        return f;
+      });
       safeSetItem('sgm_fodder', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { fodder: updated });
       return updated;
     });
 
-    const sanitizedUpdates: Record<string, any> = {};
-    Object.entries(updates).forEach(([k, v]) => {
-      if (v !== undefined) sanitizedUpdates[k] = v;
-      else sanitizedUpdates[k] = null;
-    });
-    await syncWriteToRtdb('fodder', id, sanitizedUpdates);
+    const payload = fullRecord || updates;
+    await syncWriteToRtdb('fodder', id, payload);
   };
 
   const deleteFodder = async (id: string) => {
@@ -5867,24 +5953,28 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateMedication = async (id: string, updates: Partial<MedicationRecord>) => {
     const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
-    if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
-      throw new Error('Permission denied: Only the Farm Owner can edit medication item details.');
+    if (activeRole !== 'Owner' && activeRole !== 'Vet' && activeStaffUser?.role !== 'Vet' && !isOnlyQtyOrNotes) {
+      throw new Error('Permission denied: Only the Farm Owner or Veterinarian can edit medication item details.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
+    let fullRecord: MedicationRecord | undefined;
     setMedications(prev => {
-      const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
+      const updated = prev.map(m => {
+        if (m.id === id || String(m.id).toLowerCase() === String(id).toLowerCase()) {
+          const merged = { ...m, ...updates };
+          fullRecord = merged;
+          return merged;
+        }
+        return m;
+      });
+      safeSetItem('sgm_medications', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { medications: updated });
       return updated;
     });
 
-    const cleanUpdates: Record<string, any> = {};
-    for (const [k, v] of Object.entries(updates)) {
-      if (v !== undefined) {
-        cleanUpdates[k] = v;
-      }
-    }
-    await syncWriteToRtdb('medications', id, cleanUpdates);
+    const payload = fullRecord || updates;
+    await syncWriteToRtdb('medications', id, payload);
   };
 
   const deleteMedication = async (id: string) => {
@@ -6043,17 +6133,32 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMachinery = async (id: string, updates: Partial<MachineryRecord>) => {
-    if (activeRole !== 'Owner') {
-      throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
+    // Staff and Managers can report faults, breakdowns, service notes, and maintenance status
+    const isMaintenanceUpdate = Object.keys(updates).every(
+      k => k === 'status' || k === 'notes' || k === 'last_service_date' || k === 'next_service_due' || k === 'assigned_to'
+    );
+    if (activeRole !== 'Owner' && !isMaintenanceUpdate) {
+      throw new Error('Permission denied: Only the Farm Owner can modify machinery asset configurations.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
+
+    let fullRecord: MachineryRecord | undefined;
     setMachinery(prev => {
-      const updated = prev.map(m => (m.id === id ? { ...m, ...updates } : m));
+      const updated = prev.map(m => {
+        if (m.id === id || String(m.id).toLowerCase() === String(id).toLowerCase()) {
+          const merged = { ...m, ...updates };
+          fullRecord = merged;
+          return merged;
+        }
+        return m;
+      });
       safeSetItem('sgm_machinery', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { machinery: updated });
       return updated;
     });
-    await syncWriteToRtdb('machinery', id, updates);
+
+    const payload = fullRecord || updates;
+    await syncWriteToRtdb('machinery', id, payload);
   };
 
   const deleteMachinery = async (id: string) => {
@@ -6121,25 +6226,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole === 'Staff' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only Farm Managers and Owners can edit farm input item details.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
+
+    let fullRecord: FarmInputRecord | undefined;
     setFarmInputs(prev => {
-      const updated = prev.map(i =>
-        i.id === id || String(i.id).toLowerCase() === String(id).toLowerCase()
-          ? { ...i, ...updates }
-          : i
-      );
+      const updated = prev.map(i => {
+        if (i.id === id || String(i.id).toLowerCase() === String(id).toLowerCase()) {
+          const merged = { ...i, ...updates };
+          fullRecord = merged;
+          return merged;
+        }
+        return i;
+      });
       safeSetItem('sgm_farm_inputs', JSON.stringify(updated));
       persistRecordsLocally(activeUid, { farm_inputs: updated });
       return updated;
     });
 
-    const cleanUpdates: Record<string, any> = {};
-    for (const [k, v] of Object.entries(updates)) {
-      if (v !== undefined) {
-        cleanUpdates[k] = v;
-      }
-    }
-    await syncWriteToRtdb('farm_inputs', id, cleanUpdates);
+    const payload = fullRecord || updates;
+    await syncWriteToRtdb('farm_inputs', id, payload);
   };
 
   const restockFarmInput = async (id: string, amount: number, cost?: number, notes?: string) => {

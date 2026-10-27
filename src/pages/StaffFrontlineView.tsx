@@ -990,13 +990,14 @@ export const StaffFrontlineView: React.FC = () => {
         if (machineActionType === 'Fault') {
           await updateMachinery(item.id, {
             status: 'Needs Maintenance',
+            notes: machineDesc ? `${item.notes ? item.notes + ' | ' : ''}Fault reported by ${staffName}: ${machineDesc}` : item.notes,
           });
           await addFarmTask({
             title: `Repair: ${item.name}`,
             category: 'routine',
             due_date: todayStr,
             urgency: 'high',
-            description: `Reported by ${staffName}: ${machineDesc}`,
+            description: `Fault reported by ${staffName}: ${machineDesc || 'Equipment breakdown reported'}`,
             is_completed: false,
             created_by: staffName,
           });
@@ -1004,6 +1005,11 @@ export const StaffFrontlineView: React.FC = () => {
           await updateMachinery(item.id, {
             status: 'Operational',
             last_service_date: todayStr,
+            notes: machineDesc ? `${item.notes ? item.notes + ' | ' : ''}Service completed: ${machineDesc}` : item.notes,
+          });
+        } else if (machineActionType === 'Usage') {
+          await updateMachinery(item.id, {
+            notes: `${item.notes ? item.notes + ' | ' : ''}Usage: ${machineHours || 0} hrs run, ${machineFuelLiters || 0}L fuel${machineDesc ? ` (${machineDesc})` : ''}`,
           });
         }
 

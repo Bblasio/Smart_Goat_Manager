@@ -637,9 +637,6 @@ export const StaffFrontlineView: React.FC = () => {
   const selectedMateDoeGroup = parseGoatGroup(selectedMateDoe?.group);
   const selectedMateBuckGroup = parseGoatGroup(selectedMateBuck?.group);
 
-  const hasMatingInbreedingConflict = Boolean(
-    selectedMateDoeGroup && selectedMateBuckGroup && selectedMateDoeGroup === selectedMateBuckGroup
-  );
 
   const eligibleBucksForSelectedDoe = useMemo(() => {
     return matingEligibleBucks;
@@ -672,14 +669,6 @@ export const StaffFrontlineView: React.FC = () => {
       return;
     }
 
-    if (hasMatingInbreedingConflict && selectedMateDoeGroup) {
-      showToast(
-        `Inbreeding rule: Group ${selectedMateDoeGroup} cannot mate with Group ${selectedMateBuckGroup}. Permitted groups: ${getPermittedMatingGroups(selectedMateDoeGroup).join(', ')}`,
-        'error'
-      );
-      return;
-    }
-
     await runWithLoading(
       async () => {
         await addBreeding({
@@ -688,7 +677,9 @@ export const StaffFrontlineView: React.FC = () => {
           mating_date: mateDate,
           expected_birth: projectedDueDate,
           status: 'Active',
-          notes: `Mating type: ${mateType}. Handled by ${staffName}. Doe Group: ${selectedMateDoeGroup || '—'}, Buck Group: ${selectedMateBuckGroup || '—'}. ${mateNotes}`.trim(),
+          dam_group: selectedMateDoeGroup || doe.group || undefined,
+          sire_group: selectedMateBuckGroup || buck.group || undefined,
+          notes: `Mating type: ${mateType}. Handled by ${staffName}. ${mateNotes}`.trim(),
         });
 
         await updateGoat(doe.id, {

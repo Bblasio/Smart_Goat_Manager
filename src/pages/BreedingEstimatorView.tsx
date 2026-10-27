@@ -157,56 +157,81 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return new Set(buckRecords.map(r => r.buck_tag.trim().toUpperCase()));
   }, [buckRecords]);
 
-  // Does available for mating: strictly and only fetched from the Pre-Breeding (Flushing) list, excluding already mated does
+  // Does available for mating: includes does from pre-breeding flushing and active herd females, excluding already mated does
   const availableDoes = useMemo(() => {
-    const preBreedingTags = Array.from(new Set(
-      doeRecords
-        .map(r => r.doe_tag.trim().toUpperCase())
-        .filter(tag => !matedDoeTags.has(tag))
-    ));
+    const combinedDoes: GoatRecord[] = [];
+    const seenTags = new Set<string>();
 
-    return preBreedingTags
-      .map(tag => {
-        const found = goatMap.get(tag);
-        if (found) return found;
-        const rec = doeRecords.find(r => r.doe_tag.trim().toUpperCase() === tag);
-        return {
-          id: rec?.id || tag,
+    // 1. Does from pre-breeding flushing
+    doeRecords.forEach(r => {
+      const tag = r.doe_tag.trim().toUpperCase();
+      if (!tag || matedDoeTags.has(tag) || seenTags.has(tag)) return;
+      seenTags.add(tag);
+      const found = goatMap.get(tag);
+      if (found) {
+        combinedDoes.push(found);
+      } else {
+        combinedDoes.push({
+          id: r.id || tag,
           tag_number: tag,
           name: '',
           breed: 'Boer',
           gender: 'Female' as const,
-          group: rec?.group || 'A',
+          group: r.group || 'A',
           status: 'Active' as const,
-        } as GoatRecord;
-      })
-      .filter((g): g is GoatRecord => Boolean(g) && (g.status || 'Active').toLowerCase() === 'active');
-  }, [doeRecords, matedDoeTags, goatMap]);
+        } as GoatRecord);
+      }
+    });
 
-  // Bucks available for mating: strictly and only fetched from the Pre-Breeding (Buck Conditioning) list
+    // 2. Active females in herd not currently mated or pregnant
+    goats.forEach(g => {
+      const tag = (g.tag_number || '').trim().toUpperCase();
+      const st = (g.status || '').toLowerCase();
+      if (!tag || seenTags.has(tag) || g.gender !== 'Female' || st === 'sold' || st === 'dead' || st === 'deceased' || st === 'pregnant' || matedDoeTags.has(tag)) return;
+      seenTags.add(tag);
+      combinedDoes.push(g);
+    });
+
+    return combinedDoes;
+  }, [doeRecords, goats, matedDoeTags, goatMap]);
+
+  // Bucks available for mating: includes bucks from pre-breeding conditioning and active herd males
   const allConditionedBucks = useMemo(() => {
-    const preBreedingBuckTags = Array.from(new Set(
-      buckRecords
-        .map(r => r.buck_tag.trim().toUpperCase())
-    ));
+    const combinedBucks: GoatRecord[] = [];
+    const seenTags = new Set<string>();
 
-    return preBreedingBuckTags
-      .map(tag => {
-        const found = goatMap.get(tag);
-        if (found) return found;
-        const rec = buckRecords.find(r => r.buck_tag.trim().toUpperCase() === tag);
-        return {
-          id: rec?.id || tag,
+    // 1. Bucks from pre-breeding conditioning
+    buckRecords.forEach(r => {
+      const tag = r.buck_tag.trim().toUpperCase();
+      if (!tag || seenTags.has(tag)) return;
+      seenTags.add(tag);
+      const found = goatMap.get(tag);
+      if (found) {
+        combinedBucks.push(found);
+      } else {
+        combinedBucks.push({
+          id: r.id || tag,
           tag_number: tag,
           name: '',
           breed: 'Boer',
           gender: 'Male' as const,
-          group: rec?.group || 'B',
+          group: r.group || 'B',
           status: 'Active' as const,
-        } as GoatRecord;
-      })
-      .filter((g): g is GoatRecord => Boolean(g) && (g.status || 'Active').toLowerCase() === 'active');
-  }, [buckRecords, goatMap]);
+        } as GoatRecord);
+      }
+    });
+
+    // 2. Active males in herd
+    goats.forEach(g => {
+      const tag = (g.tag_number || '').trim().toUpperCase();
+      const st = (g.status || '').toLowerCase();
+      if (!tag || seenTags.has(tag) || g.gender !== 'Male' || st === 'sold' || st === 'dead' || st === 'deceased') return;
+      seenTags.add(tag);
+      combinedBucks.push(g);
+    });
+
+    return combinedBucks;
+  }, [buckRecords, goats, goatMap]);
 
   // Mating Form States (Strictly Zero Prepopulation)
   const [selectedDoeTag, setSelectedDoeTag] = useState<string>('');
@@ -223,44 +248,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   // Selected Sire and his registered group
   const selectedSireGoat = selectedSireTag ? goatMap.get(selectedSireTag.trim().toUpperCase()) : null;
   const selectedSireGroup = selectedSireGoat?.group ? parseGoatGroup(selectedSireGoat.group) : null;
-
-  // Permitted Buck groups based on selected Doe
-  const permittedBuckGroups = useMemo(() => {
-    if (!selectedDoeGroup) return ['A', 'B', 'C', 'D'] as const;
-    return getPermittedMatingGroups(selectedDoeGroup);
-  }, [selectedDoeGroup]);
-
-  // Permitted Doe groups based on selected Sire
-  const permittedDoeGroups = useMemo(() => {
-    if (!selectedSireGroup) return ['A', 'B', 'C', 'D'] as const;
-    return getPermittedMatingGroups(selectedSireGroup);
-  }, [selectedSireGroup]);
-
-  // Eligible Bucks matching the selected Doe's group (strictly from pre-breeding)
-  const eligibleBucksForSelectedDoe = useMemo(() => {
-    if (!selectedDoeGroup) return allConditionedBucks;
-    return allConditionedBucks.filter(b => {
-      const grp = b.group ? parseGoatGroup(b.group) : null;
-      if (!grp) return true;
-      return (permittedBuckGroups as readonly string[]).includes(grp);
-    });
-  }, [allConditionedBucks, permittedBuckGroups, selectedDoeGroup]);
-
-  // Eligible Does matching the selected Sire's group (strictly from pre-breeding)
-  const eligibleDoesForSelectedSire = useMemo(() => {
-    if (!selectedSireGroup) return availableDoes;
-    return availableDoes.filter(d => {
-      const grp = d.group ? parseGoatGroup(d.group) : null;
-      if (!grp) return true;
-      return (permittedDoeGroups as readonly string[]).includes(grp);
-    });
-  }, [availableDoes, permittedDoeGroups, selectedSireGroup]);
-
-  // Check for same-group inbreeding conflict
-  const hasInbreedingConflict = useMemo(() => {
-    if (!selectedDoeGroup || !selectedSireGroup) return false;
-    return selectedDoeGroup === selectedSireGroup;
-  }, [selectedDoeGroup, selectedSireGroup]);
 
   // Handle doe selection change and breed preset detection
   const handleDoeSelect = (doeTag: string) => {
@@ -298,13 +285,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     const cleanDoe = selectedDoeTag.trim().toUpperCase();
     const cleanSire = selectedSireTag.trim().toUpperCase();
 
-    if (hasInbreedingConflict) {
-      showToast(
-        `Inbreeding Prohibited: Dam and Sire are both Group ${selectedDoeGroup}. Group ${selectedDoeGroup} must mate with Groups ${getPermittedMatingGroups(selectedDoeGroup).join(', ')}.`,
-        'error'
-      );
-      return;
-    }
 
     const selectedDoe = goatMap.get(cleanDoe);
     if (selectedDoe && selectedDoe.dob) {
@@ -522,7 +502,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
         b =>
           b.female_id.toLowerCase().includes(q) ||
           b.male_id.toLowerCase().includes(q) ||
-          b.breed?.toLowerCase().includes(q)
+          b.breed?.toLowerCase().includes(q) ||
+          b.dam_group?.toLowerCase().includes(q) ||
+          b.sire_group?.toLowerCase().includes(q)
       );
     }
 
@@ -638,9 +620,8 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       {/* ========================================================================= */}
       {activeBreedingTab === 'mating_breeding' && (
         <div className="space-y-6 w-full">
-          {/* Section 1: Log Mating Event Form (Hidden on Vet side so Vet goes directly to Mating List for pregnancy confirmation) */}
-          {activeRole !== 'Vet' && (
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">
+          {/* Section 1: Log Mating Event Form (Accessible across all user roles) */}
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">
             <div className="pb-3 border-b border-stone-100 dark:border-stone-800">
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <GitMerge className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -670,7 +651,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                   >
                     <option value="">-- Select Doe Tag --</option>
-                    {eligibleDoesForSelectedSire.map(d => {
+                    {availableDoes.map(d => {
                       const grp = d.group ? ` • Group ${d.group}` : '';
                       return (
                         <option key={d.id} value={d.tag_number}>
@@ -701,7 +682,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                   >
                     <option value="">-- Select Sire (Buck) Tag --</option>
-                    {eligibleBucksForSelectedDoe.map(b => {
+                    {allConditionedBucks.map(b => {
                       const grp = b.group ? ` • Group ${b.group}` : '';
                       return (
                         <option key={b.id} value={b.tag_number}>
@@ -755,7 +736,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 <button
                   id="btn-save-breeding-record"
                   type="submit"
-                  disabled={!selectedDoeTag || !selectedSireTag || Boolean(hasInbreedingConflict)}
+                  disabled={!selectedDoeTag || !selectedSireTag}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0F6E56] hover:bg-[#0c5945] text-white text-xs font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <GitMerge className="w-4 h-4" />
@@ -764,7 +745,6 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
               </div>
             </form>
           </div>
-          )}
 
           {/* Section 2: Mated Animals Roster Table */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 w-full">
@@ -877,7 +857,17 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                         </div>
 
                         <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
-                          <span>Due Delivery: <strong className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">{b.expected_birth}</strong></span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-medium text-stone-500">Groups:</span>
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-[10.5px] border border-amber-200 dark:border-amber-800/50">
+                              ♀ Grp {b.dam_group || dGoat?.group || '—'}
+                            </span>
+                            <span className="text-stone-400">×</span>
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold text-[10.5px] border border-blue-200 dark:border-blue-800/50">
+                              ♂ Grp {b.sire_group || sGoat?.group || '—'}
+                            </span>
+                          </div>
+                          <span>Due: <strong className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">{b.expected_birth}</strong></span>
                         </div>
 
                         {/* Status update & Confirmation Actions */}
@@ -931,6 +921,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                       <tr>
                         <th className="py-2.5 px-3">Dam (Doe)</th>
                         <th className="py-2.5 px-3">Sire (Buck)</th>
+                        <th className="py-2.5 px-3">Groups</th>
                         <th className="py-2.5 px-3">Mating Date</th>
                         <th className="py-2.5 px-3">Expected Delivery</th>
                         <th className="py-2.5 px-3">Conception Status</th>
@@ -956,6 +947,18 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                                 {b.male_id}
                               </div>
                               <div className="text-[11px] text-stone-500">{sGoat?.breed || 'Sire'}</div>
+                            </td>
+
+                            <td className="py-2.5 px-3">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
+                                  ♀ Grp {b.dam_group || dGoat?.group || '—'}
+                                </span>
+                                <span className="text-stone-400">×</span>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">
+                                  ♂ Grp {b.sire_group || sGoat?.group || '—'}
+                                </span>
+                              </div>
                             </td>
 
                             <td className="py-2.5 px-3 font-mono text-stone-700 dark:text-stone-300">
@@ -1134,6 +1137,15 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             </div>
                             <div className="text-xs text-stone-500 mt-0.5">
                               Sire: {b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'} ({sGoat?.breed || 'Sire'})
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-[10.5px] border border-amber-200 dark:border-amber-800/50">
+                                ♀ Grp {b.dam_group || dGoat?.group || '—'}
+                              </span>
+                              <span className="text-stone-400 text-xs">×</span>
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold text-[10.5px] border border-blue-200 dark:border-blue-800/50">
+                                ♂ Grp {b.sire_group || sGoat?.group || '—'}
+                              </span>
                             </div>
                           </div>
 

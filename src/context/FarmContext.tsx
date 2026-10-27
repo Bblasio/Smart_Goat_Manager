@@ -563,14 +563,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const sanitizedLoaded = loaded.filter(t => {
         if (!t) return false;
         const titleLower = (t.title || '').toLowerCase();
-        const isObsolete =
-          t.id.startsWith('task-quarantine-') ||
-          t.id.startsWith('daily-chore-quarantine-') ||
-          titleLower.includes('daily quarantine protocol') ||
-          titleLower.includes('quarantine 7-day') ||
-          titleLower.includes('quarantine 14-day') ||
-          (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
-        return !isObsolete || t.id.startsWith('daily-quarantine-');
+        const descLower = (t.description || '').toLowerCase();
+        const isQuar =
+          titleLower.includes('quarantine') ||
+          descLower.includes('quarantine') ||
+          (t.id || '').includes('quarantine') ||
+          (t.id || '').startsWith('tsk-q-');
+        if (isQuar) {
+          return (t.title || '').startsWith('Quarantine activity day ') && t.due_date === todayStr;
+        }
+        return true;
       });
       const dailyChores = getDailyFarmOperationTasks(todayStr, false);
       const existingIds = new Set(sanitizedLoaded.map(t => t.id));
@@ -708,22 +710,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const dailyChores = getDailyFarmOperationTasks(todayStr, activeQuarantined);
 
     setFarmTasks(prev => {
-      // Clean out obsolete lumped generic quarantine tasks, legacy 7-day/14-day tasks, and future quarantine tasks
+      // Clean out obsolete individual quarantine tasks, legacy 7-day/14-day tasks, and future quarantine tasks
       const obsoleteTaskIds: string[] = [];
       const sanitizedPrev = prev.filter(t => {
         if (!t) return false;
         const titleLower = (t.title || '').toLowerCase();
-        const isObsolete =
-          t.id.startsWith('daily-chore-quarantine-') ||
-          t.id.startsWith('task-quarantine-') ||
-          titleLower.includes('daily quarantine protocol') ||
-          titleLower.includes('quarantine 7-day') ||
-          titleLower.includes('quarantine 14-day') ||
-          (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
+        const descLower = (t.description || '').toLowerCase();
+        const isQuar =
+          titleLower.includes('quarantine') ||
+          descLower.includes('quarantine') ||
+          (t.id || '').includes('quarantine') ||
+          (t.id || '').startsWith('tsk-q-');
 
-        if (isObsolete && !t.id.startsWith('daily-quarantine-')) {
-          obsoleteTaskIds.push(t.id);
-          return false;
+        if (isQuar) {
+          const isTodayUnified = (t.title || '').startsWith('Quarantine activity day ') && t.due_date === todayStr;
+          if (!isTodayUnified) {
+            obsoleteTaskIds.push(t.id);
+            return false;
+          }
         }
         return true;
       });
@@ -1327,6 +1331,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         notes: val.notes || '',
         actual_birth_date: val.actual_birth_date || val.actualBirthDate || undefined,
         kids_born: val.kids_born != null ? Number(val.kids_born) : undefined,
+        sire_group: val.sire_group || val.sireGroup || undefined,
+        dam_group: val.dam_group || val.damGroup || undefined,
         kid_tags: Array.isArray(val.kid_tags)
           ? val.kid_tags
           : (val.kid_tags && typeof val.kid_tags === 'object' ? Object.values(val.kid_tags) : undefined),
@@ -1336,7 +1342,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
       setBreeding(parsedBreeding);
     } else {
-      setBreeding([]);
+      const localSaved = getInitialSaved('breeding', uid);
+      if (localSaved && localSaved.length > 0) {
+        parsedBreeding = localSaved.filter(r => !isRecordDeleted('breeding', r.id));
+        setBreeding(parsedBreeding);
+        parsedBreeding.forEach(r => {
+          syncWriteToRtdb('breeding', r.id, cleanRTDB(r));
+        });
+      } else {
+        setBreeding([]);
+      }
     }
 
     // Health
@@ -2080,14 +2095,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!val) return false;
           const id = String(val.id || '');
           const title = String(val.title || '').toLowerCase();
-          const isObsolete =
-            id.startsWith('task-quarantine-') ||
-            id.startsWith('daily-chore-quarantine-') ||
-            title.includes('daily quarantine protocol') ||
-            title.includes('quarantine 7-day') ||
-            title.includes('quarantine 14-day') ||
-            (title.includes('quarantine') && val.due_date && String(val.due_date) > todayStr);
-          return !isObsolete || id.startsWith('daily-quarantine-');
+          const desc = String(val.description || '').toLowerCase();
+          const isQuar =
+            title.includes('quarantine') ||
+            desc.includes('quarantine') ||
+            id.includes('quarantine') ||
+            id.startsWith('tsk-q-');
+          if (isQuar) {
+            return String(val.title || '').startsWith('Quarantine activity day ') && String(val.due_date) === todayStr;
+          }
+          return true;
         })
         .map((val: any) => ({
         id: val.id || 'task-' + Math.random().toString(36).slice(2, 8),
@@ -3922,40 +3939,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       syncWriteToRtdb('quarantine', qRecord.id, qRecord).catch(() => {});
 
-      // Auto-schedule intake routine tasks for the farm team
-      if (initialRoutines) {
-        const newTasks: FarmTaskItem[] = initialRoutines.map(r => {
-          const rDate = new Date(startDateStr);
-          rDate.setDate(rDate.getDate() + r.dayOffset);
-          const dueStr = rDate.toISOString().split('T')[0];
-          return {
-            id: `tsk-q-${id}-${r.id}`,
-            title: `[Quarantine] ${newGoat.tag_number} - ${r.name}`,
-            subtitle: `Group ${assignedGroup} • Seller: ${newGoat.seller_name || 'Vendor'}`,
-            category: (r.category === 'deworming' ? 'deworming' : r.category === 'vaccine' ? 'vaccination' : 'medical') as any,
-            due_date: dueStr,
-            tag: 'Health Check',
-            goat_id: newGoat.tag_number,
-            goat_name: newGoat.name,
-            description: `Administer ${r.name} during 30-day biosecurity quarantine.`,
-            is_completed: false,
-            created_by: currentUserName,
-            created_at: createdAt,
-          };
-        });
-
-        setFarmTasks(prev => {
-          const existingIds = new Set(prev.map(t => t.id));
-          const toAdd = newTasks.filter(t => !existingIds.has(t.id));
-          const updated = [...toAdd, ...prev];
-          safeSetItem('sgm_farm_tasks_list', JSON.stringify(updated));
-          return updated;
-        });
-
-        for (const t of newTasks) {
-          syncWriteToRtdb('farm_tasks', t.id, t).catch(() => {});
-        }
-      }
+      // Note: Quarantine activities are unified per day and populated for staff each morning via getDailyFarmOperationTasks.
     }
 
     const goatPayload: Record<string, any> = {
@@ -4277,7 +4261,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addBreeding = async (data: Omit<BreedingRecord, 'id'>) => {
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
     let id = 'brd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
     if (activeUid) {
@@ -4299,11 +4283,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       confirmation_date: data.confirmation_date || undefined,
       mating_method: data.mating_method || undefined,
       breed: data.breed || undefined,
+      sire_group: data.sire_group || undefined,
+      dam_group: data.dam_group || undefined,
     };
 
     const updatedBreeding = [newRecord, ...breeding];
     setBreeding(updatedBreeding);
     persistRecordsLocally(activeUid, { breeding: updatedBreeding });
+
+    // Explicitly mirror to local canonical storage
+    try {
+      const canonicalRaw = safeGetItem('sgm_farm_canonical_records');
+      const canonical = canonicalRaw ? JSON.parse(canonicalRaw) : {};
+      safeSetItem('sgm_farm_canonical_records', JSON.stringify({
+        ...canonical,
+        breeding: updatedBreeding,
+      }));
+    } catch {}
 
     // If conception is confirmed, ensure the doe is marked as Pregnant in goats
     if (newRecord.conception_status === 'Confirmed' && newRecord.female_id) {
@@ -4314,37 +4310,38 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    if (activeUid) {
-      try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/breeding/${id}`);
-        const payload: Record<string, any> = {
-          female_id: newRecord.female_id,
-          male_id: newRecord.male_id,
-          mating_date: newRecord.mating_date,
-          expected_birth: newRecord.expected_birth,
-          gestation_days: newRecord.gestation_days,
-          status: newRecord.status,
-          conception_status: newRecord.conception_status || 'Pending',
-          notes: newRecord.notes || '',
-          actual_birth_date: newRecord.actual_birth_date || '',
-          kids_born: newRecord.kids_born != null ? newRecord.kids_born : 0,
-        };
-        if (newRecord.confirmation_date) payload.confirmation_date = newRecord.confirmation_date;
-        if (newRecord.mating_method) payload.mating_method = newRecord.mating_method;
-        if (newRecord.breed) payload.breed = newRecord.breed;
-        if (newRecord.kid_tags && newRecord.kid_tags.length > 0) {
-          payload.kid_tags = newRecord.kid_tags;
-        }
-        if (newRecord.registered_kids && newRecord.registered_kids.length > 0) {
-          payload.registered_kids = newRecord.registered_kids;
-        }
-        await syncWriteToRtdb('breeding', id, sanitizeForRTDB(payload));
-        await logActivity(`Recorded breeding mating: Sire #${newRecord.male_id} x Dam #${newRecord.female_id}`, 'Breeding');
-      } catch (err: any) {
-        console.warn('Firebase addBreeding error:', err);
-        setSyncStatus('error');
-        setSyncError(err.message || 'Failed to write breeding record to database');
+    try {
+      const payload: Record<string, any> = {
+        female_id: newRecord.female_id,
+        male_id: newRecord.male_id,
+        mating_date: newRecord.mating_date,
+        expected_birth: newRecord.expected_birth,
+        gestation_days: newRecord.gestation_days,
+        status: newRecord.status,
+        conception_status: newRecord.conception_status || 'Pending',
+        notes: newRecord.notes || '',
+        actual_birth_date: newRecord.actual_birth_date || '',
+        kids_born: newRecord.kids_born != null ? newRecord.kids_born : 0,
+      };
+      if (newRecord.confirmation_date) payload.confirmation_date = newRecord.confirmation_date;
+      if (newRecord.mating_method) payload.mating_method = newRecord.mating_method;
+      if (newRecord.breed) payload.breed = newRecord.breed;
+      if (newRecord.sire_group) payload.sire_group = newRecord.sire_group;
+      if (newRecord.dam_group) payload.dam_group = newRecord.dam_group;
+      if (newRecord.kid_tags && newRecord.kid_tags.length > 0) {
+        payload.kid_tags = newRecord.kid_tags;
       }
+      if (newRecord.registered_kids && newRecord.registered_kids.length > 0) {
+        payload.registered_kids = newRecord.registered_kids;
+      }
+      await syncWriteToRtdb('breeding', id, sanitizeForRTDB(payload));
+      await logActivity(`Recorded breeding mating: Sire #${newRecord.male_id} x Dam #${newRecord.female_id}`, 'Breeding');
+      setSyncStatus('connected');
+      setSyncError(null);
+    } catch (err: any) {
+      console.warn('Firebase addBreeding error:', err);
+      setSyncStatus('error');
+      setSyncError(err.message || 'Failed to write breeding record to database');
     }
   };
 
@@ -4354,7 +4351,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner' && activeRole !== 'Vet' && !updates.actual_birth_date && updates.status !== 'Delivered' && updates.conception_status === undefined) {
       throw new Error('Permission denied: Only the Farm Owner can edit or delete breeding records.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
     let fullRecord: BreedingRecord | undefined;
 
     // Immediately resolve full updated record from current state
@@ -4368,6 +4365,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const nextBreedingList = breeding.map(b => (b.id === id ? { ...b, ...updates } : b));
     setBreeding(nextBreedingList);
     persistRecordsLocally(activeUid, { breeding: nextBreedingList });
+
+    try {
+      const canonicalRaw = safeGetItem('sgm_farm_canonical_records');
+      const canonical = canonicalRaw ? JSON.parse(canonicalRaw) : {};
+      safeSetItem('sgm_farm_canonical_records', JSON.stringify({
+        ...canonical,
+        breeding: nextBreedingList,
+      }));
+    } catch {}
 
     // If pregnancy is confirmed in update, ensure the doe is marked as Pregnant in goats
     if ((updates.conception_status === 'Confirmed' || fullRecord.conception_status === 'Confirmed') && fullRecord.female_id) {
@@ -4415,7 +4421,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner') {
       throw new Error('Permission denied: Staff and Managers are not permitted to edit or delete farm records. Only the Farm Owner has edit and delete privileges.');
     }
-    const activeUid = firebaseUser?.uid || auth.currentUser?.uid;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
     // Handle synthetic records created dynamically for pregnant does in herd
     if (id.startsWith('synth-brd-')) {

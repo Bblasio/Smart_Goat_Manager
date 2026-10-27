@@ -418,17 +418,24 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       if (!t || dismissedTaskIds.includes(t.id) || isTaskForSoldGoat(t)) continue;
 
       const titleLower = (t.title || '').toLowerCase();
-      // Purge obsolete/legacy quarantine tasks and future day quarantine tasks
-      const isLegacyOrFutureQuarantine =
-        t.id.startsWith('task-quarantine-') ||
-        t.id.startsWith('daily-chore-quarantine-') ||
-        titleLower.includes('daily quarantine protocol') ||
-        titleLower.includes('quarantine 7-day') ||
-        titleLower.includes('quarantine 14-day') ||
-        (titleLower.includes('quarantine') && t.due_date && t.due_date > todayStr);
+      const descLower = (t.description || '').toLowerCase();
 
-      if (isLegacyOrFutureQuarantine && !t.id.startsWith('daily-quarantine-')) {
-        continue;
+      // Strict Quarantine rule: ONLY today's unified quarantine activity task formatted as
+      // "Quarantine activity day X( action) for N animals" is allowed to appear on Daily Tasks.
+      // Filter out all individual goat quarantine routines, 7-day/14-day milestones, intake tasks, or future days.
+      const isAnyQuarantine =
+        titleLower.includes('quarantine') ||
+        descLower.includes('quarantine') ||
+        t.id.includes('quarantine') ||
+        t.id.startsWith('tsk-q-');
+
+      if (isAnyQuarantine) {
+        const isUnifiedToday =
+          (t.title || '').startsWith('Quarantine activity day ') &&
+          t.due_date === todayStr;
+        if (!isUnifiedToday) {
+          continue;
+        }
       }
 
       const normSig = `${(t.title || '').trim().toLowerCase()}::${t.due_date}::${(t.goat_id || '').trim().toLowerCase()}`;

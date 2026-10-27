@@ -867,20 +867,20 @@ export const StaffFrontlineView: React.FC = () => {
   const selectedStockItemInfo = useMemo(() => {
     if (!stockItemId) return null;
     if (stockCategory === 'feed') {
-      const f = feeds.find(i => i.id === stockItemId);
-      return f ? { name: f.name, unit: f.unit, available: f.quantity } : null;
+      const f = feeds.find(i => i.id === stockItemId || String(i.id).toLowerCase() === String(stockItemId).toLowerCase());
+      return f ? { name: f.name, unit: f.unit, available: Number(f.quantity) || 0 } : null;
     }
     if (stockCategory === 'input') {
-      const i = farmInputs.find(item => item.id === stockItemId);
-      return i ? { name: i.name, unit: i.unit, available: i.quantity } : null;
+      const i = farmInputs.find(item => item.id === stockItemId || String(item.id).toLowerCase() === String(stockItemId).toLowerCase());
+      return i ? { name: i.name, unit: i.unit, available: Number(i.quantity) || 0 } : null;
     }
     if (stockCategory === 'medication') {
-      const m = medications.find(item => item.id === stockItemId);
-      return m ? { name: m.name, unit: m.unit || 'units', available: m.quantity ?? 0 } : null;
+      const m = medications.find(item => item.id === stockItemId || String(item.id).toLowerCase() === String(stockItemId).toLowerCase());
+      return m ? { name: m.name, unit: m.unit || 'units', available: Number(m.quantity) || 0 } : null;
     }
     if (stockCategory === 'fodder') {
-      const fd = fodder.find(item => item.id === stockItemId);
-      return fd ? { name: fd.name, unit: fd.unit || 'kg', available: fd.quantity || 0 } : null;
+      const fd = fodder.find(item => item.id === stockItemId || String(item.id).toLowerCase() === String(stockItemId).toLowerCase());
+      return fd ? { name: fd.name, unit: fd.unit || 'kg', available: Number(fd.quantity) || 0 } : null;
     }
     return null;
   }, [stockCategory, stockItemId, feeds, farmInputs, medications, fodder]);
@@ -892,12 +892,22 @@ export const StaffFrontlineView: React.FC = () => {
       return;
     }
 
+    const availableStock = selectedStockItemInfo?.available ?? 0;
+    if (stockQuantity > availableStock) {
+      showToast(
+        `Cannot exceed available stock (${availableStock} ${selectedStockItemInfo?.unit || 'units'}). Requested: ${stockQuantity}`,
+        'error'
+      );
+      return;
+    }
+
     await runWithLoading(
       async () => {
         if (stockCategory === 'feed') {
-          const item = feeds.find(f => f.id === stockItemId);
+          const item = feeds.find(f => f.id === stockItemId || String(f.id).toLowerCase() === String(stockItemId).toLowerCase());
           if (!item) return;
-          const newQty = Math.max(0, item.quantity - stockQuantity);
+          const currentQty = Number(item.quantity) || 0;
+          const newQty = Math.max(0, currentQty - stockQuantity);
           await updateFeed(item.id, { quantity: newQty });
           await addStockMovement({
             item_id: item.id,
@@ -911,9 +921,10 @@ export const StaffFrontlineView: React.FC = () => {
             notes: stockPurpose || 'Daily feeding allocation',
           });
         } else if (stockCategory === 'input') {
-          const item = farmInputs.find(i => i.id === stockItemId);
+          const item = farmInputs.find(i => i.id === stockItemId || String(i.id).toLowerCase() === String(stockItemId).toLowerCase());
           if (!item) return;
-          const newQty = Math.max(0, item.quantity - stockQuantity);
+          const currentQty = Number(item.quantity) || 0;
+          const newQty = Math.max(0, currentQty - stockQuantity);
           await updateFarmInput(item.id, { quantity: newQty });
           await addStockMovement({
             item_id: item.id,
@@ -927,9 +938,10 @@ export const StaffFrontlineView: React.FC = () => {
             notes: stockPurpose || 'Farm maintenance / input usage',
           });
         } else if (stockCategory === 'medication') {
-          const item = medications.find(m => m.id === stockItemId);
+          const item = medications.find(m => m.id === stockItemId || String(m.id).toLowerCase() === String(stockItemId).toLowerCase());
           if (!item) return;
-          const newQty = Math.max(0, (item.quantity ?? 0) - stockQuantity);
+          const currentQty = Number(item.quantity) || 0;
+          const newQty = Math.max(0, currentQty - stockQuantity);
           await updateMedication(item.id, { quantity: newQty });
           await addStockMovement({
             item_id: item.id,
@@ -943,7 +955,7 @@ export const StaffFrontlineView: React.FC = () => {
             notes: stockPurpose || 'Consumables allocation',
           });
         } else if (stockCategory === 'fodder') {
-          const item = fodder.find(f => f.id === stockItemId);
+          const item = fodder.find(f => f.id === stockItemId || String(f.id).toLowerCase() === String(stockItemId).toLowerCase());
           if (!item) return;
           await harvestFodder(item.id, -stockQuantity);
           await addStockMovement({
@@ -2050,17 +2062,35 @@ export const StaffFrontlineView: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Quantity to Deduct *
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                            Quantity to Deduct *
+                          </label>
+                          {selectedStockItemInfo && (
+                            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              Available: {selectedStockItemInfo.available} {selectedStockItemInfo.unit}
+                            </span>
+                          )}
+                        </div>
                         <input
                           type="number"
-                          step="0.5"
+                          step="any"
+                          min="0.1"
+                          max={selectedStockItemInfo?.available ?? undefined}
                           required
                           value={stockQuantity}
-                          onChange={e => setStockQuantity(parseFloat(e.target.value))}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          onChange={e => setStockQuantity(parseFloat(e.target.value) || 0)}
+                          className={`w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border rounded-xl text-xs font-bold ${
+                            selectedStockItemInfo && stockQuantity > selectedStockItemInfo.available
+                              ? 'border-rose-500 text-rose-700 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
+                              : 'border-stone-300 dark:border-stone-700'
+                          }`}
                         />
+                        {selectedStockItemInfo && stockQuantity > selectedStockItemInfo.available && (
+                          <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">
+                            Cannot exceed available stock ({selectedStockItemInfo.available} {selectedStockItemInfo.unit})
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -2079,7 +2109,12 @@ export const StaffFrontlineView: React.FC = () => {
 
                     <button
                       type="submit"
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
+                      disabled={
+                        !stockItemId ||
+                        stockQuantity <= 0 ||
+                        (selectedStockItemInfo !== null && stockQuantity > selectedStockItemInfo.available)
+                      }
+                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-2xs transition-colors cursor-pointer"
                     >
                       Deduct Stock
                     </button>
@@ -2371,7 +2406,7 @@ export const StaffFrontlineView: React.FC = () => {
       </main>
 
       {/* Frontline Mobile & Tablet Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-2 sm:py-3 px-3 sm:px-6 shadow-lg">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 py-2 sm:py-3 px-3 sm:px-6 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-around">
           <button
             type="button"
@@ -2379,8 +2414,8 @@ export const StaffFrontlineView: React.FC = () => {
               setActiveTab('tasks');
               setActiveRecordAction(null);
             }}
-            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'tasks' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'tasks' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
             }`}
           >
             <div className="relative">
@@ -2401,8 +2436,8 @@ export const StaffFrontlineView: React.FC = () => {
               setSelectedGoatProfile(null);
               setActiveRecordAction(null);
             }}
-            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'goats' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'goats' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
             }`}
           >
             <Search className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -2414,8 +2449,8 @@ export const StaffFrontlineView: React.FC = () => {
             onClick={() => {
               setActiveTab('record');
             }}
-            className={`flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'record' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'record' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
             }`}
           >
             <PlusCircle className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -2428,14 +2463,14 @@ export const StaffFrontlineView: React.FC = () => {
               setActiveTab('alerts');
               setActiveRecordAction(null);
             }}
-            className={`relative flex flex-col items-center gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'alerts' ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+            className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
+              activeTab === 'alerts' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
             }`}
           >
             <div className="relative">
               <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
               {activeAlerts.length > 0 && (
-                <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-stone-900" />
+                <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
               )}
             </div>
             <span>Alerts</span>

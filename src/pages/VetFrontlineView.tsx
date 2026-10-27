@@ -1094,12 +1094,12 @@ export const VetFrontlineView: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation Bar (4 Pages: Tasks, Goats, Record, Alerts) */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-2 px-3 flex items-center justify-around shadow-lg">
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 py-2 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg">
         <button
           type="button"
           onClick={() => setActiveTab('tasks')}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'tasks' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
+            activeTab === 'tasks' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
           }`}
         >
           <CalendarCheck className="w-5 h-5" />
@@ -1111,8 +1111,8 @@ export const VetFrontlineView: React.FC = () => {
             setActiveTab('goats');
             setSelectedGoatProfile(null);
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'goats' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
+            activeTab === 'goats' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
           }`}
         >
           <Search className="w-5 h-5" />
@@ -1124,8 +1124,8 @@ export const VetFrontlineView: React.FC = () => {
             setActiveTab('record');
             setActiveRecordAction(null);
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'record' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
+            activeTab === 'record' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
           }`}
         >
           <PlusCircle className="w-5 h-5" />
@@ -1134,17 +1134,19 @@ export const VetFrontlineView: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('alerts')}
-          className={`relative flex flex-col items-center gap-1 text-[11px] font-bold cursor-pointer ${
-            activeTab === 'alerts' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500'
+          className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
+            activeTab === 'alerts' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
           }`}
         >
-          <Bell className="w-5 h-5" />
+          <div className="relative">
+            <Bell className="w-5 h-5" />
+            {activeAlerts.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center font-bold">
+                {activeAlerts.length}
+              </span>
+            )}
+          </div>
           <span>Alerts</span>
-          {activeAlerts.length > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center font-bold">
-              {activeAlerts.length}
-            </span>
-          )}
         </button>
       </nav>
     </div>

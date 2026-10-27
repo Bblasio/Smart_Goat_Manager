@@ -384,10 +384,17 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     }
   };
 
-  // Usage confirmation
   const handleConfirmUsage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!usageItem || usageAmount <= 0) return;
+
+    if (usageAmount > (usageItem.item.quantity || 0)) {
+      showToast(
+        `Cannot exceed available stock (${usageItem.item.quantity} ${usageItem.item.unit}). Requested: ${usageAmount}`,
+        'error'
+      );
+      return;
+    }
 
     await runWithLoading(
       async () => {
@@ -530,6 +537,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
   const handleConfirmFeedFodder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedFodderItem || fodderFeedAmount <= 0) return;
+
+    if (fodderFeedAmount > (feedFodderItem.quantity || 0)) {
+      showToast(
+        `Cannot exceed available forage stock (${feedFodderItem.quantity} ${feedFodderItem.unit || 'kg'}). Requested: ${fodderFeedAmount}`,
+        'error'
+      );
+      return;
+    }
     try {
       await runWithLoading(
         () => consumeFodder(feedFodderItem.id, fodderFeedAmount, fodderActionNotes, fodderFeedGroup),
@@ -579,6 +594,19 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             else if (category === 'Farm Inputs') setIsAddFarmInputOpen(true);
             else if (category === 'Fodder') setIsAddFodderOpen(true);
             else setIsAddFeedOpen(true);
+          }}
+          onOpenRestockModal={(item, type) => {
+            if (type === 'feed') {
+              setRestockItem({ type: 'feed', item: item as FeedRecord });
+              setRestockAmount(10);
+              setRestockCost((item as FeedRecord).cost_per_unit ? String((item as FeedRecord).cost_per_unit) : '');
+            } else if (type === 'med') {
+              setRestockItem({ type: 'med', item: item as MedicationRecord });
+              setRestockAmount(5);
+              setRestockCost((item as MedicationRecord).cost_per_unit ? String((item as MedicationRecord).cost_per_unit) : '');
+            } else if (type === 'input') {
+              setFarmInputUsageModal({ item: item as FarmInputRecord, mode: 'restock' });
+            }
           }}
           isOwnerOrManager={isOwnerOrManager}
         />
@@ -2547,9 +2575,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Amount to Deduct ({usageItem.item.unit}) *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    Amount to Deduct ({usageItem.item.unit}) *
+                  </label>
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    Max: {usageItem.item.quantity} {usageItem.item.unit}
+                  </span>
+                </div>
                 <input
                   type="number"
                   step="any"
@@ -2558,8 +2591,17 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   required
                   value={usageAmount}
                   onChange={e => setUsageAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                  className={`w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border rounded-xl ${
+                    usageAmount > usageItem.item.quantity
+                      ? 'border-rose-500 text-rose-700 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
+                      : 'border-stone-200 dark:border-stone-700'
+                  }`}
                 />
+                {usageAmount > usageItem.item.quantity && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">
+                    Cannot exceed available stock of {usageItem.item.quantity} {usageItem.item.unit}
+                  </p>
+                )}
               </div>
 
               {usageItem.type === 'med' && (
@@ -2599,13 +2641,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setUsageItem(null)}
-                  className="px-4 py-2 text-xs font-medium text-stone-600 rounded-xl"
+                  className="px-4 py-2 text-xs font-medium text-stone-600 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-xs"
+                  disabled={usageAmount <= 0 || usageAmount > usageItem.item.quantity}
+                  className="px-5 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl shadow-xs cursor-pointer"
                 >
                   Confirm & Deduct Stock
                 </button>
@@ -3211,9 +3254,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Amount to Feed ({feedFodderItem.unit}) *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    Amount to Feed ({feedFodderItem.unit}) *
+                  </label>
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    Available: {feedFodderItem.quantity} {feedFodderItem.unit}
+                  </span>
+                </div>
                 <input
                   type="number"
                   step="any"
@@ -3222,14 +3270,24 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   required
                   value={fodderFeedAmount}
                   onChange={e => setFodderFeedAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl font-mono text-stone-900 dark:text-stone-100 font-bold"
+                  className={`w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border rounded-xl font-mono text-stone-900 dark:text-stone-100 font-bold ${
+                    fodderFeedAmount > feedFodderItem.quantity
+                      ? 'border-rose-500 text-rose-700 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
+                      : 'border-stone-200 dark:border-stone-700'
+                  }`}
                 />
-                <div className="flex justify-between items-center text-[11px] text-stone-500 mt-1">
-                  <span>Remaining after feeding:</span>
-                  <span className="font-mono font-bold text-stone-700 dark:text-stone-300">
-                    {Math.max(0, feedFodderItem.quantity - fodderFeedAmount)} {feedFodderItem.unit}
-                  </span>
-                </div>
+                {fodderFeedAmount > feedFodderItem.quantity ? (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">
+                    Cannot exceed available stockpile of {feedFodderItem.quantity} {feedFodderItem.unit}
+                  </p>
+                ) : (
+                  <div className="flex justify-between items-center text-[11px] text-stone-500 mt-1">
+                    <span>Remaining after feeding:</span>
+                    <span className="font-mono font-bold text-stone-700 dark:text-stone-300">
+                      {Math.max(0, feedFodderItem.quantity - fodderFeedAmount)} {feedFodderItem.unit}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -3273,7 +3331,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer"
+                  disabled={fodderFeedAmount <= 0 || fodderFeedAmount > feedFodderItem.quantity}
+                  className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl shadow-xs cursor-pointer"
                 >
                   Confirm & Deduct Stock
                 </button>
@@ -3393,6 +3452,13 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           if (!farmInputUsageModal) return;
           const { item, mode } = farmInputUsageModal;
           if (mode === 'use') {
+            if (amount > item.quantity) {
+              showToast(
+                `Cannot exceed available stock (${item.quantity} ${item.unit}). Requested: ${amount}`,
+                'error'
+              );
+              return;
+            }
             const newQty = Math.max(0, item.quantity - amount);
             await runWithLoading(
               () => updateFarmInput(item.id, {

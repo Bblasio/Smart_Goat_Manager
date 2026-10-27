@@ -660,6 +660,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
     e.preventDefault();
     const val = parseFloat(amount);
     if (isNaN(val) || val <= 0) return;
+    if (mode === 'use' && val > item.quantity) return;
     const costVal = cost && !isNaN(Number(cost)) && Number(cost) > 0 ? Number(cost) : undefined;
     setIsSubmitting(true);
     try {
@@ -669,6 +670,9 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
       setIsSubmitting(false);
     }
   };
+
+  const parsedAmount = parseFloat(amount) || 0;
+  const exceedsStock = mode === 'use' && parsedAmount > item.quantity;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -682,9 +686,16 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Quantity to {mode === 'use' ? 'Consume' : 'Add'} ({item.unit}) *
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                Quantity to {mode === 'use' ? 'Consume' : 'Add'} ({item.unit}) *
+              </label>
+              {mode === 'use' && (
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  Available: {item.quantity} {item.unit}
+                </span>
+              )}
+            </div>
             <input
               type="number"
               required
@@ -693,8 +704,17 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               max={mode === 'use' ? item.quantity : undefined}
               value={amount}
               onChange={e => setAmount(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
+              className={`w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56] ${
+                exceedsStock
+                  ? 'border-rose-500 text-rose-700 bg-rose-50/40'
+                  : 'border-stone-200 dark:border-stone-700'
+              }`}
             />
+            {exceedsStock && (
+              <p className="text-[11px] text-rose-600 font-semibold mt-1">
+                Cannot exceed available stock of {item.quantity} {item.unit}
+              </p>
+            )}
           </div>
 
           {mode === 'restock' && (
@@ -752,8 +772,8 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
+              disabled={isSubmitting || exceedsStock || parsedAmount <= 0}
+              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Processing...' : mode === 'use' ? 'Deduct Stock' : 'Confirm Restock'}
             </button>

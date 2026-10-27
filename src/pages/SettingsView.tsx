@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import type { WeightUnit, MilkUnit } from '../context/UnitsContext';
@@ -10,8 +9,6 @@ import { SignOutConfirmationModal } from '../components/SignOutConfirmationModal
 import {
   Settings,
   User,
-  Moon,
-  Sun,
   Bell,
   Sliders,
   Info,
@@ -49,7 +46,6 @@ interface SettingsViewProps {
 
 export type SettingsSection =
   | 'you_and_farm'
-  | 'appearance'
   | 'notifications'
   | 'units'
   | 'about'
@@ -82,7 +78,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     activeRole,
   } = useFarm();
 
-  const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
   const {
     currency,
@@ -340,17 +335,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       iconBgDark: 'dark:bg-emerald-950/60',
       iconColorDark: 'dark:text-emerald-400',
       group: 'account',
-    },
-    {
-      id: 'appearance',
-      label: 'Appearence',
-      subtitle: `Theme: ${theme === 'dark' ? 'Dark Mode' : 'Light Mode'} • Sound alerts`,
-      icon: Moon,
-      iconBgLight: 'bg-indigo-100',
-      iconColorLight: 'text-indigo-700',
-      iconBgDark: 'dark:bg-indigo-950/60',
-      iconColorDark: 'dark:text-indigo-400',
-      group: 'preferences',
     },
     {
       id: 'notifications',
@@ -799,121 +783,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     </section>
   );
 
-  // Section 2: Appearance
-  const renderAppearanceSection = () => (
-    <section
-      id="section-appearance"
-      className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-5"
-    >
-      <div className="border-b border-stone-100 dark:border-stone-800 pb-3">
-        <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-          <Moon className="w-5 h-5 text-indigo-600" />
-          <span>Appearance</span>
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Light Theme Card */}
-        <button
-          type="button"
-          id="btn-settings-theme-light"
-          onClick={() => {
-            setTheme('light');
-            showToast('Switched to Light mode', 'info');
-          }}
-          className={`p-4 rounded-2xl border-2 text-left transition-all ${
-            theme === 'light'
-              ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs ring-2 ring-emerald-500/20'
-              : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-900'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-              <Sun className="w-5 h-5" />
-            </div>
-            {theme === 'light' && (
-              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">
-                ✓
-              </span>
-            )}
-          </div>
-          <div className="text-sm font-bold text-stone-900 dark:text-stone-100">Light Mode</div>
-        </button>
-
-        {/* Dark Theme Card */}
-        <button
-          type="button"
-          id="btn-settings-theme-dark"
-          onClick={() => {
-            setTheme('dark');
-            showToast('Switched to Dark mode', 'info');
-          }}
-          className={`p-4 rounded-2xl border-2 text-left transition-all ${
-            theme === 'dark'
-              ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs ring-2 ring-emerald-500/20'
-              : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-900'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="w-9 h-9 rounded-xl bg-stone-800 text-stone-200 flex items-center justify-center">
-              <Moon className="w-5 h-5" />
-            </div>
-            {theme === 'dark' && (
-              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">
-                ✓
-              </span>
-            )}
-          </div>
-          <div className="text-sm font-bold text-stone-900 dark:text-stone-100">Dark Mode</div>
-        </button>
-      </div>
-
-      {/* Audio Sound Alert Option */}
-      <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
-        <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200 flex items-center justify-center shrink-0">
-              {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-stone-400" />}
-            </div>
-            <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100">
-              Sound Effects
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-              soundEnabled ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-700'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform transform ${
-                soundEnabled ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-
-  // Section 3: Notifications
+  // Section 2: Notifications
   const renderNotificationsSection = () => (
     <section
       id="section-notifications"
-      className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-4"
+      className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-4"
     >
-      <div className="border-b border-stone-100 dark:border-stone-800 pb-3">
-        <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+      <div className="border-b border-stone-100 pb-3">
+        <h2 className="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
           <Bell className="w-5 h-5 text-amber-600" />
-          <span>Notifications</span>
+          <span>Notifications &amp; Sound</span>
         </h2>
       </div>
 
-      <div className="divide-y divide-stone-100 dark:divide-stone-800">
+      <div className="divide-y divide-stone-100">
         {/* Toggle 1: Breeding Alert */}
         <div className="py-3.5 flex items-center justify-between gap-4">
-          <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <div className="text-xs sm:text-sm font-semibold text-stone-900">
             Breeding &amp; Kidding Alerts
           </div>
           <button
@@ -921,7 +807,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="toggle-breeding-alerts"
             onClick={handleToggleBreedingAlerts}
             className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-              breedingAlerts ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-700'
+              breedingAlerts ? 'bg-emerald-600' : 'bg-stone-300'
             }`}
           >
             <span
@@ -934,7 +820,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Toggle 2: Quarantine Alert */}
         <div className="py-3.5 flex items-center justify-between gap-4">
-          <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <div className="text-xs sm:text-sm font-semibold text-stone-900">
             14-Day Quarantine Timer
           </div>
           <button
@@ -942,7 +828,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="toggle-quarantine-alerts"
             onClick={handleToggleQuarantineAlerts}
             className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-              quarantineAlerts ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-700'
+              quarantineAlerts ? 'bg-emerald-600' : 'bg-stone-300'
             }`}
           >
             <span
@@ -955,7 +841,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Toggle 3: Vaccination Alert */}
         <div className="py-3.5 flex items-center justify-between gap-4">
-          <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <div className="text-xs sm:text-sm font-semibold text-stone-900">
             Vaccination &amp; Deworming Booster Alerts
           </div>
           <button
@@ -963,7 +849,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="toggle-vaccine-alerts"
             onClick={handleToggleVaccineAlerts}
             className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-              vaccineAlerts ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-700'
+              vaccineAlerts ? 'bg-emerald-600' : 'bg-stone-300'
             }`}
           >
             <span
@@ -976,7 +862,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Toggle 4: Low Feed Stock Alert */}
         <div className="py-3.5 flex items-center justify-between gap-4">
-          <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <div className="text-xs sm:text-sm font-semibold text-stone-900">
             Low Feed Stock Alerts
           </div>
           <button
@@ -984,12 +870,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             id="toggle-feed-alerts"
             onClick={handleToggleFeedAlerts}
             className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-              feedLowStockAlerts ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-700'
+              feedLowStockAlerts ? 'bg-emerald-600' : 'bg-stone-300'
             }`}
           >
             <span
               className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform transform ${
                 feedLowStockAlerts ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Toggle 5: Sound Effects */}
+        <div className="py-3.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+              {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-stone-400" />}
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-semibold text-stone-900">
+                Audio Sound Alerts
+              </div>
+              <p className="text-[11px] text-stone-500">Play chime on health reminders &amp; task milestones</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="toggle-sound-alerts"
+            onClick={handleToggleSound}
+            className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+              soundEnabled ? 'bg-emerald-600' : 'bg-stone-300'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform transform ${
+                soundEnabled ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
@@ -1167,8 +1082,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     switch (section) {
       case 'you_and_farm':
         return renderYouAndFarmSection();
-      case 'appearance':
-        return renderAppearanceSection();
       case 'notifications':
         return renderNotificationsSection();
       case 'units':

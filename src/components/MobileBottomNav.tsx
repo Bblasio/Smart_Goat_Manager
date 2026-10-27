@@ -27,7 +27,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#1A1A18]/95 backdrop-blur-md border-t border-[#E3E1D8] dark:border-[#2D2D29] px-2 py-1 flex items-center justify-around shadow-lg transition-colors duration-200"
+      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E3E1D8] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg transition-colors duration-200"
     >
       {/* 1. Dashboard */}
       <button

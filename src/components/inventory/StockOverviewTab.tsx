@@ -34,6 +34,7 @@ interface StockOverviewTabProps {
   onNavigateTab: (tab: 'feeds' | 'machinery' | 'farm_inputs' | 'fodder' | 'meds') => void;
   onOpenAddModal: (defaultCategory?: string) => void;
   isOwnerOrManager: boolean;
+  onOpenRestockModal?: (item: FeedRecord | MedicationRecord | FarmInputRecord, type: 'feed' | 'med' | 'input') => void;
 }
 
 export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
@@ -45,6 +46,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
   onNavigateTab,
   onOpenAddModal,
   isOwnerOrManager,
+  onOpenRestockModal,
 }) => {
   const { formatCurrency } = useUnits();
 
@@ -445,7 +447,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onNavigateTab('feeds')}
+                      onClick={() => {
+                        if (onOpenRestockModal) {
+                          onOpenRestockModal(f, 'feed');
+                        } else {
+                          onNavigateTab('feeds');
+                        }
+                      }}
                       className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors cursor-pointer"
                     >
                       Restock
@@ -470,7 +478,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onNavigateTab('farm_inputs')}
+                      onClick={() => {
+                        if (onOpenRestockModal) {
+                          onOpenRestockModal(i, 'input');
+                        } else {
+                          onNavigateTab('farm_inputs');
+                        }
+                      }}
                       className="px-2.5 py-1 text-[11px] font-semibold bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-colors cursor-pointer"
                     >
                       Restock
@@ -495,7 +509,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onNavigateTab('meds')}
+                      onClick={() => {
+                        if (onOpenRestockModal) {
+                          onOpenRestockModal(m, 'med');
+                        } else {
+                          onNavigateTab('meds');
+                        }
+                      }}
                       className="px-2.5 py-1 text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors cursor-pointer"
                     >
                       Restock

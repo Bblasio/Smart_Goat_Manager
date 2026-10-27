@@ -1059,53 +1059,127 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const merged: Record<string, any> = {};
       let foundAny = false;
 
-      const collect = (source: any) => {
+      const collect = (source: any, isAuthoritative: boolean = false) => {
         if (!source || typeof source !== 'object') return;
         foundAny = true;
-        if (Array.isArray(source)) {
-          source.forEach((item, idx) => {
-            if (item) {
-              const k = (item as any).id || `item_${idx}`;
-              merged[k] = { ...merged[k], ...item, id: k };
+        const entries: [string, any][] = Array.isArray(source)
+          ? source.map((item, idx) => [(item as any)?.id || `item_${idx}`, item])
+          : Object.entries(source);
+
+        entries.forEach(([k, item]) => {
+          if (!item) return;
+          if (typeof item === 'object') {
+            const itemId = (item as any).id || k;
+            const existing = merged[k] || merged[itemId];
+
+            if (existing) {
+              const existingQty = existing.quantity !== undefined ? Number(existing.quantity) : undefined;
+              const incomingQty = (item as any).quantity !== undefined ? Number((item as any).quantity) : undefined;
+
+              const existingRestock = String(existing.last_restocked || existing.updated_at || existing.date || '');
+              const incomingRestock = String((item as any).last_restocked || (item as any).updated_at || (item as any).date || '');
+
+              let resolvedQty = existing.quantity;
+
+              if (incomingQty !== undefined && existingQty !== undefined) {
+                if (isAuthoritative) {
+                  // Authoritative farm-wide update (root, owner node, canonical records):
+                  // If incoming has a positive balance or newer restock date, take incoming
+                  if (incomingQty > 0 || incomingRestock >= existingRestock) {
+                    resolvedQty = incomingQty;
+                  } else if (existingQty > 0 && incomingQty === 0 && (!incomingRestock || existingRestock > incomingRestock)) {
+                    // Prevent a stale 0 from wiping out a recent restock
+                    resolvedQty = existingQty;
+                  } else {
+                    resolvedQty = incomingQty;
+                  }
+                } else {
+                  // Non-authoritative (per-user node):
+                  // Never let a per-user 0 overwrite an existing positive restocked stock!
+                  if (existingQty > 0 && incomingQty === 0) {
+                    resolvedQty = existingQty;
+                  } else if (incomingQty > 0 && incomingRestock > existingRestock) {
+                    resolvedQty = incomingQty;
+                  }
+                }
+              } else if (incomingQty !== undefined) {
+                resolvedQty = incomingQty;
+              }
+
+              merged[k] = {
+                ...existing,
+                ...item,
+                id: itemId,
+                quantity: resolvedQty,
+              };
+              if (itemId !== k) {
+                merged[itemId] = merged[k];
+              }
+            } else {
+              merged[k] = { ...item, id: itemId };
+              if (itemId !== k) {
+                merged[itemId] = merged[k];
+              }
             }
-          });
-        } else {
-          Object.entries(source).forEach(([k, item]) => {
-            if (item && typeof item === 'object') {
-              merged[k] = { ...merged[k], ...item, id: (item as any).id || k };
-            } else if (item != null) {
-              merged[k] = item;
-            }
-          });
-        }
+          } else if (item != null) {
+            merged[k] = item;
+          }
+        });
       };
 
-      // 1. Direct root node
-      collect(userData[key]);
-      aliasKeys.forEach(a => collect(userData[a]));
-
-      // 2. userData.records container
-      if (userData.records) {
-        collect(userData.records[key]);
-        aliasKeys.forEach(a => collect(userData.records[a]));
-      }
-
-      // 3. userData.farm?.records
-      if (userData.farm?.records) {
-        collect(userData.farm.records[key]);
-        aliasKeys.forEach(a => collect(userData.farm.records[a]));
-      }
-
-      // 4. Scoped to the authenticated farm user node (strictly preventing prepopulated or other user tags from bleeding in)
+      // 1. Scoped to the authenticated farm user node FIRST (baseline/fallback):
       if (userData.users && typeof userData.users === 'object') {
         const targetUser = userData.users[uid];
         if (targetUser && typeof targetUser === 'object') {
           if (targetUser.records) {
-            collect(targetUser.records[key]);
-            aliasKeys.forEach(a => collect(targetUser.records[a]));
+            collect(targetUser.records[key], false);
+            aliasKeys.forEach(a => collect(targetUser.records[a], false));
           }
-          collect(targetUser[key]);
-          aliasKeys.forEach(a => collect(targetUser[a]));
+          collect(targetUser[key], false);
+          aliasKeys.forEach(a => collect(targetUser[a], false));
+        }
+      }
+
+      // 2. Direct root node (Authoritative farm data)
+      collect(userData[key], true);
+      aliasKeys.forEach(a => collect(userData[a], true));
+
+      // 3. userData.records container (Authoritative farm records)
+      if (userData.records) {
+        collect(userData.records[key], true);
+        aliasKeys.forEach(a => collect(userData.records[a], true));
+      }
+
+      // 4. userData.farm?.records (Authoritative farm container)
+      if (userData.farm?.records) {
+        collect(userData.farm.records[key], true);
+        aliasKeys.forEach(a => collect(userData.farm.records[a], true));
+      }
+
+      // 5. Canonical Owner records node (Authoritative fallback if owner restocked)
+      const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
+      if (userData.users && userData.users[canonicalOwnerUid]) {
+        const ownerNode = userData.users[canonicalOwnerUid];
+        if (ownerNode && typeof ownerNode === 'object') {
+          if (ownerNode.records) {
+            collect(ownerNode.records[key], true);
+            aliasKeys.forEach(a => collect(ownerNode.records[a], true));
+          }
+          collect(ownerNode[key], true);
+          aliasKeys.forEach(a => collect(ownerNode[a], true));
+        }
+      }
+
+      // 6. Common shared farm records node (users/one_farm/records)
+      if (userData.users && userData.users['one_farm']) {
+        const oneFarmNode = userData.users['one_farm'];
+        if (oneFarmNode && typeof oneFarmNode === 'object') {
+          if (oneFarmNode.records) {
+            collect(oneFarmNode.records[key], true);
+            aliasKeys.forEach(a => collect(oneFarmNode.records[a], true));
+          }
+          collect(oneFarmNode[key], true);
+          aliasKeys.forEach(a => collect(oneFarmNode[a], true));
         }
       }
 
@@ -1622,11 +1696,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const cached = cachedFeedsMap.get(key.toLowerCase());
           const isGeneric = !val.name || val.name === 'Feed Stock Item';
           const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || (key.startsWith('feed-') ? 'High-Yield Dairy Concentrate' : 'Feed Stock Item'));
+          let resolvedQty = val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0);
+          if (resolvedQty === 0 && cached && Number(cached.quantity) > 0) {
+            const cachedRestock = String(cached.last_restocked || '');
+            const valRestock = String(val.last_restocked || '');
+            if (cachedRestock && (!valRestock || cachedRestock >= valRestock)) {
+              resolvedQty = Number(cached.quantity);
+            }
+          }
           return {
             id: key,
             name: resolvedName,
             category: val.category || cached?.category || 'Concentrate',
-            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            quantity: resolvedQty,
             unit: val.unit || cached?.unit || 'kg',
             min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
             batch_number: val.batch_number || cached?.batch_number || '',
@@ -1655,11 +1737,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const cached = cachedMedsMap.get(key.toLowerCase());
           const isGeneric = !val.name || val.name === 'Veterinary Supply';
           const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Veterinary Supply');
+          let resolvedQty = val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0);
+          if (resolvedQty === 0 && cached && Number(cached.quantity) > 0) {
+            const cachedRestock = String(cached.last_restocked || '');
+            const valRestock = String(val.last_restocked || '');
+            if (cachedRestock && (!valRestock || cachedRestock >= valRestock)) {
+              resolvedQty = Number(cached.quantity);
+            }
+          }
           return {
             id: key,
             name: resolvedName,
             category: val.category || cached?.category || 'Antibiotic',
-            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            quantity: resolvedQty,
             unit: val.unit || cached?.unit || 'vials',
             min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
             batch_number: val.batch_number || cached?.batch_number || '',
@@ -1706,6 +1796,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const cached = cachedFodderMap.get(key.toLowerCase());
           const isGeneric = !val.name || val.name === 'Napier Grass Reserve';
           const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Napier Grass Reserve');
+          let resolvedQty = val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0);
+          if (resolvedQty === 0 && cached && Number(cached.quantity) > 0) {
+            resolvedQty = Number(cached.quantity);
+          }
           return {
             id: key,
             name: resolvedName,
@@ -1715,7 +1809,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             plot_acres: val.plot_acres != null ? Number(val.plot_acres) : cached?.plot_acres,
             total_produced: val.total_produced != null ? Number(val.total_produced) : (val.quantity != null ? Number(val.quantity) : (cached?.total_produced || 0)),
             total_used: val.total_used != null ? Number(val.total_used) : (cached?.total_used || 0),
-            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            quantity: resolvedQty,
             unit: val.unit || cached?.unit || 'kg',
             min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
             storage_location: val.storage_location || cached?.storage_location || 'Storage Shed',
@@ -1782,11 +1876,19 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const cached = cachedInputsMap.get(key.toLowerCase());
           const isGeneric = !val.name || val.name === 'Farm Input Supply';
           const resolvedName = !isGeneric ? val.name : (cached?.name || val.name || 'Farm Input Supply');
+          let resolvedQty = val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0);
+          if (resolvedQty === 0 && cached && Number(cached.quantity) > 0) {
+            const cachedRestock = String(cached.last_restocked || '');
+            const valRestock = String(val.last_restocked || '');
+            if (cachedRestock && (!valRestock || cachedRestock >= valRestock)) {
+              resolvedQty = Number(cached.quantity);
+            }
+          }
           return {
             id: key,
             name: resolvedName,
             category: val.category || cached?.category || 'Fertilizer',
-            quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 0),
+            quantity: resolvedQty,
             unit: val.unit || cached?.unit || 'bags',
             min_threshold: Number(val.min_threshold ?? cached?.min_threshold ?? 0),
             batch_number: val.batch_number || cached?.batch_number || '',
@@ -3162,6 +3264,32 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const jsonStr = JSON.stringify(sanitized);
       safeSetItem('sgm_farm_canonical_records', jsonStr);
       safeSetItem(key, jsonStr);
+      safeSetItem('sgm_records_one_farm', jsonStr);
+      safeSetItem('sgm_records_tqKas7ZbvKTnE0FEiGAV0IXXxv63', jsonStr);
+
+      // Propagate inventory changes to all cached worker records so switching profiles or devices preserves restocked balance
+      try {
+        const rawW = safeGetItem('sgm_workers') || safeGetItem('sgm_farm_canonical_records');
+        if (rawW) {
+          const parsed = JSON.parse(rawW);
+          const wList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.workers) ? parsed.workers : []);
+          wList.forEach((w: any) => {
+            if (w?.id && w.id !== effectiveUid) {
+              const wKey = `sgm_records_${w.id}`;
+              const wRaw = safeGetItem(wKey);
+              if (wRaw) {
+                try {
+                  const wParsed = JSON.parse(wRaw);
+                  const mergedW = { ...wParsed, ...overrides, saved_at: new Date().toISOString() };
+                  safeSetItem(wKey, JSON.stringify(mergedW));
+                } catch {}
+              } else {
+                safeSetItem(wKey, jsonStr);
+              }
+            }
+          });
+        }
+      } catch {}
     } catch (e) {
       console.warn('LocalStorage backup notice:', e);
     }
@@ -3200,6 +3328,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       targetPaths.push(`users/${canonicalOwnerUid}/records/${entity}/${id}`);
       targetPaths.push(`users/one_farm/records/${entity}/${id}`);
+
+      // Crucial: for inventory entities and shared farm modules, also propagate directly to all worker nodes in RTDB
+      // so staff accounts immediately reflect restocks and never get stuck on 0
+      if (['feeds', 'medications', 'farm_inputs', 'fodder', 'machinery', 'stock_movements'].includes(entity)) {
+        const knownWorkerIds = new Set<string>();
+        if (Array.isArray(workers)) {
+          workers.forEach(w => {
+            if (w?.id) knownWorkerIds.add(w.id);
+          });
+        }
+        try {
+          const rawW = safeGetItem('sgm_farm_canonical_records');
+          if (rawW) {
+            const p = JSON.parse(rawW);
+            if (Array.isArray(p.workers)) p.workers.forEach((w: any) => w?.id && knownWorkerIds.add(w.id));
+          }
+        } catch {}
+        knownWorkerIds.forEach(wId => {
+          if (wId && wId !== uid && wId !== canonicalOwnerUid) {
+            targetPaths.push(`users/${wId}/records/${entity}/${id}`);
+          }
+        });
+      }
 
       const multiUpdate: Record<string, any> = {};
       targetPaths.forEach(p => {
@@ -5732,6 +5883,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const consumeFeed = async (id: string, amount: number, notes?: string) => {
     const target = feeds.find(f => f.id === id);
     if (!target) return;
+    if (amount > target.quantity) {
+      throw new Error(`Usage amount (${amount} ${target.unit}) exceeds available stock (${target.quantity} ${target.unit}).`);
+    }
     const newQty = Math.max(0, target.quantity - amount);
     await updateFeed(id, {
       quantity: newQty,
@@ -5741,36 +5895,55 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const restockFeed = async (id: string, amount: number, cost?: number) => {
-    const target = feeds.find(f => f.id === id);
+    const target = feeds.find(
+      f => f.id === id || String(f.id).toLowerCase() === String(id).toLowerCase()
+    );
     if (!target) return;
-    const newQty = target.quantity + amount;
+    const currentQty = Number(target.quantity) || 0;
+    const addedQty = Number(amount) || 0;
+    const newQty = currentQty + addedQty;
     const now = new Date().toISOString().split('T')[0];
     const updatePayload: Partial<FeedRecord> = {
       quantity: newQty,
       last_restocked: now,
     };
     if (cost !== undefined && cost !== null && !isNaN(cost) && cost > 0) {
-      updatePayload.cost_per_unit = cost;
+      updatePayload.cost_per_unit = Number(cost);
     }
-    await updateFeed(id, updatePayload);
-    await logActivity(`Restocked feed: ${target.name} (+${amount} ${target.unit})`, 'Feed', cost ? `Cost per unit: $${cost}` : undefined);
+    await updateFeed(target.id, updatePayload);
+    await logActivity(`Restocked feed: ${target.name} (+${addedQty} ${target.unit})`, 'Feed', cost ? `Cost per unit: $${cost}` : undefined);
+
+    // Automatically record a stock movement (Receipt)
+    await addStockMovement({
+      item_id: target.id,
+      item_name: target.name,
+      inventory_category: 'Feeds & Supplements',
+      movement_type: 'Stock Received',
+      quantity: addedQty,
+      unit: target.unit,
+      date: now,
+      batch_number: target.batch_number || '',
+      from_location: target.supplier || 'Feed Supplier',
+      to_location: target.storage_location || 'Feed Store',
+      notes: `Restocked ${addedQty} ${target.unit} of ${target.name}${cost ? ` @ KES ${cost}/unit` : ''}`.trim(),
+    }).catch(() => {});
 
     // Automatically record an expense if cost was provided or if item has a unit cost
     const effectiveCost =
       cost !== undefined && cost !== null && !isNaN(cost) && cost > 0
-        ? cost
+        ? Number(cost)
         : target.cost_per_unit && target.cost_per_unit > 0
-        ? target.cost_per_unit
+        ? Number(target.cost_per_unit)
         : 0;
 
-    if (effectiveCost > 0 && amount > 0) {
+    if (effectiveCost > 0 && addedQty > 0) {
       await addExpense({
         category: 'Feed',
-        title: `Restock: ${target.name} (${amount} ${target.unit})`,
-        amount: Math.round(amount * effectiveCost),
+        title: `Restock: ${target.name} (${addedQty} ${target.unit})`,
+        amount: Math.round(addedQty * effectiveCost),
         date: now,
         notes: `Automated inventory restock ledger. Supplier: ${target.supplier || 'N/A'}`
-      });
+      }).catch(() => {});
     }
   };
 
@@ -5863,6 +6036,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const consumeFodder = async (id: string, amount: number, notes?: string, targetGroup?: string) => {
     const target = fodder.find(f => f.id === id);
     if (!target) return;
+    if (amount > target.quantity) {
+      throw new Error(`Feeding amount (${amount} ${target.unit}) exceeds available forage stock (${target.quantity} ${target.unit}).`);
+    }
     const newQty = Math.max(0, target.quantity - amount);
     const newUsed = (target.total_used || 0) + amount;
     const now = new Date().toISOString().split('T')[0];
@@ -6023,7 +6199,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const consumeMedication = async (id: string, amount: number, goatId?: string, notes?: string) => {
     const target = medications.find(m => m.id === id);
     if (!target) return;
-    const newQty = Math.max(0, target.quantity - amount);
+    const available = target.quantity ?? 0;
+    if (amount > available) {
+      throw new Error(`Administration dose (${amount} ${target.unit}) exceeds available stock (${available} ${target.unit}).`);
+    }
+    const newQty = Math.max(0, available - amount);
     await updateMedication(id, {
       quantity: newQty,
       notes: notes ? `${notes} (Administered ${amount} ${target.unit}${goatId ? ' to goat ' + goatId : ''})` : target.notes,
@@ -6032,36 +6212,55 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const restockMedication = async (id: string, amount: number, cost?: number) => {
-    const target = medications.find(m => m.id === id);
+    const target = medications.find(
+      m => m.id === id || String(m.id).toLowerCase() === String(id).toLowerCase()
+    );
     if (!target) return;
-    const newQty = target.quantity + amount;
+    const currentQty = Number(target.quantity) || 0;
+    const addedQty = Number(amount) || 0;
+    const newQty = currentQty + addedQty;
     const now = new Date().toISOString().split('T')[0];
     const updatePayload: Partial<MedicationRecord> = {
       quantity: newQty,
       last_restocked: now,
     };
     if (cost !== undefined && cost !== null && !isNaN(cost) && cost > 0) {
-      updatePayload.cost_per_unit = cost;
+      updatePayload.cost_per_unit = Number(cost);
     }
-    await updateMedication(id, updatePayload);
-    await logActivity(`Restocked medication: ${target.name} (+${amount} ${target.unit})`, 'Health', cost ? `Cost per unit: $${cost}` : undefined);
+    await updateMedication(target.id, updatePayload);
+    await logActivity(`Restocked medication: ${target.name} (+${addedQty} ${target.unit})`, 'Health', cost ? `Cost per unit: $${cost}` : undefined);
+
+    // Automatically record a stock movement (Receipt)
+    await addStockMovement({
+      item_id: target.id,
+      item_name: target.name,
+      inventory_category: 'Medications',
+      movement_type: 'Stock Received',
+      quantity: addedQty,
+      unit: target.unit || 'units',
+      date: now,
+      batch_number: target.batch_number || '',
+      from_location: target.supplier || 'Veterinary Supplier',
+      to_location: target.storage_requirements || 'Vet Pharmacy',
+      notes: `Restocked ${addedQty} ${target.unit} of ${target.name}${cost ? ` @ KES ${cost}/unit` : ''}`.trim(),
+    }).catch(() => {});
 
     // Automatically record an expense if cost was provided or if medication has a unit cost
     const effectiveCost =
       cost !== undefined && cost !== null && !isNaN(cost) && cost > 0
-        ? cost
+        ? Number(cost)
         : target.cost_per_unit && target.cost_per_unit > 0
-        ? target.cost_per_unit
+        ? Number(target.cost_per_unit)
         : 0;
 
-    if (effectiveCost > 0 && amount > 0) {
+    if (effectiveCost > 0 && addedQty > 0) {
       await addExpense({
         category: 'Vet',
-        title: `Restock Medication: ${target.name} (${amount} ${target.unit})`,
-        amount: Math.round(amount * effectiveCost),
+        title: `Restock Medication: ${target.name} (${addedQty} ${target.unit})`,
+        amount: Math.round(addedQty * effectiveCost),
         date: now,
         notes: `Automated inventory restock ledger. Category: ${target.category}. Supplier: ${target.supplier || 'N/A'}`
-      });
+      }).catch(() => {});
     }
   };
 

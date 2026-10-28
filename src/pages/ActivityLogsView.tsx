@@ -23,7 +23,9 @@ import {
   Plus,
   X,
   Send,
-  User
+  User,
+  CheckCircle2,
+  FileText
 } from 'lucide-react';
 
 interface ActivityLogsViewProps {
@@ -53,11 +55,32 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
   // Filters state
   const [searchQuery, setSearchQuery] = useState('');
+  const [actionTypeFilter, setActionTypeFilter] = useState<'all' | 'completed' | 'reported'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [userFilter, setUserFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
+
+  // Helper to accurately distinguish Completed Actions vs Reported Actions
+  const getActivityActionType = (item: FarmActivity): 'completed' | 'reported' => {
+    if (item.action_type) return item.action_type;
+    const act = (item.action || '').toLowerCase();
+    const det = (item.details || '').toLowerCase();
+    const cat = item.category || '';
+
+    if (
+      act.startsWith('completed') ||
+      act.startsWith('finished') ||
+      act.startsWith('marked done') ||
+      det.includes('completed the task') ||
+      act.includes('completed the task') ||
+      (cat === 'Task' && !act.startsWith('scheduled') && !act.startsWith('reopened') && !act.startsWith('deleted'))
+    ) {
+      return 'completed';
+    }
+    return 'reported';
+  };
 
   // New Log Modal
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
@@ -70,7 +93,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, categoryFilter, userFilter, dateFilter]);
+  }, [searchQuery, actionTypeFilter, categoryFilter, userFilter, dateFilter]);
 
   // Format relative timestamp
   const formatTime = (isoString?: string): string => {
@@ -203,6 +226,14 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
         }
       }
 
+      // Action Type Filter (Completed Action vs Reported Action)
+      if (actionTypeFilter !== 'all') {
+        const itemType = getActivityActionType(item);
+        if (itemType !== actionTypeFilter) {
+          return false;
+        }
+      }
+
       // Category Filter
       if (categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
@@ -233,7 +264,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
       return true;
     });
-  }, [activities, searchQuery, categoryFilter, userFilter, dateFilter]);
+  }, [activities, searchQuery, actionTypeFilter, categoryFilter, userFilter, dateFilter]);
 
   // Pagination calculation
   const totalItems = filteredActivities.length;
@@ -242,6 +273,14 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   const paginatedActivities = filteredActivities.slice(startIndex, startIndex + pageSize);
 
   // Statistics
+  const completedActionsCount = useMemo(() => {
+    return activities.filter(a => getActivityActionType(a) === 'completed').length;
+  }, [activities]);
+
+  const reportedActionsCount = useMemo(() => {
+    return activities.filter(a => getActivityActionType(a) === 'reported').length;
+  }, [activities]);
+
   const todayCount = useMemo(() => {
     const todayStart = new Date().setHours(0, 0, 0, 0);
     return activities.filter(a => new Date(a.timestamp || 0).getTime() >= todayStart).length;

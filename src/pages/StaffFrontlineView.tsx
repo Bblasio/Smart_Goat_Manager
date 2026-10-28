@@ -269,7 +269,7 @@ export const StaffFrontlineView: React.FC = () => {
     if (!task.is_completed) {
       // 1. Future scheduled routines/tasks cannot be marked done before that day arrives
       if (task.due_date && task.due_date > todayStr) {
-        showToast(`Scheduled for ${task.due_date}. Tasks cannot be marked done before their scheduled date.`, 'error');
+        showToast('Can only be completed on the scheduled date', 'error');
         return;
       }
 
@@ -280,7 +280,7 @@ export const StaffFrontlineView: React.FC = () => {
         const currentHour = now.getHours();
         const currentMin = now.getMinutes();
         if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
-          showToast('Daily tasks can only be marked done from 5:30 PM (evening lockdown).', 'error');
+          showToast('Can only be completed on the evening', 'error');
           return;
         }
       }

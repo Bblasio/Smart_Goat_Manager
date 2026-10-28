@@ -225,7 +225,12 @@ interface FarmContextType {
   resendVerificationEmail: () => Promise<{ success: boolean; error?: string }>;
   activities: FarmActivity[];
   quarantineRecords: QuarantineRecord[];
-  logActivity: (action: string, category: FarmActivity['category'], details?: string) => Promise<void>;
+  logActivity: (
+    action: string,
+    category: FarmActivity['category'],
+    details?: string,
+    actorOverride?: { name?: string; role?: UserRole; actionType?: 'completed' | 'reported' }
+  ) => Promise<void>;
   deleteActivity: (id: string) => Promise<void>;
   isolateGoatToQuarantine: (
     goatIdOrTag: string,
@@ -3489,33 +3494,53 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logActivity = async (action: string, category: FarmActivity['category'], details?: string) => {
+  const logActivity = async (
+    action: string,
+    category: FarmActivity['category'],
+    details?: string,
+    actorOverride?: { name?: string; role?: UserRole; actionType?: 'completed' | 'reported' }
+  ) => {
     // Tailor activity strictly to the specific active user (Staff, Manager, or Admin)
-    let currentUserName = 'Farm Administrator';
+    let currentUserName = actorOverride?.name;
     let currentUserId: string | undefined = undefined;
-    let currentUserRole: UserRole = activeRole;
+    let currentUserRole: UserRole = actorOverride?.role || activeRole;
     let currentUserLocation: string | undefined = undefined;
 
-    if (activeStaffUser) {
-      currentUserName = activeStaffUser.full_name || activeStaffUser.username || 'Staff Member';
-      currentUserId = activeStaffUser.id;
-      currentUserRole = activeStaffUser.role || activeRole || 'Staff';
-      currentUserLocation = activeStaffUser.location || 'Assigned Station';
-    } else if (activeRole === 'Owner') {
-      currentUserName = user?.owner_name || 'Farm Administrator';
-      currentUserId = user?.uid || 'owner';
-      currentUserRole = 'Owner';
-      currentUserLocation = user?.location || 'Farm Executive Headquarters';
-    } else if (activeRole === 'Vet') {
-      currentUserName = 'Veterinary Officer';
-      currentUserId = 'vet';
-      currentUserRole = 'Vet';
-      currentUserLocation = 'Farm Clinic & Biosecurity Station';
-    } else {
-      currentUserName = 'Farm Staff';
-      currentUserRole = 'Staff';
-      currentUserLocation = 'Field Operations';
+    if (!currentUserName) {
+      if (activeStaffUser) {
+        currentUserName = activeStaffUser.full_name || activeStaffUser.username || 'Staff Member';
+        currentUserId = activeStaffUser.id;
+        currentUserRole = activeStaffUser.role || activeRole || 'Staff';
+        currentUserLocation = activeStaffUser.location || 'Assigned Station';
+      } else if (activeRole === 'Owner') {
+        currentUserName = user?.owner_name || 'Farm Administrator';
+        currentUserId = user?.uid || 'owner';
+        currentUserRole = 'Owner';
+        currentUserLocation = user?.location || 'Farm Executive Headquarters';
+      } else if (activeRole === 'Vet') {
+        currentUserName = 'Veterinary Officer';
+        currentUserId = 'vet';
+        currentUserRole = 'Vet';
+        currentUserLocation = 'Farm Clinic & Biosecurity Station';
+      } else {
+        currentUserName = 'Farm Staff';
+        currentUserRole = 'Staff';
+        currentUserLocation = 'Field Operations';
+      }
     }
+
+    // Determine whether this action is a 'completed' action or a 'reported' action
+    const actionLower = action.toLowerCase();
+    const detailsLower = (details || '').toLowerCase();
+    const actionType: 'completed' | 'reported' =
+      actorOverride?.actionType ||
+      (category === 'Task' ||
+       actionLower.startsWith('completed') ||
+       actionLower.startsWith('finished') ||
+       actionLower.startsWith('marked done') ||
+       detailsLower.includes('completed the task')
+        ? 'completed'
+        : 'reported');
 
     const newActivity: FarmActivity = {
       id: 'act-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
@@ -3526,6 +3551,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       action,
       details,
       category,
+      action_type: actionType,
       timestamp: new Date().toISOString(),
     };
 
@@ -4037,7 +4063,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(
       isDone ? `Completed task: "${targetTaskTitle || taskId}"` : `Reopened task: "${targetTaskTitle || taskId}"`,
       'Task',
-      isDone ? `${currentUserName} completed the task` : `Reopened by ${currentUserName}`
+      isDone ? `${currentUserName} completed the task` : `Reopened by ${currentUserName}`,
+      { name: currentUserName, role: activeStaffUser?.role || activeRole, actionType: isDone ? 'completed' : 'reported' }
     );
   };
 

@@ -486,7 +486,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     if (isNowCompleting) {
       // 1. Future date enforcement: Neither Staff nor Vet can mark done before scheduled day
       if (targetTask.due_date && targetTask.due_date > todayStr) {
-        showToast(`Scheduled for ${targetTask.due_date}. Tasks cannot be marked done before their scheduled date.`, 'error');
+        showToast('Can only be completed on the scheduled date', 'error');
         return;
       }
 
@@ -498,7 +498,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           const currentHour = now.getHours();
           const currentMin = now.getMinutes();
           if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
-            showToast('Daily tasks can only be marked done from 5:30 PM (evening lockdown).', 'error');
+            showToast('Can only be completed on the evening', 'error');
             return;
           }
         }

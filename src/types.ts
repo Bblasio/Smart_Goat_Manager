@@ -220,6 +220,7 @@ export interface FarmActivity {
   action: string;
   details?: string;
   category: 'Quarantine' | 'Task' | 'Health' | 'Feed' | 'Mortality' | 'Breeding' | 'General';
+  action_type?: 'completed' | 'reported';
   timestamp: string;
 }
 

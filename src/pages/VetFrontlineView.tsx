@@ -238,9 +238,15 @@ export const VetFrontlineView: React.FC = () => {
     return qCount + scheduledVaccinations.length + flaggedClinicalGoats.length;
   }, [quarantineGoats, scheduledVaccinations, flaggedClinicalGoats]);
 
-  const handleMarkTaskDone = async (taskId: string, title?: string) => {
+  const handleMarkTaskDone = async (taskId: string, title?: string, dueDate?: string) => {
+    const targetTask = farmTasks.find(t => t.id === taskId);
+    const effectiveDueDate = dueDate || targetTask?.due_date;
+    if (effectiveDueDate && effectiveDueDate > todayStr) {
+      showToast(`Scheduled for ${effectiveDueDate}. Tasks cannot be marked done before their scheduled date.`, 'error');
+      return;
+    }
     try {
-      await toggleTaskDone(taskId, true, title);
+      await toggleTaskDone(taskId, true, title, vetName);
       showToast('Clinical item resolved & task closed', 'success');
     } catch {
       showToast('Failed to update task', 'error');
@@ -628,7 +634,7 @@ export const VetFrontlineView: React.FC = () => {
                         {v.taskId ? (
                           <button
                             type="button"
-                            onClick={() => handleMarkTaskDone(v.taskId!, v.title)}
+                            onClick={() => handleMarkTaskDone(v.taskId!, v.title, v.date)}
                             className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
                           >
                             Done

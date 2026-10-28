@@ -265,9 +265,31 @@ export const StaffFrontlineView: React.FC = () => {
   }, [pendingTasks, todayStr]);
 
   const handleToggleTask = async (task: FarmTaskItem) => {
+    // Timing validation when marking task complete
+    if (!task.is_completed) {
+      // 1. Future scheduled routines/tasks cannot be marked done before that day arrives
+      if (task.due_date && task.due_date > todayStr) {
+        showToast(`Scheduled for ${task.due_date}. Tasks cannot be marked done before their scheduled date.`, 'error');
+        return;
+      }
+
+      // 2. Daily tasks for today cannot be marked done before 5:30 PM (evening lockdown)
+      const isDueToday = !task.due_date || task.due_date === todayStr;
+      if (isDueToday) {
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMin = now.getMinutes();
+        if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
+          showToast('Daily tasks can only be marked done from 5:30 PM (evening lockdown).', 'error');
+          return;
+        }
+      }
+      // Note: Overdue tasks (task.due_date < todayStr) bypass the 5:30 PM restriction and can be marked done anytime.
+    }
+
     await runWithLoading(
       async () => {
-        await toggleTaskDone(task.id, !task.is_completed, task.title);
+        await toggleTaskDone(task.id, !task.is_completed, task.title, staffName);
         showToast(task.is_completed ? 'Task reopened' : 'Task completed', 'success');
       },
       task.is_completed ? 'Reopening Task...' : 'Completing Task...',

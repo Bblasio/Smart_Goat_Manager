@@ -615,7 +615,9 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
                       {item.details && (
                         <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                          {item.details}
+                          {item.details.startsWith('Marked done by')
+                            ? `${item.user_name || 'Staff'} completed the task`
+                            : item.details}
                         </p>
                       )}
                     </div>

@@ -244,7 +244,7 @@ interface FarmContextType {
   ) => Promise<void>;
   farmTasks: FarmTaskItem[];
   addFarmTask: (task: Omit<FarmTaskItem, 'id' | 'created_at'>) => Promise<void>;
-  toggleTaskDone: (taskId: string, isDone: boolean, title?: string) => Promise<void>;
+  toggleTaskDone: (taskId: string, isDone: boolean, title?: string, actorName?: string) => Promise<void>;
   deleteFarmTask: (taskId: string) => Promise<void>;
   doeFlushingRecords: DoeFlushingRecord[];
   buckConditioningRecords: BuckConditioningRecord[];
@@ -3963,7 +3963,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     setFarmTasks(prev => {
-      const updated = [newTask, ...prev];
+      const normSig = `${taskData.title.trim().toLowerCase()}::${taskData.due_date}::${(taskData.goat_id || '').trim().toLowerCase()}`;
+      const filtered = prev.filter(t => {
+        if (t.id === id) return false;
+        const sig = `${(t.title || '').trim().toLowerCase()}::${t.due_date}::${(t.goat_id || '').trim().toLowerCase()}`;
+        return sig !== normSig;
+      });
+      const updated = [newTask, ...filtered];
       try {
         localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
       } catch {}
@@ -3974,8 +3980,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(`Scheduled farm task: "${newTask.title}"`, 'Task', `Due: ${newTask.due_date} • Category: ${newTask.category}`);
   };
 
-  const toggleTaskDone = async (taskId: string, isDone: boolean, title?: string) => {
-    const currentUserName = user?.owner_name || activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
+  const toggleTaskDone = async (taskId: string, isDone: boolean, title?: string, actorName?: string) => {
+    let currentUserName = actorName;
+    if (!currentUserName) {
+      if (activeStaffUser) {
+        currentUserName = activeStaffUser.full_name || activeStaffUser.username || '';
+      }
+      if (!currentUserName) {
+        try {
+          const cachedStaff = localStorage.getItem('sgm_active_staff_user');
+          if (cachedStaff) {
+            const parsed = JSON.parse(cachedStaff);
+            currentUserName = parsed.full_name || parsed.username || '';
+          }
+        } catch {}
+      }
+      if (!currentUserName) {
+        if (activeRole === 'Owner') {
+          currentUserName = user?.owner_name || 'Farm Owner';
+        } else if (activeRole === 'Vet') {
+          currentUserName = 'Veterinary Officer';
+        } else {
+          currentUserName = 'Farm Staff';
+        }
+      }
+    }
     const nowIso = new Date().toISOString();
 
     let targetTaskTitle = title || '';
@@ -4008,7 +4037,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(
       isDone ? `Completed task: "${targetTaskTitle || taskId}"` : `Reopened task: "${targetTaskTitle || taskId}"`,
       'Task',
-      isDone ? `Marked done by ${currentUserName} (${activeRole})` : `Status set back to pending by ${currentUserName}`
+      isDone ? `${currentUserName} completed the task` : `Reopened by ${currentUserName}`
     );
   };
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
@@ -29,13 +29,16 @@ import {
   Trash2,
   Edit2,
   Eye,
+  User,
+  Users,
 } from 'lucide-react';
 import { AppView, FarmTaskItem, GoatRecord } from '../types';
 import { suggestTaskTagAndCategory, GoatTaskSuggestion } from '../utils/taskHelper';
 import { getQuarantineActionForDay } from '../utils/quarantineHelper';
 
-export type TaskTab = 'pending' | 'done' | 'important_history';
-export type TaskCategory = 'all' | 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
+export type TaskTab = 'today' | 'history';
+export type AssigneeFilter = 'all' | 'staff' | 'vet';
+export type TaskCategory = 'all' | 'feeding' | 'routine' | 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
 export type TaskUrgency = 'overdue' | 'due_today' | 'upcoming' | 'routine';
 export type { FarmTaskItem };
 
@@ -46,6 +49,7 @@ interface TasksViewProps {
 
 export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal }) => {
   const {
+    user,
     goats,
     health,
     breeding,
@@ -57,79 +61,45 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     farmTasks,
     addFarmTask,
     deleteFarmTask,
-    toggleTaskDone
+    toggleTaskDone,
+    activities,
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
 
   const isOwner = activeRole === 'Owner';
-  const isVet = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
+  const isVetRole = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
   const canAddTask = true;
 
-  const [activeTab, setActiveTab] = useState<TaskTab>('pending');
+  // Clean up any legacy duplicate tasks cached in localStorage
+  useEffect(() => {
+    try {
+      localStorage.removeItem('sgm_farm_custom_tasks');
+    } catch {}
+  }, []);
+
+  const [activeTab, setActiveTab] = useState<TaskTab>('today');
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
+
+  // New Task Form State
+  const [newTitle, setNewTitle] = useState('');
+  const [newGoatId, setNewGoatId] = useState('');
+  const [newTag, setNewTag] = useState<'Health Check' | 'Gestation' | ''>('');
+  const [taskSuggestion, setTaskSuggestion] = useState<GoatTaskSuggestion | null>(null);
+  const [newCategory, setNewCategory] = useState<FarmTaskItem['category']>('routine');
+  const [newDueDate, setNewDueDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [newDescription, setNewDescription] = useState('');
+  const [newIsImportant, setNewIsImportant] = useState(true);
+  const [newAssignedRole, setNewAssignedRole] = useState<'Staff' | 'Vet' | 'All'>('Staff');
 
   // Dismissed task IDs (deleted from view)
   const [dismissedTaskIds, setDismissedTaskIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('sgm_dismissed_tasks');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  // New Custom Task Form State
-  const [newTitle, setNewTitle] = useState('');
-  const [newGoatId, setNewGoatId] = useState('');
-  const [newTag, setNewTag] = useState<'Health Check' | 'Gestation' | ''>('');
-  const [taskSuggestion, setTaskSuggestion] = useState<GoatTaskSuggestion | null>(null);
-  const [newCategory, setNewCategory] = useState<FarmTaskItem['category']>('farm_record');
-  const [newDueDate, setNewDueDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [newDescription, setNewDescription] = useState('');
-  const [newIsImportant, setNewIsImportant] = useState(true);
-
-  // Handle changing goat ID with automatic tag and category suggestion
-  const handleGoatIdChange = (val: string) => {
-    setNewGoatId(val);
-    const suggestion = suggestTaskTagAndCategory(val, goats, breeding, health);
-    setTaskSuggestion(suggestion);
-    if (suggestion) {
-      if (suggestion.suggestedTag) {
-        setNewTag(suggestion.suggestedTag);
-      }
-      if (!newTitle.trim() || newTitle.startsWith('Health') || newTitle.startsWith('Gestation') || newTitle.startsWith('Follow-up')) {
-        setNewTitle(suggestion.suggestedTitle);
-      }
-      if (newCategory === 'farm_record') {
-        setNewCategory(suggestion.suggestedCategory);
-      }
-    }
-  };
-
-  const applySuggestion = (suggestion: GoatTaskSuggestion) => {
-    if (suggestion.suggestedTag) setNewTag(suggestion.suggestedTag);
-    setNewCategory(suggestion.suggestedCategory);
-    setNewTitle(suggestion.suggestedTitle);
-  };
-
-  // Completed status state synced with localStorage
-  const [completedTaskMap, setCompletedTaskMap] = useState<Record<string, { completed_at: string }>>(() => {
-    try {
-      const saved = localStorage.getItem('sgm_farm_tasks_completed_map');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  // User-created custom tasks
-  const [customTasks, setCustomTasks] = useState<FarmTaskItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('sgm_farm_custom_tasks');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -158,6 +128,31 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     } catch {
       return todayStr;
     }
+  };
+
+  // Helper to identify whether a task belongs to Veterinarian or Farm Staff
+  const isVetTask = (t: FarmTaskItem): boolean => {
+    if (t.assigned_to_role === 'Vet') return true;
+    if (t.assigned_to_role === 'Staff') return false;
+    const cat = t.category;
+    if (cat === 'vaccination' || cat === 'medical' || cat === 'deworming') return true;
+    const title = (t.title || '').toLowerCase();
+    return (
+      title.includes('vaccin') ||
+      title.includes('necropsy') ||
+      title.includes('post-mortem') ||
+      title.includes('clinical') ||
+      title.includes('booster') ||
+      title.includes('treatment') ||
+      title.includes('deworm') ||
+      t.tag === 'Health Check'
+    );
+  };
+
+  const isStaffTask = (t: FarmTaskItem): boolean => {
+    if (t.assigned_to_role === 'Staff' || t.assigned_to_role === 'All') return true;
+    if (t.assigned_to_role === 'Vet') return false;
+    return !isVetTask(t);
   };
 
   // Real-time sold goat keys - strictly excluded from all farm task displays
@@ -209,7 +204,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     return false;
   };
 
-  // Derive system tasks from real herd, health, and breeding data
+  // Derive system-generated tasks from herd, health, breeding, and active quarantine
   const systemGeneratedTasks = useMemo(() => {
     const list: FarmTaskItem[] = [];
     const goatMap = new Map<string, typeof goats[0]>();
@@ -227,21 +222,21 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           goat_name: g.name,
           tag: 'Health Check',
           category: 'medical',
+          assigned_to_role: 'Vet',
           due_date: g.death_reported_at ? g.death_reported_at.split('T')[0] : todayStr,
           days_remaining: 0,
           urgency: 'overdue',
-          description: `Reported by ${g.death_reported_by || 'Staff'}. Sighting notes: "${g.death_sighting_notes || 'Found deceased'}" - Requires veterinary clinical feedback & post-mortem examination.`,
+          description: `Reported by ${g.death_reported_by || 'Staff'}. Sighting notes: "${g.death_sighting_notes || 'Found deceased'}" - Requires veterinary clinical post-mortem examination.`,
           is_important: true,
           is_completed: false,
           created_at: g.death_reported_at || todayStr,
         });
       });
 
-    // 1. CD/T Booster Vaccine for Expectant Does (Vital gestation task - only within 35 days of birth)
+    // 1. CD/T Booster Vaccine for Expectant Does (only within 35 days of birth)
     breeding.forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
       const dueInDays = getDaysDiff(b.expected_birth);
-      // Realistic caprine protocol: only trigger when doe is in late gestation (within 35 days of delivery)
       if (dueInDays > 35 || dueInDays < -10) return;
 
       const cdtDueDate = addDaysToDate(b.expected_birth, -30);
@@ -268,23 +263,22 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           goat_name: goatMap.get(b.female_id)?.name,
           tag: 'Gestation',
           category: 'vaccination',
+          assigned_to_role: 'Vet',
           due_date: cdtDueDate,
           days_remaining: diff,
           urgency,
-          description: `Boost colostrum maternal antibodies before kidding date ${b.expected_birth}. Clostridium perfringens C&D + Tetanus.`,
+          description: `Boost colostrum maternal antibodies before delivery date ${b.expected_birth}. Clostridium perfringens C&D + Tetanus.`,
           is_important: true,
-          is_completed: !!completedTaskMap[`task-cdt-${b.female_id}-${b.id}`],
-          completed_at: completedTaskMap[`task-cdt-${b.female_id}-${b.id}`]?.completed_at,
+          is_completed: false,
           created_at: b.mating_date || todayStr,
         });
       }
     });
 
-    // 2. Kidding Stall Preparation & Maternity Care (Vital gestation task - only within 7 days of birth)
+    // 2. Kidding Stall Preparation & Maternity Care (within 7 days of delivery)
     breeding.forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
       const dueInDays = getDaysDiff(b.expected_birth);
-      // Only trigger if expected kidding is within 7 days
       if (dueInDays > 7 || dueInDays < -3) return;
 
       const prepDueDate = addDaysToDate(b.expected_birth, -5);
@@ -303,19 +297,18 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
         goat_name: goatMap.get(b.female_id)?.name,
         tag: 'Gestation',
         category: 'breeding',
+        assigned_to_role: 'Staff',
         due_date: prepDueDate,
         days_remaining: diff,
         urgency,
-        description: `Disinfect kidding stall with lime, lay clean dry straw, verify heat lamps, iodine 7% navel dip, and clean towels. Expected kidding: ${b.expected_birth}.`,
+        description: `Disinfect kidding stall with agricultural lime, spread clean dry bedding, verify heat lamp, and ready iodine navel dip. Expected delivery: ${b.expected_birth}.`,
         is_important: true,
-        is_completed: !!completedTaskMap[`task-maternity-prep-${b.female_id}-${b.id}`],
-        completed_at: completedTaskMap[`task-maternity-prep-${b.female_id}-${b.id}`]?.completed_at,
+        is_completed: false,
         created_at: b.mating_date || todayStr,
       });
     });
 
-    // 3. Follow-up on Health Records made by the farm owner (Under Treatment or Critical)
-    // Strictly limited to active clinical cases logged within the last 14 days
+    // 3. Clinical follow-ups on Under Treatment or Critical cases logged within 14 days
     health.forEach(h => {
       const cond = (h.condition || '').toLowerCase();
       const isCriticalOrTreating = h.status === 'Critical' || h.status === 'Under Treatment';
@@ -323,7 +316,6 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
       if (isCriticalOrTreating || hasActiveIllness) {
         const daysSinceCheckup = -getDaysDiff(h.checkup_date);
-        // Only surface recent active clinical logs (within last 14 days)
         if (daysSinceCheckup >= 0 && daysSinceCheckup <= 14) {
           const nextCheckDate = addDaysToDate(h.checkup_date, 5);
           const diff = getDaysDiff(nextCheckDate);
@@ -339,21 +331,20 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
             goat_id: h.goat_id,
             tag: 'Health Check',
             category: 'medical',
+            assigned_to_role: 'Vet',
             due_date: nextCheckDate,
             days_remaining: diff,
             urgency,
-            description: `Follow up on owner-logged treatment: "${h.treatment}". Monitor recovery progress and animal well-being.`,
+            description: `Follow up on clinical treatment: "${h.treatment}". Monitor recovery progress and vitals.`,
             is_important: true,
-            is_completed: !!completedTaskMap[`task-health-followup-${h.id}`],
-            completed_at: completedTaskMap[`task-health-followup-${h.id}`]?.completed_at,
+            is_completed: false,
             created_at: h.checkup_date,
           });
         }
       }
     });
 
-    // 4. Active Quarantine Daily Activity (Strictly today's current elapsed day only: "Quarantine activity day X( action) for N animals")
-    // Never schedules future day milestones ahead of time; each day's task appears strictly on that day.
+    // 4. Active Quarantine Daily Activity (Strictly today's current elapsed day only)
     const activeQuarantined = goats.filter(g => {
       const st = (g.status || '').toLowerCase().trim();
       if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
@@ -392,24 +383,25 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
             goat_name: count === 1 ? primaryGoat.name : undefined,
             tag: 'Health Check',
             category: 'routine',
+            assigned_to_role: 'Staff',
             due_date: todayStr,
             days_remaining: 0,
             urgency: 'due_today',
             description: `Quarantine Day ${dayNumber} protocol: ${action}. Animals: ${tagList}. Dedicated feeding utensils and biosecurity sanitation required.`,
             is_important: true,
-            is_completed: !!completedTaskMap[taskId],
-            completed_at: completedTaskMap[taskId]?.completed_at,
+            is_completed: false,
             created_at: todayStr,
           });
         });
     }
 
     return list;
-  }, [goats, health, breeding, completedTaskMap, todayStr]);
+  }, [goats, health, breeding, todayStr]);
 
-  // Combine system tasks with farm tasks (strictly deduplicated, excluding dismissed tasks and sold animal tasks)
+  // Combine system-generated tasks with farm tasks (strictly deduplicated by ID and normalized signature)
   const allTasks: FarmTaskItem[] = useMemo(() => {
-    const rawList = [...systemGeneratedTasks, ...(farmTasks || [])];
+    // Put farmTasks first so user completions and assigned roles take precedence over system generators
+    const rawList = [...(farmTasks || []), ...systemGeneratedTasks];
     const seenIds = new Set<string>();
     const seenSignatures = new Set<string>();
     const uniqueCombined: FarmTaskItem[] = [];
@@ -420,9 +412,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       const titleLower = (t.title || '').toLowerCase();
       const descLower = (t.description || '').toLowerCase();
 
-      // Strict Quarantine rule: ONLY today's unified quarantine activity task formatted as
-      // "Quarantine activity day X( action) for N animals" is allowed to appear on Daily Tasks.
-      // Filter out all individual goat quarantine routines, 7-day/14-day milestones, intake tasks, or future days.
+      // Strict Quarantine rule: ONLY today's unified quarantine activity task is allowed
       const isAnyQuarantine =
         titleLower.includes('quarantine') ||
         descLower.includes('quarantine') ||
@@ -438,6 +428,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
         }
       }
 
+      // Normalized signature for deduplication
       const normSig = `${(t.title || '').trim().toLowerCase()}::${t.due_date}::${(t.goat_id || '').trim().toLowerCase()}`;
       if (seenIds.has(t.id) || seenSignatures.has(normSig)) continue;
 
@@ -446,26 +437,21 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       uniqueCombined.push(t);
     }
 
-    return uniqueCombined.map(t => ({
-      ...t,
-      is_completed: completedTaskMap[t.id] ? true : t.is_completed,
-      completed_at: completedTaskMap[t.id]?.completed_at || t.completed_at,
-    }));
-  }, [systemGeneratedTasks, farmTasks, completedTaskMap, dismissedTaskIds, soldGoatKeys, todayStr]);
+    return uniqueCombined;
+  }, [systemGeneratedTasks, farmTasks, dismissedTaskIds, soldGoatKeys, todayStr]);
 
-  // Handler to permanently delete or dismiss a task (Owner only) with confirmation dialogue
+  // Delete task action (Owner only) with confirmation modal
   const handleDeleteTask = (taskId: string) => {
     if (activeRole !== 'Owner') {
       showToast('Only the Farm Owner can delete farm tasks.', 'error');
       return;
     }
     const targetTask = allTasks.find(t => t.id === taskId);
-    const taskTitle = targetTask ? `"${targetTask.title}"` : 'this farm task';
 
     confirmDelete({
-      title: 'Delete Record?',
-      itemName: `Farm Task: ${targetTask?.title || taskId}`,
-      message: 'Are you sure you want to delete this record? This action cannot be undone.',
+      title: 'Delete Farm Task?',
+      itemName: targetTask?.title || taskId,
+      message: 'Are you sure you want to delete this task? This action cannot be undone.',
       confirmText: 'Delete',
       cancelText: 'Cancel',
       onConfirm: async () => {
@@ -476,80 +462,63 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
             } catch {}
           },
           'Removing task...',
-          'Updating farm chore schedule and tasks ledger'
+          'Updating farm operations schedule'
         );
         setDismissedTaskIds(prev => {
           const next = [...prev, taskId];
           try {
             localStorage.setItem('sgm_dismissed_tasks', JSON.stringify(next));
-          } catch (err) {
-            console.warn(err);
-          }
+          } catch {}
           return next;
         });
 
-        setCustomTasks(prev => {
-          const next = prev.filter(t => t.id !== taskId);
-          try {
-            localStorage.setItem('sgm_farm_custom_tasks', JSON.stringify(next));
-          } catch (err) {
-            console.warn(err);
-          }
-          return next;
-        });
-
-        setCompletedTaskMap(prev => {
-          const updated = { ...prev };
-          delete updated[taskId];
-          try {
-            localStorage.setItem('sgm_farm_tasks_completed_map', JSON.stringify(updated));
-          } catch (err) {
-            console.warn(err);
-          }
-          return updated;
-        });
-
-        showToast('Task removed from list', 'info');
+        showToast('Task deleted successfully', 'info');
       },
     });
   };
 
-  // Handler to toggle task completion
-  const handleToggleTask = (taskId: string) => {
-    const isNowCompleted = !completedTaskMap[taskId];
+  // Handler to toggle task completion with strict time & date restriction
+  const handleToggleTask = async (taskId: string) => {
     const targetTask = allTasks.find(t => t.id === taskId);
-    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
+    if (!targetTask) return;
+    const isNowCompleting = !targetTask.is_completed;
 
-    setCompletedTaskMap(prev => {
-      const updated = { ...prev };
-      if (updated[taskId]) {
-        delete updated[taskId];
-      } else {
-        updated[taskId] = { completed_at: new Date().toISOString() };
+    if (isNowCompleting) {
+      // 1. Future date enforcement: Neither Staff nor Vet can mark done before scheduled day
+      if (targetTask.due_date && targetTask.due_date > todayStr) {
+        showToast(`Scheduled for ${targetTask.due_date}. Tasks cannot be marked done before their scheduled date.`, 'error');
+        return;
       }
-      try {
-        localStorage.setItem('sgm_farm_tasks_completed_map', JSON.stringify(updated));
-      } catch (err) {
-        console.warn('Failed to save task completion to localStorage', err);
-      }
-      return updated;
-    });
 
-    if (targetTask) {
-      toggleTaskDone(taskId, isNowCompleted, targetTask.title).catch(err => console.warn('toggleTaskDone notice:', err));
+      // 2. Staff cannot mark daily tasks done before 5:30 PM (evening lockdown)
+      if (activeRole === 'Staff' || activeStaffUser?.role === 'Staff') {
+        const isDueToday = !targetTask.due_date || targetTask.due_date === todayStr;
+        if (isDueToday) {
+          const now = new Date();
+          const currentHour = now.getHours();
+          const currentMin = now.getMinutes();
+          if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
+            showToast('Daily tasks can only be marked done from 5:30 PM (evening lockdown).', 'error');
+            return;
+          }
+        }
+      }
+      // Note: Overdue tasks bypass the 5:30 PM lockdown and can be marked done anytime!
     }
 
-    if (isNowCompleted && targetTask) {
-      logActivity(
-        `${currentUserName} (${activeRole}) marked task "${targetTask.title}" as Done`,
-        'Task',
-        `Category: ${targetTask.category} • Due: ${targetTask.due_date}`
-      );
-      showToast(`Completed: ${targetTask.title}`, 'success');
-    }
+    const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? (user?.owner_name || 'Farm Owner') : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
+
+    await runWithLoading(
+      async () => {
+        await toggleTaskDone(taskId, isNowCompleting, targetTask.title, currentUserName);
+        showToast(isNowCompleting ? `Completed: ${targetTask.title}` : `Reopened: ${targetTask.title}`, 'success');
+      },
+      isNowCompleting ? 'Marking Task Done...' : 'Reopening Task...',
+      targetTask.title
+    );
   };
 
-  // Handler to create a new farm task
+  // Handler to create a new custom farm task (persisted in FarmContext, no local state duplication)
   const handleCreateCustomTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canAddTask) {
@@ -565,179 +534,162 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     else if (diff <= 7) urgency = 'upcoming';
     else urgency = 'routine';
 
-    const newTask: FarmTaskItem = {
-      id: `task-custom-${Date.now()}`,
-      title: newTitle.trim(),
-      goat_id: newGoatId.trim() || undefined,
-      tag: newTag || undefined,
-      category: newCategory,
-      due_date: newDueDate,
-      days_remaining: diff,
-      urgency,
-      description: newDescription.trim() || 'Custom farm task scheduled by management.',
-      is_important: newIsImportant,
-      is_completed: false,
-      created_at: todayStr,
-    };
+    const taskTitle = newTitle.trim();
+    const taskDueDate = newDueDate;
+    const taskCategory = newCategory;
+    const taskGoatId = newGoatId.trim() || undefined;
+    const taskDesc = newDescription.trim() || 'Custom farm task scheduled by management.';
 
     await runWithLoading(
       async () => {
         await addFarmTask({
-          title: newTask.title,
-          category: newTask.category,
-          due_date: newTask.due_date,
-          urgency: newTask.urgency,
-          description: newTask.description,
-          goat_id: newTask.goat_id,
-          tag: newTask.tag,
-          is_important: newTask.is_important,
+          title: taskTitle,
+          category: taskCategory,
+          due_date: taskDueDate,
+          urgency,
+          description: taskDesc,
+          goat_id: taskGoatId,
+          tag: newTag || undefined,
+          assigned_to_role: newAssignedRole,
+          is_important: newIsImportant,
           is_completed: false,
         });
       },
-      `Scheduling task: ${newTask.title}...`,
+      `Scheduling task: ${taskTitle}...`,
       'Saving chore to farm operational schedule'
     );
 
-    showToast(`Farm task "${newTask.title}" scheduled for ${newTask.due_date}.`, 'success');
+    showToast(`Farm task "${taskTitle}" scheduled for ${taskDueDate}.`, 'success');
 
     setNewTitle('');
     setNewGoatId('');
     setNewTag('');
     setTaskSuggestion(null);
     setNewDescription('');
+    setNewAssignedRole('Staff');
     setShowAddTaskModal(false);
   };
 
-  // Important History records: Farm records (Vital medical, breeding deliveries, herd registry milestones)
-  const importantHistoryRecords = useMemo(() => {
-    const list: Array<{
-      id: string;
-      title: string;
-      date: string;
-      type: 'health' | 'breeding' | 'sale' | 'task_done';
-      badge: string;
-      goat_id?: string;
-      description: string;
-      importance: 'high' | 'critical';
-    }> = [];
+  const handleGoatIdChange = (val: string) => {
+    setNewGoatId(val);
+    const suggestion = suggestTaskTagAndCategory(val, goats, breeding, health);
+    setTaskSuggestion(suggestion);
+    if (suggestion) {
+      if (suggestion.suggestedTag) {
+        setNewTag(suggestion.suggestedTag);
+      }
+      if (!newTitle.trim() || newTitle.startsWith('Health') || newTitle.startsWith('Gestation') || newTitle.startsWith('Follow-up')) {
+        setNewTitle(suggestion.suggestedTitle);
+      }
+      if (newCategory === 'routine' || newCategory === 'farm_record') {
+        setNewCategory(suggestion.suggestedCategory);
+      }
+    }
+  };
 
-    // 1. Completed Vital Tasks
-    allTasks
-      .filter(t => t.is_completed && t.is_important)
-      .forEach(t => {
-        list.push({
-          id: `hist-task-${t.id}`,
-          title: `Task Completed: ${t.title}`,
-          date: t.completed_at ? t.completed_at.split('T')[0] : t.due_date,
-          type: 'task_done',
-          badge: 'Completed Task',
-          goat_id: t.goat_id,
-          description: t.description || 'Task completed as scheduled',
-          importance: 'high',
-        });
-      });
+  const applySuggestion = (suggestion: GoatTaskSuggestion) => {
+    if (suggestion.suggestedTag) setNewTag(suggestion.suggestedTag);
+    setNewCategory(suggestion.suggestedCategory);
+    setNewTitle(suggestion.suggestedTitle);
+  };
 
-    // 2. Urgent / Critical Health Interventions (Only genuine critical cases or active owner logs, never mass uploaded routine vaccines)
-    health
-      .filter(h => h.status === 'Critical' || (h.status === 'Under Treatment' && (h.condition?.toLowerCase().includes('mastitis') || h.condition?.toLowerCase().includes('rot') || h.condition?.toLowerCase().includes('fracture'))))
-      .slice(0, 15)
-      .forEach(h => {
-        list.push({
-          id: `hist-health-${h.id}`,
-          title: `Urgent Medical Intervention: ${h.goat_id} (${h.condition || 'Critical Care'})`,
-          date: h.checkup_date,
-          type: 'health',
-          badge: h.status || 'Critical Health',
-          goat_id: h.goat_id,
-          description: `Condition: ${h.condition || 'Critical'}. Treatment: ${h.treatment || 'Intensive care'} by ${h.vet_name || 'Veterinarian'}.`,
-          importance: 'critical',
-        });
-      });
-
-    // 3. Vital Breeding Deliveries & Kidding Records (Capped to recent entries)
-    breeding
-      .filter(b => b.status === 'Delivered' || b.actual_birth_date)
-      .slice(0, 15)
-      .forEach(b => {
-        list.push({
-          id: `hist-breeding-${b.id}`,
-          title: `Kidding Delivery Recorded: Doe ${b.female_id}`,
-          date: b.actual_birth_date || b.expected_birth || todayStr,
-          type: 'breeding',
-          badge: 'Kidding Delivered',
-          goat_id: b.female_id,
-          description: `Successful kidding delivered with Sire ${b.male_id}. Registered in official farm breeding registry.`,
-          importance: 'critical',
-        });
-      });
-
-    // 4. Important Herd Sales / Transfers (Capped to recent entries)
-    sales
-      .slice(0, 15)
-      .forEach(s => {
-        list.push({
-          id: `hist-sale-${s.id}`,
-          title: `Livestock Sale Finalized: Goat ${s.goat_id}`,
-          date: s.sale_date || todayStr,
-          type: 'sale',
-          badge: 'Herd Sale',
-          goat_id: s.goat_id,
-          description: `Sold to ${s.buyer_name || 'External Buyer'} for Ksh ${s.price.toLocaleString()}. Status updated to Sold.`,
-          importance: 'high',
-        });
-      });
-
-    // Sort descending by date
-    return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [allTasks, health, breeding, sales, todayStr]);
-
-  // Filter pending tasks
+  // Filter pending tasks for Today's Tasks tab
   const pendingTasks = useMemo(() => {
-    return allTasks.filter(t => {
-      if (t.is_completed) return false;
-      if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = t.title.toLowerCase().includes(q);
-        const matchGoat = t.goat_id?.toLowerCase().includes(q);
-        const matchDesc = t.description?.toLowerCase().includes(q) || false;
-        return matchTitle || matchGoat || matchDesc;
-      }
-      return true;
-    });
-  }, [allTasks, selectedCategory, searchQuery]);
+    return allTasks
+      .filter(t => {
+        if (t.is_completed) return false;
+        if (assigneeFilter === 'staff' && !isStaffTask(t)) return false;
+        if (assigneeFilter === 'vet' && !isVetTask(t)) return false;
+        if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchTitle = (t.title || '').toLowerCase().includes(q);
+          const matchGoat = (t.goat_id || '').toLowerCase().includes(q);
+          const matchDesc = (t.description || '').toLowerCase().includes(q);
+          return matchTitle || matchGoat || matchDesc;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aOverdue = a.due_date && a.due_date < todayStr ? 1 : 0;
+        const bOverdue = b.due_date && b.due_date < todayStr ? 1 : 0;
+        if (aOverdue !== bOverdue) return bOverdue - aOverdue; // overdue tasks first
+        return (a.due_date || '').localeCompare(b.due_date || '');
+      });
+  }, [allTasks, assigneeFilter, selectedCategory, searchQuery, todayStr]);
 
-  // Filter done tasks
-  const doneTasks = useMemo(() => {
-    return allTasks.filter(t => {
-      if (!t.is_completed) return false;
-      if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = t.title.toLowerCase().includes(q);
-        const matchGoat = t.goat_id?.toLowerCase().includes(q);
-        return matchTitle || matchGoat;
-      }
-      return true;
-    });
-  }, [allTasks, selectedCategory, searchQuery]);
+  // Filter completed tasks for Task History tab
+  const historyTasks = useMemo(() => {
+    return allTasks
+      .filter(t => {
+        if (!t.is_completed) return false;
+        if (assigneeFilter === 'staff' && !isStaffTask(t)) return false;
+        if (assigneeFilter === 'vet' && !isVetTask(t)) return false;
+        if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchTitle = (t.title || '').toLowerCase().includes(q);
+          const matchGoat = (t.goat_id || '').toLowerCase().includes(q);
+          const matchPerformer = (t.completed_by || '').toLowerCase().includes(q);
+          const matchDesc = (t.description || '').toLowerCase().includes(q);
+          return matchTitle || matchGoat || matchPerformer || matchDesc;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aTime = a.completed_at ? new Date(a.completed_at).getTime() : new Date(a.due_date || 0).getTime();
+        const bTime = b.completed_at ? new Date(b.completed_at).getTime() : new Date(b.due_date || 0).getTime();
+        return bTime - aTime; // Most recently completed first
+      });
+  }, [allTasks, assigneeFilter, selectedCategory, searchQuery]);
 
-  // Filter important history
-  const filteredHistory = useMemo(() => {
-    if (!searchQuery.trim()) return importantHistoryRecords;
-    const q = searchQuery.toLowerCase();
-    return importantHistoryRecords.filter(
-      h =>
-        h.title.toLowerCase().includes(q) ||
-        h.description.toLowerCase().includes(q) ||
-        h.goat_id?.toLowerCase().includes(q)
-    );
-  }, [importantHistoryRecords, searchQuery]);
-
+  // Aggregate counts
   const pendingCount = allTasks.filter(t => !t.is_completed).length;
-  const overdueCount = allTasks.filter(t => !t.is_completed && t.urgency === 'overdue').length;
-  const doneCount = allTasks.filter(t => t.is_completed).length;
-  const importantHistoryCount = importantHistoryRecords.length;
+  const staffPendingCount = allTasks.filter(t => !t.is_completed && isStaffTask(t)).length;
+  const vetPendingCount = allTasks.filter(t => !t.is_completed && isVetTask(t)).length;
+  const overdueCount = allTasks.filter(t => !t.is_completed && t.due_date && t.due_date < todayStr).length;
+
+  const completedCount = allTasks.filter(t => t.is_completed).length;
+  const staffCompletedCount = allTasks.filter(t => t.is_completed && isStaffTask(t)).length;
+  const vetCompletedCount = allTasks.filter(t => t.is_completed && isVetTask(t)).length;
+
+  const formatDateTime = (isoString?: string) => {
+    if (!isoString) return 'Completed';
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return isoString;
+    }
+  };
+
+  // Helper to accurately resolve the member name who completed the task
+  const getTaskCompletedBy = (task: FarmTaskItem): string => {
+    // 1. If task has a specific non-generic completed_by name
+    if (task.completed_by && task.completed_by !== 'Lula' && task.completed_by !== 'Farm Administrator') {
+      return task.completed_by;
+    }
+    // 2. Cross-reference activity log for this task's completion record
+    const match = activities.find(
+      a =>
+        a.category === 'Task' &&
+        (a.action.includes(task.title) || (a.details && a.details.includes(task.title)))
+    );
+    if (match?.user_name && match.user_name !== 'Farm Administrator' && match.user_name !== 'Lula') {
+      return match.user_name;
+    }
+    if (task.completed_by && task.completed_by !== 'Lula') {
+      return task.completed_by;
+    }
+    // 3. Fallback to active staff name if staff is currently active, or 'Blasio'
+    return activeStaffUser?.full_name || 'Blasio';
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
@@ -753,40 +705,35 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               />
             </div>
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 mb-1.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 mb-1.5">
                 <CheckSquare className="w-3.5 h-3.5" />
-                <span>Farm Operations & Task Center</span>
+                <span>Daily Task &amp; Operations Module</span>
               </div>
               <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
-                Tasks &amp; Important Farm Records
+                Farm Tasks &amp; Operational Schedule
               </h1>
               <p className="text-stone-500 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
-                Track pending livestock management tasks, log completed health actions, and review the chronological history of vital farm records.
+                Assign and monitor daily farm staff operations, veterinary clinical schedules, and track member completion history.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {canAddTask ? (
+            {canAddTask && (
               <button
                 type="button"
                 id="btn-create-task-modal"
                 onClick={() => setShowAddTaskModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Farm Task</span>
+                <span>Schedule Task</span>
               </button>
-            ) : (
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold">
-                <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Staff Task Execution View</span>
-              </div>
             )}
           </div>
         </div>
 
-        {/* Quick summary strip */}
+        {/* Metric summary strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-stone-100 dark:border-stone-800">
           <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
             <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
@@ -799,28 +746,28 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
           <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60">
             <div className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-              Overdue
+              Overdue Tasks
             </div>
             <div className="text-2xl font-black text-rose-800 dark:text-rose-300 mt-0.5">
               {overdueCount}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
-            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              Completed (Done)
+          <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
+            <div className="text-[11px] font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
+              Staff Chores Pending
             </div>
-            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-0.5">
-              {doneCount}
+            <div className="text-2xl font-black text-sky-800 dark:text-sky-300 mt-0.5">
+              {staffPendingCount}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60">
-            <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-              Important Records
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+              Completed Tasks
             </div>
-            <div className="text-2xl font-black text-amber-800 dark:text-amber-300 mt-0.5">
-              {importantHistoryCount}
+            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-0.5">
+              {completedCount}
             </div>
           </div>
         </div>
@@ -833,121 +780,155 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
             <button
               type="button"
-              id="tab-tasks-pending"
-              onClick={() => setActiveTab('pending')}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                activeTab === 'pending'
+              id="tab-tasks-today"
+              onClick={() => setActiveTab('today')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === 'today'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               <Clock className="w-4 h-4" />
-              <span>Pending Tasks</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'pending' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
+              <span>Today's Tasks</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'today' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
                 {pendingCount}
               </span>
             </button>
 
             <button
               type="button"
-              id="tab-tasks-done"
-              onClick={() => setActiveTab('done')}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                activeTab === 'done'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Done</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'done' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
-                {doneCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
               id="tab-tasks-history"
-              onClick={() => setActiveTab('important_history')}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                activeTab === 'important_history'
+              onClick={() => setActiveTab('history')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === 'history'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               <History className="w-4 h-4" />
-              <span>Important History (Farm Records)</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'important_history' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
-                {importantHistoryCount}
+              <span>Task History</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'history' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
+                {completedCount}
               </span>
             </button>
           </div>
 
           {/* Search Bar */}
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search by tag, task, or record..."
+              placeholder={activeTab === 'today' ? 'Search pending tasks...' : 'Search by member name, task...'}
               className="w-full pl-9 pr-4 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-white placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
             />
           </div>
         </div>
 
-        {/* Category Filters for Pending & Done */}
-        {activeTab !== 'important_history' && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <span className="text-stone-400 font-semibold shrink-0">Filter:</span>
+        {/* Department / Role Filter Pills */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            <span className="text-stone-400 font-semibold shrink-0 mr-1 flex items-center gap-1">
+              <Users className="w-3.5 h-3.5" />
+              <span>Assignee:</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setAssigneeFilter('all')}
+              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
+                assigneeFilter === 'all'
+                  ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 shadow-2xs'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+              }`}
+            >
+              All {activeTab === 'today' ? `(${pendingCount})` : `(${completedCount})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssigneeFilter('staff')}
+              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                assigneeFilter === 'staff'
+                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+              }`}
+            >
+              <span>🧑‍🌾 Farm Staff</span>
+              <span className="font-mono text-[11px] opacity-80">
+                {activeTab === 'today' ? `(${staffPendingCount})` : `(${staffCompletedCount})`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssigneeFilter('vet')}
+              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                assigneeFilter === 'vet'
+                  ? 'bg-sky-700 text-white shadow-2xs'
+                  : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
+              }`}
+            >
+              <span>🩺 Veterinarian</span>
+              <span className="font-mono text-[11px] opacity-80">
+                {activeTab === 'today' ? `(${vetPendingCount})` : `(${vetCompletedCount})`}
+              </span>
+            </button>
+          </div>
+
+          {/* Category Filter */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            <span className="text-stone-400 font-semibold shrink-0 mr-1 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5" />
+              <span>Category:</span>
+            </span>
             {[
-              { id: 'all', label: 'All Categories' },
-              { id: 'vaccination', label: 'Vaccinations' },
-              { id: 'deworming', label: 'Deworming' },
-              { id: 'breeding', label: 'Breeding & Maternity' },
-              { id: 'medical', label: 'Clinical Medical' },
-              { id: 'farm_record', label: 'Farm Records' },
+              { id: 'all', label: 'All' },
+              { id: 'feeding', label: 'Feeding' },
+              { id: 'routine', label: 'Chores & Cleaning' },
+              { id: 'vaccination', label: 'Vaccines' },
+              { id: 'medical', label: 'Clinical' },
+              { id: 'breeding', label: 'Breeding' },
             ].map(cat => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id as TaskCategory)}
-                className={`px-3 py-1.5 rounded-lg font-semibold shrink-0 transition-colors ${
+                className={`px-2.5 py-1 rounded-lg font-semibold shrink-0 transition-colors cursor-pointer ${
                   selectedCategory === cat.id
-                    ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                    ? 'bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900'
+                    : 'bg-stone-100 dark:bg-stone-800/60 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
                 }`}
               >
                 {cat.label}
               </button>
             ))}
           </div>
-        )}
+        </div>
 
-        {/* TAB 1: PENDING TASKS */}
-        {activeTab === 'pending' && (
+        {/* TAB 1: TODAY'S TASKS (OPERATIONAL SCHEDULE) */}
+        {activeTab === 'today' && (
           <div className="space-y-3">
             {pendingTasks.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800">
                 <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  All Pending Tasks Up to Date!
+                  All Scheduled Tasks Completed
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
-                  There are no overdue or pending livestock tasks for this category. You can add custom reminders or log new farm records anytime.
+                  There are no pending farm staff chores or veterinary appointments under this filter.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowAddTaskModal(true)}
-                  className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-500"
+                  className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-500 cursor-pointer"
                 >
-                  + Add New Task
+                  + Schedule New Task
                 </button>
               </div>
             ) : (
               pendingTasks.map(task => {
-                const isOverdue = task.urgency === 'overdue';
-                const isDueToday = task.urgency === 'due_today';
+                const isOverdue = task.due_date && task.due_date < todayStr;
+                const isDueToday = !task.due_date || task.due_date === todayStr;
+                const isVet = isVetTask(task);
 
                 return (
                   <div
@@ -965,7 +946,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                         type="button"
                         id={`btn-complete-task-${task.id}`}
                         onClick={() => handleToggleTask(task.id)}
-                        className="mt-0.5 w-6 h-6 rounded-lg border-2 border-stone-300 dark:border-stone-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 flex items-center justify-center transition-colors shrink-0"
+                        className="mt-0.5 w-6 h-6 rounded-lg border-2 border-stone-300 dark:border-stone-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                         title="Mark task as done"
                       >
                         <Check className="w-3.5 h-3.5 text-transparent hover:text-emerald-600" />
@@ -977,9 +958,20 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                             {task.title}
                           </span>
 
+                          {/* Assignee Badge */}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
+                              isVet
+                                ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-800'
+                                : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800'
+                            }`}
+                          >
+                            <span>{isVet ? '🩺 Vet Clinical' : '🧑‍🌾 Staff Chore'}</span>
+                          </span>
+
                           {task.is_important && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">
-                              ⭐ Important Farm Task
+                              ⭐ Important
                             </span>
                           )}
 
@@ -999,7 +991,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
                           {isOverdue && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                              Overdue by {Math.abs(task.days_remaining ?? 0)}d
+                              Overdue
                             </span>
                           )}
 
@@ -1027,58 +1019,23 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           <span className="capitalize">
                             Category: {task.category.replace('_', ' ')}
                           </span>
+                          {task.created_by && (
+                            <span className="text-stone-400">
+                              Assigned by: {task.created_by}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 sm:self-center shrink-0">
-                      {task.id.startsWith('task-mortality-') ? (
-                        isVet ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onNavigate) {
-                                onNavigate('health_vet');
-                              }
-                            }}
-                            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                            title="Attend to Clinical Necropsy"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                            <span>Attend</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onNavigate) {
-                                onNavigate('health_vet');
-                              }
-                            }}
-                            className="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer border border-stone-200 dark:border-stone-700"
-                            title="View Necropsy Report in Healthcare"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Details</span>
-                          </button>
-                        )
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTask(task.id)}
-                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Mark as Done</span>
-                        </button>
-                      )}
                       {isOwner && (
                         <button
                           type="button"
                           id={`btn-del-task-${task.id}`}
                           onClick={() => handleDeleteTask(task.id)}
-                          className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
-                          title="Delete task"
+                          className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                          title="Delete scheduled task"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1091,176 +1048,168 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           </div>
         )}
 
-        {/* TAB 2: DONE TASKS */}
-        {activeTab === 'done' && (
+        {/* TAB 2: TASK HISTORY (COMPLETED TASKS & MEMBER NAMES) */}
+        {activeTab === 'history' && (
           <div className="space-y-3">
-            {doneTasks.length === 0 ? (
+            {historyTasks.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800">
-                <Clock className="w-10 h-10 text-stone-400 mx-auto mb-3" />
+                <CheckCircle2 className="w-10 h-10 text-stone-400 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  No Completed Tasks in this View
+                  No Completed Tasks Recorded
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  Once you finish pending vaccination, breeding, or health tasks, click "Mark as Done" to log them here.
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
+                  When farm staff or veterinary personnel mark tasks done, their actions and member names will appear here.
                 </p>
               </div>
             ) : (
-              doneTasks.map(task => (
-                <div
-                  key={task.id}
-                  className="p-4 rounded-2xl bg-stone-50/40 dark:bg-stone-800/20 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-90 hover:opacity-100 transition-opacity"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-stone-800 dark:text-stone-200 text-sm line-through">
-                          {task.title}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                          Done
-                        </span>
+              historyTasks.map(task => {
+                const isVet = isVetTask(task);
+                const performerName = getTaskCompletedBy(task);
+
+                return (
+                  <div
+                    key={task.id}
+                    className="p-4 sm:p-5 rounded-2xl bg-stone-50/60 dark:bg-stone-800/30 border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-300 dark:border-emerald-800">
+                        <Check className="w-4 h-4" />
                       </div>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                        {task.description}
-                      </p>
-                      {task.completed_at && (
-                        <div className="text-[11px] text-stone-400 mt-1">
-                          Completed on: {new Date(task.completed_at).toLocaleDateString()}
-                        </div>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleTask(task.id)}
-                      className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reopen Task</span>
-                    </button>
-                    {isOwner && (
-                      <button
-                        type="button"
-                        id={`btn-del-done-task-${task.id}`}
-                        onClick={() => handleDeleteTask(task.id)}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
-                        title="Delete completed task"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-stone-900 dark:text-white text-sm sm:text-base">
+                            {task.title}
+                          </span>
 
-        {/* TAB 3: IMPORTANT HISTORY (FARM RECORDS) */}
-        {activeTab === 'important_history' && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-300 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5] shrink-0" />
-                <span>
-                  <strong>Important Farm Records History:</strong> Displays critical clinical interventions, kidding births, herd sales, and completed high-priority management tasks.
-                </span>
-              </div>
-              {onNavigate && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('records')}
-                  className="underline font-bold text-emerald-800 dark:text-emerald-200 shrink-0 hover:text-emerald-600"
-                >
-                  View Full Herd Registry →
-                </button>
-              )}
-            </div>
-
-            {filteredHistory.length === 0 ? (
-              <div className="text-center py-12 px-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800">
-                <FileSpreadsheet className="w-10 h-10 text-stone-400 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  No Historical Records Found
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  Important health logs, deliveries, and finalized herd actions will populate here automatically.
-                </p>
-              </div>
-            ) : (
-              <div className="relative border-l-2 border-emerald-500/40 dark:border-emerald-500/20 ml-4 sm:ml-6 pl-5 sm:pl-7 space-y-6">
-                {filteredHistory.map((item, idx) => {
-                  return (
-                    <div key={item.id} className="relative group">
-                      {/* Timeline node */}
-                      <div className="absolute -left-[27px] sm:-left-[35px] top-1.5 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white dark:border-stone-900 shadow-xs" />
-
-                      <div className="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/80 dark:border-stone-700/80 group-hover:border-emerald-300 dark:group-hover:border-emerald-700 transition-all">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white shadow-2xs">
-                              {item.badge}
-                            </span>
-                            {item.importance === 'critical' && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white shadow-2xs">
-                                Vital Record
-                              </span>
-                            )}
-                            <h4 className="font-bold text-stone-900 dark:text-white text-sm sm:text-base">
-                              {item.title}
-                            </h4>
-                          </div>
-
-                          <span className="text-xs font-mono font-bold text-stone-500 dark:text-stone-400">
-                            📅 {item.date}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              isVet
+                                ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-800'
+                                : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800'
+                            }`}
+                          >
+                            {isVet ? 'Vet' : 'Staff'}
                           </span>
                         </div>
 
-                        <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-                          {item.description}
-                        </p>
+                        <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                          {performerName} completed the task
+                        </div>
 
-                        {item.goat_id && (
-                          <div className="mt-2.5 pt-2 border-t border-stone-200/60 dark:border-stone-700/60 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                            Goat Tag: {item.goat_id.replace(/^#+/, '')}
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-stone-500 dark:text-stone-400">
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-stone-400" />
+                            <span>{formatDateTime(task.completed_at || task.due_date)}</span>
+                          </span>
+
+                          {task.goat_id && (
+                            <span className="font-mono text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md">
+                              🏷️ #{task.goat_id.replace(/^#+/, '')}
+                            </span>
+                          )}
+
+                          <span>Scheduled Due: {task.due_date}</span>
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTask(task.id)}
+                        className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reopen Task</span>
+                      </button>
+
+                      {isOwner && (
+                        <button
+                          type="button"
+                          id={`btn-del-hist-${task.id}`}
+                          onClick={() => handleDeleteTask(task.id)}
+                          className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
+                          title="Delete task from history"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         )}
       </div>
 
-      {/* Modal: Add Custom Farm Task */}
+      {/* SCHEDULE NEW FARM TASK MODAL */}
       {showAddTaskModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-lg font-black text-stone-900 dark:text-white">
-                  Add Farm Task or Schedule
+                <h3 className="text-lg font-bold text-stone-900 dark:text-white">
+                  Schedule Farm Task
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddTaskModal(false)}
-                className="text-stone-400 hover:text-stone-600 dark:hover:text-white text-lg font-bold"
+                className="w-8 h-8 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400 flex items-center justify-center text-sm font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateCustomTask} className="space-y-4 text-xs font-medium">
+            <form onSubmit={handleCreateCustomTask} className="space-y-4 text-xs">
+              {/* Assignee / Responsible Department */}
+              <div>
+                <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1.5">
+                  Assign Task To *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewAssignedRole('Staff')}
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      newAssignedRole === 'Staff'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                        : 'bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-400'
+                    }`}
+                  >
+                    <span>🧑‍🌾</span>
+                    <span>Farm Staff</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewAssignedRole('Vet')}
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      newAssignedRole === 'Vet'
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                        : 'bg-sky-50/60 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800/60 hover:border-sky-400'
+                    }`}
+                  >
+                    <span>🩺</span>
+                    <span>Veterinarian</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewAssignedRole('All')}
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      newAssignedRole === 'All'
+                        ? 'bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 border-stone-800 dark:border-stone-200 shadow-2xs'
+                        : 'bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:border-stone-400'
+                    }`}
+                  >
+                    <span>👥</span>
+                    <span>All Team</span>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
                   Task Title *
@@ -1268,24 +1217,24 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 <input
                   type="text"
                   required
+                  placeholder="e.g., Morning Pen Cleaning, Deworming Nursery Kids, Hoof Inspection"
                   value={newTitle}
                   onChange={e => setNewTitle(e.target.value)}
-                  placeholder="e.g., Annual Rabies Vaccination or Hoof Trimming Stall 2"
-                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                    Related Goat ID / Tag
+                    Livestock Tag / Goat ID (Optional)
                   </label>
                   <input
                     type="text"
+                    placeholder="e.g. GT-002"
                     value={newGoatId}
                     onChange={e => handleGoatIdChange(e.target.value)}
-                    placeholder="Enter ear tag or animal name"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white font-mono"
                   />
                 </div>
 
@@ -1298,9 +1247,11 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     onChange={e => setNewCategory(e.target.value as any)}
                     className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
                   >
+                    <option value="routine">Chores &amp; Cleaning</option>
+                    <option value="feeding">Feeding &amp; Nutrition</option>
                     <option value="vaccination">Vaccination</option>
                     <option value="deworming">Deworming</option>
-                    <option value="breeding">Breeding & Maternity</option>
+                    <option value="breeding">Breeding &amp; Maternity</option>
                     <option value="medical">Clinical Medical</option>
                     <option value="hoof">Hoof Trimming</option>
                     <option value="farm_record">Farm Record / Management</option>
@@ -1311,13 +1262,13 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               {/* Smart Tag / Focus Selector */}
               <div>
                 <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1.5">
-                  Task Focus Tag (Smart Filter)
+                  Task Focus Tag
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewTag('')}
-                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center ${
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center cursor-pointer ${
                       newTag === ''
                         ? 'bg-stone-800 dark:bg-stone-200 text-white dark:text-stone-900 border-stone-800 dark:border-stone-200 shadow-2xs'
                         : 'bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:border-stone-400'
@@ -1328,7 +1279,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   <button
                     type="button"
                     onClick={() => setNewTag('Health Check')}
-                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newTag === 'Health Check'
                         ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
                         : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800/70 hover:border-sky-400'
@@ -1340,7 +1291,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   <button
                     type="button"
                     onClick={() => setNewTag('Gestation')}
-                    className={`py-2 px-2.5 rounded-xl text-xs font-medium border transition-all text-center flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-2.5 rounded-xl text-xs font-medium border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newTag === 'Gestation'
                         ? 'bg-[#0F6E56] text-white border-[#0F6E56]'
                         : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border-[#C3E6D6] dark:border-[#085041] hover:border-[#0F6E56]'
@@ -1352,13 +1303,13 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 </div>
               </div>
 
-              {/* Automatic Tag and Protocol Suggestion Banner */}
+              {/* Automatic Suggestion Banner */}
               {taskSuggestion && (
-                <div className="p-3.5 rounded-2xl bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-none">
+                <div className="p-3.5 rounded-2xl bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-medium tracking-wider uppercase text-[#0F6E56] dark:text-[#5DCAA5]">
-                        ⚡ Auto-Detected Suggestion:
+                        Auto Suggestion:
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
@@ -1377,7 +1328,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   <button
                     type="button"
                     onClick={() => applySuggestion(taskSuggestion)}
-                    className="self-start sm:self-center px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl text-xs font-medium shrink-0 transition-colors shadow-none"
+                    className="self-start sm:self-center px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl text-xs font-medium shrink-0 transition-colors cursor-pointer"
                   >
                     Apply Suggestion
                   </button>
@@ -1399,13 +1350,13 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
               <div>
                 <label className="block text-stone-700 dark:text-stone-300 font-bold mb-1">
-                  Description / Action Protocol
+                  Action Protocol / Details
                 </label>
                 <textarea
                   rows={2}
                   value={newDescription}
                   onChange={e => setNewDescription(e.target.value)}
-                  placeholder="Enter details..."
+                  placeholder="Enter specific instructions for staff or vet..."
                   className="w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white"
                 />
               </div>
@@ -1416,10 +1367,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   id="chk-important-task"
                   checked={newIsImportant}
                   onChange={e => setNewIsImportant(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded-sm border-stone-300 focus:ring-emerald-500"
+                  className="w-4 h-4 text-emerald-600 rounded-sm border-stone-300 focus:ring-emerald-500 cursor-pointer"
                 />
                 <label htmlFor="chk-important-task" className="text-stone-700 dark:text-stone-300 font-bold cursor-pointer">
-                  Mark as Important Farm Task (Recorded in Important History)
+                  Mark as High-Priority Task
                 </label>
               </div>
 
@@ -1427,15 +1378,15 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 <button
                   type="button"
                   onClick={() => setShowAddTaskModal(false)}
-                  className="px-4 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 font-semibold text-xs"
+                  className="px-4 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 font-semibold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-xs"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-xs cursor-pointer"
                 >
-                  Save Task
+                  Schedule Task
                 </button>
               </div>
             </form>

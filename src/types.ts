@@ -257,6 +257,8 @@ export interface FarmTaskItem {
   goat_id?: string;
   goat_name?: string;
   tag?: string;
+  assigned_to_role?: 'Staff' | 'Vet' | 'All';
+  assigned_to_name?: string;
   is_important?: boolean;
   is_completed: boolean;
   completed_at?: string;

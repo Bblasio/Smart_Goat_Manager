@@ -1050,6 +1050,26 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     });
   }, [activities, todayStr]);
 
+  // Checks if an activity was performed by the farm owner/administrator or represents inventory restocking/management
+  const isOwnerActivity = (a: FarmActivity) => {
+    if (a.user_role === 'Owner') return true;
+    const uName = (a.user_name || '').trim().toLowerCase();
+    const ownerName = (user?.owner_name || '').trim().toLowerCase();
+    if (ownerName && uName === ownerName) return true;
+    if (uName === 'lula' || uName === 'farm administrator' || uName === 'owner' || uName === 'admin') return true;
+    const actLower = (a.action || '').toLowerCase();
+    if (
+      actLower.includes('added medication') ||
+      actLower.includes('added feed') ||
+      actLower.includes('added input') ||
+      actLower.includes('added inventory') ||
+      actLower.includes('restocked ')
+    ) {
+      if (a.user_role !== 'Staff' && a.user_role !== 'Vet') return true;
+    }
+    return false;
+  };
+
   const formatReportedText = (a: FarmActivity) => {
     const name = a.user_name || 'Staff';
     const text = a.action || 'Issue';
@@ -1226,6 +1246,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
             const workerMoreDone = workerDoneTasks.slice(4);
 
             const workerReported = todayReportedActivities.filter(a => {
+              if (isOwnerActivity(a)) return false;
               const aUser = (a.user_name || '').trim().toLowerCase();
               const wName = workerName.trim().toLowerCase();
               const wUser = (worker.username || '').trim().toLowerCase();
@@ -1424,6 +1445,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
             const vPercent = vTasks.length > 0 ? Math.round((vDoneTasks.length / vTasks.length) * 100) : 100;
 
             const vReported = todayReportedActivities.filter(a => {
+              if (isOwnerActivity(a)) return false;
               const aUser = (a.user_name || '').trim().toLowerCase();
               const wName = vWorkerName.trim().toLowerCase();
               const wUser = (vWorker.username || '').trim().toLowerCase();
@@ -1431,9 +1453,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               return (
                 aUser === wName ||
                 (wUser && aUser === wUser) ||
-                (isVetRole && vetWorkers.length === 1) ||
-                a.category === 'Health' ||
-                a.category === 'Mortality'
+                (isVetRole && (aUser === wName || (wUser && aUser === wUser) || vetWorkers.length === 1))
               );
             });
 

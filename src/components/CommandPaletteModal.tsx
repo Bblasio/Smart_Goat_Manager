@@ -37,7 +37,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onNavigate,
   onSelectGoat,
 }) => {
-  const { goats, activeRole } = useFarm();
+  const { goats, kidGrowthRecords, activeRole } = useFarm();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -134,20 +134,64 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       : []),
   ];
 
-  // Search results for goats
+  // Search results for goats (adult herd + nursery kids)
   const filteredGoats = useMemo(() => {
     if (!query.trim()) return [];
     const q = query.trim().toLowerCase();
-    return goats
-      .filter(
-        g =>
-          g.tag_number.toLowerCase().includes(q) ||
-          (g.name && g.name.toLowerCase().includes(q)) ||
-          g.breed.toLowerCase().includes(q) ||
-          (g.status && g.status.toLowerCase().includes(q))
-      )
-      .slice(0, 5);
-  }, [goats, query]);
+    const cleanQ = q.replace(/^#+/, '').trim();
+
+    const seenTags = new Set<string>();
+    const results: GoatRecord[] = [];
+
+    // 1. Herd goats
+    (goats || []).forEach(g => {
+      const cleanTag = g.tag_number.replace(/^#+/, '').toLowerCase();
+      const matches =
+        g.tag_number.toLowerCase().includes(q) ||
+        cleanTag.includes(cleanQ) ||
+        (g.name && g.name.toLowerCase().includes(q)) ||
+        g.breed.toLowerCase().includes(q) ||
+        (g.status && g.status.toLowerCase().includes(q));
+
+      if (matches && !seenTags.has(cleanTag)) {
+        seenTags.add(cleanTag);
+        results.push(g);
+      }
+    });
+
+    // 2. Nursery kids
+    (kidGrowthRecords || []).forEach(k => {
+      const cleanTag = k.kid_tag.replace(/^#+/, '').toLowerCase();
+      if (seenTags.has(cleanTag)) return;
+
+      const matches =
+        k.kid_tag.toLowerCase().includes(q) ||
+        cleanTag.includes(cleanQ) ||
+        (k.kid_name && k.kid_name.toLowerCase().includes(q)) ||
+        k.breed.toLowerCase().includes(q) ||
+        (k.status && k.status.toLowerCase().includes(q));
+
+      if (matches) {
+        seenTags.add(cleanTag);
+        results.push({
+          id: k.id,
+          tag_number: k.kid_tag,
+          name: k.kid_name || `Kid ${k.kid_tag.replace(/^#+/, '')}`,
+          breed: k.breed,
+          gender: k.gender,
+          dob: k.dob,
+          weight_kg: k.weaning_weight_kg || k.thirty_day_weight_kg || k.birth_weight_kg,
+          status: 'Active',
+          dam_tag: k.dam_tag,
+          sire_tag: k.sire_tag,
+          group: 'Nursery',
+          created_at: k.created_at,
+        });
+      }
+    });
+
+    return results.slice(0, 8);
+  }, [goats, kidGrowthRecords, query]);
 
   // Search results for navigation
   const filteredNav = useMemo(() => {

@@ -44,9 +44,22 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   onOpenAddRecord,
   onSelectGoatByTag,
 }) => {
-  const { goats, health, breeding, milk, sales } = useFarm();
+  const { goats, health, breeding, milk, sales, kidGrowthRecords } = useFarm();
   const { formatWeight, formatMilk, formatCurrency } = useUnits();
   const [activeTab, setActiveTab] = useState<'overview' | 'health' | 'breeding' | 'milk' | 'pedigree'>('overview');
+
+  const normalizeTag = (tag?: string): string => {
+    if (!tag) return '';
+    return tag.replace(/^#+/, '').trim().toLowerCase();
+  };
+
+  // Resolve most up-to-date goat record from live context
+  const activeGoat = useMemo(() => {
+    if (!goat) return null;
+    const tag = normalizeTag(goat.tag_number);
+    const found = goats.find(g => g.id === goat.id || normalizeTag(g.tag_number) === tag);
+    return found || goat;
+  }, [goat, goats]);
 
   // Format date helper
   const formatDateDisplay = (dateString?: string) => {
@@ -83,66 +96,182 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     return `${years} yr${years > 1 ? 's' : ''}${remainingMonths > 0 ? ` ${remainingMonths}m` : ''} old`;
   };
 
-  // Filter records matching this goat
+  // Filter records matching this goat (with normalized tag comparison)
   const goatHealthRecords = useMemo(() => {
-    if (!goat) return [];
-    const tag = goat.tag_number.trim().toLowerCase();
-    const id = goat.id;
+    if (!activeGoat) return [];
+    const tag = normalizeTag(activeGoat.tag_number);
+    const id = activeGoat.id;
     return health
-      .filter(h => h.goat_id?.trim().toLowerCase() === tag || h.goat_id === id)
+      .filter(h => {
+        const hTag = normalizeTag(h.goat_id);
+        return (hTag && hTag === tag) || h.goat_id === id;
+      })
       .sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
-  }, [goat, health]);
+  }, [activeGoat, health]);
 
   const goatBreedingRecords = useMemo(() => {
-    if (!goat) return [];
-    const tag = goat.tag_number.trim().toLowerCase();
+    if (!activeGoat) return [];
+    const tag = normalizeTag(activeGoat.tag_number);
+    const id = activeGoat.id;
     return breeding
-      .filter(b => b.female_id?.trim().toLowerCase() === tag || b.male_id?.trim().toLowerCase() === tag)
-      .sort((a, b) => new Date(b.mating_date).getTime() - new Date(a.mating_date).getTime());
-  }, [goat, breeding]);
+      .filter(b => {
+        const fTag = normalizeTag(b.female_id);
+        const mTag = normalizeTag(b.male_id);
+        return (fTag && fTag === tag) || (mTag && mTag === tag) || b.female_id === id || b.male_id === id;
+      })
+      .sort((a, b) => new Date(b.mating_date || '').getTime() - new Date(a.mating_date || '').getTime());
+  }, [activeGoat, breeding]);
+
+  // All kids & offspring linked to this animal (as Dam or Sire) across Nursery, Herd, and Breeding batches
+  const allOffspringList = useMemo(() => {
+    if (!activeGoat) return [];
+    const tag = normalizeTag(activeGoat.tag_number);
+    const id = activeGoat.id;
+    const seenTags = new Set<string>();
+    const list: Array<{
+      id: string;
+      tag: string;
+      name?: string;
+      gender?: string;
+      breed?: string;
+      dob?: string;
+      weight?: number | string;
+      status?: string;
+      source: 'Nursery' | 'Herd' | 'Breeding Batch';
+    }> = [];
+
+    // 1. From Kid Nursery (kidGrowthRecords)
+    (kidGrowthRecords || []).forEach(k => {
+      const dTag = normalizeTag(k.dam_tag);
+      const sTag = normalizeTag(k.sire_tag);
+      const isDamMatch = Boolean(dTag && dTag === tag);
+      const isSireMatch = Boolean(sTag && sTag === tag);
+      const isIdMatch = k.dam_tag === id || k.sire_tag === id;
+
+      if (isDamMatch || isSireMatch || isIdMatch) {
+        const cleanKTag = normalizeTag(k.kid_tag);
+        if (cleanKTag && !seenTags.has(cleanKTag)) {
+          seenTags.add(cleanKTag);
+          list.push({
+            id: k.id,
+            tag: k.kid_tag.replace(/^#+/, ''),
+            name: k.kid_name,
+            gender: k.gender,
+            breed: k.breed,
+            dob: k.dob,
+            weight: k.weaning_weight_kg || k.thirty_day_weight_kg || k.birth_weight_kg,
+            status: k.status || 'Nursery',
+            source: 'Nursery',
+          });
+        }
+      }
+    });
+
+    // 2. From Main Herd (goats)
+    (goats || []).forEach(g => {
+      if (g.id === id || normalizeTag(g.tag_number) === tag) return;
+      const dTag = normalizeTag(g.dam_tag);
+      const sTag = normalizeTag(g.sire_tag);
+      const isDamMatch = Boolean(dTag && dTag === tag);
+      const isSireMatch = Boolean(sTag && sTag === tag);
+      const isIdMatch = g.dam_tag === id || g.sire_tag === id;
+
+      if (isDamMatch || isSireMatch || isIdMatch) {
+        const cleanGTag = normalizeTag(g.tag_number);
+        if (cleanGTag && !seenTags.has(cleanGTag)) {
+          seenTags.add(cleanGTag);
+          list.push({
+            id: g.id,
+            tag: g.tag_number.replace(/^#+/, ''),
+            name: g.name,
+            gender: g.gender,
+            breed: g.breed,
+            dob: g.dob,
+            weight: g.weight_kg,
+            status: g.status || 'Active',
+            source: 'Herd',
+          });
+        }
+      }
+    });
+
+    // 3. From Breeding registered_kids
+    (goatBreedingRecords || []).forEach(b => {
+      if (Array.isArray(b.registered_kids)) {
+        b.registered_kids.forEach((rk: any) => {
+          const rawTag = typeof rk === 'string' ? rk : rk?.tag || rk?.kid_tag;
+          const cleanRkTag = normalizeTag(rawTag);
+          if (cleanRkTag && !seenTags.has(cleanRkTag)) {
+            seenTags.add(cleanRkTag);
+            list.push({
+              id: typeof rk === 'object' && rk.id ? rk.id : `breed-kid-${cleanRkTag}`,
+              tag: (rawTag || '').replace(/^#+/, ''),
+              name: typeof rk === 'object' ? rk.name : undefined,
+              gender: typeof rk === 'object' ? rk.gender : undefined,
+              breed: typeof rk === 'object' ? rk.breed : activeGoat.breed,
+              dob: b.actual_birth_date || b.expected_birth,
+              weight: typeof rk === 'object' ? (rk.birthWeight || rk.weight) : undefined,
+              status: 'Delivered',
+              source: 'Breeding Batch',
+            });
+          }
+        });
+      }
+    });
+
+    return list;
+  }, [activeGoat, kidGrowthRecords, goats, goatBreedingRecords]);
+
+  // Total kids born / registered
+  const totalKidsBorn = useMemo(() => {
+    const breedingBatchKids = goatBreedingRecords.reduce((acc, b) => acc + (Number(b.kids_born) || 0), 0);
+    return Math.max(allOffspringList.length, breedingBatchKids);
+  }, [allOffspringList, goatBreedingRecords]);
 
   const goatMilkRecords = useMemo(() => {
-    if (!goat) return [];
-    const tag = goat.tag_number.trim().toLowerCase();
-    const id = goat.id;
+    if (!activeGoat) return [];
+    const tag = normalizeTag(activeGoat.tag_number);
+    const id = activeGoat.id;
     return milk
-      .filter(m => m.goat_id?.trim().toLowerCase() === tag || m.goat_id === id)
+      .filter(m => {
+        const mTag = normalizeTag(m.goat_id);
+        return (mTag && mTag === tag) || m.goat_id === id;
+      })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [goat, milk]);
+  }, [activeGoat, milk]);
 
   const goatSaleRecord = useMemo(() => {
-    if (!goat) return null;
-    const tag = goat.tag_number.trim().toLowerCase();
-    const id = goat.id;
-    return sales.find(s => s.goat_id?.trim().toLowerCase() === tag || s.goat_id === id) || null;
-  }, [goat, sales]);
+    if (!activeGoat) return null;
+    const tag = normalizeTag(activeGoat.tag_number);
+    const id = activeGoat.id;
+    return sales.find(s => {
+      const sTag = normalizeTag(s.goat_id);
+      return (sTag && sTag === tag) || s.goat_id === id;
+    }) || null;
+  }, [activeGoat, sales]);
 
   // Total milk liters
   const totalMilkLiters = useMemo(() => {
     return goatMilkRecords.reduce((acc, m) => acc + (m.total_liters || (m.morning_liters + m.evening_liters) || 0), 0);
   }, [goatMilkRecords]);
 
-  // Total kids born
-  const totalKidsBorn = useMemo(() => {
-    return goatBreedingRecords.reduce((acc, b) => acc + (b.kids_born || b.registered_kids?.length || 0), 0);
-  }, [goatBreedingRecords]);
-
   // Parents
   const damGoat = useMemo(() => {
-    if (!goat?.dam_tag) return null;
-    const damTag = goat.dam_tag.trim().toLowerCase();
-    return goats.find(g => g.tag_number.trim().toLowerCase() === damTag) || null;
-  }, [goat, goats]);
+    if (!activeGoat?.dam_tag) return null;
+    const damTag = normalizeTag(activeGoat.dam_tag);
+    return goats.find(g => normalizeTag(g.tag_number) === damTag || g.id === activeGoat.dam_tag) || null;
+  }, [activeGoat, goats]);
 
   const sireGoat = useMemo(() => {
-    if (!goat?.sire_tag) return null;
-    const sireTag = goat.sire_tag.trim().toLowerCase();
-    return goats.find(g => g.tag_number.trim().toLowerCase() === sireTag) || null;
-  }, [goat, goats]);
+    if (!activeGoat?.sire_tag) return null;
+    const sireTag = normalizeTag(activeGoat.sire_tag);
+    return goats.find(g => normalizeTag(g.tag_number) === sireTag || g.id === activeGoat.sire_tag) || null;
+  }, [activeGoat, goats]);
 
-  if (!isOpen || !goat) return null;
+  const currentGoat = activeGoat || goat;
+  if (!isOpen || !currentGoat) return null;
 
-  const isFemale = goat.gender === 'Female';
+  const isFemale = currentGoat.gender === 'Female';
   const defaultPhoto = isFemale ? '/images/nav/doe.jpg' : '/jamunapari-goats.png';
 
   const handlePrint = () => {
@@ -165,8 +294,8 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               {/* Photo */}
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-stone-200 dark:border-stone-700 shrink-0 shadow-sm bg-stone-100 dark:bg-stone-800">
                 <img
-                  src={goat.photo_url || defaultPhoto}
-                  alt={goat.tag_number}
+                  src={currentGoat.photo_url || defaultPhoto}
+                  alt={currentGoat.tag_number}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -175,52 +304,52 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-2.5 py-0.5 rounded-lg text-sm sm:text-base font-bold font-mono bg-stone-900 dark:bg-white text-white dark:text-stone-900">
-                    {goat.tag_number}
+                    {currentGoat.tag_number}
                   </span>
-                  {goat.name && goat.name !== 'Unnamed Goat' && (
+                  {currentGoat.name && currentGoat.name !== 'Unnamed Goat' && (
                     <span className="text-sm sm:text-base font-bold text-stone-900 dark:text-white truncate">
-                      {goat.name}
+                      {currentGoat.name}
                     </span>
                   )}
                   <span
                     className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                      goat.gender === 'Female'
+                      currentGoat.gender === 'Female'
                         ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                         : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                     }`}
                   >
-                    {goat.gender === 'Female' ? '♀ Doe / Female' : '♂ Buck / Male'}
+                    {currentGoat.gender === 'Female' ? '♀ Doe / Female' : '♂ Buck / Male'}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                      goat.status === 'Active'
+                      currentGoat.status === 'Active'
                         ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                        : goat.status === 'Pregnant'
+                        : currentGoat.status === 'Pregnant'
                         ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300'
-                        : goat.status === 'Quarantine'
+                        : currentGoat.status === 'Quarantine'
                         ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                        : goat.status === 'Sold'
+                        : currentGoat.status === 'Sold'
                         ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                         : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                     }`}
                   >
-                    ● {goat.status || 'Active'}
+                    ● {currentGoat.status || 'Active'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3 text-xs text-stone-500 dark:text-stone-400 mt-1 flex-wrap">
                   <span className="font-medium text-stone-700 dark:text-stone-300">
-                    Breed: {goat.breed || 'Caprine'}
+                    Breed: {currentGoat.breed || 'Caprine'}
                   </span>
                   <span>•</span>
-                  <span>{calculateAge(goat.dob)}</span>
+                  <span>{calculateAge(currentGoat.dob)}</span>
                   <span>•</span>
-                  <span>Born: {formatDateDisplay(goat.dob)}</span>
-                  {goat.weight_kg && (
+                  <span>Born: {formatDateDisplay(currentGoat.dob)}</span>
+                  {currentGoat.weight_kg && (
                     <>
                       <span>•</span>
                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        {formatWeight(goat.weight_kg)}
+                        {formatWeight(currentGoat.weight_kg)}
                       </span>
                     </>
                   )}
@@ -233,7 +362,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               {onViewPedigree && (
                 <button
                   type="button"
-                  onClick={() => onViewPedigree(goat)}
+                  onClick={() => onViewPedigree(currentGoat)}
                   className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="View pedigree lineage"
                 >
@@ -245,7 +374,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               {onEditGoat && (
                 <button
                   type="button"
-                  onClick={() => onEditGoat(goat)}
+                  onClick={() => onEditGoat(currentGoat)}
                   className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="Edit goat details"
                 >
@@ -322,7 +451,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                 activeTab === 'breeding' ? 'bg-stone-700 dark:bg-stone-200 text-white dark:text-stone-900' : 'bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
               }`}>
-                {goatBreedingRecords.length}
+                {totalKidsBorn > 0 ? totalKidsBorn : goatBreedingRecords.length}
               </span>
             </button>
 
@@ -373,7 +502,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     <Weight className="w-3.5 h-3.5 text-emerald-500" /> Current Weight
                   </span>
                   <div className="text-base sm:text-lg font-bold text-stone-900 dark:text-white mt-1">
-                    {goat.weight_kg ? formatWeight(goat.weight_kg) : '—'}
+                    {currentGoat.weight_kg ? formatWeight(currentGoat.weight_kg) : '—'}
                   </div>
                 </div>
 
@@ -414,34 +543,34 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Tag Number</span>
                     <span className="sm:col-span-2 font-mono font-bold text-stone-900 dark:text-white">
-                      {goat.tag_number}
+                      {currentGoat.tag_number}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Name / Alias</span>
                     <span className="sm:col-span-2 text-stone-900 dark:text-white">
-                      {goat.name || <span className="italic text-stone-400">Unnamed Goat</span>}
+                      {currentGoat.name || <span className="italic text-stone-400">Unnamed Goat</span>}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Breed & Gender</span>
                     <span className="sm:col-span-2 text-stone-900 dark:text-white font-semibold">
-                      {goat.breed} • {goat.gender}
+                      {currentGoat.breed} • {currentGoat.gender}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Date of Birth & Age</span>
                     <span className="sm:col-span-2 text-stone-900 dark:text-white font-mono">
-                      {formatDateDisplay(goat.dob)} ({calculateAge(goat.dob)})
+                      {formatDateDisplay(currentGoat.dob)} ({calculateAge(currentGoat.dob)})
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">Herd Status</span>
                     <span className="sm:col-span-2 font-semibold text-stone-900 dark:text-white">
-                      {goat.status || 'Active'}
-                      {goat.quarantine_start_date && (
+                      {currentGoat.status || 'Active'}
+                      {currentGoat.quarantine_start_date && (
                         <span className="text-amber-600 dark:text-amber-400 text-xs ml-2">
-                          (Quarantine since {formatDateDisplay(goat.quarantine_start_date)})
+                          (Quarantine since {formatDateDisplay(currentGoat.quarantine_start_date)})
                         </span>
                       )}
                     </span>
@@ -451,13 +580,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     <div className="sm:col-span-2 flex items-center gap-3">
                       <div>
                         <span className="text-stone-400 mr-1">Dam:</span>
-                        {goat.dam_tag ? (
+                        {currentGoat.dam_tag ? (
                           <button
                             type="button"
-                            onClick={() => onSelectGoatByTag && onSelectGoatByTag(goat.dam_tag!)}
+                            onClick={() => onSelectGoatByTag && onSelectGoatByTag(currentGoat.dam_tag!)}
                             className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
-                            {goat.dam_tag}
+                            {currentGoat.dam_tag}
                             {damGoat?.name ? ` (${damGoat.name})` : ''}
                             <ExternalLink className="w-3 h-3" />
                           </button>
@@ -468,13 +597,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       <span>•</span>
                       <div>
                         <span className="text-stone-400 mr-1">Sire:</span>
-                        {goat.sire_tag ? (
+                        {currentGoat.sire_tag ? (
                           <button
                             type="button"
-                            onClick={() => onSelectGoatByTag && onSelectGoatByTag(goat.sire_tag!)}
+                            onClick={() => onSelectGoatByTag && onSelectGoatByTag(currentGoat.sire_tag!)}
                             className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
-                            {goat.sire_tag}
+                            {currentGoat.sire_tag}
                             {sireGoat?.name ? ` (${sireGoat.name})` : ''}
                             <ExternalLink className="w-3 h-3" />
                           </button>
@@ -482,6 +611,31 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           <span className="text-stone-400 italic">Not recorded</span>
                         )}
                       </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 p-3 gap-2">
+                    <span className="text-stone-500 dark:text-stone-400 font-medium">Offspring / Kids</span>
+                    <div className="sm:col-span-2">
+                      {allOffspringList.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {allOffspringList.map(k => (
+                            <button
+                              key={k.id}
+                              type="button"
+                              onClick={() => onSelectGoatByTag && onSelectGoatByTag(k.tag)}
+                              className="font-mono text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 px-2 py-0.5 rounded-md hover:bg-purple-100 dark:hover:bg-purple-900/60 cursor-pointer inline-flex items-center gap-1 transition-colors"
+                              title={`View kid #${k.tag}`}
+                            >
+                              <span>#{k.tag}</span>
+                              {k.name && <span className="font-normal text-[11px] opacity-80">({k.name})</span>}
+                              {k.gender && <span className="text-[10px] opacity-75">{k.gender === 'Female' ? '♀' : '♂'}</span>}
+                              {onSelectGoatByTag && <ExternalLink className="w-2.5 h-2.5 opacity-60 ml-0.5" />}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-stone-400 italic">No offspring registered on farm</span>
+                      )}
                     </div>
                   </div>
                   {goatSaleRecord && (
@@ -506,13 +660,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     Veterinary, Checkup & Medication History
                   </h4>
                   <p className="text-xs text-stone-400">
-                    Complete medical dossier and treatment log for {goat.tag_number}
+                    Complete medical dossier and treatment log for {currentGoat.tag_number}
                   </p>
                 </div>
                 {onOpenAddRecord && (
                   <button
                     type="button"
-                    onClick={() => onOpenAddRecord('health', goat.tag_number)}
+                    onClick={() => onOpenAddRecord('health', currentGoat.tag_number)}
                     className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -525,7 +679,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
                   <Stethoscope className="w-8 h-8 text-stone-400 mx-auto" />
                   <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    No veterinary or health logs found for {goat.tag_number}.
+                    No veterinary or health logs found for {currentGoat.tag_number}.
                   </p>
                   <p className="text-[11px] text-stone-400 max-w-sm mx-auto">
                     Record regular deworming, CDT vaccinations, routine health examinations, or medical treatments.
@@ -533,7 +687,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   {onOpenAddRecord && (
                     <button
                       type="button"
-                      onClick={() => onOpenAddRecord('health', goat.tag_number)}
+                      onClick={() => onOpenAddRecord('health', currentGoat.tag_number)}
                       className="mt-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -611,13 +765,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     Reproduction & Kidding History
                   </h4>
                   <p className="text-xs text-stone-400">
-                    Matings, gestation tracking, and offspring for {goat.tag_number} ({goat.gender === 'Female' ? 'Doe' : 'Sire Buck'})
+                    Matings, gestation tracking, and offspring for {currentGoat.tag_number} ({currentGoat.gender === 'Female' ? 'Doe' : 'Sire Buck'})
                   </p>
                 </div>
                 {onOpenAddRecord && (
                   <button
                     type="button"
-                    onClick={() => onOpenAddRecord('breeding', goat.tag_number)}
+                    onClick={() => onOpenAddRecord('breeding', currentGoat.tag_number)}
                     className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -626,18 +780,70 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 )}
               </div>
 
-              {goatBreedingRecords.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
-                  <Baby className="w-8 h-8 text-stone-400 mx-auto" />
-                  <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    No breeding or mating events logged for {goat.tag_number}.
-                  </p>
-                  <p className="text-[11px] text-stone-400 max-w-sm mx-auto">
-                    Track natural and AI service dates, calculate 150-day gestation schedules, and record born kids.
-                  </p>
-                </div>
-              ) : (
+              {/* 1. Offspring / Kids Section */}
+              {allOffspringList.length > 0 && (
                 <div className="space-y-3">
+                  <div className="flex items-center justify-between pb-1 border-b border-stone-200 dark:border-stone-800">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+                      <Baby className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                      <span>Kids &amp; Offspring ({allOffspringList.length})</span>
+                    </h5>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {allOffspringList.map(kid => (
+                      <div
+                        key={kid.id}
+                        className="p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:border-purple-300 dark:hover:border-purple-800 flex items-center justify-between gap-3 shadow-2xs transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-sm text-stone-900 dark:text-white">
+                              #{kid.tag}
+                            </span>
+                            {kid.name && (
+                              <span className="text-xs text-stone-600 dark:text-stone-300">
+                                ({kid.name})
+                              </span>
+                            )}
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+                              {kid.gender || 'Kid'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-stone-500 mt-0.5">
+                            {kid.breed || currentGoat.breed}
+                            {kid.dob ? ` · Born ${formatDateDisplay(kid.dob)}` : ''}
+                            {kid.weight ? ` · ${kid.weight} kg` : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            {kid.status || kid.source}
+                          </span>
+                          {onSelectGoatByTag && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectGoatByTag(kid.tag)}
+                              className="p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-900 dark:hover:text-white transition-colors cursor-pointer"
+                              title={`View kid #${kid.tag}`}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Mating & Gestation Batches */}
+              {goatBreedingRecords.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between pb-1 border-b border-stone-200 dark:border-stone-800">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                      Mating &amp; Gestation Batches ({goatBreedingRecords.length})
+                    </h5>
+                  </div>
                   {goatBreedingRecords.map(b => (
                     <div
                       key={b.id}
@@ -705,6 +911,19 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   ))}
                 </div>
               )}
+
+              {/* 3. Empty State if no offspring and no breeding records */}
+              {allOffspringList.length === 0 && goatBreedingRecords.length === 0 && (
+                <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
+                  <Baby className="w-8 h-8 text-stone-400 mx-auto" />
+                  <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                    No breeding or offspring records found for {currentGoat.tag_number}.
+                  </p>
+                  <p className="text-[11px] text-stone-400 max-w-sm mx-auto">
+                    Track natural and AI service dates, calculate 150-day gestation schedules, and record born kids.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -717,13 +936,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     Daily Milk Lactation Records
                   </h4>
                   <p className="text-xs text-stone-400">
-                    Production logs for Doe {goat.tag_number}
+                    Production logs for Doe {currentGoat.tag_number}
                   </p>
                 </div>
                 {onOpenAddRecord && (
                   <button
                     type="button"
-                    onClick={() => onOpenAddRecord('milk', goat.tag_number)}
+                    onClick={() => onOpenAddRecord('milk', currentGoat.tag_number)}
                     className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -736,7 +955,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
                   <Milk className="w-8 h-8 text-stone-400 mx-auto" />
                   <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                    No milk logs recorded for Doe {goat.tag_number}.
+                    No milk logs recorded for Doe {currentGoat.tag_number}.
                   </p>
                   <p className="text-[11px] text-stone-400 max-w-sm mx-auto">
                     Record morning and evening milking volumes to monitor peak lactation curves.
@@ -785,13 +1004,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     Lineage & Pedigree Architecture
                   </h4>
                   <p className="text-xs text-stone-400">
-                    Parentage and bloodline records for {goat.tag_number}
+                    Parentage and bloodline records for {currentGoat.tag_number}
                   </p>
                 </div>
                 {onViewPedigree && (
                   <button
                     type="button"
-                    onClick={() => onViewPedigree(goat)}
+                    onClick={() => onViewPedigree(currentGoat)}
                     className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <GitFork className="w-3.5 h-3.5" />
@@ -807,7 +1026,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     Direct Lineage (Parents)
                   </span>
                   <span className="text-[11px] text-stone-400">
-                    Breed: {goat.breed}
+                    Breed: {currentGoat.breed}
                   </span>
                 </div>
 
@@ -835,7 +1054,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       </div>
                     ) : (
                       <p className="text-stone-400 italic text-xs">
-                        {goat.dam_tag ? `Dam Tag: ${goat.dam_tag} (Not in registry)` : 'No maternal record entered'}
+                        {currentGoat.dam_tag ? `Dam Tag: ${currentGoat.dam_tag} (Not in registry)` : 'No maternal record entered'}
                       </p>
                     )}
                   </div>
@@ -863,7 +1082,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       </div>
                     ) : (
                       <p className="text-stone-400 italic text-xs">
-                        {goat.sire_tag ? `Sire Tag: ${goat.sire_tag} (Not in registry)` : 'No paternal record entered'}
+                        {currentGoat.sire_tag ? `Sire Tag: ${currentGoat.sire_tag} (Not in registry)` : 'No paternal record entered'}
                       </p>
                     )}
                   </div>
@@ -877,7 +1096,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         <div className="px-6 py-3 bg-stone-50 dark:bg-stone-950 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 shrink-0">
           <div className="flex items-center gap-2">
             <Tag className="w-3.5 h-3.5 text-stone-400" />
-            <span>Tag: <strong className="font-mono font-bold text-stone-800 dark:text-stone-200">{goat.tag_number}</strong></span>
+            <span>Tag: <strong className="font-mono font-bold text-stone-800 dark:text-stone-200">{currentGoat.tag_number}</strong></span>
           </div>
 
           <div className="flex items-center gap-2">

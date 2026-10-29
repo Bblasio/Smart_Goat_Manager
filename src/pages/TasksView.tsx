@@ -1292,18 +1292,32 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
                   {/* Incomplete Tasks with Carry over */}
                   {workerIncompleteTasks.map((task, idx) => {
+                    const isOverdue = Boolean(task.due_date && task.due_date < todayStr);
                     const isCarriedOver = Boolean(carriedOverTasks[task.id]);
                     return (
                       <div
                         key={task.id}
-                        className="p-3 sm:p-3.5 rounded-xl bg-[#fee2e2]/60 dark:bg-rose-950/20 border border-[#fecaca] dark:border-rose-900/50 flex items-center justify-between gap-3"
+                        className={
+                          isOverdue
+                            ? 'p-3 sm:p-3.5 rounded-xl bg-[#fee2e2]/60 dark:bg-rose-950/20 border border-[#fecaca] dark:border-rose-900/50 flex items-center justify-between gap-3'
+                            : 'p-3 sm:p-3.5 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200 dark:border-stone-800/80 flex items-center justify-between gap-3'
+                        }
                       >
                         <div className="flex items-center gap-3">
-                          <X className="w-4 h-4 text-rose-600 shrink-0 stroke-[2.5]" />
+                          {isOverdue ? (
+                            <X className="w-4 h-4 text-rose-600 shrink-0 stroke-[2.5]" />
+                          ) : (
+                            <div className="w-4 h-4 rounded-full border-2 border-stone-300 dark:border-stone-600 shrink-0" />
+                          )}
                           <div>
                             <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug">
                               {workerVisibleDone.length + idx + 1}. {task.title}
                             </div>
+                            {isOverdue && (
+                              <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                Overdue ({task.due_date})
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1318,7 +1332,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                             className={
                               isCarriedOver
                                 ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-stone-100 dark:bg-stone-800 text-stone-400 border-stone-200 dark:border-stone-700 cursor-not-allowed'
-                                : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-rose-100/80 hover:bg-rose-200/80 dark:bg-rose-900/40 dark:hover:bg-rose-800/50 border-rose-300 dark:border-rose-800 text-stone-900 dark:text-stone-100 shadow-2xs cursor-pointer'
+                                : isOverdue
+                                ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-rose-100/80 hover:bg-rose-200/80 dark:bg-rose-900/40 dark:hover:bg-rose-800/50 border-rose-300 dark:border-rose-800 text-stone-900 dark:text-stone-100 shadow-2xs cursor-pointer'
+                                : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 shadow-2xs cursor-pointer'
                             }
                           >
                             {isCarriedOver ? '✓ Carried over' : 'Carry over'}
@@ -1482,18 +1498,32 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     ))}
 
                     {vIncompleteTasks.map((task, idx) => {
+                      const isOverdue = Boolean(task.due_date && task.due_date < todayStr);
                       const isCarriedOver = Boolean(carriedOverTasks[task.id]);
                       return (
                         <div
                           key={task.id}
-                          className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-3"
+                          className={
+                            isOverdue
+                              ? 'p-3 sm:p-3.5 rounded-xl bg-[#fee2e2]/60 dark:bg-rose-950/20 border border-[#fecaca] dark:border-rose-900/50 flex items-center justify-between gap-3'
+                              : 'p-3 sm:p-3.5 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200 dark:border-stone-800/80 flex items-center justify-between gap-3'
+                          }
                         >
                           <div className="flex items-center gap-3">
-                            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                            {isOverdue ? (
+                              <X className="w-4 h-4 text-rose-600 shrink-0 stroke-[2.5]" />
+                            ) : (
+                              <div className="w-4 h-4 rounded-full border-2 border-stone-300 dark:border-stone-600 shrink-0" />
+                            )}
                             <div>
                               <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug">
                                 {vDoneTasks.length + idx + 1}. {task.title}
                               </div>
+                              {isOverdue && (
+                                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                  Overdue ({task.due_date})
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -1508,7 +1538,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                               className={
                                 isCarriedOver
                                   ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-stone-100 dark:bg-stone-800 text-stone-400 border-stone-200 dark:border-stone-700 cursor-not-allowed'
-                                  : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-amber-100/80 hover:bg-amber-200/80 dark:bg-amber-900/40 border-amber-300 dark:border-amber-800 text-stone-900 dark:text-stone-100 cursor-pointer shadow-2xs'
+                                  : isOverdue
+                                  ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-rose-100/80 hover:bg-rose-200/80 dark:bg-rose-900/40 border-rose-300 dark:border-rose-800 text-stone-900 dark:text-stone-100 cursor-pointer shadow-2xs'
+                                  : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 cursor-pointer shadow-2xs'
                               }
                             >
                               {isCarriedOver ? '✓ Carried over' : 'Carry over'}

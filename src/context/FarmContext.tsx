@@ -26,7 +26,8 @@ import {
   VaccinationEvent,
   SupplierRecord,
   SupplyTransactionRecord,
-  SupplyItemType
+  SupplyItemType,
+  DailyReportRecord
 } from '../types';
 import {
   initialFarmUser,
@@ -279,6 +280,11 @@ interface FarmContextType {
     }
   ) => Promise<SupplyTransactionRecord>;
   deleteSupplyTransaction: (id: string) => Promise<void>;
+  dailyReports: DailyReportRecord[];
+  submitDailyReport: (report: Omit<DailyReportRecord, 'id' | 'created_at'>) => Promise<void>;
+  acknowledgeDailyReport: (reportId: string) => Promise<void>;
+  carryOverTask: (taskId: string, reason?: string) => Promise<void>;
+  remindReporter: (role: 'Staff' | 'Vet') => Promise<void>;
 }
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
@@ -567,7 +573,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const todayStr = new Date().toISOString().split('T')[0];
       const sanitizedLoaded = loaded.filter(t => {
         if (!t) return false;
-        const titleLower = (t.title || '').toLowerCase();
+        const titleLower = (t.title || '').trim().toLowerCase();
+        if (titleLower === 'farm task' || titleLower === 'sample task' || titleLower === 'test task') return false;
         const descLower = (t.description || '').toLowerCase();
         const isQuar =
           titleLower.includes('quarantine') ||
@@ -580,12 +587,31 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return true;
       });
       const dailyChores = getDailyFarmOperationTasks(todayStr, false);
-      const existingIds = new Set(sanitizedLoaded.map(t => t.id));
-      const toAdd = dailyChores.filter(c => !existingIds.has(c.id));
+      const existingTitles = new Set(sanitizedLoaded.map(t => (t.title || '').trim().toLowerCase()));
+      const toAdd = dailyChores.filter(c => !existingTitles.has((c.title || '').trim().toLowerCase()));
       return toAdd.length > 0 ? [...toAdd, ...sanitizedLoaded] : sanitizedLoaded;
     } catch {
       return getDailyFarmOperationTasks(new Date().toISOString().split('T')[0], false);
     }
+  });
+
+  const [dailyReports, setDailyReports] = useState<DailyReportRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sgm_daily_reports');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          // Filter out legacy dummy/mock reports
+          return parsed.filter(
+            r =>
+              !r.notes?.includes('Rain started at noon') &&
+              !r.reported_issues?.includes('Goat 014 off feed') &&
+              !r.incomplete_reasons?.['tsk-clean-pens']
+          );
+        }
+      }
+    } catch {}
+    return [];
   });
 
   // Helper to validate and sanitize kid growth records, eliminating corrupt phantom rows
@@ -2386,6 +2412,30 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setQuarantineRecords(parsedQuar);
     }
 
+    // Daily Reports
+    const rawReports = mergeRawEntity('daily_reports', ['reports', 'daily_report']);
+    if (rawReports) {
+      const parsedReports: DailyReportRecord[] = Object.entries(rawReports).map(([k, val]: [string, any]) => ({
+        id: k,
+        date: val.date || new Date().toISOString().split('T')[0],
+        role: val.role || 'Staff',
+        reporter_name: val.reporter_name || (val.role === 'Vet' ? 'Attending Veterinarian' : 'Farm staff'),
+        submitted_at: val.submitted_at || undefined,
+        status: val.status === 'submitted' ? 'submitted' : 'not_submitted',
+        is_acknowledged: Boolean(val.is_acknowledged),
+        acknowledged_at: val.acknowledged_at || undefined,
+        acknowledged_by: val.acknowledged_by || undefined,
+        notes: val.notes || '',
+        incomplete_reasons: val.incomplete_reasons || {},
+        reported_issues: Array.isArray(val.reported_issues) ? val.reported_issues : [],
+        created_at: val.created_at || new Date().toISOString(),
+      }));
+      if (parsedReports.length > 0) {
+        setDailyReports(parsedReports);
+        safeSetItem('sgm_daily_reports', JSON.stringify(parsedReports));
+      }
+    }
+
     // Ensure all parsed records from the database snapshot are safely backed up in local cache
     const cacheBackup = {
       goats: parsedGoats,
@@ -4080,6 +4130,111 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updated;
     });
     await syncRemoveFromRtdb('farm_tasks', taskId);
+  };
+
+  const submitDailyReport = async (reportData: Omit<DailyReportRecord, 'id' | 'created_at'>) => {
+    const id = `rep-${reportData.role.toLowerCase()}-${reportData.date}`;
+    const newReport: DailyReportRecord = {
+      ...reportData,
+      id,
+      created_at: new Date().toISOString(),
+      submitted_at: reportData.submitted_at || new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+      status: 'submitted',
+    };
+
+    setDailyReports(prev => {
+      const filtered = prev.filter(r => r.id !== id);
+      const updated = [newReport, ...filtered];
+      safeSetItem('sgm_daily_reports', JSON.stringify(updated));
+      return updated;
+    });
+
+    await syncWriteToRtdb('daily_reports', id, newReport);
+    await logActivity(
+      `Reported daily ${reportData.role.toLowerCase()} report by ${reportData.reporter_name}`,
+      'General',
+      `Submitted at ${newReport.submitted_at}. Notes: ${reportData.notes || 'None'}`
+    );
+  };
+
+  const acknowledgeDailyReport = async (reportId: string) => {
+    const currentUserName = user?.owner_name || 'Farm Owner';
+    const nowIso = new Date().toISOString();
+    let targetRole = 'Staff';
+
+    setDailyReports(prev => {
+      const updated = prev.map(r => {
+        if (r.id === reportId) {
+          targetRole = r.role;
+          return {
+            ...r,
+            is_acknowledged: true,
+            acknowledged_at: nowIso,
+            acknowledged_by: currentUserName,
+          };
+        }
+        return r;
+      });
+      safeSetItem('sgm_daily_reports', JSON.stringify(updated));
+      return updated;
+    });
+
+    await syncWriteToRtdb('daily_reports', reportId, {
+      is_acknowledged: true,
+      acknowledged_at: nowIso,
+      acknowledged_by: currentUserName,
+    });
+
+    await logActivity(
+      `Owner acknowledged ${targetRole} daily report`,
+      'General',
+      `Acknowledged by ${currentUserName}`
+    );
+  };
+
+  const carryOverTask = async (taskId: string, reason?: string) => {
+    const target = farmTasks.find(t => t.id === taskId);
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+    setFarmTasks(prev => {
+      const updated = prev.map(t => {
+        if (t.id === taskId) {
+          return {
+            ...t,
+            due_date: tomorrowStr,
+            urgency: 'routine' as const,
+            description: `${t.description || ''} (Carried over: ${reason || 'Not completed'})`.trim(),
+          };
+        }
+        return t;
+      });
+      safeSetItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      return updated;
+    });
+
+    await syncWriteToRtdb('farm_tasks', taskId, {
+      due_date: tomorrowStr,
+      urgency: 'routine',
+      description: `${target?.description || ''} (Carried over: ${reason || 'Not completed'})`.trim(),
+    });
+
+    await logActivity(
+      `Carried over task: "${target?.title || taskId}" to tomorrow`,
+      'Task',
+      `Rescheduled to ${tomorrowStr}. Reason: ${reason || 'Not completed'}`
+    );
+  };
+
+  const remindReporter = async (role: 'Staff' | 'Vet') => {
+    const roleLabel = role === 'Staff' ? 'Farm Staff' : 'Veterinarian';
+    await logActivity(
+      `Sent reminder to ${roleLabel} for daily report submission`,
+      'General',
+      `Pending evening report submission reminder`
+    );
   };
 
   // PRE-BREEDING DOE FLUSHING & BUCK CONDITIONING ACTIONS (Fully stored and synced in Realtime Database)
@@ -5969,6 +6124,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only the Farm Owner can edit feed item details.');
     }
+    if (updates.quantity !== undefined && Number(updates.quantity) < 0) {
+      throw new Error('Usage exceeds available store stock: Feed stock balance cannot be negative.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
     let fullRecord: FeedRecord | undefined;
@@ -6150,6 +6308,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole !== 'Owner' && !isOperationalUpdate) {
       throw new Error('Permission denied: Only the Farm Owner can edit fodder resource details.');
     }
+    if (updates.quantity !== undefined && Number(updates.quantity) < 0) {
+      throw new Error('Usage exceeds available store stock: Fodder stock balance cannot be negative.');
+    }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
     let fullRecord: FodderRecord | undefined;
@@ -6294,6 +6455,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isOnlyQtyOrNotes = Object.keys(updates).every(k => k === 'quantity' || k === 'notes' || k === 'cost_per_unit' || k === 'last_restocked');
     if (activeRole !== 'Owner' && activeRole !== 'Vet' && activeStaffUser?.role !== 'Vet' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only the Farm Owner or Veterinarian can edit medication item details.');
+    }
+    if (updates.quantity !== undefined && Number(updates.quantity) < 0) {
+      throw new Error('Usage exceeds available store stock: Medication balance cannot be negative.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
@@ -6587,6 +6751,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
     if (activeRole === 'Staff' && !isOnlyQtyOrNotes) {
       throw new Error('Permission denied: Only Farm Managers and Owners can edit farm input item details.');
+    }
+    if (updates.quantity !== undefined && Number(updates.quantity) < 0) {
+      throw new Error('Usage exceeds available store stock: Farm input balance cannot be negative.');
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
 
@@ -8074,6 +8241,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supplyTransactions,
         addSupplyTransaction,
         deleteSupplyTransaction,
+        dailyReports,
+        submitDailyReport,
+        acknowledgeDailyReport,
+        carryOverTask,
+        remindReporter,
       }}
     >
       {children}

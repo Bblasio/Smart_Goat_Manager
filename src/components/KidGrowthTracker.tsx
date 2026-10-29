@@ -24,7 +24,9 @@ import {
   ShieldCheck,
   Award,
   GitFork,
-  UserCheck
+  UserCheck,
+  Baby,
+  X,
 } from 'lucide-react';
 import { PedigreeTreeModal } from './PedigreeTreeModal';
 import { KidGrowthTrajectoryModal } from './KidGrowthTrajectoryModal';
@@ -43,6 +45,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     breeding,
     updateBreeding,
     activeRole,
+    logActivity,
   } = useFarm();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
@@ -60,7 +63,114 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [selectedTrajectoryKid, setSelectedTrajectoryKid] = useState<KidGrowthRecord | null>(null);
   const [selectedPedigreeKid, setSelectedPedigreeKid] = useState<KidGrowthRecord | null>(null);
 
+  // Simple Add Kid to Kids Registry State
+  const [showAddKidModal, setShowAddKidModal] = useState(false);
+  const [kidMotherTag, setKidMotherTag] = useState('');
+  const [kidFatherTag, setKidFatherTag] = useState('');
+  const [kidTagNumber, setKidTagNumber] = useState('');
+  const [kidDob, setKidDob] = useState(() => new Date().toISOString().split('T')[0]);
+  const [kidGender, setKidGender] = useState<'Male' | 'Female'>('Female');
+  const [kidBirthWeight, setKidBirthWeight] = useState<string>('3.2');
+  const [kidCurrentWeight, setKidCurrentWeight] = useState<string>('3.2');
+
+  const availableMotherOptions = useMemo(() => {
+    return goats.filter(
+      g => g.gender === 'Female' && g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold'
+    );
+  }, [goats]);
+
+  const availableFatherOptions = useMemo(() => {
+    return goats.filter(
+      g => g.gender === 'Male' && g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold'
+    );
+  }, [goats]);
+
+  const handleSaveNewKid = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanKidTag = kidTagNumber.trim().replace(/^#+/, '').toUpperCase();
+    if (!cleanKidTag) {
+      showToast('Enter a kid tag number', 'error');
+      return;
+    }
+
+    const alreadyExistsInNursery = kidGrowthRecords.some(k => k.kid_tag.toUpperCase() === cleanKidTag);
+    if (alreadyExistsInNursery) {
+      showToast(`Kid #${cleanKidTag} already exists in the kids registry.`, 'error');
+      return;
+    }
+
+    const cleanMotherTag = kidMotherTag.trim().replace(/^#+/, '').toUpperCase();
+    const cleanFatherTag = kidFatherTag.trim().replace(/^#+/, '').toUpperCase();
+    const birthWt = parseFloat(kidBirthWeight) || 3.0;
+    const currentWt = parseFloat(kidCurrentWeight) || birthWt;
+
+    const motherGoat = goats.find(g => g.tag_number.toUpperCase() === cleanMotherTag);
+    const fatherGoat = goats.find(g => g.tag_number.toUpperCase() === cleanFatherTag);
+    const breed = motherGoat?.breed || fatherGoat?.breed || 'Boer';
+
+    await runWithLoading(
+      async () => {
+        // Enrolls kid ONLY into the kids registry (nursery).
+        // Farm adult herd records remain intact until kid is explicitly released to the herd.
+        await addKidGrowthRecord({
+          kid_tag: cleanKidTag,
+          kid_name: `Kid ${cleanKidTag}`,
+          gender: kidGender,
+          breed,
+          dob: kidDob,
+          dam_tag: cleanMotherTag || undefined,
+          dam_name: motherGoat?.name,
+          sire_tag: cleanFatherTag || undefined,
+          sire_name: fatherGoat?.name,
+          birth_weight_kg: birthWt,
+          thirty_day_weight_kg: currentWt,
+          status: 'Nursing',
+        });
+
+        await logActivity(
+          `Registered kid #${cleanKidTag} to kids registry (Mother: #${cleanMotherTag || 'N/A'}, Father: #${cleanFatherTag || 'N/A'}, Birth: ${birthWt}kg, Current: ${currentWt}kg)`,
+          'Breeding'
+        );
+
+        showToast(`Kid #${cleanKidTag} added to kids registry`, 'success');
+        setShowAddKidModal(false);
+        setKidTagNumber('');
+        setKidMotherTag('');
+        setKidFatherTag('');
+        setKidBirthWeight('3.2');
+        setKidCurrentWeight('3.2');
+      },
+      'Registering Kid...',
+      `Adding #${cleanKidTag} to nursery records`
+    );
+  };
+
   const todayStr = new Date().toISOString().split('T')[0];
+
+  // Release to Herd Modal State
+  const [kidToRelease, setKidToRelease] = useState<KidGrowthRecord | null>(null);
+  const [releaseGroup, setReleaseGroup] = useState<string>('Group A');
+  const [customReleaseGroup, setCustomReleaseGroup] = useState<string>('');
+  const [weanTargetGroup, setWeanTargetGroup] = useState<string>('Group A');
+
+  // Farm groups available for herd assignment
+  const availableFarmGroups = useMemo(() => {
+    const groupSet = new Set<string>();
+    ['Group A', 'Group B', 'Group C', 'Group D', 'Group E'].forEach(g => groupSet.add(g));
+    goats.forEach(g => {
+      if (g.group && typeof g.group === 'string' && g.group.trim()) {
+        groupSet.add(g.group.trim());
+      }
+    });
+    return Array.from(groupSet);
+  }, [goats]);
+
+  const openReleaseModal = (kid: KidGrowthRecord) => {
+    setKidToRelease(kid);
+    const dam = kid.dam_tag ? goats.find(g => g.tag_number.toUpperCase() === kid.dam_tag?.toUpperCase()) : null;
+    setReleaseGroup(dam?.group || 'Group A');
+    setCustomReleaseGroup('');
+  };
 
   // Wean / Update Weight Form State
   const [weanDate, setWeanDate] = useState(todayStr);
@@ -78,6 +188,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     });
     return Array.from(set);
   }, [kidGrowthRecords]);
+
 
   // Helper: calculate kid age in days
   const calculateAgeDays = (dobStr: string): number => {
@@ -214,6 +325,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     setWeanStatus(kid.status || 'Weaned');
     setWeanNotes(kid.notes || '');
     setMoveToHerdInWeanModal(kid.status === 'Retained');
+    const dam = kid.dam_tag ? goats.find(g => g.tag_number.toUpperCase() === kid.dam_tag?.toUpperCase()) : null;
+    setWeanTargetGroup(dam?.group || 'Group A');
     setShowWeanModal(true);
   };
 
@@ -241,6 +354,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         // Move from nursery/weaning to adult herd if requested or status set to Retained
         if (weanStatus === 'Retained' || moveToHerdInWeanModal) {
           const cleanTag = selectedKid.kid_tag.toUpperCase();
+          const targetGroup = weanTargetGroup || 'Group A';
           const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
           if (!existing) {
             await addGoat({
@@ -251,13 +365,18 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
               dob: selectedKid.dob,
               weight_kg: Number(updates.weaning_weight_kg || selectedKid.weaning_weight_kg || selectedKid.thirty_day_weight_kg || selectedKid.birth_weight_kg || 15),
               status: 'Active',
+              group: targetGroup,
               dam_tag: selectedKid.dam_tag || undefined,
               sire_tag: selectedKid.sire_tag || undefined,
             });
           }
           // When kid is moved to adult herd, delete from kids nursery records
           await deleteKidGrowthRecord(selectedKid.id);
-          showToast(`Kid ${selectedKid.kid_tag} moved to adult herd and cleared from nursery.`, 'success');
+          await logActivity(
+            `Released kid #${cleanTag} from nursery to adult herd into ${targetGroup}`,
+            'Breeding'
+          );
+          showToast(`Kid #${selectedKid.kid_tag} released to ${targetGroup} in adult herd and cleared from nursery.`, 'success');
           setShowWeanModal(false);
           setSelectedKid(null);
           return;
@@ -274,8 +393,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     );
   };
 
-  // Graduate kid into main adult herd
-  const handleGraduateKidToAdult = async (kid: KidGrowthRecord) => {
+  // Graduate / Release kid into main adult herd with target group selection
+  const handleGraduateKidToAdult = async (kid: KidGrowthRecord, targetGroup: string = 'Group A') => {
     await runWithLoading(
       async () => {
         const cleanTag = kid.kid_tag.toUpperCase();
@@ -295,6 +414,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           dob: kid.dob,
           weight_kg: Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 15),
           status: 'Active',
+          group: targetGroup,
           dam_tag: kid.dam_tag || undefined,
           sire_tag: kid.sire_tag || undefined,
         });
@@ -302,12 +422,18 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         // Delete from nursery records so it's not duplicated
         await deleteKidGrowthRecord(kid.id);
 
-        showToast(`Kid ${kid.kid_tag} graduated to adult herd and cleared from nursery.`, 'success');
+        await logActivity(
+          `Released kid #${cleanTag} from nursery to adult herd into ${targetGroup}`,
+          'Breeding'
+        );
+
+        showToast(`Kid #${kid.kid_tag} released to ${targetGroup} in adult herd and graduated from nursery.`, 'success');
       },
-      `Graduating kid ${kid.kid_tag} to active herd...`,
+      `Releasing kid ${kid.kid_tag} to ${targetGroup}...`,
       'Promoting young livestock to primary adult registry'
     );
   };
+
 
   return (
     <div className="space-y-6">
@@ -327,6 +453,20 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Add Kids Button on Kids Registry */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-add-kid-nursery"
+            onClick={() => setShowAddKidModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+            title="Add new kid to nursery records"
+          >
+            <Baby className="w-4 h-4" />
+            <span>Add Kids</span>
+          </button>
         </div>
       </div>
 
@@ -647,12 +787,12 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                             <button
                               type="button"
                               id={`btn-graduate-kid-${kid.id}`}
-                              onClick={() => handleGraduateKidToAdult(kid)}
+                              onClick={() => openReleaseModal(kid)}
                               className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs"
-                              title="Promote / Graduate Kid to Main Adult Goat Registry"
+                              title="Release Kid to Main Adult Goat Registry"
                             >
                               <UserCheck className="w-3.5 h-3.5" />
-                              <span className="hidden md:inline">To Herd</span>
+                              <span className="hidden md:inline">Release to Herd</span>
                             </button>
                           )}
                           {isOwner && (
@@ -808,7 +948,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 </select>
               </div>
 
-              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200 dark:border-stone-700/80">
+              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200 dark:border-stone-700/80 space-y-2.5">
                 <label className="flex items-center gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -819,13 +959,30 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   />
                   <div>
                     <span className="text-xs text-stone-800 dark:text-stone-200 font-bold block">
-                      Move kid from nursery to adult herd
+                      Release kid from nursery to adult herd
                     </span>
                     <span className="text-[11px] text-stone-500 dark:text-stone-400 block">
                       Enrolls kid into the adult herd registry and increases farm headcount.
                     </span>
                   </div>
                 </label>
+
+                {(moveToHerdInWeanModal || weanStatus === 'Retained') && (
+                  <div className="pt-2 border-t border-stone-200 dark:border-stone-700/60 space-y-1 animate-in fade-in">
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                      Target Herd Group for Released Kid *
+                    </label>
+                    <select
+                      value={weanTargetGroup}
+                      onChange={e => setWeanTargetGroup(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-emerald-500"
+                    >
+                      {availableFarmGroups.map(grp => (
+                        <option key={grp} value={grp}>{grp}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -861,8 +1018,279 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         </div>
       )}
 
+      {/* Simple Add Kid to Kids Registry Modal */}
+      {showAddKidModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Baby className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">Add Kid to Registry</h3>
+                  <p className="text-xs text-stone-500">Record lineage, birth weight and current weight</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddKidModal(false)}
+                className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveNewKid} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Mother Tag (Dam)
+                  </label>
+                  <select
+                    value={kidMotherTag}
+                    onChange={e => setKidMotherTag(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  >
+                    <option value="">Select Dam (Female)</option>
+                    {availableMotherOptions.map(m => (
+                      <option key={m.id} value={m.tag_number}>
+                        #{m.tag_number} - {m.name} ({m.breed})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Father Tag (Sire)
+                  </label>
+                  <select
+                    value={kidFatherTag}
+                    onChange={e => setKidFatherTag(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  >
+                    <option value="">Select Sire (Male)</option>
+                    {availableFatherOptions.map(f => (
+                      <option key={f.id} value={f.tag_number}>
+                        #{f.tag_number} - {f.name} ({f.breed})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Kid Tag Number <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. KD-102"
+                    value={kidTagNumber}
+                    onChange={e => setKidTagNumber(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Date of Birth <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={kidDob}
+                    onChange={e => setKidDob(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Gender <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={kidGender}
+                    onChange={e => setKidGender(e.target.value as 'Male' | 'Female')}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  >
+                    <option value="Female">Female (Doe Kid)</option>
+                    <option value="Male">Male (Buck Kid)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Weight at Birth (kg) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="15"
+                    required
+                    value={kidBirthWeight}
+                    onChange={e => setKidBirthWeight(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                    Current Weight (kg) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="40"
+                    required
+                    value={kidCurrentWeight}
+                    onChange={e => setKidCurrentWeight(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-stone-100 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setShowAddKidModal(false)}
+                  className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  Save Kid
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Release Kid to Adult Herd Modal */}
+      {kidToRelease && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">Release Kid to Herd</h3>
+                  <p className="text-xs text-stone-500">Choose adult herd group for graduation</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKidToRelease(null)}
+                className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 text-xs space-y-1.5">
+              <div className="flex justify-between items-center">
+                <span className="text-stone-500">Kid Tag:</span>
+                <span className="font-bold text-stone-900 dark:text-white">#{kidToRelease.kid_tag} {kidToRelease.kid_name ? `(${kidToRelease.kid_name})` : ''}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-stone-500">Breed & Gender:</span>
+                <span className="font-semibold text-stone-700 dark:text-stone-300">{kidToRelease.breed} • {kidToRelease.gender}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-stone-500">Current Weight:</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">
+                  {kidToRelease.weaning_weight_kg || kidToRelease.thirty_day_weight_kg || kidToRelease.birth_weight_kg || 15} kg
+                </span>
+              </div>
+              {kidToRelease.dam_tag && (
+                <div className="flex justify-between items-center">
+                  <span className="text-stone-500">Dam (Mother):</span>
+                  <span className="font-medium text-stone-700 dark:text-stone-300">#{kidToRelease.dam_tag}</span>
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                const effectiveGroup = releaseGroup === '__custom__' ? customReleaseGroup.trim() || 'Group A' : releaseGroup;
+                await handleGraduateKidToAdult(kidToRelease, effectiveGroup);
+                setKidToRelease(null);
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Select Herd Group to Release Kid Into *
+                </label>
+                <select
+                  value={releaseGroup}
+                  onChange={e => setReleaseGroup(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-emerald-500"
+                >
+                  {availableFarmGroups.map(grp => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Enter Custom Group Name...</option>
+                </select>
+              </div>
+
+              {releaseGroup === '__custom__' && (
+                <div className="animate-in fade-in">
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Custom Group Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Group F, Milking Herd, Weaner Pen"
+                    value={customReleaseGroup}
+                    onChange={e => setCustomReleaseGroup(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-medium focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-stone-100 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setKidToRelease(null)}
+                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  <span>Release to Herd</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Kid Weight Trajectory & ADG Performance Modal */}
       <KidGrowthTrajectoryModal
+
+
         isOpen={!!selectedTrajectoryKid}
         onClose={() => setSelectedTrajectoryKid(null)}
         kid={selectedTrajectoryKid}

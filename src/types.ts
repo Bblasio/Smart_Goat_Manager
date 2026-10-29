@@ -268,6 +268,22 @@ export interface FarmTaskItem {
   created_at: string;
 }
 
+export interface DailyReportRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  role: 'Staff' | 'Vet';
+  reporter_name: string;
+  submitted_at?: string; // e.g. "6:45 PM" or ISO string
+  status: 'submitted' | 'not_submitted';
+  is_acknowledged: boolean;
+  acknowledged_at?: string;
+  acknowledged_by?: string;
+  notes?: string;
+  incomplete_reasons?: Record<string, string>; // taskId -> reason
+  reported_issues?: string[]; // e.g. ["Goat 014 off feed", "Hay stock running low", "Pen 3 gate broken"]
+  created_at: string;
+}
+
 export interface MilkRecord {
   id: string;
   goat_id: string;

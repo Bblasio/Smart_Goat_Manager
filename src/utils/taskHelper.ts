@@ -210,6 +210,18 @@ export function getDailyFarmOperationTasks(
       created_at: todayStr,
     },
     {
+      id: `daily-chore-health-inspection-${todayStr}`,
+      title: 'Daily Herd Health & Vital Signs Inspection',
+      category: 'routine',
+      description: 'Conduct morning pen walk-through, observe herd behavior, check for off-feed or limping animals, and verify eye/FAMACHA scores.',
+      due_date: todayStr,
+      urgency: 'due_today',
+      is_important: true,
+      is_completed: false,
+      created_by: 'Daily Operations',
+      created_at: todayStr,
+    },
+    {
       id: `daily-chore-evening-lockdown-${todayStr}`,
       title: 'Evening Feeding & Pen Lockdown',
       category: 'feeding',

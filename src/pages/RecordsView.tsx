@@ -44,7 +44,8 @@ import {
   Sparkles,
   Package,
   Stethoscope,
-  BadgeCheck
+  BadgeCheck,
+  Baby,
 } from 'lucide-react';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { FarmReportModal } from '../components/FarmReportModal';
@@ -91,6 +92,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     farmName,
     user,
     goats,
+    addGoat,
     updateGoat,
     bulkUpdateGoats,
     bulkDeleteGoats,
@@ -108,6 +110,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     addKidGrowthRecord,
     updateBreeding,
     mortalities = [],
+    logActivity,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const isManagement = activeRole === 'Owner' || activeRole === 'Vet';
@@ -117,6 +120,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const { currency, weightUnit, milkUnit, formatCurrency, formatWeight, formatMilk } = useUnits();
 
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'goats');
+
 
   useEffect(() => {
     if (initialTab) {
@@ -2466,6 +2470,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
       {/* Kidding / Delivery Modal */}
       <RecordKiddingModal
+
         isOpen={!!selectedBreedingForDelivery}
         onClose={() => setSelectedBreedingForDelivery(null)}
         breedingRecord={selectedBreedingForDelivery}

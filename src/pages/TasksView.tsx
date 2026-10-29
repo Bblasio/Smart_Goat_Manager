@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
+  AlertCircle,
   History,
   Calendar,
   Filter,
@@ -27,16 +28,18 @@ import {
   Check,
   Tag,
   Trash2,
-  Edit2,
   Eye,
   User,
   Users,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import { AppView, FarmTaskItem, GoatRecord } from '../types';
-import { suggestTaskTagAndCategory, GoatTaskSuggestion } from '../utils/taskHelper';
+import { AppView, FarmTaskItem, GoatRecord, FarmActivity, WorkerRecord } from '../types';
+import { suggestTaskTagAndCategory, GoatTaskSuggestion, getDailyFarmOperationTasks } from '../utils/taskHelper';
 import { getQuarantineActionForDay } from '../utils/quarantineHelper';
 
-export type TaskTab = 'today' | 'history';
+export type TaskTab = 'today_reports' | 'scheduled' | 'history';
 export type AssigneeFilter = 'all' | 'staff' | 'vet';
 export type TaskCategory = 'all' | 'feeding' | 'routine' | 'vaccination' | 'deworming' | 'breeding' | 'medical' | 'hoof' | 'farm_record';
 export type TaskUrgency = 'overdue' | 'due_today' | 'upcoming' | 'routine';
@@ -63,6 +66,12 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     deleteFarmTask,
     toggleTaskDone,
     activities,
+    workers,
+    dailyReports,
+    acknowledgeDailyReport,
+    carryOverTask,
+    remindReporter,
+    vaccinationEvents,
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
@@ -79,7 +88,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     } catch {}
   }, []);
 
-  const [activeTab, setActiveTab] = useState<TaskTab>('today');
+  const [activeTab, setActiveTab] = useState<TaskTab>('today_reports');
+  const [expandStaffDone, setExpandStaffDone] = useState(false);
+  const [expandVetDone, setExpandVetDone] = useState(false);
+  const [carriedOverTasks, setCarriedOverTasks] = useState<Record<string, boolean>>({});
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -490,20 +502,29 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
         return;
       }
 
-      // 2. Staff cannot mark daily tasks done before 5:30 PM (evening lockdown)
+      // 2. Evening lockdown tasks can only be completed at the end of the day (from 5:30 PM)
+      // Morning and daytime chores (feeding, cleaning, kid care, field chores, etc.) can be marked done realistically in morning or afternoon
       if (activeRole === 'Staff' || activeStaffUser?.role === 'Staff') {
         const isDueToday = !targetTask.due_date || targetTask.due_date === todayStr;
         if (isDueToday) {
-          const now = new Date();
-          const currentHour = now.getHours();
-          const currentMin = now.getMinutes();
-          if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
-            showToast('Can only be completed on the evening', 'error');
-            return;
+          const titleLower = (targetTask.title || '').toLowerCase();
+          const isEveningTask =
+            titleLower.includes('evening') ||
+            titleLower.includes('lockdown') ||
+            titleLower.includes('night') ||
+            titleLower.includes('pen lockdown');
+
+          if (isEveningTask) {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMin = now.getMinutes();
+            if (currentHour < 17 || (currentHour === 17 && currentMin < 30)) {
+              showToast('Can only be completed at the end of the day', 'error');
+              return;
+            }
           }
         }
       }
-      // Note: Overdue tasks bypass the 5:30 PM lockdown and can be marked done anytime!
     }
 
     const currentUserName = activeStaffUser?.full_name || (activeRole === 'Owner' ? (user?.owner_name || 'Farm Owner') : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
@@ -643,11 +664,36 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       });
   }, [allTasks, assigneeFilter, selectedCategory, searchQuery]);
 
+  // Filter future tasks added by owner or scheduled for future dates (Scheduled Tab)
+  const futureScheduledTasks = useMemo(() => {
+    return allTasks
+      .filter(t => {
+        if (t.is_completed) return false;
+        if (!t.due_date || t.due_date <= todayStr) return false;
+        if (assigneeFilter === 'staff' && !isStaffTask(t)) return false;
+        if (assigneeFilter === 'vet' && !isVetTask(t)) return false;
+        if (selectedCategory !== 'all' && t.category !== selectedCategory) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchTitle = (t.title || '').toLowerCase().includes(q);
+          const matchGoat = (t.goat_id || '').toLowerCase().includes(q);
+          const matchDesc = (t.description || '').toLowerCase().includes(q);
+          return matchTitle || matchGoat || matchDesc;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
+  }, [allTasks, assigneeFilter, selectedCategory, searchQuery, todayStr]);
+
   // Aggregate counts
   const pendingCount = allTasks.filter(t => !t.is_completed).length;
   const staffPendingCount = allTasks.filter(t => !t.is_completed && isStaffTask(t)).length;
   const vetPendingCount = allTasks.filter(t => !t.is_completed && isVetTask(t)).length;
   const overdueCount = allTasks.filter(t => !t.is_completed && t.due_date && t.due_date < todayStr).length;
+
+  const futureScheduledCount = allTasks.filter(t => !t.is_completed && t.due_date && t.due_date > todayStr).length;
+  const futureStaffCount = allTasks.filter(t => !t.is_completed && t.due_date && t.due_date > todayStr && isStaffTask(t)).length;
+  const futureVetCount = allTasks.filter(t => !t.is_completed && t.due_date && t.due_date > todayStr && isVetTask(t)).length;
 
   const completedCount = allTasks.filter(t => t.is_completed).length;
   const staffCompletedCount = allTasks.filter(t => t.is_completed && isStaffTask(t)).length;
@@ -691,187 +737,921 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     return activeStaffUser?.full_name || 'Blasio';
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
-      {/* Top Banner */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-xs transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 border border-stone-200 dark:border-stone-700 shadow-sm bg-stone-100 dark:bg-stone-800">
-              <img
-                src="/images/nav/tasks.jpg"
-                alt="Tasks & Operations"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 mb-1.5">
-                <CheckSquare className="w-3.5 h-3.5" />
-                <span>Daily Task &amp; Operations Module</span>
-              </div>
-              <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-white tracking-tight">
-                Farm Tasks &amp; Operational Schedule
-              </h1>
-              <p className="text-stone-500 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
-                Assign and monitor daily farm staff operations, veterinary clinical schedules, and track member completion history.
-              </p>
-            </div>
-          </div>
+  const formattedDateStr = useMemo(() => {
+    return today.toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }, [today]);
 
-          <div className="flex items-center gap-3">
-            {canAddTask && (
-              <button
-                type="button"
-                id="btn-create-task-modal"
-                onClick={() => setShowAddTaskModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Schedule Task</span>
-              </button>
-            )}
-          </div>
+  const handleAcknowledgeReport = async (reportId: string, roleName: string) => {
+    await runWithLoading(
+      async () => {
+        await acknowledgeDailyReport(reportId);
+        showToast(`${roleName} daily report acknowledged`, 'success');
+      },
+      'Acknowledging Report...',
+      'Updating report review status'
+    );
+  };
+
+  const handleCarryOver = async (taskId: string, reason?: string) => {
+    await runWithLoading(
+      async () => {
+        await carryOverTask(taskId, reason);
+        setCarriedOverTasks(prev => ({ ...prev, [taskId]: true }));
+        showToast('Task carried over to tomorrow', 'success');
+      },
+      'Carrying Over Task...',
+      'Rescheduling task to tomorrow'
+    );
+  };
+
+  // Reminder tracking for Staff and Vet daily reports
+  const [remindedRoles, setRemindedRoles] = useState<Record<string, string>>(() => {
+    const res: Record<string, string> = {};
+    try {
+      const staffRem = localStorage.getItem('sgm_report_reminder_staff');
+      if (staffRem) {
+        const parsed = JSON.parse(staffRem);
+        if (parsed.date === todayStr) res['Staff'] = parsed.time;
+      }
+      const vetRem = localStorage.getItem('sgm_report_reminder_vet');
+      if (vetRem) {
+        const parsed = JSON.parse(vetRem);
+        if (parsed.date === todayStr) res['Vet'] = parsed.time;
+      }
+    } catch {}
+    return res;
+  });
+
+  const handleRemind = async (role: 'Staff' | 'Vet') => {
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    await runWithLoading(
+      async () => {
+        await remindReporter(role);
+        setRemindedRoles(prev => ({ ...prev, [role]: timeStr }));
+        try {
+          localStorage.setItem(
+            `sgm_report_reminder_${role.toLowerCase()}`,
+            JSON.stringify({ date: todayStr, time: timeStr })
+          );
+        } catch {}
+        showToast(`Reminder sent to ${role === 'Staff' ? 'Farm Staff' : 'Veterinarian'} for daily report`, 'success');
+      },
+      'Sending Reminder...',
+      'Notifying assignee'
+    );
+  };
+
+  const staffReport = useMemo(() => {
+    return (
+      dailyReports.find(r => r.date === todayStr && r.role === 'Staff') ||
+      dailyReports.find(r => r.role === 'Staff') ||
+      null
+    );
+  }, [dailyReports, todayStr]);
+
+  const vetReport = useMemo(() => {
+    return dailyReports.find(r => r.date === todayStr && r.role === 'Vet') || null;
+  }, [dailyReports, todayStr]);
+
+  // Staff workers currently registered on the system in User Management
+  const staffWorkers: WorkerRecord[] = useMemo(() => {
+    const list = (workers || []).filter(w => (w.role || '').toLowerCase() === 'staff');
+    if (list.length > 0) return list;
+    const nonAdmin = (workers || []).filter(w => {
+      const r = (w.role || '').toLowerCase();
+      return r !== 'owner' && r !== 'vet';
+    });
+    if (nonAdmin.length > 0) return nonAdmin;
+    if (activeStaffUser && (activeStaffUser.role || '').toLowerCase() === 'staff') {
+      return [activeStaffUser];
+    }
+    return [{ id: 'staff-blasio', full_name: 'Blasio', username: 'blasio', phone: '', location: '', role: 'Staff' }];
+  }, [workers, activeStaffUser]);
+
+  // Vet workers currently registered on the system in User Management
+  const vetWorkers: WorkerRecord[] = useMemo(() => {
+    const list = (workers || []).filter(w => (w.role || '').toLowerCase() === 'vet');
+    if (list.length > 0) return list;
+    if (activeStaffUser && (activeStaffUser.role || '').toLowerCase() === 'vet') {
+      return [activeStaffUser];
+    }
+    return [{ id: 'vet-officer', full_name: 'Veterinary Officer', username: 'vet', phone: '', location: '', role: 'Vet' }];
+  }, [workers, activeStaffUser]);
+
+  // Formatter for realistic task completion times
+  const formatCompletionTime = (completedAt?: string) => {
+    if (!completedAt) return '';
+    try {
+      const d = new Date(completedAt);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
+  // Accurate staff tasks reflecting each worker's active frontline task page for today
+  const getStaffTasksForWorker = (worker: WorkerRecord): FarmTaskItem[] => {
+    const workerName = (worker.full_name || worker.username || '').trim().toLowerCase();
+    const wUser = (worker.username || '').trim().toLowerCase();
+
+    // 1. Base 5 autogenerated daily operational chores for today
+    const standardDailyChores = getDailyFarmOperationTasks(todayStr, false);
+    const taskMap = new Map<string, FarmTaskItem>();
+    for (const c of standardDailyChores) {
+      taskMap.set((c.title || '').trim().toLowerCase(), c);
+    }
+
+    // 2. Fetch today's farmTasks matching this worker or general staff operations
+    const matchingTasks = (farmTasks || []).filter(t => {
+      if (!t || !isStaffTask(t) || isTaskForSoldGoat(t)) return false;
+      const titleLower = (t.title || '').trim().toLowerCase();
+      if (titleLower === 'farm task' || titleLower === 'sample task' || titleLower === 'test task') return false;
+      // Strictly today's tasks: exclude future and past overdue dates
+      if (t.due_date && t.due_date !== todayStr) return false;
+
+      // Completed by this worker
+      if (t.is_completed) {
+        const completedBy = getTaskCompletedBy(t).trim().toLowerCase();
+        if (completedBy === workerName || (wUser && completedBy === wUser)) return true;
+        if (staffWorkers.length === 1) return true;
+        return false;
+      }
+
+      // If assigned specifically to this worker
+      if (t.assigned_to_name) {
+        const aTo = t.assigned_to_name.trim().toLowerCase();
+        if (aTo === workerName || (wUser && aTo === wUser)) return true;
+        if (staffWorkers.length === 1) return true;
+        return false;
+      }
+
+      return true;
+    });
+
+    for (const t of matchingTasks) {
+      const norm = (t.title || '').trim().toLowerCase();
+      if (!taskMap.has(norm)) {
+        taskMap.set(norm, t);
+      } else if (t.is_completed) {
+        taskMap.set(norm, t);
+      }
+    }
+
+    return Array.from(taskMap.values());
+  };
+
+  // Accurate veterinary tasks reflecting each vet's active frontline board for today
+  const getVetTasksForWorker = (worker: WorkerRecord): FarmTaskItem[] => {
+    const workerName = (worker.full_name || worker.username || '').trim().toLowerCase();
+    const wUser = (worker.username || '').trim().toLowerCase();
+
+    const taskMap = new Map<string, FarmTaskItem>();
+
+    // 1. Scheduled vaccinations for today (from vaccinationEvents)
+    (vaccinationEvents || [])
+      .filter(v => v.date === todayStr && (v.status === 'Scheduled' || v.status === 'Overdue'))
+      .forEach(v => {
+        const title = `Vaccination: ${v.vaccine_name} (${v.target_label || 'Herd'})`;
+        taskMap.set(title.toLowerCase(), {
+          id: v.id,
+          title,
+          category: 'vaccination',
+          due_date: todayStr,
+          urgency: 'due_today',
+          is_important: true,
+          is_completed: false,
+          created_at: v.date,
+          assigned_to_role: 'Vet',
+        });
+      });
+
+    // 2. Active clinical cases reported by staff today or awaiting vet examination
+    goats
+      .filter(g => {
+        if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
+        const st = (g.status || '').toLowerCase().trim();
+        return (
+          st === 'sick' ||
+          st === 'critical' ||
+          st === 'under treatment' ||
+          st === 'under observation' ||
+          st === 'awaiting vet' ||
+          Boolean(g.awaiting_vet_confirmation)
+        );
+      })
+      .slice(0, 3)
+      .forEach(g => {
+        const isAwaitingDeath = g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation;
+        const title = isAwaitingDeath
+          ? `Clinical Necropsy Verification: #${g.tag_number.replace(/^#+/, '')}`
+          : `Clinical Health Examination: #${g.tag_number.replace(/^#+/, '')} (${g.status})`;
+        taskMap.set(title.toLowerCase(), {
+          id: `vet-case-${g.id}`,
+          title,
+          category: 'medical',
+          due_date: todayStr,
+          urgency: 'urgent',
+          is_important: true,
+          is_completed: false,
+          created_at: todayStr,
+          assigned_to_role: 'Vet',
+        });
+      });
+
+    // 3. Veterinary tasks in farmTasks strictly for today (e.g. marked completed or created for today)
+    (farmTasks || [])
+      .filter(t => {
+        if (!isVetTask(t) || isTaskForSoldGoat(t)) return false;
+        const titleLower = (t.title || '').trim().toLowerCase();
+        if (titleLower === 'farm task' || titleLower === 'sample task' || titleLower === 'test task') return false;
+        // Strictly today's tasks
+        if (t.due_date && t.due_date !== todayStr) return false;
+
+        if (t.is_completed) {
+          const completedBy = getTaskCompletedBy(t).trim().toLowerCase();
+          if (completedBy === workerName || (wUser && completedBy === wUser)) return true;
+          if (vetWorkers.length === 1) return true;
+          return false;
+        }
+
+        if (t.assigned_to_name) {
+          const aTo = t.assigned_to_name.trim().toLowerCase();
+          if (aTo === workerName || (wUser && aTo === wUser)) return true;
+          if (vetWorkers.length === 1) return true;
+          return false;
+        }
+
+        return true;
+      })
+      .forEach(t => {
+        const norm = (t.title || '').trim().toLowerCase();
+        if (!taskMap.has(norm)) {
+          taskMap.set(norm, t);
+        } else if (t.is_completed) {
+          taskMap.set(norm, t);
+        }
+      });
+
+    return Array.from(taskMap.values());
+  };
+
+  // Dynamic Farm staff tasks for today from allTasks (deduplicated)
+  const todayStaffTasks = useMemo(() => {
+    const standardDailyChores = getDailyFarmOperationTasks(todayStr, false);
+    const taskMap = new Map<string, FarmTaskItem>();
+    for (const c of standardDailyChores) {
+      taskMap.set((c.title || '').trim().toLowerCase(), c);
+    }
+    (farmTasks || [])
+      .filter(t => {
+        if (!t || !isStaffTask(t) || isTaskForSoldGoat(t)) return false;
+        const titleLower = (t.title || '').trim().toLowerCase();
+        if (titleLower === 'farm task' || titleLower === 'sample task' || titleLower === 'test task') return false;
+        if (t.due_date && t.due_date !== todayStr) return false;
+        return true;
+      })
+      .forEach(t => {
+        const norm = (t.title || '').trim().toLowerCase();
+        if (!taskMap.has(norm)) {
+          taskMap.set(norm, t);
+        } else if (t.is_completed) {
+          taskMap.set(norm, t);
+        }
+      });
+    return Array.from(taskMap.values());
+  }, [farmTasks, todayStr]);
+
+  const staffDoneTasks = useMemo(() => {
+    return todayStaffTasks.filter(t => t.is_completed);
+  }, [todayStaffTasks]);
+
+  const staffIncompleteTasks = useMemo(() => {
+    return todayStaffTasks.filter(t => !t.is_completed);
+  }, [todayStaffTasks]);
+
+  // Today's reported activities across the farm (sick animals, mortalities, breakdown, stock usage, etc.)
+  const todayReportedActivities = useMemo(() => {
+    return (activities || []).filter(a => {
+      if (!a || !a.timestamp) return false;
+      const aDate = a.timestamp.split('T')[0];
+      if (aDate !== todayStr) return false;
+      const actLower = (a.action || '').toLowerCase();
+      // Exclude simple routine completion logs since those appear in the checklist
+      if (actLower.startsWith('completed task:') || actLower.startsWith('reopened task:')) {
+        return false;
+      }
+      return true;
+    });
+  }, [activities, todayStr]);
+
+  const formatReportedText = (a: FarmActivity) => {
+    const name = a.user_name || 'Staff';
+    const text = a.action || 'Issue';
+    const lower = text.toLowerCase();
+
+    if (lower.startsWith('reported sick goat:')) {
+      const details = text.replace(/^reported\s+sick\s+goat:?\s*/i, '');
+      return `${name} reported Goat ${details} sick`;
+    }
+    if (lower.startsWith('reported machine breakdown:')) {
+      const details = text.replace(/^reported\s+machine\s+breakdown:?\s*/i, '');
+      return `${name} reported Machine breakdown: ${details}`;
+    }
+    if (lower.startsWith('reported goat mortality:')) {
+      const details = text.replace(/^reported\s+goat\s+mortality:?\s*/i, '');
+      return `${name} reported Goat ${details} deceased`;
+    }
+    if (lower.startsWith('reported stock usage:')) {
+      const details = text.replace(/^reported\s+stock\s+usage:?\s*/i, '');
+      return `${name} reported Stock usage: ${details}`;
+    }
+    if (lower.startsWith('recorded mortality:')) {
+      const details = text.replace(/^recorded\s+mortality:?\s*/i, '');
+      return `${name} reported Goat ${details} deceased`;
+    }
+    if (lower.startsWith('reported ')) {
+      return `${name} ${text.toLowerCase()}`;
+    }
+    if (lower.startsWith('isolated goat')) {
+      return `${name} reported ${text}`;
+    }
+    return `${name} reported: ${text}`;
+  };
+
+  // Dynamic Vet report tasks from allTasks
+  const todayVetTasks = useMemo(() => {
+    return allTasks.filter(t => isVetTask(t));
+  }, [allTasks]);
+
+  const vetDoneTasks = useMemo(() => {
+    return todayVetTasks.filter(t => t.is_completed);
+  }, [todayVetTasks]);
+
+  const vetIncompleteTasks = useMemo(() => {
+    return todayVetTasks.filter(t => !t.is_completed);
+  }, [todayVetTasks]);
+
+  const getCategoryLabel = (cat: string) => {
+    if (cat === 'feeding') return 'Feeding';
+    if (cat === 'routine') return 'Routine';
+    if (cat === 'vaccination') return 'Vaccination';
+    if (cat === 'medical') return 'Clinical';
+    if (cat === 'breeding') return 'Breeding';
+    if (cat === 'deworming') return 'Deworming';
+    return cat.charAt(0).toUpperCase() + cat.slice(1);
+  };
+
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header Bar matching Screenshot 2 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white tracking-tight">
+            Daily tasks
+          </h1>
+          <p className="text-stone-500 dark:text-stone-400 text-sm mt-0.5 font-medium">
+            {formattedDateStr}
+          </p>
         </div>
 
-        {/* Metric summary strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-stone-100 dark:border-stone-800">
-          <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
-            <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
-              Pending Tasks
-            </div>
-            <div className="text-2xl font-black text-stone-900 dark:text-white mt-0.5">
-              {pendingCount}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60">
-            <div className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-              Overdue Tasks
-            </div>
-            <div className="text-2xl font-black text-rose-800 dark:text-rose-300 mt-0.5">
-              {overdueCount}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/60">
-            <div className="text-[11px] font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
-              Staff Chores Pending
-            </div>
-            <div className="text-2xl font-black text-sky-800 dark:text-sky-300 mt-0.5">
-              {staffPendingCount}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
-            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              Completed Tasks
-            </div>
-            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-0.5">
-              {completedCount}
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+          {canAddTask && (
+            <button
+              type="button"
+              id="btn-create-task-modal"
+              onClick={() => setShowAddTaskModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add task</span>
+              <span className="text-stone-400 dark:text-stone-500 text-xs">...</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Main Content Area */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-xs transition-colors space-y-6">
-        {/* Navigation Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 dark:border-stone-800 pb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-            <button
-              type="button"
-              id="tab-tasks-today"
-              onClick={() => setActiveTab('today')}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'today'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
-            >
-              <Clock className="w-4 h-4" />
-              <span>Today's Tasks</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'today' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
-                {pendingCount}
-              </span>
-            </button>
+      {/* Underline Tabs matching Screenshot 2: Today's reports | Scheduled | History */}
+      <div className="flex items-center gap-6 border-b border-stone-200 dark:border-stone-800 text-sm">
+        <button
+          type="button"
+          id="tab-today-reports"
+          onClick={() => setActiveTab('today_reports')}
+          className={`pb-2.5 font-semibold transition-colors cursor-pointer relative ${
+            activeTab === 'today_reports'
+              ? 'text-stone-900 dark:text-white border-b-2 border-stone-900 dark:border-white font-bold'
+              : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+          }`}
+        >
+          Today's reports
+        </button>
 
-            <button
-              type="button"
-              id="tab-tasks-history"
-              onClick={() => setActiveTab('history')}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'history'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
-            >
-              <History className="w-4 h-4" />
-              <span>Task History</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-xs font-mono ${activeTab === 'history' ? 'bg-emerald-700 text-emerald-100' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}`}>
-                {completedCount}
-              </span>
-            </button>
+        <button
+          type="button"
+          id="tab-tasks-scheduled"
+          onClick={() => setActiveTab('scheduled')}
+          className={`pb-2.5 font-semibold transition-colors cursor-pointer relative flex items-center gap-1.5 ${
+            activeTab === 'scheduled'
+              ? 'text-stone-900 dark:text-white border-b-2 border-stone-900 dark:border-white font-bold'
+              : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+          }`}
+        >
+          <span>Scheduled</span>
+          <span className="text-xs px-1.5 py-0.2 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono">
+            {futureScheduledCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-tasks-history"
+          onClick={() => setActiveTab('history')}
+          className={`pb-2.5 font-semibold transition-colors cursor-pointer relative flex items-center gap-1.5 ${
+            activeTab === 'history'
+              ? 'text-stone-900 dark:text-white border-b-2 border-stone-900 dark:border-white font-bold'
+              : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+          }`}
+        >
+          <span>History</span>
+          <span className="text-xs px-1.5 py-0.2 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono">
+            {completedCount}
+          </span>
+        </button>
+      </div>
+
+      {/* ========================================================= */}
+      {/* TAB 1: TODAY'S REPORTS (OWNER REPORT REVIEW & STATUS)   */}
+      {/* ========================================================= */}
+      {activeTab === 'today_reports' && (
+        <div className="space-y-6">
+          {/* Today's Operations Overview (Removed "Not Submitted" banner) */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-bold text-stone-900 dark:text-white text-base">
+                  Today's Staff Operations &amp; Reports
+                </h2>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  Individual task completion and field activities recorded today by farm team
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold">
+                {staffWorkers.length} {staffWorkers.length === 1 ? 'Staff Member' : 'Staff Members'}
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold">
+                {staffDoneTasks.length} of {todayStaffTasks.length} Total Tasks Done
+              </div>
+            </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder={activeTab === 'today' ? 'Search pending tasks...' : 'Search by member name, task...'}
-              className="w-full pl-9 pr-4 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-white placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+          {/* INDIVIDUAL STAFF REPORTS: One card per staff member in User Management */}
+          {staffWorkers.map(worker => {
+            const workerName = worker.full_name || worker.username || 'Staff Member';
+            const workerTasks = getStaffTasksForWorker(worker);
+            const workerDoneTasks = workerTasks.filter(t => t.is_completed);
+            const workerIncompleteTasks = workerTasks.filter(t => !t.is_completed);
+            const workerVisibleDone = workerDoneTasks.slice(0, 4);
+            const workerMoreDone = workerDoneTasks.slice(4);
+
+            const workerReported = todayReportedActivities.filter(a => {
+              const aUser = (a.user_name || '').trim().toLowerCase();
+              const wName = workerName.trim().toLowerCase();
+              const wUser = (worker.username || '').trim().toLowerCase();
+              return aUser === wName || (wUser && aUser === wUser);
+            });
+
+            const workerPercent = workerTasks.length > 0 ? Math.round((workerDoneTasks.length / workerTasks.length) * 100) : 0;
+
+            return (
+              <div
+                key={worker.id}
+                className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4"
+              >
+                {/* Staff Member Card Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm">
+                      {workerName.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-stone-900 dark:text-white text-base">
+                        {workerName}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {workerDoneTasks.length}
+                    </span>{' '}
+                    of {workerTasks.length} tasks done
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div className="w-full h-1.5 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-300"
+                    style={{ width: `${workerPercent}%` }}
+                  />
+                </div>
+
+                {/* Checklist items */}
+                <div className="space-y-2 pt-1">
+                  {/* Tasks completed by this staff member */}
+                  {workerVisibleDone.map((task, idx) => (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800/60"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" />
+                        <span className="text-sm font-medium text-stone-900 dark:text-stone-100">
+                          {idx + 1}. {task.title}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                          {getCategoryLabel(task.category)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Incomplete Tasks with Carry over */}
+                  {workerIncompleteTasks.map((task, idx) => {
+                    const isCarriedOver = Boolean(carriedOverTasks[task.id]);
+                    return (
+                      <div
+                        key={task.id}
+                        className="p-3 sm:p-3.5 rounded-xl bg-[#fee2e2]/60 dark:bg-rose-950/20 border border-[#fecaca] dark:border-rose-900/50 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <X className="w-4 h-4 text-rose-600 shrink-0 stroke-[2.5]" />
+                          <div>
+                            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug">
+                              {workerVisibleDone.length + idx + 1}. {task.title}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                            {getCategoryLabel(task.category)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isCarriedOver}
+                            onClick={() => handleCarryOver(task.id)}
+                            className={
+                              isCarriedOver
+                                ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-stone-100 dark:bg-stone-800 text-stone-400 border-stone-200 dark:border-stone-700 cursor-not-allowed'
+                                : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 border bg-rose-100/80 hover:bg-rose-200/80 dark:bg-rose-900/40 dark:hover:bg-rose-800/50 border-rose-300 dark:border-rose-800 text-stone-900 dark:text-stone-100 shadow-2xs cursor-pointer'
+                            }
+                          >
+                            {isCarriedOver ? '✓ Carried over' : 'Carry over'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Expandable "more done" accordion */}
+                  {workerMoreDone.length > 0 && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setExpandStaffDone(prev => !prev)}
+                        className="text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <span>{workerMoreDone.length} more done</span>
+                        {expandStaffDone ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+
+                      {expandStaffDone && (
+                        <div className="mt-2 space-y-2 pl-2 border-l-2 border-stone-200 dark:border-stone-800 animate-in fade-in">
+                          {workerMoreDone.map((task, idx) => (
+                            <div
+                              key={task.id}
+                              className="flex items-center justify-between py-1.5 border-b border-stone-100 dark:border-stone-800/40"
+                            >
+                              <div className="flex items-center gap-2">
+                                <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
+                                <span className="text-xs text-stone-700 dark:text-stone-300">
+                                  {workerVisibleDone.length + idx + 1}. {task.title}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-500">
+                                  {getCategoryLabel(task.category)}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Reported by this staff member */}
+                <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <div className="text-xs font-semibold text-stone-500 dark:text-stone-400 mb-2">
+                    Reported by {workerName}
+                  </div>
+                  {workerReported.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {workerReported.map(act => {
+                        const text = formatReportedText(act);
+                        return (
+                          <span
+                            key={act.id}
+                            className="px-3 py-1 rounded-md text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                          >
+                            {text}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-stone-400 dark:text-stone-500 italic">
+                      No issues reported by {workerName} today.
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* INDIVIDUAL VET REPORTS: One card per Vet registered in User Management */}
+          {vetWorkers.map(vWorker => {
+            const vWorkerName = vWorker.full_name || vWorker.username || 'Veterinary Officer';
+            const vTasks = getVetTasksForWorker(vWorker);
+            const vDoneTasks = vTasks.filter(t => t.is_completed);
+            const vIncompleteTasks = vTasks.filter(t => !t.is_completed);
+            const vPercent = vTasks.length > 0 ? Math.round((vDoneTasks.length / vTasks.length) * 100) : 100;
+
+            const vReported = todayReportedActivities.filter(a => {
+              const aUser = (a.user_name || '').trim().toLowerCase();
+              const wName = vWorkerName.trim().toLowerCase();
+              const wUser = (vWorker.username || '').trim().toLowerCase();
+              const isVetRole = (a.user_role || '').toLowerCase() === 'vet';
+              return (
+                aUser === wName ||
+                (wUser && aUser === wUser) ||
+                (isVetRole && vetWorkers.length === 1) ||
+                a.category === 'Health' ||
+                a.category === 'Mortality'
+              );
+            });
+
+            return (
+              <div
+                key={vWorker.id}
+                className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4"
+              >
+                {/* Vet Header & Progress */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold">
+                      <Stethoscope className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-stone-900 dark:text-white text-base">
+                        {vWorkerName}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {vDoneTasks.length}
+                    </span>{' '}
+                    of {vTasks.length} tasks done
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div className="w-full h-1.5 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-300"
+                    style={{ width: `${vPercent}%` }}
+                  />
+                </div>
+
+                {/* Tasks scheduled for the vet */}
+                {vTasks.length === 0 ? (
+                  <div className="text-xs text-stone-500 dark:text-stone-400 py-3 italic">
+                    No veterinary medical procedures scheduled for today.
+                  </div>
+                ) : (
+                  <div className="space-y-2 pt-1">
+                    {vDoneTasks.map((task, idx) => (
+                      <div
+                        key={task.id}
+                        className="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800/60"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Check className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" />
+                          <span className="text-sm font-medium text-stone-900 dark:text-stone-100">
+                            {idx + 1}. {task.title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                            {getCategoryLabel(task.category)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {vIncompleteTasks.map((task, idx) => {
+                      const isCarriedOver = Boolean(carriedOverTasks[task.id]);
+                      return (
+                        <div
+                          key={task.id}
+                          className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                            <div>
+                              <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug">
+                                {vDoneTasks.length + idx + 1}. {task.title}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                              {getCategoryLabel(task.category)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isCarriedOver}
+                              onClick={() => handleCarryOver(task.id, 'Rescheduled to tomorrow')}
+                              className={
+                                isCarriedOver
+                                  ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-stone-100 dark:bg-stone-800 text-stone-400 border-stone-200 dark:border-stone-700 cursor-not-allowed'
+                                  : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border bg-amber-100/80 hover:bg-amber-200/80 dark:bg-amber-900/40 border-amber-300 dark:border-amber-800 text-stone-900 dark:text-stone-100 cursor-pointer shadow-2xs'
+                              }
+                            >
+                              {isCarriedOver ? '✓ Carried over' : 'Carry over'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Reported clinical issues */}
+                <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <div className="text-xs font-semibold text-stone-500 dark:text-stone-400 mb-2">
+                    Reported by {vWorkerName}
+                  </div>
+                  {vReported.length > 0 || (vetReport?.reported_issues && vetReport.reported_issues.length > 0) ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {vReported.map(act => (
+                        <span
+                          key={act.id}
+                          className="px-3 py-1 rounded-md text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                        >
+                          {formatReportedText(act)}
+                        </span>
+                      ))}
+                      {vetReport?.reported_issues?.map((issue, idx) => (
+                        <span
+                          key={`vet-iss-${idx}`}
+                          className="px-3 py-1 rounded-md text-xs font-medium bg-[#fef3c7] text-[#92400e] border border-[#fde68a]"
+                        >
+                          {issue}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-stone-400 dark:text-stone-500 italic">
+                      No clinical issues reported today.
+                    </div>
+                  )}
+                </div>
+
+                {/* Vet notes */}
+                {vetReport?.notes && (
+                  <div className="pt-1">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400 mb-1.5">
+                      Vet notes
+                    </div>
+                    <div className="p-3 bg-stone-50 dark:bg-stone-850 border border-stone-200/80 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
+                      {vetReport.notes}
+                    </div>
+                  </div>
+                )}
+
+                {/* Owner Actions */}
+                <div className="pt-2 flex items-center justify-between gap-3 border-t border-stone-100 dark:border-stone-800">
+                  {vetReport ? (
+                    vetReport.is_acknowledged ? (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold border border-emerald-300 dark:border-emerald-800">
+                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <span>Acknowledged by owner</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleAcknowledgeReport(vetReport.id, 'Veterinarian')}
+                        className="px-4 py-2 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                      >
+                        Acknowledge report
+                      </button>
+                    )
+                  ) : (
+                    <div className="text-xs text-stone-400 dark:text-stone-500 italic">
+                      Report not submitted yet
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
+      )}
 
-        {/* Department / Role Filter Pills */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <span className="text-stone-400 font-semibold shrink-0 mr-1 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              <span>Assignee:</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setAssigneeFilter('all')}
-              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
-                assigneeFilter === 'all'
-                  ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 shadow-2xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
-            >
-              All {activeTab === 'today' ? `(${pendingCount})` : `(${completedCount})`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAssigneeFilter('staff')}
-              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                assigneeFilter === 'staff'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
-              }`}
-            >
-              <span>🧑‍🌾 Farm Staff</span>
-              <span className="font-mono text-[11px] opacity-80">
-                {activeTab === 'today' ? `(${staffPendingCount})` : `(${staffCompletedCount})`}
+      {/* ========================================================= */}
+      {/* TAB 2: SCHEDULED TASKS (FUTURE & UPCOMING CHORES)         */}
+      {/* ========================================================= */}
+      {activeTab === 'scheduled' && (
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
+          {/* Controls: Search and Filters */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 dark:border-stone-800 pb-4">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              <span className="text-stone-400 font-semibold shrink-0 mr-1 flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" />
+                <span>Assignee:</span>
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAssigneeFilter('vet')}
-              className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                assigneeFilter === 'vet'
-                  ? 'bg-sky-700 text-white shadow-2xs'
-                  : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
-              }`}
-            >
-              <span>🩺 Veterinarian</span>
-              <span className="font-mono text-[11px] opacity-80">
-                {activeTab === 'today' ? `(${vetPendingCount})` : `(${vetCompletedCount})`}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('all')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
+                  assigneeFilter === 'all'
+                    ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                }`}
+              >
+                All ({futureScheduledCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('staff')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  assigneeFilter === 'staff'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                }`}
+              >
+                <span>🧑‍🌾 Farm Staff</span>
+                <span className="font-mono text-[11px] opacity-80">({futureStaffCount})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('vet')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  assigneeFilter === 'vet'
+                    ? 'bg-sky-700 text-white shadow-2xs'
+                    : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
+                }`}
+              >
+                <span>🩺 Veterinarian</span>
+                <span className="font-mono text-[11px] opacity-80">({futureVetCount})</span>
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search future scheduled tasks..."
+                className="w-full pl-9 pr-4 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-white placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
           </div>
 
           {/* Category Filter */}
@@ -902,44 +1682,36 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               </button>
             ))}
           </div>
-        </div>
 
-        {/* TAB 1: TODAY'S TASKS (OPERATIONAL SCHEDULE) */}
-        {activeTab === 'today' && (
-          <div className="space-y-3">
-            {pendingTasks.length === 0 ? (
+          {/* Future Scheduled Tasks List */}
+          <div className="space-y-3 pt-2">
+            {futureScheduledTasks.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800">
                 <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  All Scheduled Tasks Completed
+                  No Future Scheduled Tasks
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
-                  There are no pending farm staff chores or veterinary appointments under this filter.
+                  Tasks added by the owner or management for future dates will appear here.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowAddTaskModal(true)}
                   className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-500 cursor-pointer"
                 >
-                  + Schedule New Task
+                  + Schedule Future Task
                 </button>
               </div>
             ) : (
-              pendingTasks.map(task => {
-                const isOverdue = task.due_date && task.due_date < todayStr;
-                const isDueToday = !task.due_date || task.due_date === todayStr;
+              futureScheduledTasks.map(task => {
                 const isVet = isVetTask(task);
+                const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
+                const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
 
                 return (
                   <div
                     key={task.id}
-                    className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                      isOverdue
-                        ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/70'
-                        : isDueToday
-                        ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/70'
-                        : 'bg-stone-50/60 dark:bg-stone-800/40 border-stone-200 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-700'
-                    }`}
+                    className="p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-stone-50/60 dark:bg-stone-800/40 border-stone-200 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-700"
                   >
                     <div className="flex items-start gap-3.5">
                       <button
@@ -958,7 +1730,6 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                             {task.title}
                           </span>
 
-                          {/* Assignee Badge */}
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
                               isVet
@@ -967,6 +1738,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                             }`}
                           >
                             <span>{isVet ? '🩺 Vet Clinical' : '🧑‍🌾 Staff Chore'}</span>
+                          </span>
+
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-800">
+                            🗓️ {countdownLabel}
                           </span>
 
                           {task.is_important && (
@@ -988,18 +1763,6 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                               <span>Health Check</span>
                             </span>
                           )}
-
-                          {isOverdue && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                              Overdue
-                            </span>
-                          )}
-
-                          {isDueToday && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                              Due Today
-                            </span>
-                          )}
                         </div>
 
                         <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed max-w-2xl">
@@ -1012,7 +1775,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                               🏷️ {task.goat_id} {task.goat_name ? `(${task.goat_name})` : ''}
                             </span>
                           )}
-                          <span className="flex items-center gap-1">
+                          <span className="flex items-center gap-1 font-semibold text-stone-700 dark:text-stone-300">
                             <Calendar className="w-3 h-3 text-stone-400" />
                             Target: {task.due_date}
                           </span>
@@ -1046,11 +1809,72 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               })
             )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* TAB 2: TASK HISTORY (COMPLETED TASKS & MEMBER NAMES) */}
-        {activeTab === 'history' && (
-          <div className="space-y-3">
+      {/* ========================================================= */}
+      {/* TAB 3: TASK HISTORY (ONLY COMPLETED DAILY TASKS/SCHEDULES) */}
+      {/* ========================================================= */}
+      {activeTab === 'history' && (
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
+          {/* Search Bar & Category Filter */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 dark:border-stone-800 pb-4">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              <span className="text-stone-400 font-semibold shrink-0 mr-1 flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" />
+                <span>Assignee:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('all')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
+                  assigneeFilter === 'all'
+                    ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                }`}
+              >
+                All ({completedCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('staff')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  assigneeFilter === 'staff'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                }`}
+              >
+                <span>🧑‍🌾 Farm Staff</span>
+                <span className="font-mono text-[11px] opacity-80">({staffCompletedCount})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('vet')}
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  assigneeFilter === 'vet'
+                    ? 'bg-sky-700 text-white shadow-2xs'
+                    : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
+                }`}
+              >
+                <span>🩺 Veterinarian</span>
+                <span className="font-mono text-[11px] opacity-80">({vetCompletedCount})</span>
+              </button>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search completed tasks..."
+                className="w-full pl-9 pr-4 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-white placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          {/* History List */}
+          <div className="space-y-3 pt-2">
             {historyTasks.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800">
                 <CheckCircle2 className="w-10 h-10 text-stone-400 mx-auto mb-3" />
@@ -1073,7 +1897,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                   >
                     <div className="flex items-start gap-3.5">
                       <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-300 dark:border-emerald-800">
-                        <Check className="w-4 h-4" />
+                        <Check className="w-4 h-4 stroke-[2.5]" />
                       </div>
 
                       <div className="space-y-1">
@@ -1141,8 +1965,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
               })
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* SCHEDULE NEW FARM TASK MODAL */}
       {showAddTaskModal && (

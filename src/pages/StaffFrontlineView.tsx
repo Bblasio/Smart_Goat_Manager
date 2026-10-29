@@ -297,6 +297,74 @@ export const StaffFrontlineView: React.FC = () => {
     });
   }, [pendingTasks, todayStr]);
 
+  const getDaysDiff = (dateStr?: string): number => {
+    if (!dateStr) return 0;
+    try {
+      const target = new Date(dateStr).getTime();
+      const current = new Date(todayStr).getTime();
+      return Math.round((target - current) / (1000 * 60 * 60 * 24));
+    } catch {
+      return 0;
+    }
+  };
+
+  // Future scheduled tasks assigned to Staff by the owner or management
+  const staffScheduledTasks = useMemo(() => {
+    const list: FarmTaskItem[] = [];
+    const seenIds = new Set<string>();
+
+    (farmTasks || []).forEach(t => {
+      if (!t || t.is_completed) return;
+      if (!t.due_date || t.due_date <= todayStr) return;
+      if (isMedicalTask(t) || isTaskForSoldOrDeadGoat(t)) return;
+
+      const isDirectedToStaff =
+        t.assigned_to_role === 'Staff' ||
+        t.assigned_to_role === 'All' ||
+        !t.assigned_to_role ||
+        (t.assigned_to_name && (
+          t.assigned_to_name.trim().toLowerCase() === staffName.trim().toLowerCase() ||
+          t.assigned_to_name.trim().toLowerCase() === (activeStaffUser?.username || '').trim().toLowerCase()
+        ));
+
+      if (isDirectedToStaff && !seenIds.has(t.id)) {
+        seenIds.add(t.id);
+        list.push(t);
+      }
+    });
+
+    // Upcoming Maternity Pen Preparation tasks (within 7 days of delivery)
+    breeding.forEach(b => {
+      if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      const dueInDays = Math.ceil((new Date(b.expected_birth).getTime() - new Date(todayStr).getTime()) / (1000 * 60 * 60 * 24));
+      if (dueInDays > 7 || dueInDays <= 0) return;
+
+      const prepDate = new Date(new Date(b.expected_birth).getTime() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      if (prepDate > todayStr) {
+        const id = `task-maternity-prep-${b.female_id}-${b.id}`;
+        if (!seenIds.has(id)) {
+          seenIds.add(id);
+          list.push({
+            id,
+            title: `Prepare Maternity Pen for Doe ${b.female_id}`,
+            goat_id: b.female_id,
+            tag: 'Gestation',
+            category: 'breeding',
+            assigned_to_role: 'Staff',
+            due_date: prepDate,
+            urgency: 'upcoming',
+            description: `Disinfect kidding stall, provide clean dry bedding, and check heat lamps before expected birth on ${b.expected_birth}.`,
+            is_important: true,
+            is_completed: false,
+            created_at: b.mating_date || todayStr,
+          });
+        }
+      }
+    });
+
+    return list.sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
+  }, [farmTasks, breeding, soldAndDeadGoatKeys, todayStr, staffName, activeStaffUser]);
+
   const handleToggleTask = async (task: FarmTaskItem) => {
     // Timing validation when marking task complete
     if (!task.is_completed) {
@@ -1479,6 +1547,100 @@ export const StaffFrontlineView: React.FC = () => {
                 })}
               </div>
             )}
+
+            {/* Scheduled Tasks Section (Tasks scheduled by the owner for staff) */}
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-stone-900 dark:text-white text-base">
+                      Scheduled Tasks
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Tasks scheduled by farm owner for staff
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {staffScheduledTasks.length}
+                  </span>{' '}
+                  upcoming {staffScheduledTasks.length === 1 ? 'task' : 'tasks'}
+                </div>
+              </div>
+
+              {staffScheduledTasks.length === 0 ? (
+                <div className="text-xs text-stone-500 dark:text-stone-400 py-3 italic">
+                  No upcoming tasks scheduled by the owner.
+                </div>
+              ) : (
+                <div className="space-y-2.5 pt-1">
+                  {staffScheduledTasks.map((task, idx) => {
+                    const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
+                    const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
+
+                    return (
+                      <div
+                        key={task.id}
+                        className="p-3.5 sm:p-4 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
+                              {task.category || 'Routine'}
+                            </span>
+                            <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800 flex items-center gap-1 font-mono">
+                              <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                              Due: {task.due_date} ({countdownLabel})
+                            </span>
+                            {task.is_important && (
+                              <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                                Important
+                              </span>
+                            )}
+                            {task.goat_id && (
+                              <span className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                                🏷️ #{task.goat_id.replace(/^#+/, '')}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                            {idx + 1}. {task.title}
+                          </p>
+                          {task.description && (
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+                              {task.description}
+                            </p>
+                          )}
+                          {task.created_by && (
+                            <p className="text-[11px] text-stone-400 mt-1">
+                              Scheduled by: {task.created_by}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTask(task)}
+                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
+                            title="Complete task on scheduled date"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Mark Done</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

@@ -3,10 +3,12 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import {
   GoatRecord,
+  FarmTaskItem,
 } from '../types';
 import {
   Stethoscope,
   CalendarCheck,
+  Calendar,
   Search,
   PlusCircle,
   Bell,
@@ -40,6 +42,7 @@ export const VetFrontlineView: React.FC = () => {
     setActiveRole,
     logout,
     goats,
+    breeding,
     farmTasks,
     toggleTaskDone,
     medications,
@@ -232,6 +235,112 @@ export const VetFrontlineView: React.FC = () => {
         return priority(b.status, b.awaiting_vet_confirmation) - priority(a.status, a.awaiting_vet_confirmation);
       });
   }, [goats]);
+
+  const isVetTask = (t: FarmTaskItem): boolean => {
+    if (t.assigned_to_role === 'Vet') return true;
+    if (t.assigned_to_role === 'Staff') return false;
+    const cat = (t.category || '').toLowerCase();
+    if (cat === 'vaccination' || cat === 'medical' || cat === 'deworming' || cat === 'clinical' || cat === 'health') return true;
+    const title = (t.title || '').toLowerCase();
+    const desc = (t.description || '').toLowerCase();
+    return (
+      title.includes('vaccin') ||
+      title.includes('necropsy') ||
+      title.includes('post-mortem') ||
+      title.includes('clinical') ||
+      title.includes('booster') ||
+      title.includes('treatment') ||
+      title.includes('deworm') ||
+      desc.includes('clinical') ||
+      desc.includes('veterinary') ||
+      t.tag === 'Health Check'
+    );
+  };
+
+  const getDaysDiff = (dateStr?: string): number => {
+    if (!dateStr) return 0;
+    try {
+      const target = new Date(dateStr).getTime();
+      const current = new Date(todayStr).getTime();
+      return Math.round((target - current) / (1000 * 60 * 60 * 24));
+    } catch {
+      return 0;
+    }
+  };
+
+  // Future scheduled tasks assigned to Vet by the owner or management
+  const vetScheduledTasks = useMemo(() => {
+    const list: FarmTaskItem[] = [];
+    const seenIds = new Set<string>();
+
+    // 1. Owner-assigned tasks in farmTasks scheduled for future dates
+    (farmTasks || []).forEach(t => {
+      if (!t || t.is_completed) return;
+      if (!t.due_date || t.due_date <= todayStr) return;
+
+      const isDirectedToVet =
+        t.assigned_to_role === 'Vet' ||
+        isVetTask(t) ||
+        (t.assigned_to_name && (
+          t.assigned_to_name.trim().toLowerCase() === vetName.trim().toLowerCase() ||
+          t.assigned_to_name.trim().toLowerCase() === (activeStaffUser?.username || '').trim().toLowerCase()
+        ));
+
+      if (isDirectedToVet && !seenIds.has(t.id)) {
+        seenIds.add(t.id);
+        list.push(t);
+      }
+    });
+
+    // 2. Scheduled future vaccination events
+    (vaccinationEvents || []).forEach(v => {
+      if (v.status !== 'Scheduled' || !v.date || v.date <= todayStr) return;
+      const id = `event-vaccine-${v.id}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        list.push({
+          id,
+          title: `Vaccination: ${v.vaccine_name} (${v.target_label || (v.target_group ? `Group ${v.target_group}` : 'Herd')})`,
+          category: 'vaccination',
+          due_date: v.date,
+          urgency: 'upcoming',
+          description: v.notes || `Scheduled ${v.vaccine_name} vaccination for ${v.animal_count || 1} head. Protocol: ${v.protocol || 'Standard dosage'}.`,
+          is_important: true,
+          is_completed: false,
+          created_at: v.date,
+          assigned_to_role: 'Vet',
+        });
+      }
+    });
+
+    // 3. Pre-kidding CD/T boosters for pregnant does within 35 days
+    (breeding || []).forEach(b => {
+      if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      const cdtDueDate = new Date(new Date(b.expected_birth).getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      if (cdtDueDate > todayStr) {
+        const id = `task-cdt-${b.female_id}-${b.id}`;
+        if (!seenIds.has(id)) {
+          seenIds.add(id);
+          list.push({
+            id,
+            title: `Administer Pre-Kidding CD/T Booster (${b.female_id})`,
+            goat_id: b.female_id,
+            tag: 'Gestation',
+            category: 'vaccination',
+            assigned_to_role: 'Vet',
+            due_date: cdtDueDate,
+            urgency: 'upcoming',
+            description: `Boost colostrum maternal antibodies 30 days before expected delivery date ${b.expected_birth}. Clostridium perfringens C&D + Tetanus.`,
+            is_important: true,
+            is_completed: false,
+            created_at: b.mating_date || todayStr,
+          });
+        }
+      }
+    });
+
+    return list.sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
+  }, [farmTasks, vaccinationEvents, breeding, todayStr, vetName, activeStaffUser]);
 
   const pendingDueCount = useMemo(() => {
     const qCount = quarantineGoats.length > 0 ? 1 : 0;
@@ -736,6 +845,100 @@ export const VetFrontlineView: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Scheduled Tasks Section (Owner-scheduled veterinary procedures) */}
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-sm">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-stone-900 dark:text-white text-base">
+                      Scheduled Tasks
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Tasks scheduled by farm owner for veterinary care
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
+                  <span className="font-bold text-sky-600 dark:text-sky-400">
+                    {vetScheduledTasks.length}
+                  </span>{' '}
+                  upcoming {vetScheduledTasks.length === 1 ? 'task' : 'tasks'}
+                </div>
+              </div>
+
+              {vetScheduledTasks.length === 0 ? (
+                <div className="text-xs text-stone-500 dark:text-stone-400 py-3 italic">
+                  No upcoming tasks scheduled by the owner.
+                </div>
+              ) : (
+                <div className="space-y-2.5 pt-1">
+                  {vetScheduledTasks.map((task, idx) => {
+                    const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
+                    const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
+
+                    return (
+                      <div
+                        key={task.id}
+                        className="p-3.5 sm:p-4 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
+                              {task.category || 'Clinical'}
+                            </span>
+                            <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800 flex items-center gap-1 font-mono">
+                              <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                              Due: {task.due_date} ({countdownLabel})
+                            </span>
+                            {task.is_important && (
+                              <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                                Important
+                              </span>
+                            )}
+                            {task.goat_id && (
+                              <span className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                                🏷️ #{task.goat_id.replace(/^#+/, '')}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                            {idx + 1}. {task.title}
+                          </p>
+                          {task.description && (
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+                              {task.description}
+                            </p>
+                          )}
+                          {task.created_by && (
+                            <p className="text-[11px] text-stone-400 mt-1">
+                              Scheduled by: {task.created_by}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
+                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-stone-700 dark:text-stone-300 hover:text-sky-700 dark:hover:text-sky-300 text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
+                            title="Complete task on scheduled date"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Mark Done</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

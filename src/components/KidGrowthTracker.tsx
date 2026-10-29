@@ -27,6 +27,7 @@ import {
   UserCheck,
   Baby,
   X,
+  Eye,
 } from 'lucide-react';
 import { PedigreeTreeModal } from './PedigreeTreeModal';
 import { KidGrowthTrajectoryModal } from './KidGrowthTrajectoryModal';
@@ -62,6 +63,22 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [selectedKid, setSelectedKid] = useState<KidGrowthRecord | null>(null);
   const [selectedTrajectoryKid, setSelectedTrajectoryKid] = useState<KidGrowthRecord | null>(null);
   const [selectedPedigreeKid, setSelectedPedigreeKid] = useState<KidGrowthRecord | null>(null);
+
+  // View & Edit Kid Details Modal State
+  const [viewEditKid, setViewEditKid] = useState<KidGrowthRecord | null>(null);
+  const [editKidTag, setEditKidTag] = useState('');
+  const [editKidName, setEditKidName] = useState('');
+  const [editKidBreed, setEditKidBreed] = useState('');
+  const [editKidGender, setEditKidGender] = useState<'Male' | 'Female'>('Female');
+  const [editKidDob, setEditKidDob] = useState('');
+  const [editKidDamTag, setEditKidDamTag] = useState('');
+  const [editKidSireTag, setEditKidSireTag] = useState('');
+  const [editKidBirthWeight, setEditKidBirthWeight] = useState('');
+  const [editKid30DayWeight, setEditKid30DayWeight] = useState('');
+  const [editKidWeanWeight, setEditKidWeanWeight] = useState('');
+  const [editKidTargetWeanWeight, setEditKidTargetWeanWeight] = useState('15.0');
+  const [editKidStatus, setEditKidStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained'>('Nursing');
+  const [editKidNotes, setEditKidNotes] = useState('');
 
   // Simple Add Kid to Kids Registry State
   const [showAddKidModal, setShowAddKidModal] = useState(false);
@@ -145,6 +162,113 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     );
   };
 
+  const handleOpenViewEdit = (kid: KidGrowthRecord) => {
+    setViewEditKid(kid);
+    setEditKidTag(kid.kid_tag);
+    setEditKidName(kid.kid_name || '');
+    setEditKidBreed(kid.breed || 'Boer');
+    setEditKidGender((kid.gender as 'Male' | 'Female') || 'Female');
+    setEditKidDob(kid.dob || '');
+    setEditKidDamTag(kid.dam_tag || '');
+    setEditKidSireTag(kid.sire_tag || '');
+    setEditKidBirthWeight(kid.birth_weight_kg !== undefined && kid.birth_weight_kg !== null ? String(kid.birth_weight_kg) : '');
+    setEditKid30DayWeight(kid.thirty_day_weight_kg !== undefined && kid.thirty_day_weight_kg !== null ? String(kid.thirty_day_weight_kg) : '');
+    setEditKidWeanWeight(kid.weaning_weight_kg !== undefined && kid.weaning_weight_kg !== null ? String(kid.weaning_weight_kg) : '');
+    setEditKidTargetWeanWeight(kid.target_weaning_weight_kg !== undefined && kid.target_weaning_weight_kg !== null ? String(kid.target_weaning_weight_kg) : '15.0');
+    setEditKidStatus(kid.status || 'Nursing');
+    setEditKidNotes(kid.notes || '');
+  };
+
+  const handleSaveViewEditKid = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewEditKid) return;
+
+    const cleanTag = editKidTag.trim().replace(/^#+/, '').toUpperCase();
+    if (!cleanTag) {
+      showToast('Kid tag cannot be empty', 'error');
+      return;
+    }
+
+    // Check uniqueness if tag changed
+    if (cleanTag !== viewEditKid.kid_tag.toUpperCase()) {
+      const exists = kidGrowthRecords.some(
+        k => k.id !== viewEditKid.id && k.kid_tag.toUpperCase() === cleanTag
+      );
+      if (exists) {
+        showToast(`Kid tag #${cleanTag} is already in use by another kid record.`, 'error');
+        return;
+      }
+    }
+
+    const birthWt = parseFloat(editKidBirthWeight) || viewEditKid.birth_weight_kg;
+    const thirtyDayWt = editKid30DayWeight !== '' ? parseFloat(editKid30DayWeight) : undefined;
+    const weanWt = editKidWeanWeight !== '' ? parseFloat(editKidWeanWeight) : undefined;
+    const targetWeanWt = editKidTargetWeanWeight !== '' ? parseFloat(editKidTargetWeanWeight) : 15.0;
+
+    // Recalculate ADG if possible
+    let adg = viewEditKid.adg_grams_per_day;
+    const dobDate = new Date(editKidDob || viewEditKid.dob).getTime();
+    const now = Date.now();
+    const ageDays = Math.max(1, Math.round((now - dobDate) / (1000 * 60 * 60 * 24)));
+
+    const latestWt = weanWt || thirtyDayWt;
+    if (latestWt && birthWt && latestWt > birthWt) {
+      adg = Math.round(((latestWt - birthWt) / ageDays) * 1000);
+    }
+
+    const updates: Partial<KidGrowthRecord> = {
+      kid_tag: cleanTag,
+      kid_name: editKidName.trim() || undefined,
+      breed: editKidBreed.trim() || viewEditKid.breed,
+      gender: editKidGender,
+      dob: editKidDob || viewEditKid.dob,
+      dam_tag: editKidDamTag.trim().replace(/^#+/, '').toUpperCase() || undefined,
+      sire_tag: editKidSireTag.trim().replace(/^#+/, '').toUpperCase() || undefined,
+      birth_weight_kg: birthWt,
+      thirty_day_weight_kg: thirtyDayWt,
+      weaning_weight_kg: weanWt,
+      target_weaning_weight_kg: targetWeanWt,
+      adg_grams_per_day: adg,
+      status: editKidStatus,
+      notes: editKidNotes.trim() || undefined,
+    };
+
+    try {
+      await runWithLoading(
+        async () => {
+          await updateKidGrowthRecord(viewEditKid.id, updates);
+
+          // If an adult goat with old tag exists in goats, sync updates to prevent mismatch
+          const matchingGoat = goats.find(g => g.tag_number.toUpperCase() === viewEditKid.kid_tag.toUpperCase());
+          if (matchingGoat) {
+            await updateGoat(matchingGoat.id, {
+              tag_number: cleanTag,
+              name: editKidName.trim() || matchingGoat.name,
+              breed: editKidBreed.trim() || matchingGoat.breed,
+              gender: editKidGender,
+              weight_kg: weanWt || thirtyDayWt || birthWt || matchingGoat.weight_kg,
+              dob: editKidDob || matchingGoat.dob,
+              dam_tag: editKidDamTag.trim().replace(/^#+/, '').toUpperCase() || matchingGoat.dam_tag,
+              sire_tag: editKidSireTag.trim().replace(/^#+/, '').toUpperCase() || matchingGoat.sire_tag,
+            });
+          }
+
+          await logActivity(
+            `Updated details for kid #${cleanTag} (${editKidBreed})`,
+            'Breeding'
+          );
+        },
+        `Updating kid #${cleanTag}...`,
+        'Saving updated kid details'
+      );
+
+      showToast(`Kid #${cleanTag} updated successfully!`, 'success');
+      setViewEditKid(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update kid details', 'error');
+    }
+  };
+
   const todayStr = new Date().toISOString().split('T')[0];
 
   // Release to Herd Modal State
@@ -198,6 +322,31 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       return Math.max(0, Math.floor((now - birth) / (1000 * 60 * 60 * 24)));
     } catch {
       return 0;
+    }
+  };
+
+  // Helper: format kid age in years and months
+  const formatKidAgeYearsMonths = (dobStr: string): string => {
+    try {
+      const birth = new Date(dobStr);
+      if (isNaN(birth.getTime())) return '--';
+      const now = new Date();
+      let years = now.getFullYear() - birth.getFullYear();
+      let months = now.getMonth() - birth.getMonth();
+      if (now.getDate() < birth.getDate()) {
+        months--;
+      }
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+      if (years < 0) {
+        years = 0;
+        months = 0;
+      }
+      return `${years} ${years === 1 ? 'yr' : 'yrs'} ${months} ${months === 1 ? 'mo' : 'mos'}`;
+    } catch {
+      return '--';
     }
   };
 
@@ -471,7 +620,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       </div>
 
       {/* Analytics Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
           <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
             Total Kids Tracked
@@ -500,27 +649,6 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             {weanedKids}
           </div>
           <div className="text-[11px] text-emerald-600/80 dark:text-emerald-400/70 mt-0.5">On Solid Forage / Creep</div>
-        </div>
-
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
-          <div className="text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-            Avg Daily Gain (ADG)
-          </div>
-          <div className="text-2xl font-black text-sky-700 dark:text-sky-400 mt-1 flex items-baseline gap-1">
-            <span>{averageAdg || '--'}</span>
-            <span className="text-xs font-bold text-sky-600">g/day</span>
-          </div>
-          <div className="text-[11px] text-sky-600/80 dark:text-sky-400/70 mt-0.5">Herd-Wide Growth Rate</div>
-        </div>
-
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs col-span-2 lg:col-span-1">
-          <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-            Target Wean Rate
-          </div>
-          <div className="text-2xl font-black text-indigo-700 dark:text-indigo-400 mt-1 flex items-baseline gap-1">
-            <span>{onTargetRate}%</span>
-          </div>
-          <div className="text-[11px] text-indigo-600/80 dark:text-indigo-400/70 mt-0.5">Hit Target Weight</div>
         </div>
       </div>
 
@@ -596,16 +724,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-1">
-                      <span>Kid Identifier</span>
-                      <span className="text-stone-400 font-mono text-[10px]">⇅</span>
-                    </div>
-                  </th>
-                  <th
-                    onClick={() => toggleSort('breed')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Breed & Gender</span>
+                      <span>ID</span>
                       <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
@@ -614,114 +733,109 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-1">
-                      <span>Age / DOB</span>
+                      <span>Age</span>
                       <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4">Pedigree (Dam / Sire)</th>
+                  <th className="py-3.5 px-4">Pedegree</th>
                   <th
                     onClick={() => toggleSort('birth_weight')}
                     className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-1">
-                      <span>Birth Wt ({weightUnit})</span>
+                      <span>Weight</span>
                       <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4">30-Day Wt</th>
                   <th
                     onClick={() => toggleSort('status')}
                     className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-1">
-                      <span>Weaning Status</span>
+                      <span>Status</span>
                       <span className="text-stone-400 font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
-                  <th
-                    onClick={() => toggleSort('adg')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Daily Gain (ADG)</span>
-                      <span className="text-stone-400 font-mono text-[10px]">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                  <th className="py-3.5 px-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-stone-900">
                 {paginatedKids.map(kid => {
-                  const ageDays = calculateAgeDays(kid.dob);
-                  const ageWeeks = (ageDays / 7).toFixed(1);
-
                   return (
                     <tr
                       key={kid.id}
-                      className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30 transition-colors"
+                      className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30 transition-colors border-b border-stone-100 dark:border-stone-800/60"
                     >
+                      {/* 1. ID */}
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="font-mono font-black text-sm text-stone-900 dark:text-white">
-                            {kid.kid_tag}
-                          </div>
-                          {kid.kid_name && (
-                            <span className="text-xs text-stone-500 dark:text-stone-400">
-                              ({kid.kid_name})
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono font-black text-xs text-stone-900 dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700">
+                              {kid.kid_tag}
                             </span>
-                          )}
+                            {kid.kid_name && (
+                              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                                {kid.kid_name}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                            <span className="font-semibold text-stone-700 dark:text-stone-300">{kid.breed}</span>
+                            <span>•</span>
+                            <span>{kid.gender === 'Male' ? '♂ Buck Kid' : '♀ Doe Kid'}</span>
+                          </div>
                         </div>
                       </td>
 
+                      {/* 2. Age */}
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-stone-800 dark:text-stone-200">
-                          {kid.breed}
-                        </div>
-                        <div className="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1">
-                          <span>{kid.gender === 'Male' ? '♂ Buck Kid' : '♀ Doe Kid'}</span>
+                        <div className="font-bold text-stone-800 dark:text-stone-200 text-xs">
+                          {formatKidAgeYearsMonths(kid.dob)}
                         </div>
                       </td>
 
+                      {/* 3. Pedegree */}
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-stone-800 dark:text-stone-200">
-                          {ageDays} days <span className="text-stone-400">({ageWeeks} wks)</span>
-                        </div>
-                        <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                          DOB: {kid.dob}
+                        <div className="space-y-1 text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-stone-400 text-[11px] w-9">Dam:</span>
+                            {kid.dam_tag ? (
+                              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded text-[11px]">
+                                #{kid.dam_tag}
+                              </span>
+                            ) : (
+                              <span className="text-stone-400 italic text-[11px]">N/A</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-stone-400 text-[11px] w-9">Sire:</span>
+                            {kid.sire_tag ? (
+                              <span className="font-mono font-bold text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-1.5 py-0.5 rounded text-[11px]">
+                                #{kid.sire_tag}
+                              </span>
+                            ) : (
+                              <span className="text-stone-400 italic text-[11px]">N/A</span>
+                            )}
+                          </div>
                         </div>
                       </td>
 
+                      {/* 4. Weight */}
                       <td className="py-3.5 px-4">
-                        <div className="text-[11px] text-stone-700 dark:text-stone-300">
-                          <span className="text-stone-400">Dam:</span>{' '}
-                          <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                            {kid.dam_tag || 'N/A'}
-                          </span>
+                        <div className="font-mono font-black text-sm text-stone-900 dark:text-white">
+                          {formatWeight(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg)}
                         </div>
-                        <div className="text-[11px] text-stone-700 dark:text-stone-300">
-                          <span className="text-stone-400">Sire:</span>{' '}
-                          <span className="font-mono font-bold text-sky-700 dark:text-sky-400">
-                            {kid.sire_tag || 'N/A'}
-                          </span>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                          Birth: <span className="font-mono font-semibold">{formatWeight(kid.birth_weight_kg)}</span>
+                          {kid.adg_grams_per_day && kid.adg_grams_per_day > 0 ? (
+                            <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                              • {kid.adg_grams_per_day}g/d
+                            </span>
+                          ) : null}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <span className="font-mono font-bold text-stone-900 dark:text-white">
-                          {formatWeight(kid.birth_weight_kg)}
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-4">
-                        {kid.thirty_day_weight_kg ? (
-                          <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
-                            {formatWeight(kid.thirty_day_weight_kg)}
-                          </span>
-                        ) : (
-                          <span className="text-stone-400 italic text-[11px]">Not logged</span>
-                        )}
-                      </td>
-
+                      {/* 5. Status */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
                           <span
@@ -730,6 +844,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                                 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60'
                                 : kid.status === 'Nursing'
                                 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
+                                : kid.status === 'Retained'
+                                ? 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300/60'
                                 : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                             }`}
                           >
@@ -737,96 +853,24 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           </span>
                           {kid.weaning_weight_kg && (
                             <div className="text-[11px] text-stone-600 dark:text-stone-400 font-mono">
-                              Weaned: {kid.weaning_weight_kg} kg{' '}
-                              {kid.target_weaning_weight_kg && (
-                                <span className="text-stone-400">
-                                  (Target: {kid.target_weaning_weight_kg}kg)
-                                </span>
-                              )}
+                              Weaned: {formatWeight(kid.weaning_weight_kg)}
                             </div>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        {getAdgBadge(kid.adg_grams_per_day)}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            id={`btn-trajectory-kid-${kid.id}`}
-                            onClick={() => setSelectedTrajectoryKid(kid)}
-                            className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-colors flex items-center gap-1"
-                            title="View ADG Growth Trajectory & Target Curve"
-                          >
-                            <TrendingUp className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Trajectory</span>
-                          </button>
-                          <button
-                            type="button"
-                            id={`btn-pedigree-kid-${kid.id}`}
-                            onClick={() => setSelectedPedigreeKid(kid)}
-                            className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900 text-sky-700 dark:text-sky-300 text-xs font-bold transition-colors flex items-center gap-1"
-                            title="View Pedigree Family Tree"
-                          >
-                            <GitFork className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Lineage</span>
-                          </button>
-                          <button
-                            type="button"
-                            id={`btn-wean-kid-${kid.id}`}
-                            onClick={() => openWeanModal(kid)}
-                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-100 dark:bg-stone-800 dark:hover:bg-emerald-950 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-400 text-xs font-bold transition-colors"
-                            title="Log 30-Day or Weaning Weight"
-                          >
-                            Log Weight
-                          </button>
-                          {kid.status !== 'Sold' && (
-                            <button
-                              type="button"
-                              id={`btn-graduate-kid-${kid.id}`}
-                              onClick={() => openReleaseModal(kid)}
-                              className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs"
-                              title="Release Kid to Main Adult Goat Registry"
-                            >
-                              <UserCheck className="w-3.5 h-3.5" />
-                              <span className="hidden md:inline">Release to Herd</span>
-                            </button>
-                          )}
-                          {isOwner && (
-                            <button
-                              type="button"
-                              id={`btn-delete-kid-${kid.id}`}
-                              onClick={() => {
-                                confirmDelete({
-                                  title: 'Delete Record?',
-                                  itemName: `Kid: #${kid.kid_tag}${kid.kid_name ? ` (${kid.kid_name})` : ''}`,
-                                  message: 'Are you sure you want to delete this record? This action cannot be undone.',
-                                  confirmText: 'Delete',
-                                  cancelText: 'Cancel',
-                                  onConfirm: async () => {
-                                    try {
-                                      await runWithLoading(
-                                        () => deleteKidGrowthRecord(kid.id),
-                                        `Deleting kid record ${kid.kid_tag}...`,
-                                        'Removing young stock from nursery registry'
-                                      );
-                                      showToast(`Kid record ${kid.kid_tag} deleted.`, 'info');
-                                    } catch (err: any) {
-                                      showToast(err?.message || 'Failed to delete kid record', 'error');
-                                    }
-                                  },
-                                });
-                              }}
-                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="Delete Record"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                      {/* 6. Action */}
+                      <td className="py-3.5 px-4 text-center">
+                        <button
+                          type="button"
+                          id={`btn-view-kid-${kid.id}`}
+                          onClick={() => handleOpenViewEdit(kid)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 cursor-pointer transition-all shadow-2xs hover:scale-102"
+                          title="View and Edit Kid Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                          <span>View</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -1280,6 +1324,351 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>Release to Herd</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* View & Edit Kid Details Modal */}
+      {viewEditKid && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                  <Eye className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-stone-900 dark:text-white text-base flex items-center gap-2">
+                    <span>Kid Profile & Details</span>
+                    <span className="font-mono text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md text-xs border border-emerald-200 dark:border-emerald-800">
+                      #{viewEditKid.kid_tag}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    View profile and edit kid tag, pedigree, weights, and status
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewEditKid(null)}
+                className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Action Buttons Toolbar */}
+            <div className="p-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-200 dark:border-stone-700 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTrajectoryKid(viewEditKid);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-stone-700 dark:text-stone-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-stone-200 dark:border-stone-600 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  title="View ADG Growth Trajectory"
+                >
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Trajectory</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPedigreeKid(viewEditKid);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-stone-700 dark:text-stone-200 hover:text-sky-700 dark:hover:text-sky-300 border border-stone-200 dark:border-stone-600 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  title="View Pedigree Family Tree"
+                >
+                  <GitFork className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Lineage Tree</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    openWeanModal(viewEditKid);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-stone-700 dark:text-stone-200 hover:text-amber-700 dark:hover:text-amber-300 border border-stone-200 dark:border-stone-600 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  title="Log 30-Day or Weaning Weight"
+                >
+                  <Scale className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Log Weight</span>
+                </button>
+
+                {viewEditKid.status !== 'Sold' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openReleaseModal(viewEditKid);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    title="Release Kid to Main Adult Goat Registry"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Release to Herd</span>
+                  </button>
+                )}
+              </div>
+
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const kidToDelete = viewEditKid;
+                    confirmDelete({
+                      title: 'Delete Kid Record?',
+                      itemName: `Kid #${kidToDelete.kid_tag}${kidToDelete.kid_name ? ` (${kidToDelete.kid_name})` : ''}`,
+                      message: 'Are you sure you want to delete this kid record? This action cannot be undone.',
+                      confirmText: 'Delete',
+                      cancelText: 'Cancel',
+                      onConfirm: async () => {
+                        try {
+                          await runWithLoading(
+                            () => deleteKidGrowthRecord(kidToDelete.id),
+                            `Deleting kid record ${kidToDelete.kid_tag}...`,
+                            'Removing young stock from nursery registry'
+                          );
+                          showToast(`Kid record #${kidToDelete.kid_tag} deleted.`, 'info');
+                          setViewEditKid(null);
+                        } catch (err: any) {
+                          showToast(err?.message || 'Failed to delete kid record', 'error');
+                        }
+                      },
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ml-auto"
+                  title="Delete Record"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+
+            {/* Editable Form */}
+            <form onSubmit={handleSaveViewEditKid} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Kid Tag Number <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editKidTag}
+                    onChange={e => setEditKidTag(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    placeholder="e.g. KD-001"
+                  />
+                  <p className="text-[11px] text-stone-400 mt-0.5">Edit tag number (updates nursery and synced records)</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Kid Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editKidName}
+                    onChange={e => setEditKidName(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    placeholder="e.g. Daisy, Bella (optional)"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Gender <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={editKidGender}
+                    onChange={e => setEditKidGender(e.target.value as 'Male' | 'Female')}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-semibold"
+                  >
+                    <option value="Female">Female (Doe Kid)</option>
+                    <option value="Male">Male (Buck Kid)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Breed <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editKidBreed}
+                    onChange={e => setEditKidBreed(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-semibold"
+                    placeholder="e.g. Boer, Galla, Kalahari"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Date of Birth <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editKidDob}
+                    onChange={e => setEditKidDob(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* Pedigree section */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Mother Tag (Dam)
+                  </label>
+                  <input
+                    type="text"
+                    value={editKidDamTag}
+                    onChange={e => setEditKidDamTag(e.target.value)}
+                    placeholder="e.g. B-083"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Father Tag (Sire)
+                  </label>
+                  <input
+                    type="text"
+                    value={editKidSireTag}
+                    onChange={e => setEditKidSireTag(e.target.value)}
+                    placeholder="e.g. Y-099"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* Weights and Growth section */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Birth Weight (kg) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="15"
+                    required
+                    value={editKidBirthWeight}
+                    onChange={e => setEditKidBirthWeight(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    30-Day Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="30"
+                    value={editKid30DayWeight}
+                    onChange={e => setEditKid30DayWeight(e.target.value)}
+                    placeholder="Not logged"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Weaning Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    max="50"
+                    value={editKidWeanWeight}
+                    onChange={e => setEditKidWeanWeight(e.target.value)}
+                    placeholder="Not weaned"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* Status and Target Weight */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Status <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={editKidStatus}
+                    onChange={e => setEditKidStatus(e.target.value as any)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-bold"
+                  >
+                    <option value="Nursing">Nursing (Under Dam / Bottle)</option>
+                    <option value="Weaned">Weaned (Solid Forage / Creep)</option>
+                    <option value="Retained">Retained for Breeding Stock</option>
+                    <option value="Sold">Sold / Marketed</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Target Weaning Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="5"
+                    max="40"
+                    value={editKidTargetWeanWeight}
+                    onChange={e => setEditKidTargetWeanWeight(e.target.value)}
+                    placeholder="15.0"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Notes & Health Remarks
+                </label>
+                <textarea
+                  rows={2}
+                  value={editKidNotes}
+                  onChange={e => setEditKidNotes(e.target.value)}
+                  placeholder="Health notes, supplement feeding, vaccinations..."
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              {/* Form Action Buttons */}
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-stone-200 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setViewEditKid(null)}
+                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  Save Changes
                 </button>
               </div>
             </form>

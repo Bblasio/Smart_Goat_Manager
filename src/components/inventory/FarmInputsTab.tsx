@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Sprout,
   Plus,
@@ -16,6 +16,8 @@ import {
   CheckSquare,
   Square,
   ShieldCheck,
+  MoreHorizontal,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { FarmInputRecord, FarmInputCategory } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
@@ -48,6 +50,13 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
   // Batch selection state
   const [isBatchMode, setIsBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleCloseMenu = () => setOpenMenuId(null);
+    window.addEventListener('click', handleCloseMenu);
+    return () => window.removeEventListener('click', handleCloseMenu);
+  }, []);
 
   const filteredInputs = useMemo(() => {
     return farmInputs.filter(item => {
@@ -210,157 +219,216 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredInputs.map(item => {
             const isSelected = selectedIds.includes(item.id);
             const isLow = item.quantity <= item.min_threshold;
+            const isDepleted = item.quantity === 0;
+            const referenceMax = Math.max(item.quantity, (item.min_threshold || 1) * 2);
+            const remainingPct = Math.min(100, Math.max(0, Math.round((item.quantity / referenceMax) * 100)));
+
             return (
               <div
                 key={item.id}
-                className={`p-5 rounded-2xl bg-white dark:bg-stone-900 border transition-all flex flex-col justify-between shadow-2xs ${
+                id={`input-card-${item.id}`}
+                className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
                   isSelected
                     ? 'border-amber-500 ring-2 ring-amber-500/20'
+                    : isDepleted
+                    ? 'border-rose-300 dark:border-rose-900/60'
                     : isLow
-                    ? 'border-amber-400/80 dark:border-amber-700/80 bg-amber-50/15 dark:bg-amber-950/10'
-                    : 'border-stone-200/90 dark:border-stone-800 hover:border-amber-300 dark:hover:border-amber-700'
+                    ? 'border-amber-300 dark:border-amber-900/60'
+                    : 'border-stone-200/90 dark:border-stone-800'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      {isBatchMode && (
-                        <button
-                          type="button"
-                          onClick={() => toggleSelectItem(item.id)}
-                          className="mt-0.5 text-amber-600 cursor-pointer"
-                        >
-                          {isSelected ? (
-                            <CheckSquare className="w-4 h-4" />
-                          ) : (
-                            <Square className="w-4 h-4 text-stone-400" />
-                          )}
-                        </button>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-amber-600 dark:text-amber-400 block mb-0.5">
-                          {item.category}
-                        </span>
-                        <h4 className="text-sm font-bold text-stone-900 dark:text-white truncate" title={item.name}>
-                          {item.name}
-                        </h4>
-                        {item.batch_number && (
-                          <span className="text-[11px] font-mono text-stone-500 block truncate">
-                            Batch / Lot: {item.batch_number}
-                          </span>
+                  {/* Top Full-Width Photo Banner (Menu style) */}
+                  <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+                    {Boolean(item.photo_url || item.image_url) ? (
+                      <img
+                        src={item.photo_url || item.image_url}
+                        alt={item.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const parent = e.currentTarget.parentElement;
+                          if (parent) {
+                            const fallback = parent.querySelector('.photo-fallback');
+                            if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(item.photo_url || item.image_url) ? 'hidden' : 'flex'}`}>
+                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
+                    </div>
+
+                    {/* Floating status badge */}
+                    <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                      isDepleted
+                        ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
+                        : isLow
+                        ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
+                        : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    }`}>
+                      {isDepleted ? 'Depleted' : isLow ? 'Low Stock' : 'In Stock'}
+                    </span>
+
+                    {/* Batch checkbox */}
+                    {isBatchMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedIds.includes(item.id)) {
+                            setSelectedIds(selectedIds.filter(id => id !== item.id));
+                          } else {
+                            setSelectedIds([...selectedIds, item.id]);
+                          }
+                        }}
+                        className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-3.5 h-3.5 text-amber-600" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 text-stone-400" />
                         )}
-                      </div>
-                    </div>
-
-                    {isLow ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
-                        <AlertTriangle className="w-3 h-3" />
-                        Low Stock
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-                        <CheckCircle2 className="w-3 h-3" />
-                        In Stock
-                      </span>
+                      </button>
                     )}
                   </div>
 
-                  {/* Quantity and Safety Threshold Row */}
-                  <div className="grid grid-cols-2 gap-2 py-2 my-2 border-y border-stone-100 dark:border-stone-800 text-xs">
-                    <div>
-                      <span className="text-[11px] text-stone-400 block">Available Quantity</span>
-                      <span className="text-base font-bold font-mono text-stone-900 dark:text-stone-100">
-                        {item.quantity} {item.unit}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-stone-400 block">Min Threshold</span>
-                      <span className="font-medium text-stone-600 dark:text-stone-300">
-                        {item.min_threshold} {item.unit}
-                      </span>
-                    </div>
-                  </div>
+                  {/* Card Body Content */}
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block truncate">
+                      {item.category}{item.active_ingredient ? ` • ${item.active_ingredient}` : ''}
+                    </span>
 
-                  {/* Extra Details */}
-                  <div className="space-y-1.5 text-xs text-stone-600 dark:text-stone-400 my-2">
-                    {item.active_ingredient && (
-                      <div className="text-[11px] text-stone-500">
-                        Active Ingredient: <strong className="text-stone-700 dark:text-stone-300">{item.active_ingredient}</strong>
+                    <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={item.name}>
+                      {item.name}
+                    </h4>
+
+                    {/* Stock Quantity */}
+                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                          {item.quantity}
+                        </span>
+                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          {item.unit}
+                        </span>
+                        <span className="text-[10px] text-stone-400">
+                          in stock
+                        </span>
                       </div>
-                    )}
-                    {item.target_crop_or_plot && (
-                      <div className="text-[11px] text-stone-500">
-                        Target Plot/Crop: <strong className="text-stone-700 dark:text-stone-300">{item.target_crop_or_plot}</strong>
+                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
+                        {remainingPct}%
+                      </span>
+                    </div>
+
+                    {/* Progress Meter */}
+                    <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-amber-600'
+                        }`}
+                        style={{ width: `${remainingPct}%` }}
+                      />
+                    </div>
+
+                    {/* Dual mini-stats */}
+                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                      <div className="flex items-center gap-1 truncate">
+                        <AlertTriangle className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                        <span className="text-stone-400">Min:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.min_threshold} {item.unit}</strong>
                       </div>
-                    )}
-                    {item.expiry_date && (
-                      <div className="text-[11px] flex items-center gap-1 text-stone-500">
-                        <Clock className="w-3 h-3 text-stone-400" />
-                        <span>Expiry Date: <strong className="text-stone-700 dark:text-stone-300">{item.expiry_date}</strong></span>
+                      <div className="flex items-center gap-1 truncate">
+                        <span className="text-stone-400">Cost:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-mono">
+                          {item.cost_per_unit && item.cost_per_unit > 0 ? formatCurrency(item.cost_per_unit) : 'N/A'}
+                        </strong>
                       </div>
-                    )}
-                    {item.supplier && (
-                      <div className="text-[11px] text-stone-500">
-                        Supplier: <span className="text-stone-700 dark:text-stone-300">{item.supplier}</span>
-                      </div>
-                    )}
-                    {item.cost_per_unit && item.cost_per_unit > 0 && (
-                      <div className="text-[11px] text-stone-500">
-                        Cost: <strong className="font-mono text-stone-700 dark:text-stone-300">{formatCurrency(item.cost_per_unit)} / {item.unit}</strong>
-                      </div>
-                    )}
-                    {item.notes && (
-                      <p className="text-[11px] text-stone-500 italic line-clamp-2 mt-1">
-                        "{item.notes}"
-                      </p>
-                    )}
+                    </div>
+
+                    {/* Location Pin */}
+                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{item.target_crop_or_plot || (item.batch_number ? `Batch: ${item.batch_number}` : 'Storage Bay')}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Card Actions Bottom */}
-                <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                {/* Bottom: Action buttons and Three Dots */}
+                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-stone-100 dark:border-stone-800/80 mt-1">
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
                       type="button"
-                      onClick={() => onUseInput(item)}
-                      className="px-2.5 py-1 text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-lg transition-colors cursor-pointer"
-                    >
-                      Use / Issue
-                    </button>
-                    <button
-                      type="button"
+                      id={`btn-restock-input-${item.id}`}
                       onClick={() => onRestockInput(item)}
-                      className="px-2.5 py-1 text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-colors cursor-pointer"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
-                      Restock
+                      <Plus className="w-3 h-3" />
+                      <span>Restock</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id={`btn-use-input-${item.id}`}
+                      onClick={() => onUseInput(item)}
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                    >
+                      <Sprout className="w-3 h-3" />
+                      <span>Use</span>
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {isOwnerOrManager && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenEditModal(item)}
-                        className="p-1.5 rounded-lg text-stone-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                        title="Edit Input"
+                  {/* Three-dots menu */}
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      id={`btn-input-menu-${item.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuId(openMenuId === item.id ? null : item.id);
+                      }}
+                      className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                      title="More options"
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </button>
+
+                    {openMenuId === item.id && (
+                      <div
+                        className="absolute right-0 bottom-full mb-1 w-28 bg-white dark:bg-stone-800 rounded-xl shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    {isOwnerOrManager && (
-                      <button
-                        type="button"
-                        id={`btn-delete-input-${item.id}`}
-                        onClick={() => onDeleteItem(item.id, item.name)}
-                        className="p-1.5 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                        title="Delete Input"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        {isOwnerOrManager && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onOpenEditModal(item);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3 text-stone-400" />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        {isOwnerOrManager && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onDeleteItem(item.id, item.name);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3 text-rose-500" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

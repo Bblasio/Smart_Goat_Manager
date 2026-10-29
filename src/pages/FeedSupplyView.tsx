@@ -47,6 +47,8 @@ import {
   CheckSquare,
   Square,
   Filter,
+  MoreHorizontal,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { StatCard } from '../components/StatCard';
 import { StockOverviewTab } from '../components/inventory/StockOverviewTab';
@@ -197,6 +199,13 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
   const [fodderActionNotes, setFodderActionNotes] = useState<string>('');
   const [deleteConfirmFodder, setDeleteConfirmFodder] = useState<FodderRecord | null>(null);
   const [isClearAllFodderOpen, setIsClearAllFodderOpen] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleGlobalClick = () => setOpenMenuId(null);
+    window.addEventListener('click', handleGlobalClick);
+    return () => window.removeEventListener('click', handleGlobalClick);
+  }, []);
 
   // Quick Action Modals
   const [usageItem, setUsageItem] = useState<{ type: 'feed' | 'med'; item: FeedRecord | MedicationRecord } | null>(null);
@@ -307,6 +316,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       const rawCost = formData.get('cost_per_unit') as string;
       const numCost = rawCost ? parseFloat(rawCost) : undefined;
+      const photo_url = ((formData.get('photo_url') as string) || (formData.get('image_url') as string) || '').trim();
 
       const payload: Omit<FeedRecord, 'id'> = {
         name,
@@ -318,6 +328,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         supplier: ((formData.get('supplier') as string) || '').trim() || undefined,
         storage_location: ((formData.get('storage_location') as string) || '').trim() || undefined,
         expiry_date: ((formData.get('expiry_date') as string) || '').trim() || undefined,
+        photo_url: photo_url || undefined,
+        image_url: photo_url || undefined,
         notes: ((formData.get('notes') as string) || '').trim() || undefined,
         last_restocked: editingFeed?.last_restocked || new Date().toISOString().split('T')[0],
       };
@@ -352,6 +364,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       const rawCost = formData.get('cost_per_unit') as string;
       const numCost = rawCost ? parseFloat(rawCost) : undefined;
+      const photo_url = ((formData.get('photo_url') as string) || (formData.get('image_url') as string) || '').trim();
 
       const payload: Omit<MedicationRecord, 'id'> = {
         name,
@@ -365,6 +378,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         target_diseases: ((formData.get('target_diseases') as string) || '').trim() || undefined,
         storage_requirements: ((formData.get('storage_requirements') as string) || '').trim() || undefined,
         supplier: ((formData.get('supplier') as string) || '').trim() || undefined,
+        photo_url: photo_url || undefined,
+        image_url: photo_url || undefined,
         notes: ((formData.get('notes') as string) || '').trim() || undefined,
         last_restocked: editingMed?.last_restocked || new Date().toISOString().split('T')[0],
       };
@@ -476,6 +491,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       const harvest_date = (formData.get('harvest_date') as string) || new Date().toISOString().split('T')[0];
       const dry_matter_percentage = formData.get('dry_matter_percentage') ? Number(formData.get('dry_matter_percentage')) : undefined;
       const cost_per_unit = formData.get('cost_per_unit') ? Number(formData.get('cost_per_unit')) : undefined;
+      const photo_url = ((formData.get('photo_url') as string) || (formData.get('image_url') as string) || '').trim();
       const notes = ((formData.get('notes') as string) || '').trim();
 
       const payload: Omit<FodderRecord, 'id' | 'created_at'> = {
@@ -495,6 +511,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         harvest_date,
         dry_matter_percentage,
         cost_per_unit,
+        photo_url: photo_url || undefined,
+        image_url: photo_url || undefined,
         notes,
       };
 
@@ -1276,7 +1294,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Tab: Fodder & Forage Management Content */}
       {activeTab === 'fodder' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {filteredFodder.map(item => {
               const isLow = item.quantity <= item.min_threshold;
               const isDepleted = item.quantity === 0;
@@ -1284,215 +1302,137 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               const usedAmount = Number(item.total_used) || 0;
               const remainingPct = Math.min(100, Math.max(0, Math.round((item.quantity / (totalProd || (item.quantity + usedAmount) || 1)) * 100)));
 
-              const getFodderTypeBadgeColor = (type: string) => {
-                switch (type) {
-                  case 'Napier':
-                    return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-                  case 'Lucerne':
-                    return 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800';
-                  case 'Silage':
-                    return 'bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800';
-                  case 'Hay':
-                  case 'Rhodes grass':
-                    return 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
-                  case 'Maize fodder':
-                    return 'bg-yellow-50 dark:bg-yellow-950/60 text-yellow-800 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800';
-                  case 'Tree fodder':
-                    return 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700';
-                  case 'Fresh grass':
-                    return 'bg-lime-50 dark:bg-lime-950/60 text-lime-800 dark:text-lime-300 border-lime-200 dark:border-lime-800';
-                  default:
-                    return 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700';
-                }
-              };
-
               return (
                 <div
                   key={item.id}
                   id={`fodder-card-${item.id}`}
-                  className={`bg-white dark:bg-stone-900 rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
+                  className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
                     isDepleted
-                      ? 'border-rose-300 dark:border-rose-900/60 ring-1 ring-rose-500/20'
+                      ? 'border-rose-300 dark:border-rose-900/60'
                       : isLow
-                      ? 'border-amber-300 dark:border-amber-900/60 ring-1 ring-amber-400/30'
-                      : 'border-stone-200 dark:border-stone-800'
+                      ? 'border-amber-300 dark:border-amber-900/60'
+                      : 'border-stone-200/90 dark:border-stone-800'
                   }`}
                 >
-                  <div className="space-y-4">
-                    {/* Top Tag Header */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {isFodderBatchMode && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (selectedFodderIds.includes(item.id)) {
-                                setSelectedFodderIds(selectedFodderIds.filter(id => id !== item.id));
-                              } else {
-                                setSelectedFodderIds([...selectedFodderIds, item.id]);
-                              }
-                            }}
-                            className="p-0.5 rounded text-stone-500 hover:text-emerald-600 transition-colors cursor-pointer"
-                          >
-                            {selectedFodderIds.includes(item.id) ? (
-                              <CheckSquare className="w-5 h-5 text-emerald-600 fill-emerald-50 dark:fill-emerald-950/40" />
-                            ) : (
-                              <Square className="w-5 h-5 text-stone-400" />
-                            )}
-                          </button>
-                        )}
-                        <span className={`px-2.5 py-0.5 text-xs font-bold rounded-md border ${getFodderTypeBadgeColor(item.fodder_type)}`}>
-                          {item.fodder_type}
-                        </span>
-                        {item.growth_stage && (
-                          <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700">
-                            {item.growth_stage}
-                          </span>
-                        )}
+                  <div>
+                    {/* Top Full-Width Photo Banner (Menu style) */}
+                    <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+                      {Boolean(item.photo_url || item.image_url) ? (
+                        <img
+                          src={item.photo_url || item.image_url}
+                          alt={item.name}
+                          className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLElement).style.display = 'none';
+                            const parent = e.currentTarget.parentElement;
+                            if (parent) {
+                              const fallback = parent.querySelector('.photo-fallback');
+                              if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                            }
+                          }}
+                        />
+                      ) : null}
+                      <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(item.photo_url || item.image_url) ? 'hidden' : 'flex'}`}>
+                        <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                        <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
                       </div>
 
-                      <div>
-                        {isDepleted ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                            <ShieldAlert className="w-3 h-3" />
-                            Depleted
-                          </span>
-                        ) : isLow ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                            <AlertTriangle className="w-3 h-3" />
-                            Low Reserve
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Ready / Stocked
-                          </span>
-                        )}
-                      </div>
+                      {/* Floating status badge */}
+                      <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                        isDepleted
+                          ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
+                          : isLow
+                          ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                      }`}>
+                        {isDepleted ? 'Depleted' : isLow ? 'Low Reserve' : 'Available'}
+                      </span>
+
+                      {/* Batch checkbox */}
+                      {isFodderBatchMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedFodderIds.includes(item.id)) {
+                              setSelectedFodderIds(selectedFodderIds.filter(id => id !== item.id));
+                            } else {
+                              setSelectedFodderIds([...selectedFodderIds, item.id]);
+                            }
+                          }}
+                          className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                        >
+                          {selectedFodderIds.includes(item.id) ? (
+                            <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Square className="w-3.5 h-3.5 text-stone-400" />
+                          )}
+                        </button>
+                      )}
                     </div>
 
-                    {/* Title & Plot */}
-                    <div>
-                      <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                    {/* Card Body Content */}
+                    <div className="p-3 space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate">
+                        {item.growth_stage || item.fodder_type || 'Forage & Fodder'}
+                      </span>
+
+                      <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={item.name}>
                         {item.name}
                       </h3>
-                      {(item.plot_source || item.field_source) && (
-                        <div className="flex items-center gap-1.5 text-xs text-stone-500 mt-1">
-                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{item.plot_source || item.field_source}</span>
-                          {item.plot_acres && (
-                            <span className="font-mono text-stone-400">({item.plot_acres} ac)</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
 
-                    {/* Available Fodder (Now) */}
-                    <div className="p-3.5 rounded-xl bg-stone-50/80 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
-                      <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                        <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0F6E56] dark:text-[#5DCAA5]">
-                          Available Fodder (Remaining)
-                        </span>
-                        <span className="text-[11px]">
-                          Min: <strong className="text-stone-700 dark:text-stone-300">{item.min_threshold} {item.unit}</strong>
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-extrabold text-stone-900 dark:text-white font-mono">
-                          {item.quantity}
-                        </span>
-                        <span className="text-sm font-semibold text-stone-500">
-                          {item.unit}
-                        </span>
-                      </div>
-
-                      {/* Remaining Progress Meter */}
-                      <div className="mt-2.5">
-                        <div className="flex items-center justify-between text-[11px] text-stone-500 mb-1">
-                          <span>Stock Level</span>
-                          <span className="font-mono font-bold text-stone-700 dark:text-stone-300">{remainingPct}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full transition-all duration-300 rounded-full ${
-                              isDepleted
-                                ? 'bg-rose-500'
-                                : isLow
-                                ? 'bg-amber-500'
-                                : 'bg-[#0F6E56]'
-                            }`}
-                            style={{ width: `${remainingPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Cumulative Harvested vs Fed to Animals */}
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/40">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                          <Scissors className="w-3 h-3" />
-                          <span>Harvested</span>
-                        </div>
-                        <div className="text-base font-extrabold text-stone-900 dark:text-white font-mono mt-0.5">
-                          {item.total_produced || item.quantity} <span className="text-[10px] font-normal text-stone-400">{item.unit}</span>
-                        </div>
-                        <div className="text-[10px] text-stone-500 mt-0.5">
-                          Total farm harvest
-                        </div>
-                      </div>
-
-                      <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/40">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1">
-                          <Sprout className="w-3 h-3" />
-                          <span>Fed to Animals</span>
-                        </div>
-                        <div className="text-base font-extrabold text-stone-900 dark:text-white font-mono mt-0.5">
-                          {item.total_used || 0} <span className="text-[10px] font-normal text-stone-400">{item.unit}</span>
-                        </div>
-                        <div className="text-[10px] text-stone-500 mt-0.5">
-                          Total consumed
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Metadata specs */}
-                    <div className="space-y-1.5 text-xs text-stone-500 pt-1">
-                      {item.storage_location && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-400">Storage Location:</span>
-                          <span className="font-medium text-stone-700 dark:text-stone-300 truncate max-w-[180px]">
-                            {item.storage_location}
+                      {/* Stock Quantity */}
+                      <div className="flex items-baseline justify-between gap-1 pt-0.5">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                            {item.quantity}
+                          </span>
+                          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                            {item.unit}
+                          </span>
+                          <span className="text-[10px] text-stone-400">
+                            {item.plot_acres ? 'available' : 'remaining'}
                           </span>
                         </div>
-                      )}
-                      {item.dry_matter_percentage && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-400">Dry Matter (DM):</span>
-                          <span className="font-mono font-medium text-stone-700 dark:text-stone-300">
-                            {item.dry_matter_percentage}%
-                          </span>
+                        <span className="text-[10px] font-mono text-stone-500 font-semibold">
+                          {remainingPct}%
+                        </span>
+                      </div>
+
+                      {/* Progress Meter */}
+                      <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-emerald-600'
+                          }`}
+                          style={{ width: `${remainingPct}%` }}
+                        />
+                      </div>
+
+                      {/* Dual mini-stats */}
+                      <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                        <div className="flex items-center gap-1 truncate">
+                          <Wheat className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                          <span className="text-stone-400">Cut:</span>
+                          <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.total_produced || item.quantity} {item.unit}</strong>
                         </div>
-                      )}
-                      {item.cost_per_unit !== undefined && item.cost_per_unit > 0 && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-400">Valuation:</span>
-                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                            {formatCurrency(item.cost_per_unit)} / {item.unit}
-                          </span>
+                        <div className="flex items-center gap-1 truncate">
+                          <Sprout className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                          <span className="text-stone-400">Fed:</span>
+                          <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.total_used || 0} {item.unit}</strong>
                         </div>
-                      )}
-                      {item.notes && (
-                        <div className="pt-1 text-[11px] text-stone-600 dark:text-stone-400 line-clamp-2 bg-stone-50/50 dark:bg-stone-850 p-2 rounded-lg border border-stone-100 dark:border-stone-800">
-                          {item.notes}
-                        </div>
-                      )}
+                      </div>
+
+                      {/* Location Pin */}
+                      <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
+                        <MapPin className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">{item.storage_location || item.plot_source || 'Storage Shed'}</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Card Actions: Harvest More, Feed Animals, Edit, Delete */}
-                  <div className="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                  {/* Bottom: Action buttons and Three Dots */}
+                  <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-stone-100 dark:border-stone-800/80 mt-1">
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <button
                         type="button"
                         id={`btn-harvest-item-${item.id}`}
@@ -1501,10 +1441,9 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                           setFodderHarvestAmount(50);
                           setFodderActionNotes('');
                         }}
-                        className="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Log new harvest from field"
+                        className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                       >
-                        <Scissors className="w-3.5 h-3.5" />
+                        <Scissors className="w-3 h-3" />
                         <span>Harvest</span>
                       </button>
 
@@ -1517,39 +1456,61 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                           setFodderFeedGroup('Milking Does');
                           setFodderActionNotes('');
                         }}
-                        className="px-2.5 py-1.5 text-xs font-bold bg-[#E7F4EE] hover:bg-[#C3E6D6] dark:bg-[#04342C] dark:hover:bg-[#085041] text-[#0F6E56] dark:text-[#5DCAA5] rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Feed forage to animals"
+                        className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                       >
-                        <Sprout className="w-3.5 h-3.5" />
-                        <span>Feed Goats</span>
+                        <Sprout className="w-3 h-3" />
+                        <span>Feed</span>
                       </button>
                     </div>
 
-                    {isOwner && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          id={`btn-fodder-edit-${item.id}`}
-                          onClick={() => {
-                            setEditingFodder(item);
-                            setIsAddFodderOpen(true);
-                          }}
-                          className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors cursor-pointer"
-                          title="Edit forage resource"
+                    {/* Three-dots menu */}
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        id={`btn-fodder-menu-${item.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId(openMenuId === item.id ? null : item.id);
+                        }}
+                        className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                        title="More options"
+                      >
+                        <MoreHorizontal className="w-3.5 h-3.5" />
+                      </button>
+
+                      {openMenuId === item.id && (
+                        <div
+                          className="absolute right-0 bottom-full mb-1 w-28 bg-white dark:bg-stone-800 rounded-xl shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          id={`btn-fodder-delete-${item.id}`}
-                          onClick={() => setDeleteConfirmFodder(item)}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                          title="Delete forage resource"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setEditingFodder(item);
+                              setIsAddFodderOpen(true);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3 text-stone-400" />
+                            <span>Edit</span>
+                          </button>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setDeleteConfirmFodder(item);
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -1600,181 +1561,221 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Tab 1: Feeds Content */}
       {activeTab === 'feeds' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredFeeds.map(feed => {
             const isLow = feed.quantity <= feed.min_threshold;
-            const stockPct = Math.min(100, Math.round((feed.quantity / (feed.min_threshold * 2)) * 100));
+            const isDepleted = feed.quantity === 0;
+            const stockPct = Math.min(100, Math.max(0, Math.round((feed.quantity / (feed.min_threshold * 2 || 1)) * 100)));
 
             return (
               <div
                 key={feed.id}
-                className={`bg-white dark:bg-stone-900 rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
-                  isLow
-                    ? 'border-amber-300 dark:border-amber-900/60 ring-1 ring-amber-400/30'
-                    : 'border-stone-200 dark:border-stone-800'
+                id={`feed-card-${feed.id}`}
+                className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
+                  isDepleted
+                    ? 'border-rose-300 dark:border-rose-900/60'
+                    : isLow
+                    ? 'border-amber-300 dark:border-amber-900/60'
+                    : 'border-stone-200/90 dark:border-stone-800'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {isFeedBatchMode && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedFeedIds.includes(feed.id)) {
-                              setSelectedFeedIds(selectedFeedIds.filter(id => id !== feed.id));
-                            } else {
-                              setSelectedFeedIds([...selectedFeedIds, feed.id]);
-                            }
-                          }}
-                          className="p-0.5 rounded text-stone-500 hover:text-emerald-600 transition-colors cursor-pointer"
-                        >
-                          {selectedFeedIds.includes(feed.id) ? (
-                            <CheckSquare className="w-5 h-5 text-emerald-600 fill-emerald-50 dark:fill-emerald-950/40" />
-                          ) : (
-                            <Square className="w-5 h-5 text-stone-400" />
-                          )}
-                        </button>
-                      )}
-                      <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                        {feed.category}
-                      </span>
-                      {feed.batch_number && (
-                        <span className="px-2 py-0.5 text-[11px] font-mono font-medium rounded-md bg-stone-100 dark:bg-stone-800 text-stone-500">
-                          #{feed.batch_number}
+                  {/* Top Full-Width Photo Banner (Menu style) */}
+                  <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+                    {Boolean(feed.photo_url || feed.image_url) ? (
+                      <img
+                        src={feed.photo_url || feed.image_url}
+                        alt={feed.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const parent = e.currentTarget.parentElement;
+                          if (parent) {
+                            const fallback = parent.querySelector('.photo-fallback');
+                            if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(feed.photo_url || feed.image_url) ? 'hidden' : 'flex'}`}>
+                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
+                    </div>
+
+                    {/* Floating status badge */}
+                    <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                      isDepleted
+                        ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
+                        : isLow
+                        ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
+                        : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    }`}>
+                      {isDepleted ? 'Depleted' : isLow ? 'Low Reserve' : 'Available'}
+                    </span>
+
+                    {/* Batch checkbox */}
+                    {isFeedBatchMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedFeedIds.includes(feed.id)) {
+                            setSelectedFeedIds(selectedFeedIds.filter(id => id !== feed.id));
+                          } else {
+                            setSelectedFeedIds([...selectedFeedIds, feed.id]);
+                          }
+                        }}
+                        className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                      >
+                        {selectedFeedIds.includes(feed.id) ? (
+                          <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 text-stone-400" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Card Body Content */}
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate">
+                      {feed.category}
+                    </span>
+
+                    <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={feed.name}>
+                      {feed.name}
+                    </h3>
+
+                    {/* Stock Quantity */}
+                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                          {feed.quantity}
                         </span>
-                      )}
-                    </div>
-                    {isLow ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                        <AlertTriangle className="w-3 h-3" />
-                        Low Stock
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                        <CheckCircle2 className="w-3 h-3" />
-                        In Stock
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
-                    {feed.name}
-                  </h3>
-
-                  <div className="mt-4 flex items-baseline justify-between">
-                    <div>
-                      <span className="text-3xl font-extrabold text-stone-900 dark:text-stone-100">
-                        {feed.quantity}
-                      </span>
-                      <span className="ml-1 text-sm font-medium text-stone-500">
-                        {feed.unit}
-                      </span>
-                    </div>
-                    <div className="text-right text-xs text-stone-400">
-                      <span>Min Alert: </span>
-                      <span className="font-semibold text-stone-700 dark:text-stone-300">
-                        {feed.min_threshold} {feed.unit}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Stock progress bar */}
-                  <div className="mt-2 w-full bg-stone-100 dark:bg-stone-800 rounded-full h-2 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        isLow ? 'bg-amber-500' : 'bg-emerald-500'
-                      }`}
-                      style={{ width: `${Math.max(5, stockPct)}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-4 space-y-1.5 text-xs text-stone-500">
-                    {feed.storage_location && (
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                        <span className="truncate">{feed.storage_location}</span>
-                      </div>
-                    )}
-                    {feed.supplier && (
-                      <div className="flex items-center gap-1.5">
-                        <Truck className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                        <span className="truncate">Supplier: {feed.supplier}</span>
-                      </div>
-                    )}
-                    {feed.cost_per_unit && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-stone-700 dark:text-stone-300">
-                          {formatCurrency(Number(feed.cost_per_unit))}
+                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          {feed.unit}
                         </span>
-                        <span>per {feed.unit}</span>
+                        <span className="text-[10px] text-stone-400">
+                          remaining
+                        </span>
                       </div>
-                    )}
-                  </div>
+                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
+                        {stockPct}%
+                      </span>
+                    </div>
 
-                  {feed.notes && (
-                    <p className="mt-3 text-xs text-stone-500 dark:text-stone-400 italic bg-stone-50 dark:bg-stone-800/40 p-2 rounded-lg">
-                      "{feed.notes}"
-                    </p>
-                  )}
+                    {/* Progress Meter */}
+                    <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-emerald-600'
+                        }`}
+                        style={{ width: `${Math.max(5, stockPct)}%` }}
+                      />
+                    </div>
+
+                    {/* Dual mini-stats */}
+                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                      <div className="flex items-center gap-1 truncate">
+                        <AlertTriangle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                        <span className="text-stone-400">Min:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-mono">{feed.min_threshold} {feed.unit}</strong>
+                      </div>
+                      <div className="flex items-center gap-1 truncate">
+                        <span className="text-stone-400">Cost:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-medium">
+                          {feed.cost_per_unit ? formatCurrency(Number(feed.cost_per_unit)) : '—'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Location Pin */}
+                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{feed.storage_location || 'Feed Store'}</span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                {/* Bottom: Action buttons and Three Dots */}
+                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-stone-100 dark:border-stone-800/80 mt-1">
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
-                      id={`btn-feed-use-${feed.id}`}
-                      onClick={() => setUsageItem({ type: 'feed', item: feed })}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 rounded-lg flex items-center gap-1 transition-colors"
-                      title="Log Feed Usage"
-                    >
-                      <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />
-                      <span>Use</span>
-                    </button>
-                    <button
+                      type="button"
                       id={`btn-feed-restock-${feed.id}`}
                       onClick={() => {
                         setRestockItem({ type: 'feed', item: feed });
                         setRestockCost(feed.cost_per_unit ? String(feed.cost_per_unit) : '');
                       }}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center gap-1 transition-colors"
-                      title="Restock Feed"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
-                      <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
+                      <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                       <span>Restock</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id={`btn-feed-use-${feed.id}`}
+                      onClick={() => setUsageItem({ type: 'feed', item: feed })}
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                    >
+                      <ArrowDownRight className="w-3 h-3 text-rose-500" />
+                      <span>Feed</span>
                     </button>
                   </div>
 
-                  {isOwner && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        id={`btn-feed-edit-${feed.id}`}
-                        onClick={() => {
-                          setEditingFeed(feed);
-                          setIsAddFeedOpen(true);
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
-                        title="Edit item"
+                  {/* Three-dots menu */}
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      id={`btn-feed-menu-${feed.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuId(openMenuId === feed.id ? null : feed.id);
+                      }}
+                      className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                      title="More options"
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </button>
+
+                    {openMenuId === feed.id && (
+                      <div
+                        className="absolute right-0 bottom-full mb-1 w-28 bg-white dark:bg-stone-800 rounded-xl shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        id={`btn-feed-delete-${feed.id}`}
-                        onClick={() => {
-                          setDeleteConfirmItem({
-                            type: 'feed',
-                            id: feed.id,
-                            name: feed.name,
-                            unit: feed.unit,
-                          });
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                        title="Delete item"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setEditingFeed(feed);
+                            setIsAddFeedOpen(true);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit2 className="w-3 h-3 text-stone-400" />
+                          <span>Edit</span>
+                        </button>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setDeleteConfirmItem({
+                                type: 'feed',
+                                id: feed.id,
+                                name: feed.name,
+                                unit: feed.unit,
+                              });
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -1825,172 +1826,208 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Tab 2: Medications Content */}
       {activeTab === 'meds' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredMeds.map(med => {
             const isLow = med.quantity <= med.min_threshold;
+            const isDepleted = med.quantity === 0;
             const expiryDate = new Date(med.expiry_date);
             const isExpired = expiryDate.getTime() < Date.now();
             const daysToExpiry = Math.ceil((expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
             const isExpiringSoon = daysToExpiry > 0 && daysToExpiry <= 60;
+            const stockPct = Math.min(100, Math.max(0, Math.round((med.quantity / (med.min_threshold * 2 || 1)) * 100)));
 
             return (
               <div
                 key={med.id}
-                className={`bg-white dark:bg-stone-900 rounded-2xl border p-5 shadow-xs flex flex-col justify-between transition-all ${
-                  isExpired
-                    ? 'border-rose-300 dark:border-rose-900/60 ring-1 ring-rose-500/30'
-                    : isLow
-                    ? 'border-amber-300 dark:border-amber-900/60 ring-1 ring-amber-400/30'
-                    : 'border-stone-200 dark:border-stone-800'
+                id={`med-card-${med.id}`}
+                className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
+                  isExpired || isDepleted
+                    ? 'border-rose-300 dark:border-rose-900/60'
+                    : isExpiringSoon || isLow
+                    ? 'border-amber-300 dark:border-amber-900/60'
+                    : 'border-stone-200/90 dark:border-stone-800'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                  {/* Top Full-Width Photo Banner (Menu style) */}
+                  <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+                    {Boolean(med.photo_url || med.image_url) ? (
+                      <img
+                        src={med.photo_url || med.image_url}
+                        alt={med.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const parent = e.currentTarget.parentElement;
+                          if (parent) {
+                            const fallback = parent.querySelector('.photo-fallback');
+                            if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(med.photo_url || med.image_url) ? 'hidden' : 'flex'}`}>
+                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
+                    </div>
+
+                    {/* Floating status badge */}
+                    <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                      isExpired
+                        ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
+                        : isExpiringSoon || isLow
+                        ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
+                        : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    }`}>
+                      {isExpired ? 'Expired' : isExpiringSoon ? `Exp in ${daysToExpiry}d` : isLow ? 'Low Stock' : 'Stocked'}
+                    </span>
+                  </div>
+
+                  {/* Card Body Content */}
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 block truncate">
                       {med.category}
                     </span>
 
-                    <div className="flex items-center gap-1.5">
-                      {isExpired ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                          <ShieldAlert className="w-3 h-3" />
-                          Expired
+                    <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={med.name}>
+                      {med.name}
+                    </h3>
+
+                    {/* Stock Quantity */}
+                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                          {med.quantity}
                         </span>
-                      ) : isExpiringSoon ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                          <Clock className="w-3 h-3" />
-                          Exp in {daysToExpiry}d
+                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          {med.unit}
                         </span>
-                      ) : isLow ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                          <AlertTriangle className="w-3 h-3" />
-                          Low Stock
+                        <span className="text-[10px] text-stone-400">
+                          in cabinet
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Stocked
-                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
+                        {stockPct}%
+                      </span>
+                    </div>
+
+                    {/* Progress Meter */}
+                    <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isExpired || isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-blue-600'
+                        }`}
+                        style={{ width: `${Math.max(5, stockPct)}%` }}
+                      />
+                    </div>
+
+                    {/* Dual mini-stats */}
+                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                      <div className="flex items-center gap-1 truncate">
+                        <AlertTriangle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                        <span className="text-stone-400">Min:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-mono">{med.min_threshold} {med.unit}</strong>
+                      </div>
+                      <div className="flex items-center gap-1 truncate">
+                        <Clock className="w-2.5 h-2.5 text-stone-400 shrink-0" />
+                        <span className="text-stone-400">Exp:</span>
+                        <strong className={`font-medium ${isExpired ? 'text-rose-600' : isExpiringSoon ? 'text-amber-600' : 'text-stone-700 dark:text-stone-300'}`}>
+                          {med.expiry_date}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Location Pin */}
+                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{med.storage_requirements || 'Vet Cabinet'}</span>
+                      {med.batch_number && (
+                        <span className="font-mono text-stone-400 ml-auto">#{med.batch_number}</span>
                       )}
                     </div>
                   </div>
-
-                  <h3 className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
-                    {med.name}
-                  </h3>
-
-                  <div className="mt-4 flex items-baseline justify-between">
-                    <div>
-                      <span className="text-3xl font-extrabold text-stone-900 dark:text-stone-100">
-                        {med.quantity}
-                      </span>
-                      <span className="ml-1 text-sm font-medium text-stone-500">
-                        {med.unit}
-                      </span>
-                    </div>
-                    <div className="text-right text-xs text-stone-400">
-                      <span>Safety Min: </span>
-                      <span className="font-semibold text-stone-700 dark:text-stone-300">
-                        {med.min_threshold} {med.unit}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-1.5 text-xs text-stone-500">
-                    {med.batch_number && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-stone-400">Batch Code:</span>
-                        <span className="font-mono font-medium text-stone-700 dark:text-stone-300">
-                          {med.batch_number}
-                        </span>
-                      </div>
-                    )}
-                    {med.cost_per_unit !== undefined && med.cost_per_unit > 0 && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-stone-400">Unit Cost:</span>
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          {formatCurrency(med.cost_per_unit)} / {med.unit}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Expiry Date:</span>
-                      <span className={`font-semibold ${isExpired ? 'text-rose-600' : isExpiringSoon ? 'text-amber-600' : 'text-stone-700 dark:text-stone-300'}`}>
-                        {med.expiry_date}
-                      </span>
-                    </div>
-                    {med.target_diseases && (
-                      <div className="pt-1">
-                        <span className="text-stone-400 block mb-0.5">Indications:</span>
-                        <span className="text-stone-700 dark:text-stone-300 line-clamp-2">
-                          {med.target_diseases}
-                        </span>
-                      </div>
-                    )}
-                    {med.storage_requirements && (
-                      <div className="flex items-center gap-1.5 pt-1 text-stone-500">
-                        <MapPin className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                        <span className="truncate">{med.storage_requirements}</span>
-                      </div>
-                    )}
-                  </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                {/* Bottom: Action buttons and Three Dots */}
+                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-stone-100 dark:border-stone-800/80 mt-1">
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
-                      id={`btn-med-administer-${med.id}`}
-                      onClick={() => setUsageItem({ type: 'med', item: med })}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/80 text-blue-700 dark:text-blue-300 rounded-lg flex items-center gap-1 transition-colors"
-                      title="Administer Dose"
-                    >
-                      <Pill className="w-3.5 h-3.5" />
-                      <span>Administer</span>
-                    </button>
-                    <button
+                      type="button"
                       id={`btn-med-restock-${med.id}`}
                       onClick={() => {
                         setRestockItem({ type: 'med', item: med });
                         setRestockCost(med.cost_per_unit ? String(med.cost_per_unit) : '');
                       }}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center gap-1 transition-colors"
-                      title="Restock medication stock"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                       <span>Restock</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id={`btn-med-administer-${med.id}`}
+                      onClick={() => setUsageItem({ type: 'med', item: med })}
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                    >
+                      <Pill className="w-3 h-3" />
+                      <span>Administer</span>
                     </button>
                   </div>
 
-                  {isOwner && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        id={`btn-med-edit-${med.id}`}
-                        onClick={() => {
-                          setEditingMed(med);
-                          setIsAddMedOpen(true);
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors"
+                  {/* Three-dots menu */}
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      id={`btn-med-menu-${med.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuId(openMenuId === med.id ? null : med.id);
+                      }}
+                      className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                      title="More options"
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </button>
+
+                    {openMenuId === med.id && (
+                      <div
+                        className="absolute right-0 bottom-full mb-1 w-28 bg-white dark:bg-stone-800 rounded-xl shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        id={`btn-med-delete-${med.id}`}
-                        onClick={() => {
-                          setDeleteConfirmItem({
-                            type: 'med',
-                            id: med.id,
-                            name: med.name,
-                            unit: med.unit,
-                          });
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors"
-                        title="Delete medication"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setEditingMed(med);
+                            setIsAddMedOpen(true);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit2 className="w-3 h-3 text-stone-400" />
+                          <span>Edit</span>
+                        </button>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setDeleteConfirmItem({
+                                type: 'med',
+                                id: med.id,
+                                name: med.name,
+                                unit: med.unit,
+                              });
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -2326,6 +2363,19 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Photo / Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  name="photo_url"
+                  defaultValue={editingFeed?.photo_url || editingFeed?.image_url || ''}
+                  placeholder="https://example.com/feed-photo.jpg"
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                   Notes & Nutrient Specifications
                 </label>
                 <textarea
@@ -2526,6 +2576,19 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   name="target_diseases"
                   defaultValue={editingMed?.target_diseases || ''}
                   placeholder="e.g. Barber pole worm, Pneumonia, Mastitis, Foot rot"
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Photo / Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  name="photo_url"
+                  defaultValue={editingMed?.photo_url || editingMed?.image_url || ''}
+                  placeholder="https://example.com/medication-photo.jpg"
                   className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
                 />
               </div>
@@ -3053,6 +3116,19 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                  Photo / Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  name="photo_url"
+                  defaultValue={editingFodder?.photo_url || editingFodder?.image_url || ''}
+                  placeholder="https://example.com/fodder-plot.jpg"
+                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                />
               </div>
 
               <div>

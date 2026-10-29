@@ -375,6 +375,8 @@ export interface FodderRecord {
   notes?: string;
   last_used_date?: string;
   last_harvested_date?: string;
+  photo_url?: string;
+  image_url?: string;
   created_at?: string;
 }
 
@@ -429,6 +431,8 @@ export interface FeedRecord {
   storage_location?: string;
   last_restocked?: string;
   expiry_date?: string;
+  photo_url?: string;
+  image_url?: string;
   notes?: string;
 }
 
@@ -450,6 +454,8 @@ export interface MedicationRecord {
   supplier?: string;
   cost_per_unit?: number;
   last_restocked?: string;
+  photo_url?: string;
+  image_url?: string;
   notes?: string;
 }
 
@@ -516,6 +522,8 @@ export interface MachineryRecord {
   next_service_due?: string;
   assigned_to?: string;
   batch_number?: string;
+  photo_url?: string;
+  image_url?: string;
   notes?: string;
   created_at?: string;
 }
@@ -543,6 +551,8 @@ export interface FarmInputRecord {
   supplier?: string;
   cost_per_unit?: number;
   storage_location?: string;
+  photo_url?: string;
+  image_url?: string;
   notes?: string;
   last_restocked?: string;
   created_at?: string;

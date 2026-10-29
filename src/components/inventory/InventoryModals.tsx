@@ -60,6 +60,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
   const [purchaseCost, setPurchaseCost] = useState('');
   const [storageLocation, setStorageLocation] = useState('Main Equipment Shed');
   const [assignedTo, setAssignedTo] = useState('Farm Staff');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,6 +75,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
       setPurchaseCost(item.purchase_cost !== undefined ? String(item.purchase_cost) : '');
       setStorageLocation(item.storage_location || 'Main Equipment Shed');
       setAssignedTo(item.assigned_to || 'Farm Staff');
+      setPhotoUrl(item.photo_url || item.image_url || '');
       setNotes(item.notes || '');
     } else {
       setName('');
@@ -85,6 +87,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
       setPurchaseCost('');
       setStorageLocation('Main Equipment Shed');
       setAssignedTo('Farm Staff');
+      setPhotoUrl('');
       setNotes('');
     }
   }, [item, isOpen]);
@@ -106,6 +109,8 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
         purchase_cost: purchaseCost ? parseFloat(purchaseCost) : undefined,
         storage_location: storageLocation.trim() || undefined,
         assigned_to: assignedTo.trim() || undefined,
+        photo_url: photoUrl.trim() || undefined,
+        image_url: photoUrl.trim() || undefined,
         notes: notes.trim() || undefined,
       });
       onClose();
@@ -260,6 +265,19 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+              Photo / Image URL (Optional)
+            </label>
+            <input
+              type="url"
+              value={photoUrl}
+              onChange={e => setPhotoUrl(e.target.value)}
+              placeholder="https://example.com/equipment-photo.jpg"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
               Maintenance Notes / Specifications
             </label>
             <textarea
@@ -332,6 +350,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
   const [expiryDate, setExpiryDate] = useState('');
   const [supplier, setSupplier] = useState('');
   const [storageLocation, setStorageLocation] = useState('Store Room A');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -348,6 +367,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
       setExpiryDate(item.expiry_date || '');
       setSupplier(item.supplier || '');
       setStorageLocation(item.storage_location || 'Store Room A');
+      setPhotoUrl(item.photo_url || item.image_url || '');
       setNotes(item.notes || '');
     } else {
       setName('');
@@ -361,6 +381,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
       setExpiryDate('');
       setSupplier('');
       setStorageLocation('Store Room A');
+      setPhotoUrl('');
       setNotes('');
     }
   }, [item, isOpen]);
@@ -384,6 +405,8 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
         expiry_date: expiryDate || undefined,
         supplier: supplier.trim() || undefined,
         storage_location: storageLocation.trim() || undefined,
+        photo_url: photoUrl.trim() || undefined,
+        image_url: photoUrl.trim() || undefined,
         notes: notes.trim() || undefined,
       });
       onClose();
@@ -595,6 +618,19 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
               value={activeIngredient}
               onChange={e => setActiveIngredient(e.target.value)}
               placeholder="e.g. 26% N, Azadirachtin 0.03%"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+              Photo / Image URL (Optional)
+            </label>
+            <input
+              type="url"
+              value={photoUrl}
+              onChange={e => setPhotoUrl(e.target.value)}
+              placeholder="https://example.com/farm-input-photo.jpg"
               className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
             />
           </div>

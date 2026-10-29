@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Wrench,
   Plus,
@@ -16,6 +16,8 @@ import {
   Filter,
   CheckSquare,
   Square,
+  MoreHorizontal,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { MachineryRecord, MachineryCategory, MachineryStatus } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
@@ -45,6 +47,13 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
   // Batch selection state
   const [isBatchMode, setIsBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleCloseMenu = () => setOpenMenuId(null);
+    window.addEventListener('click', handleCloseMenu);
+    return () => window.removeEventListener('click', handleCloseMenu);
+  }, []);
 
   const filteredMachinery = useMemo(() => {
     return machinery.filter(m => {
@@ -86,28 +95,25 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
     switch (status) {
       case 'Operational':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-            <CheckCircle2 className="w-3 h-3" />
+          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
             Operational
           </span>
         );
       case 'Needs Maintenance':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
-            <AlertTriangle className="w-3 h-3" />
-            Maintenance Due
+          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+            Maintenance
           </span>
         );
       case 'In Repair':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs">
-            <ShieldAlert className="w-3 h-3" />
+          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
             In Repair
           </span>
         );
       case 'Decommissioned':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-600 text-white shadow-2xs">
+          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-stone-100 text-stone-600 border-stone-200/80 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
             Decommissioned
           </span>
         );
@@ -256,125 +262,207 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredMachinery.map(m => {
             const isSelected = selectedIds.includes(m.id);
+            const statusHealth =
+              m.status === 'Operational'
+                ? { pct: 100, bar: 'bg-emerald-600' }
+                : m.status === 'Needs Maintenance'
+                ? { pct: 45, bar: 'bg-amber-500' }
+                : m.status === 'In Repair'
+                ? { pct: 20, bar: 'bg-rose-500' }
+                : { pct: 0, bar: 'bg-stone-400' };
+
             return (
               <div
                 key={m.id}
-                className={`p-5 rounded-2xl bg-white dark:bg-stone-900 border transition-all flex flex-col justify-between shadow-2xs ${
+                id={`machinery-card-${m.id}`}
+                className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
                   isSelected
                     ? 'border-blue-500 ring-2 ring-blue-500/20'
-                    : 'border-stone-200/90 dark:border-stone-800 hover:border-blue-300 dark:hover:border-blue-700'
+                    : m.status === 'In Repair'
+                    ? 'border-rose-300 dark:border-rose-900/60'
+                    : m.status === 'Needs Maintenance'
+                    ? 'border-amber-300 dark:border-amber-900/60'
+                    : 'border-stone-200/90 dark:border-stone-800'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      {isBatchMode && (
-                        <button
-                          type="button"
-                          onClick={() => toggleSelectItem(m.id)}
-                          className="mt-0.5 text-blue-600 cursor-pointer"
-                        >
-                          {isSelected ? (
-                            <CheckSquare className="w-4 h-4" />
-                          ) : (
-                            <Square className="w-4 h-4 text-stone-400" />
-                          )}
-                        </button>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 dark:text-blue-400 block mb-0.5">
-                          {m.category}
-                        </span>
-                        <h4 className="text-sm font-bold text-stone-900 dark:text-white truncate" title={m.name}>
-                          {m.name}
-                        </h4>
-                        {m.model_or_serial && (
-                          <span className="text-[11px] font-mono text-stone-500 block truncate">
-                            SN / Model: {m.model_or_serial}
-                          </span>
+                  {/* Top Full-Width Photo Banner (Menu style) */}
+                  <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+                    {Boolean(m.photo_url || m.image_url) ? (
+                      <img
+                        src={m.photo_url || m.image_url}
+                        alt={m.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                          const parent = e.currentTarget.parentElement;
+                          if (parent) {
+                            const fallback = parent.querySelector('.photo-fallback');
+                            if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(m.photo_url || m.image_url) ? 'hidden' : 'flex'}`}>
+                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
+                    </div>
+
+                    {/* Floating status badge */}
+                    <div className="absolute top-2 right-2 shadow-xs backdrop-blur-xs">
+                      {getStatusBadge(m.status)}
+                    </div>
+
+                    {/* Batch checkbox */}
+                    {isBatchMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedIds.includes(m.id)) {
+                            setSelectedIds(selectedIds.filter(id => id !== m.id));
+                          } else {
+                            setSelectedIds([...selectedIds, m.id]);
+                          }
+                        }}
+                        className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-3.5 h-3.5 text-blue-600" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 text-stone-400" />
                         )}
-                      </div>
-                    </div>
-                    {getStatusBadge(m.status)}
+                      </button>
+                    )}
                   </div>
 
-                  {/* Quantity & Location Row */}
-                  <div className="grid grid-cols-2 gap-2 py-2 my-2 border-y border-stone-100 dark:border-stone-800 text-xs">
-                    <div>
-                      <span className="text-[11px] text-stone-400 block">Quantity</span>
-                      <span className="font-bold font-mono text-stone-800 dark:text-stone-200">
-                        {m.quantity} unit{m.quantity > 1 ? 's' : ''}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-stone-400 block">Storage Location</span>
-                      <span className="font-medium text-stone-700 dark:text-stone-300 truncate block">
-                        {m.storage_location || 'Main Bay'}
-                      </span>
-                    </div>
-                  </div>
+                  {/* Card Body Content */}
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 block truncate">
+                      {m.category}{m.model_or_serial ? ` • ${m.model_or_serial}` : ''}
+                    </span>
 
-                  {/* Maintenance and Operator Details */}
-                  <div className="space-y-1.5 text-xs text-stone-600 dark:text-stone-400 my-2">
-                    {m.assigned_to && (
-                      <div className="flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                        <span className="truncate">Assigned: <strong className="text-stone-800 dark:text-stone-200">{m.assigned_to}</strong></span>
-                      </div>
-                    )}
-                    {m.next_service_due && (
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        <span>Next Service Due: <strong className="text-stone-800 dark:text-stone-200">{m.next_service_due}</strong></span>
-                      </div>
-                    )}
-                    {m.purchase_cost && m.purchase_cost > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-stone-400">Capital Cost:</span>
-                        <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
-                          {formatCurrency(m.purchase_cost)}
+                    <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={m.name}>
+                      {m.name}
+                    </h4>
+
+                    {/* Quantity */}
+                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                          {m.quantity}
+                        </span>
+                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          {m.quantity > 1 ? 'units' : 'unit'}
+                        </span>
+                        <span className="text-[10px] text-stone-400">
+                          logged
                         </span>
                       </div>
-                    )}
-                    {m.batch_number && (
-                      <div className="text-[11px] text-stone-400">
-                        Batch / Asset Tag: <strong className="text-stone-600 dark:text-stone-300 font-mono">{m.batch_number}</strong>
+                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
+                        {statusHealth.pct}%
+                      </span>
+                    </div>
+
+                    {/* Health meter */}
+                    <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${statusHealth.bar}`}
+                        style={{ width: `${statusHealth.pct}%` }}
+                      />
+                    </div>
+
+                    {/* Dual mini-stats */}
+                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                      <div className="flex items-center gap-1 truncate">
+                        <User className="w-2.5 h-2.5 text-stone-400 shrink-0" />
+                        <span className="text-stone-400">Assigned:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-medium truncate max-w-[70px]">
+                          {m.assigned_to || 'General'}
+                        </strong>
                       </div>
-                    )}
-                    {m.notes && (
-                      <p className="text-[11px] text-stone-500 italic line-clamp-2 mt-1">
-                        "{m.notes}"
-                      </p>
-                    )}
+                      <div className="flex items-center gap-1 truncate">
+                        <Clock className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                        <span className="text-stone-400">Svc:</span>
+                        <strong className="text-stone-700 dark:text-stone-300 font-medium truncate max-w-[65px]">
+                          {m.next_service_due || 'OK'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Location Pin */}
+                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{m.storage_location || 'Main Bay'}</span>
+                      {m.purchase_cost && m.purchase_cost > 0 && (
+                        <span className="font-mono text-stone-400 ml-auto">{formatCurrency(m.purchase_cost)}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Card Actions Bottom */}
-                <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-end gap-2">
-                  {isOwnerOrManager && (
+                {/* Bottom: Action buttons and Three Dots */}
+                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-stone-100 dark:border-stone-800/80 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditModal(m)}
+                    className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                  >
+                    <Wrench className="w-3 h-3" />
+                    <span>Manage</span>
+                  </button>
+
+                  {/* Three-dots menu */}
+                  <div className="relative shrink-0">
                     <button
                       type="button"
-                      onClick={() => onOpenEditModal(m)}
-                      className="p-1.5 rounded-lg text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
-                      title="Edit Equipment Details"
+                      id={`btn-machinery-menu-${m.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuId(openMenuId === m.id ? null : m.id);
+                      }}
+                      className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                      title="More options"
                     >
-                      <Edit2 className="w-4 h-4" />
+                      <MoreHorizontal className="w-3.5 h-3.5" />
                     </button>
-                  )}
-                  {isOwnerOrManager && (
-                    <button
-                      type="button"
-                      id={`btn-delete-machinery-${m.id}`}
-                      onClick={() => onDeleteItem(m.id, m.name)}
-                      className="p-1.5 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                      title="Delete Equipment"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+
+                    {openMenuId === m.id && (
+                      <div
+                        className="absolute right-0 bottom-full mb-1 w-28 bg-white dark:bg-stone-800 rounded-xl shadow-lg border border-stone-200 dark:border-stone-700 py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {isOwnerOrManager && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onOpenEditModal(m);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3 text-stone-400" />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        {isOwnerOrManager && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onDeleteItem(m.id, m.name);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3 text-rose-500" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             );

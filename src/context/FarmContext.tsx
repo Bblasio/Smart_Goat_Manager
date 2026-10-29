@@ -1780,6 +1780,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             storage_location: val.storage_location || cached?.storage_location || '',
             last_restocked: val.last_restocked || cached?.last_restocked || '',
             expiry_date: val.expiry_date || cached?.expiry_date || '',
+            photo_url: val.photo_url || val.photoUrl || val.image_url || val.imageUrl || cached?.photo_url || cached?.image_url || '',
+            image_url: val.image_url || val.imageUrl || val.photo_url || val.photoUrl || cached?.image_url || cached?.photo_url || '',
             notes: val.notes || cached?.notes || '',
           };
         });
@@ -1823,6 +1825,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             supplier: val.supplier || cached?.supplier || '',
             cost_per_unit: val.cost_per_unit !== undefined ? Number(val.cost_per_unit) : cached?.cost_per_unit,
             last_restocked: val.last_restocked || cached?.last_restocked || '',
+            photo_url: val.photo_url || val.photoUrl || val.image_url || val.imageUrl || cached?.photo_url || cached?.image_url || '',
+            image_url: val.image_url || val.imageUrl || val.photo_url || val.photoUrl || cached?.image_url || cached?.photo_url || '',
             notes: val.notes || cached?.notes || '',
           };
         });
@@ -1884,6 +1888,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             notes: val.notes || cached?.notes || '',
             last_used_date: val.last_used_date || cached?.last_used_date || undefined,
             last_harvested_date: val.last_harvested_date || cached?.last_harvested_date || undefined,
+            photo_url: val.photo_url || val.photoUrl || val.image_url || val.imageUrl || cached?.photo_url || cached?.image_url || '',
+            image_url: val.image_url || val.imageUrl || val.photo_url || val.photoUrl || cached?.image_url || cached?.photo_url || '',
             created_at: val.created_at || cached?.created_at,
           };
         });
@@ -1918,6 +1924,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             next_service_due: val.next_service_due || cached?.next_service_due || '',
             assigned_to: val.assigned_to || cached?.assigned_to || '',
             batch_number: val.batch_number || cached?.batch_number || '',
+            photo_url: val.photo_url || val.photoUrl || val.image_url || val.imageUrl || cached?.photo_url || cached?.image_url || '',
+            image_url: val.image_url || val.imageUrl || val.photo_url || val.photoUrl || cached?.image_url || cached?.photo_url || '',
             notes: val.notes || cached?.notes || '',
             created_at: val.created_at || cached?.created_at,
           };
@@ -1961,6 +1969,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             supplier: val.supplier || cached?.supplier || '',
             cost_per_unit: val.cost_per_unit != null ? Number(val.cost_per_unit) : cached?.cost_per_unit,
             storage_location: val.storage_location || cached?.storage_location || '',
+            photo_url: val.photo_url || val.photoUrl || val.image_url || val.imageUrl || cached?.photo_url || cached?.image_url || '',
+            image_url: val.image_url || val.imageUrl || val.photo_url || val.photoUrl || cached?.image_url || cached?.photo_url || '',
             notes: val.notes || cached?.notes || '',
             created_at: val.created_at || cached?.created_at,
           };
@@ -6110,6 +6120,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       supplier: newRecord.supplier || '',
       storage_location: newRecord.storage_location || '',
       expiry_date: newRecord.expiry_date || '',
+      photo_url: newRecord.photo_url || newRecord.image_url || '',
+      image_url: newRecord.image_url || newRecord.photo_url || '',
     };
     if (newRecord.cost_per_unit !== undefined && newRecord.cost_per_unit !== null && !isNaN(Number(newRecord.cost_per_unit))) {
       payloadToSave.cost_per_unit = Number(newRecord.cost_per_unit);
@@ -6446,6 +6458,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       cost_per_unit: newRecord.cost_per_unit !== undefined ? Number(newRecord.cost_per_unit) : null,
       notes: newRecord.notes || '',
       last_restocked: newRecord.last_restocked || new Date().toISOString().split('T')[0],
+      photo_url: newRecord.photo_url || newRecord.image_url || '',
+      image_url: newRecord.image_url || newRecord.photo_url || '',
     };
     await syncWriteToRtdb('medications', id, payloadToSave);
     await logActivity(`Added medication stock: ${newRecord.name} (${newRecord.quantity} ${newRecord.unit})`, 'Health');

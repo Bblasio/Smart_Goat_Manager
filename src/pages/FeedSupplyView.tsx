@@ -256,6 +256,24 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     });
   }, [medications, searchQuery, selectedMedCategory]);
 
+  // Dynamic Medication Categories
+  const medicationCategories = useMemo(() => {
+    const defaultCats = [
+      'Dewormer',
+      'Antibiotic',
+      'Vaccine',
+      'Vitamin & Mineral',
+      'Antiseptic',
+      'Pain Relief',
+      'Tick & Parasite Control (dips, sprays, pour-ons)',
+      'Reproductive & Hormonal',
+      'Syringes & Medical Supplies',
+      'Other',
+    ];
+    const itemCats = medications.map(m => m.category).filter(Boolean);
+    return Array.from(new Set([...defaultCats, ...itemCats]));
+  }, [medications]);
+
   // Filtered Fodder (Vegetation / Farm-Produced)
   const filteredFodder = useMemo(() => {
     return fodder.filter(f => {
@@ -737,17 +755,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                {activeTab === 'feeds' && 'Feeds & Supplements Stockpile'}
-                {activeTab === 'fodder' && 'Fodder & Forage Production Module'}
-                {activeTab === 'meds' && 'Medication Inventory'}
+                {activeTab === 'feeds' && 'Feeding & Supplements'}
+                {activeTab === 'fodder' && 'Fodder Management'}
+                {activeTab === 'meds' && 'Medical Inventory'}
                 {activeTab === 'alerts' && 'Low-Stock & Expiry Alerts'}
               </h2>
-              <p className="text-stone-600 dark:text-stone-400 text-sm mt-1 max-w-2xl font-normal">
-                {activeTab === 'feeds' && 'Purchased concentrates, minerals, supplements & safety reserves.'}
-                {activeTab === 'fodder' && 'Separate production module for planting, growth tracking, harvesting, yields & forage availability.'}
-                {activeTab === 'meds' && 'Track veterinary medicines, vaccinations, antibiotics, and active batches.'}
-                {activeTab === 'alerts' && 'Inventory items below safety threshold or nearing manufacturer expiration.'}
-              </p>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -806,7 +818,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>+ Add Forage Resource</span>
+                    <span>Add Forage</span>
                   </button>
 
                   <button
@@ -914,7 +926,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Feed Stock</span>
+                    <span>Add Feed</span>
                   </button>
                 </div>
               ) : activeTab === 'meds' ? (
@@ -957,214 +969,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           </div>
 
       {/* Metrics Row tailored specifically per sub-page */}
-      {activeTab === 'fodder' && (
-        <div className="space-y-4">
-          {/* Fodder Management Workflow: Produce/grow → Harvest → Available fodder → Feed animals → Remaining fodder */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50/80 via-amber-50/60 to-teal-50/80 dark:from-emerald-950/30 dark:via-amber-950/20 dark:to-teal-950/30 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                  <Wheat className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                  <span>Forage Resource Lifecycle Workflow</span>
-                </h4>
-                <p className="text-[11px] text-stone-600 dark:text-stone-300">
-                  Track farm-produced forage from field cultivation to harvesting, available storage, herd consumption, and remaining reserve balance.
-                </p>
-              </div>
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/80 dark:bg-stone-900/80 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold shrink-0">
-                {fodder.length} Forage Varieties Managed
-              </span>
-            </div>
 
-            {/* 5-Step Pipeline Steps */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 text-xs">
-              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-emerald-200/70 dark:border-emerald-800/70">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  1. Produce / Grow
-                </div>
-                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
-                  {fodderStats.totalAcres} Acres
-                </div>
-                <div className="text-[10px] text-stone-500 mt-0.5">
-                  Napier, Rhodes, Maize &amp; Trees
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-amber-200/70 dark:border-amber-800/70">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                  2. Harvest
-                </div>
-                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
-                  {fodderStats.totalHarvestedKg} Units
-                </div>
-                <div className="text-[10px] text-stone-500 mt-0.5">
-                  Chop, bale, or ensile
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-blue-200/70 dark:border-blue-800/70">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                  3. Available Fodder
-                </div>
-                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
-                  {fodderStats.totalAvailableKg} Units
-                </div>
-                <div className="text-[10px] text-stone-500 mt-0.5">
-                  In stores &amp; silos now
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-indigo-200/70 dark:border-indigo-800/70">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
-                  4. Feed Animals
-                </div>
-                <div className="font-extrabold text-sm text-stone-900 dark:text-white mt-1">
-                  {fodderStats.totalUsedKg} Units
-                </div>
-                <div className="text-[10px] text-stone-500 mt-0.5">
-                  Does, Bucks &amp; Weaners
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-emerald-300 dark:border-emerald-700 col-span-2 sm:col-span-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                  5. Remaining Fodder
-                </div>
-                <div className="font-extrabold text-sm text-emerald-900 dark:text-emerald-100 mt-1">
-                  {fodderStats.totalAvailableKg} Units
-                </div>
-                <div className="text-[10px] text-stone-500 mt-0.5">
-                  Net safety reserve
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <StatCard
-              label="Available Fodder (Now)"
-              value={fodderStats.totalAvailableKg}
-              unit="units in reserve"
-              icon={<Wheat className="w-4 h-4 text-emerald-600" />}
-              iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
-              subtext="Available forage ready to feed goats"
-            />
-
-            <StatCard
-              label="Total Farm Harvest"
-              value={fodderStats.totalHarvestedKg}
-              unit="units produced"
-              icon={<Scissors className="w-4 h-4 text-amber-600" />}
-              variant="amber"
-              subtext="Cumulative cut from farm plots"
-            />
-
-            <StatCard
-              label="Total Fed to Animals"
-              value={fodderStats.totalUsedKg}
-              unit="units consumed"
-              icon={<Sprout className="w-4 h-4 text-teal-600" />}
-              iconBgColor="bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400"
-              subtext="Fed to does, bucks and weaners"
-            />
-
-            <StatCard
-              label="Active Forage Plots"
-              value={fodderStats.totalPlots || fodder.length}
-              unit={`plots (${fodderStats.totalAcres} ac)`}
-              icon={<MapPin className="w-4 h-4 text-blue-600" />}
-              variant="blue"
-              subtext="Land dedicated to forage production"
-            />
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'feeds' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            label="Feed Inventory"
-            value={feeds.length}
-            unit="items stocked"
-            icon={<Layers className="w-4 h-4" />}
-            iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
-            subtext={
-              lowStockFeeds.length > 0 ? (
-                <span className="text-amber-600 dark:text-amber-400 font-medium">
-                  {lowStockFeeds.length} items below safety threshold
-                </span>
-              ) : (
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">All feed reserves safe</span>
-              )
-            }
-          />
-
-          <StatCard
-            label="Low Feed Warnings"
-            value={lowStockFeeds.length}
-            unit="items need reordering"
-            icon={<AlertTriangle className="w-4 h-4" />}
-            variant={lowStockFeeds.length > 0 ? 'amber' : 'default'}
-            subtext={
-              lowStockFeeds.length > 0
-                ? 'Immediate ration restock recommended'
-                : 'All feeds above minimum threshold'
-            }
-          />
-
-          <StatCard
-            label="Feed Categories"
-            value={new Set(feeds.map(f => f.category)).size}
-            unit="categories active"
-            icon={<Package className="w-4 h-4" />}
-            iconBgColor="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
-            subtext="Fodder, concentrates, supplements"
-          />
-        </div>
-      )}
-
-      {activeTab === 'meds' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            label="Veterinary Medicine"
-            value={medications.length}
-            unit="pharmaceuticals"
-            icon={<Pill className="w-4 h-4" />}
-            variant="blue"
-            subtext={
-              lowStockMeds.length > 0 ? (
-                <span className="text-amber-600 dark:text-amber-400 font-medium">
-                  {lowStockMeds.length} vials/packs low in cabinet
-                </span>
-              ) : (
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">Vet cabinet well-provisioned</span>
-              )
-            }
-          />
-
-          <StatCard
-            label="Low Stock Medicines"
-            value={lowStockMeds.length}
-            unit="items need reordering"
-            icon={<AlertTriangle className="w-4 h-4" />}
-            variant={lowStockMeds.length > 0 ? 'amber' : 'default'}
-            subtext={
-              lowStockMeds.length > 0
-                ? 'Restock critical pharmaceuticals'
-                : 'Sufficient clinic supply'
-            }
-          />
-
-          <StatCard
-            label="Expiring Supplies"
-            value={expiringMeds.length}
-            unit="within 60 days"
-            icon={<Clock className="w-4 h-4" />}
-            variant="amber"
-            subtext={expiringMeds.length > 0 ? 'Prioritize before shelf expiry' : 'Zero expired medications'}
-          />
-        </div>
-      )}
 
       {activeTab === 'alerts' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1274,13 +1079,13 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
         {activeTab === 'meds' && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             <span className="text-stone-500 font-medium whitespace-nowrap">Filter category:</span>
-            {['All', 'Dewormer', 'Antibiotic', 'Vaccine', 'Vitamin & Mineral', 'Antiseptic', 'Pain Relief'].map(cat => (
+            {['All', ...medicationCategories].map(cat => (
               <button
                 key={cat}
                 onClick={() => setSelectedMedCategory(cat)}
-                className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
+                className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   selectedMedCategory === cat
-                    ? 'bg-[#0F6E56] text-white'
+                    ? 'bg-[#0F6E56] text-white font-bold'
                     : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
                 }`}
               >
@@ -1521,12 +1326,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             <div className="py-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 p-8">
               <Wheat className="w-10 h-10 mx-auto text-amber-600 dark:text-amber-400" />
               <p className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
-                {fodder.length === 0 ? 'No Forage or Fodder Resources Recorded Yet' : 'No Forage Records Match Filter'}
-              </p>
-              <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto mt-1">
-                {fodder.length === 0
-                  ? 'Manage farm-produced vegetative nutrition: Napier grass, Rhodes grass, fresh pasture, hay bales, Lucerne, silage, maize fodder, crop residues, and tree fodder.'
-                  : `No entries found for "${searchQuery || selectedFodderType}". Try clearing search filters.`}
+                {fodder.length === 0 ? 'No Forage Records' : 'No Matching Forage Records'}
               </p>
               <div className="mt-4 flex items-center justify-center gap-2">
                 {fodder.length === 0 ? (
@@ -1539,7 +1339,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     className="px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold rounded-xl shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>+ Add First Forage Variety</span>
+                    <span>Add Forage</span>
                   </button>
                 ) : (
                   <button
@@ -1786,14 +1586,9 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mb-3">
                 <Package className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-                {feeds.length === 0 ? 'No Feed Stock Records Yet' : 'No Matching Feed Stocks'}
+              <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                {feeds.length === 0 ? 'No Feed Stock Records' : 'No Matching Feed Stocks'}
               </h3>
-              <p className="mt-1.5 text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-                {feeds.length === 0
-                  ? "Feed inventory is not predefined. Enter your farm's own hay, grains, concentrate pellets, silage, or supplements below."
-                  : 'Try adjusting your search keywords or category filters.'}
-              </p>
               <div className="mt-5 flex items-center justify-center gap-3">
                 {feeds.length === 0 ? (
                   <button
@@ -1802,10 +1597,10 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       setEditingFeed(null);
                       setIsAddFeedOpen(true);
                     }}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs inline-flex items-center gap-2"
+                    className="px-5 py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-xs inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>+ Add First Feed Item</span>
+                    <span>Add Feed</span>
                   </button>
                 ) : (
                   <button
@@ -2039,14 +1834,11 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               <p className="mt-2 text-base font-semibold text-stone-700 dark:text-stone-300">
                 No medication records found
               </p>
-              <p className="text-sm text-stone-500">
-                Track dewormers, antibiotics, CD/T vaccines, and antiseptic sprays.
-              </p>
               <button
                 onClick={() => setIsAddMedOpen(true)}
-                className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl"
+                className="mt-3 px-4 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl cursor-pointer"
               >
-                + Add Medication
+                Add Medication
               </button>
             </div>
           )}
@@ -2446,16 +2238,16 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   </label>
                   <select
                     name="category"
+                    id="select-med-category"
                     required
                     defaultValue={editingMed?.category || 'Dewormer'}
                     className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
                   >
-                    <option value="Dewormer">Dewormer</option>
-                    <option value="Antibiotic">Antibiotic</option>
-                    <option value="Vaccine">Vaccine</option>
-                    <option value="Vitamin & Mineral">Vitamin & Mineral</option>
-                    <option value="Antiseptic">Antiseptic</option>
-                    <option value="Pain Relief">Pain Relief</option>
+                    {medicationCategories.map(cat => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

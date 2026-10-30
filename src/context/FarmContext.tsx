@@ -1913,7 +1913,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return {
             id: key,
             name: resolvedName,
-            category: val.category || cached?.category || 'Other Machinery',
+            category: val.category || cached?.category || 'Other Equipment',
             model_or_serial: val.model_or_serial || cached?.model_or_serial || '',
             quantity: val.quantity !== undefined ? Number(val.quantity) : (cached?.quantity || 1),
             status: val.status || cached?.status || 'Operational',

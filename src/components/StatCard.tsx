@@ -69,23 +69,14 @@ export const StatCard: React.FC<StatCardProps> = ({
       } ${className}`}
     >
       <div>
-        {/* Top Header: Small Label (12–13px, 500) + Icon */}
+        {/* Top Header: Small Label (12–13px, 500) */}
         <div className="flex items-center justify-between mb-1.5">
           <span
             className={`text-[12px] sm:text-[13px] font-medium leading-[1.4] ${labelColor}`}
           >
             {label}
           </span>
-          {badge && <div className="ml-auto mr-2">{badge}</div>}
-          {icon && (
-            <div
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                iconBgColor || defaultIconBg
-              }`}
-            >
-              {icon}
-            </div>
-          )}
+          {badge && <div className="ml-auto">{badge}</div>}
         </div>
 
         {/* Big Stat Number: 28–32px, 600–700, tabular figures */}

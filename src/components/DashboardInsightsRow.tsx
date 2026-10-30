@@ -296,21 +296,16 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           - If Manager/Staff: Shift Priorities / Operational Status (avoids repeating Recent Activities) */}
       <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center text-rose-600 dark:text-rose-400">
-              <HeartPulse className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
-              {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
-            </h3>
-          </div>
+          <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
+            {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
+          </h3>
           {onNavigateToHealth && (
             <button
               type="button"
               onClick={() => onNavigateToHealth()}
               className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white font-medium cursor-pointer"
             >
-              Health & Vet &rarr;
+              Health &amp; Vet &rarr;
             </button>
           )}
         </div>
@@ -323,17 +318,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center">
-                <ShieldAlert className="w-3.5 h-3.5" />
-              </div>
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                Quarantine
+              </span>
               <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
                 Isolation
               </span>
             </div>
             <div className="mt-2">
-              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                Quarantine
-              </span>
               <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                 {quarantineCount}
               </span>
@@ -346,17 +338,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/90 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center">
-                <Stethoscope className="w-3.5 h-3.5" />
-              </div>
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                Undertreatment
+              </span>
               <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
                 Clinical
               </span>
             </div>
             <div className="mt-2">
-              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                Undertreatment
-              </span>
               <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                 {underTreatmentCount}
               </span>
@@ -369,17 +358,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center">
-                <AlertTriangle className="w-3.5 h-3.5" />
-              </div>
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                Critical
+              </span>
               <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">
                 Urgent
               </span>
             </div>
             <div className="mt-2">
-              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                Critical
-              </span>
               <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                 {criticalCount}
               </span>
@@ -392,17 +378,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <div className="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-950/90 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center">
-                <Eye className="w-3.5 h-3.5" />
-              </div>
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                Observation
+              </span>
               <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">
                 Watch
               </span>
             </div>
             <div className="mt-2">
-              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                Observation
-              </span>
               <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                 {observationCount}
               </span>
@@ -421,14 +404,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           - If Managers/Staff: Quick Action card with relevant recording & restocking operations */}
       <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <Receipt className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
-              {isAdminOrOwner ? 'Quick Summary' : 'Quick Actions'}
-            </h3>
-          </div>
+          <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
+            {isAdminOrOwner ? 'Quick Summary' : 'Quick Actions'}
+          </h3>
           {isAdminOrOwner ? (
             <button
               type="button"
@@ -451,17 +429,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center">
-                  <HeartPulse className="w-3.5 h-3.5" />
-                </div>
+                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                  Pregnant Does
+                </span>
                 <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
                   Gestating
                 </span>
               </div>
               <div className="mt-2">
-                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                  Pregnant Does
-                </span>
                 <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                   {pregnantDoesCount}
                 </span>
@@ -474,17 +449,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center">
-                  <TrendingDown className="w-3.5 h-3.5" />
-                </div>
+                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                  Expense Value
+                </span>
                 <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">
                   Expenditure
                 </span>
               </div>
               <div className="mt-2">
-                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                  Expense Value
-                </span>
                 <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block truncate">
                   {formatCurrency(totalExpenseAmount)}
                 </span>
@@ -497,17 +469,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <div className="w-7 h-7 rounded-lg bg-cyan-100 dark:bg-cyan-950/90 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/30 flex items-center justify-center">
-                  <Receipt className="w-3.5 h-3.5" />
-                </div>
+                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                  Sales This Month
+                </span>
                 <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
                   Revenue
                 </span>
               </div>
               <div className="mt-2">
-                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                  Sales This Month
-                </span>
                 <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block truncate">
                   {formatCurrency(salesThisMonthAmount)}
                 </span>
@@ -520,17 +489,14 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <div className="w-7 h-7 rounded-lg bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-stone-700 flex items-center justify-center">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                </div>
+                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                  Mortality
+                </span>
                 <span className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold">
                   Audit
                 </span>
               </div>
               <div className="mt-2">
-                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium block">
-                  Mortality
-                </span>
                 <span className="text-base font-bold font-mono text-stone-900 dark:text-white mt-0.5 block">
                   {mortalityCount}
                 </span>

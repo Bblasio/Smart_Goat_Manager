@@ -559,9 +559,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-2xs">
-                <Baby className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               {kidGrowthRecords.length}
@@ -577,9 +574,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Shift Tasks</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
-                <Clock className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               Daily
@@ -596,9 +590,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
-              <div className="w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
-                <ShieldAlert className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               {livestock.quarantineCount}
@@ -1000,9 +991,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
-                <ShieldAlert className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               {livestock.quarantineCount}
@@ -1019,9 +1007,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Feed Stockpile</span>
-              <div className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
-                <Package className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               {feeds.length + fodder.length} Items
@@ -1037,9 +1022,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Staff Operations</span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
-                <Users className="w-3.5 h-3.5" />
-              </div>
             </div>
             <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 dark:text-white mt-2">
               Active Shift

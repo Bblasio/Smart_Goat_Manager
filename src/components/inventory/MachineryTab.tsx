@@ -146,13 +146,14 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
             className="px-3 py-2 text-xs rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none cursor-pointer"
           >
             <option value="All">All Categories</option>
-            <option value="Tractor & Vehicle">Tractors &amp; Vehicles</option>
-            <option value="Chaff Cutter & Grinder">Chaff Cutters &amp; Grinders</option>
-            <option value="Milking Equipment">Milking Equipment</option>
-            <option value="Hand Tools">Hand Tools</option>
-            <option value="Spare Parts">Spare Parts</option>
-            <option value="Irrigation & Pumping">Irrigation &amp; Pumping</option>
-            <option value="Other Machinery">Other Equipment</option>
+            <option value="Farm Machinery & Vehicles">Farm Machinery &amp; Vehicles</option>
+            <option value="Livestock Equipment">Livestock Equipment</option>
+            <option value="Tools & Spare Parts">Tools &amp; Spare Parts</option>
+            <option value="Irrigation, Water & Power">Irrigation, Water &amp; Power</option>
+            <option value="Cold Storage & Kitchen">Cold Storage &amp; Kitchen</option>
+            <option value="Security & Networking">Security &amp; Networking</option>
+            <option value="Computers & Electronics">Computers &amp; Electronics</option>
+            <option value="Other Equipment">Other Equipment</option>
           </select>
 
           <select
@@ -195,7 +196,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Add Machinery &amp; Parts</span>
+            <span>Add</span>
           </button>
         </div>
       </div>

@@ -29,13 +29,14 @@ interface MachineryModalProps {
 }
 
 const MACHINERY_CATEGORIES: MachineryCategory[] = [
-  'Tractor & Vehicle',
-  'Chaff Cutter & Grinder',
-  'Milking Equipment',
-  'Hand Tools',
-  'Spare Parts',
-  'Irrigation & Pumping',
-  'Other Machinery',
+  'Farm Machinery & Vehicles',
+  'Livestock Equipment',
+  'Tools & Spare Parts',
+  'Irrigation, Water & Power',
+  'Cold Storage & Kitchen',
+  'Security & Networking',
+  'Computers & Electronics',
+  'Other Equipment',
 ];
 
 const MACHINERY_STATUSES: MachineryStatus[] = [
@@ -52,7 +53,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
   item,
 }) => {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<MachineryCategory>('Tractor & Vehicle');
+  const [category, setCategory] = useState<MachineryCategory>('Farm Machinery & Vehicles');
   const [status, setStatus] = useState<MachineryStatus>('Operational');
   const [modelOrSerial, setModelOrSerial] = useState('');
   const [quantity, setQuantity] = useState('1');
@@ -67,7 +68,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
   useEffect(() => {
     if (item) {
       setName(item.name || '');
-      setCategory(item.category || 'Tractor & Vehicle');
+      setCategory(item.category || 'Farm Machinery & Vehicles');
       setStatus(item.status || 'Operational');
       setModelOrSerial(item.model_or_serial || '');
       setQuantity(String(item.quantity ?? 1));
@@ -79,7 +80,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
       setNotes(item.notes || '');
     } else {
       setName('');
-      setCategory('Tractor & Vehicle');
+      setCategory('Farm Machinery & Vehicles');
       setStatus('Operational');
       setModelOrSerial('');
       setQuantity('1');

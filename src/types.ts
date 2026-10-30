@@ -436,7 +436,18 @@ export interface FeedRecord {
   notes?: string;
 }
 
-export type MedicationCategory = 'Dewormer' | 'Antibiotic' | 'Vaccine' | 'Vitamin & Mineral' | 'Antiseptic' | 'Pain Relief';
+export type MedicationCategory =
+  | 'Dewormer'
+  | 'Antibiotic'
+  | 'Vaccine'
+  | 'Vitamin & Mineral'
+  | 'Antiseptic'
+  | 'Pain Relief'
+  | 'Tick & Parasite Control (dips, sprays, pour-ons)'
+  | 'Reproductive & Hormonal'
+  | 'Syringes & Medical Supplies'
+  | 'Other'
+  | (string & {});
 export type MedicationUnit = 'vials' | 'bottles' | 'ml' | 'doses' | 'tubes' | 'bolus';
 
 export interface MedicationRecord {
@@ -498,13 +509,14 @@ export interface BuckConditioningRecord {
 // -------------------------------------------------------------
 
 export type MachineryCategory =
-  | 'Tractor & Vehicle'
-  | 'Chaff Cutter & Grinder'
-  | 'Milking Equipment'
-  | 'Hand Tools'
-  | 'Spare Parts'
-  | 'Irrigation & Pumping'
-  | 'Other Machinery';
+  | 'Farm Machinery & Vehicles'
+  | 'Livestock Equipment'
+  | 'Tools & Spare Parts'
+  | 'Irrigation, Water & Power'
+  | 'Cold Storage & Kitchen'
+  | 'Security & Networking'
+  | 'Computers & Electronics'
+  | 'Other Equipment';
 
 export type MachineryStatus = 'Operational' | 'Needs Maintenance' | 'In Repair' | 'Decommissioned';
 

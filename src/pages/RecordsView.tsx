@@ -295,7 +295,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   }, [health]);
 
   // Helper to determine effective goat status, fetching from sales if sold
-  const getGoatEffectiveStatus = (goat: GoatRecord): 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet' => {
+  const getGoatEffectiveStatus = (goat: GoatRecord): 'Active' | 'Pregnant' | 'Quarantine' | 'Sold' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet' | 'Culled' | 'Culling' => {
     if (goat.status === 'Dead' || (goat.status as any) === 'Deceased') return 'Dead';
     if (goat.status === 'Sold') return 'Sold';
     const cleanTag = goat.tag_number.toUpperCase();
@@ -306,7 +306,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     const isCurrentlyBreeding = activeBreedingMap.has(cleanTag) || activeBreedingMap.has(goat.id.toUpperCase());
     if (isCurrentlyBreeding && goat.gender === 'Female') return 'Pregnant';
     if (goat.status === 'Pregnant' && !isCurrentlyBreeding) return 'Active';
-    return goat.status || 'Active';
+    return (goat.status as any) || 'Active';
   };
 
   const getGoatSaleRecord = (goat: GoatRecord) => {

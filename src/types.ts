@@ -20,7 +20,7 @@ export interface GoatRecord {
   dob: string;
   created_at: string;
   weight_kg?: number;
-  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet';
+  status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet' | 'Culled' | 'Culling';
   awaiting_vet_confirmation?: boolean;
   death_reported_by?: string;
   death_reported_at?: string;
@@ -99,7 +99,7 @@ export interface HealthRecord {
   treatment: string;
   checkup_date: string;
   checkup_type?: 'Routine' | 'Pregnancy Check' | 'Vaccination' | 'Deworming' | 'Illness' | 'Mortality' | string;
-  status?: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased';
+  status?: 'Healthy' | 'Under Treatment' | 'Critical' | 'Recovered' | 'Observation' | 'Deceased' | 'Culled' | 'Culling';
   is_pregnant?: boolean;
   fetal_age_days?: number;
   custom_gestation_days?: number;

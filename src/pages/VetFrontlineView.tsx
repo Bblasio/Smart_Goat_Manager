@@ -3,6 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import {
   GoatRecord,
+  KidGrowthRecord,
   FarmTaskItem,
 } from '../types';
 import {
@@ -49,6 +50,8 @@ export const VetFrontlineView: React.FC = () => {
     updateQuarantineRoutine,
     activities,
     vaccinationEvents,
+    kidGrowthRecords,
+    health,
   } = useFarm();
 
   const { showToast } = useToast();
@@ -57,9 +60,13 @@ export const VetFrontlineView: React.FC = () => {
   type VetTab = 'tasks' | 'goats' | 'record' | 'alerts';
   const [activeTab, setActiveTab] = useState<VetTab>('tasks');
 
-  // Sub-page in "Goats": selected goat profile for clinical inspection
+  // Sub-page in "Goats": switcher between adult goats and kids requiring medical care
+  type VetGoatPageTab = 'goats' | 'kids';
+  const [goatPageTab, setGoatPageTab] = useState<VetGoatPageTab>('goats');
   const [selectedGoatProfile, setSelectedGoatProfile] = useState<GoatRecord | null>(null);
+  const [selectedKidProfile, setSelectedKidProfile] = useState<KidGrowthRecord | null>(null);
   const [goatSearchQuery, setGoatSearchQuery] = useState('');
+  const [kidSearchQuery, setKidSearchQuery] = useState('');
 
   // 5 Vertical Record Action Pages
   type VetRecordAction = 'health' | 'quarantine' | 'ultrasound' | 'death' | 'vaccination' | 'buck_check';
@@ -74,6 +81,8 @@ export const VetFrontlineView: React.FC = () => {
     const handlePopState = () => {
       if (selectedGoatProfile) {
         setSelectedGoatProfile(null);
+      } else if (selectedKidProfile) {
+        setSelectedKidProfile(null);
       } else if (activeRecordAction) {
         setActiveRecordAction(null);
       }
@@ -81,7 +90,7 @@ export const VetFrontlineView: React.FC = () => {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeRecordAction, selectedGoatProfile]);
+  }, [activeRecordAction, selectedGoatProfile, selectedKidProfile]);
 
   const handleOpenRecordAction = (action: VetRecordAction) => {
     try {
@@ -112,6 +121,23 @@ export const VetFrontlineView: React.FC = () => {
       window.history.back();
     } else {
       setSelectedGoatProfile(null);
+    }
+  };
+
+  const handleSelectKidProfile = (kid: KidGrowthRecord | null) => {
+    if (kid) {
+      try {
+        window.history.pushState({ kidProfile: kid.id }, '');
+      } catch {}
+    }
+    setSelectedKidProfile(kid);
+  };
+
+  const handleBackFromKidProfile = () => {
+    if (window.history.state?.kidProfile) {
+      window.history.back();
+    } else {
+      setSelectedKidProfile(null);
     }
   };
 
@@ -402,6 +428,64 @@ export const VetFrontlineView: React.FC = () => {
     );
   }, [allHerdGoats, goatSearchQuery]);
 
+  // Kids requiring medical care (same clinical criteria as adult goats)
+  const medicalKids = useMemo(() => {
+    return (kidGrowthRecords || []).filter(kid => {
+      const cleanTag = (kid.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+      if (kid.status === 'Sold') return false;
+
+      // Check if matching goat record in goats has active medical condition
+      const matchingGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag);
+      if (matchingGoat) {
+        const gst = (matchingGoat.status || '').toLowerCase();
+        if (gst && gst !== 'active' && gst !== 'sold' && gst !== 'dead' && gst !== 'deceased') {
+          return true;
+        }
+        if (matchingGoat.awaiting_vet_confirmation) return true;
+      }
+
+      // Check kid status
+      const kst = (kid.status || '').toLowerCase();
+      if (
+        kst.includes('treatment') ||
+        kst.includes('observation') ||
+        kst.includes('quarantine') ||
+        kst === 'critical' ||
+        kst === 'awaiting vet' ||
+        kst === 'sick'
+      ) {
+        return true;
+      }
+
+      // Check if notes indicate illness
+      if (kid.notes && /sick|observation|treatment|clinic|injury|cough|fever|diarrhea/i.test(kid.notes)) {
+        return true;
+      }
+
+      // Check active health records for this kid
+      const activeHealth = (health || []).find(h => {
+        const hTag = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+        if (hTag !== cleanTag) return false;
+        const hst = (h.status || '').toLowerCase();
+        return hst !== 'recovered' && hst !== 'healthy' && hst !== 'deceased' && hst !== 'culled';
+      });
+      if (activeHealth) return true;
+
+      return false;
+    });
+  }, [kidGrowthRecords, goats, health]);
+
+  const filteredMedicalKids = useMemo(() => {
+    const q = kidSearchQuery.trim().toLowerCase();
+    if (!q) return medicalKids;
+    return medicalKids.filter(k =>
+      k.kid_tag.toLowerCase().includes(q) ||
+      (k.kid_name && k.kid_name.toLowerCase().includes(q)) ||
+      (k.breed && k.breed.toLowerCase().includes(q)) ||
+      (k.notes && k.notes.toLowerCase().includes(q))
+    );
+  }, [medicalKids, kidSearchQuery]);
+
   // -------------------------------------------------------------
   // 3. RECORD: 6 Actions Menu (Takes vet to module pages)
   // -------------------------------------------------------------
@@ -610,6 +694,7 @@ export const VetFrontlineView: React.FC = () => {
             onClick={() => {
               setActiveTab('goats');
               setSelectedGoatProfile(null);
+              setSelectedKidProfile(null);
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'goats'
@@ -943,127 +1028,332 @@ export const VetFrontlineView: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* PAGE 2: GOATS (Clean List of Animals, No Category Pills) */}
+        {/* PAGE 2: GOATS & KIDS (Clinical List of Animals)           */}
         {/* ========================================================= */}
         {activeTab === 'goats' && (
           <div className="space-y-4">
-            {selectedGoatProfile ? (
-              /* Single Goat Clinical Dossier */
-              <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={handleBackFromGoatProfile}
-                    className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Herd</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleOpenRecordAction('health');
-                      setActiveTab('record');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Treat This Goat
-                  </button>
-                </div>
+            {/* Top Switcher: Adult Goats vs Kids */}
+            <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setGoatPageTab('goats');
+                  setSelectedGoatProfile(null);
+                  setSelectedKidProfile(null);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  goatPageTab === 'goats'
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
+                }`}
+              >
+                Adult Goats ({allHerdGoats.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGoatPageTab('kids');
+                  setSelectedGoatProfile(null);
+                  setSelectedKidProfile(null);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  goatPageTab === 'kids'
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
+                }`}
+              >
+                Kids ({medicalKids.length})
+              </button>
+            </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
-                        {selectedGoatProfile.tag_number.replace(/^#+/, '')}
-                      </h2>
-                      <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
-                        Group {selectedGoatProfile.group || 'A'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500 mt-0.5">
-                      {selectedGoatProfile.breed} · {selectedGoatProfile.gender} · {formatGoatAge(selectedGoatProfile.dob)}
-                    </p>
-                  </div>
-                  <div className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 self-start">
-                    Status: {selectedGoatProfile.status || 'Active'}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Herd List */
+            {/* ADULT GOATS SECTION */}
+            {goatPageTab === 'goats' && (
               <div className="space-y-3">
-                {/* Search Bar */}
-                <div className="relative">
-                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search herd by tag #, name, breed, or group..."
-                    value={goatSearchQuery}
-                    onChange={e => setGoatSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
-                  />
-                </div>
+                {selectedGoatProfile ? (
+                  /* Single Goat Clinical Dossier */
+                  <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={handleBackFromGoatProfile}
+                        className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Back to Herd</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleOpenRecordAction('health');
+                          setActiveTab('record');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Treat This Goat
+                      </button>
+                    </div>
 
-                {filteredHerdGoats.length === 0 ? (
-                  <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
-                    <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
-                      No Animals Requiring Medical Care
-                    </p>
-                    <p className="text-xs text-stone-500 max-w-md mx-auto">
-                      {goatSearchQuery
-                        ? `No clinical or flagged cases match "${goatSearchQuery}".`
-                        : 'All animals in the herd are healthy and active. Only goats in treatment, quarantine, observation, or awaiting vet check appear here.'}
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono">
+                            {selectedGoatProfile.tag_number.replace(/^#+/, '')}
+                          </h2>
+                          <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
+                            Group {selectedGoatProfile.group || 'A'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-stone-500 mt-0.5">
+                          {selectedGoatProfile.breed} · {selectedGoatProfile.gender} · {formatGoatAge(selectedGoatProfile.dob)}
+                        </p>
+                      </div>
+                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 self-start">
+                        Status: {selectedGoatProfile.status || 'Active'}
+                      </div>
+                    </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {filteredHerdGoats.map(goat => {
-                    const st = (goat.status || 'Active').toLowerCase();
-                    const isCritical = st === 'critical' || goat.awaiting_vet_confirmation;
-                    const isSick = st.includes('treatment') || st.includes('observation') || st === 'sick';
-                    const isQuar = st === 'quarantine';
+                  /* Herd List */
+                  <div className="space-y-3">
+                    {/* Search Bar */}
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search herd by tag #, name, breed, or group..."
+                        value={goatSearchQuery}
+                        onChange={e => setGoatSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                      />
+                    </div>
 
-                    return (
-                      <div
-                        key={goat.id}
-                        onClick={() => handleSelectGoatProfile(goat)}
-                        className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              {goat.tag_number.replace(/^#+/, '')}
-                            </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                              Group {goat.group || 'A'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            {goat.breed} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                              isCritical
-                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                : isSick
-                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                : isQuar
-                                ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
-                                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                            }`}
-                          >
-                            {goat.status || 'Active'}
-                          </span>
-                          <ChevronRight className="w-4 h-4 text-stone-400" />
-                        </div>
+                    {filteredHerdGoats.length === 0 ? (
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
+                        <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
+                        <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                          No Animals Requiring Medical Care
+                        </p>
+                        <p className="text-xs text-stone-500 max-w-md mx-auto">
+                          {goatSearchQuery
+                            ? `No clinical or flagged cases match "${goatSearchQuery}".`
+                            : 'All animals in the herd are healthy and active. Only goats in treatment, quarantine, observation, or awaiting vet check appear here.'}
+                        </p>
                       </div>
-                    );
-                  })}
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {filteredHerdGoats.map(goat => {
+                          const st = (goat.status || 'Active').toLowerCase();
+                          const isCritical = st === 'critical' || goat.awaiting_vet_confirmation;
+                          const isSick = st.includes('treatment') || st.includes('observation') || st === 'sick';
+                          const isQuar = st === 'quarantine';
+
+                          return (
+                            <div
+                              key={goat.id}
+                              onClick={() => handleSelectGoatProfile(goat)}
+                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                            >
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                                    {goat.tag_number.replace(/^#+/, '')}
+                                  </span>
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                    Group {goat.group || 'A'}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-stone-500 mt-0.5">
+                                  {goat.breed} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                    isCritical
+                                      ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                      : isSick
+                                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                      : isQuar
+                                      ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
+                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {goat.status || 'Active'}
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-stone-400" />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* KIDS REQUIRING MEDICAL CARE SECTION */}
+            {goatPageTab === 'kids' && (
+              <div className="space-y-3">
+                {selectedKidProfile ? (
+                  /* Single Kid Clinical Dossier */
+                  <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={handleBackFromKidProfile}
+                        className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Back to Kids</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleOpenRecordAction('health');
+                          setActiveTab('record');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Treat This Kid
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono">
+                            {selectedKidProfile.kid_tag.replace(/^#+/, '')}
+                          </h2>
+                          <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
+                            Nursery
+                          </span>
+                        </div>
+                        <p className="text-xs text-stone-500 mt-0.5">
+                          {selectedKidProfile.breed} · {selectedKidProfile.gender} · Born {selectedKidProfile.dob} ({formatGoatAge(selectedKidProfile.dob)})
+                        </p>
+                      </div>
+                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 self-start">
+                        Status: {selectedKidProfile.status || 'Observation'}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+                        <span className="text-stone-400 block">Birth Weight</span>
+                        <strong className="text-sm text-stone-800 dark:text-stone-200">
+                          {selectedKidProfile.birth_weight_kg ? `${selectedKidProfile.birth_weight_kg} kg` : '—'}
+                        </strong>
+                      </div>
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+                        <span className="text-stone-400 block">Current Weight</span>
+                        <strong className="text-sm text-stone-800 dark:text-stone-200">
+                          {selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg || '—'} kg
+                        </strong>
+                      </div>
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+                        <span className="text-stone-400 block">Dam Tag</span>
+                        <strong className="text-sm text-stone-800 dark:text-stone-200">
+                          {selectedKidProfile.dam_tag ? selectedKidProfile.dam_tag.replace(/^#+/, '') : '—'}
+                        </strong>
+                      </div>
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+                        <span className="text-stone-400 block">Sire Tag</span>
+                        <strong className="text-sm text-stone-800 dark:text-stone-200">
+                          {selectedKidProfile.sire_tag ? selectedKidProfile.sire_tag.replace(/^#+/, '') : '—'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {selectedKidProfile.notes && (
+                      <div className="p-3.5 bg-stone-50 dark:bg-stone-850/60 rounded-xl border border-stone-200/80 dark:border-stone-800 text-xs">
+                        <span className="font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                          Clinical & Sighting Notes
+                        </span>
+                        <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
+                          {selectedKidProfile.notes}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Kids List */
+                  <div className="space-y-3">
+                    {/* Search Bar */}
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search kids needing care by tag #, name, breed..."
+                        value={kidSearchQuery}
+                        onChange={e => setKidSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                      />
+                    </div>
+
+                    {filteredMedicalKids.length === 0 ? (
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
+                        <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
+                        <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                          No Kids Requiring Medical Care
+                        </p>
+                        <p className="text-xs text-stone-500 max-w-md mx-auto">
+                          {kidSearchQuery
+                            ? `No clinical or flagged kids match "${kidSearchQuery}".`
+                            : 'All nursery kids are healthy and active. Only kids in treatment, quarantine, observation, or flagged by staff appear here.'}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {filteredMedicalKids.map(kid => {
+                          const currentWeight = kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg;
+                          const kst = (kid.status || 'Observation').toLowerCase();
+                          const isCritical = kst === 'critical';
+                          const isSick = kst.includes('treatment') || kst.includes('observation') || kst === 'sick';
+                          const isQuar = kst === 'quarantine';
+
+                          return (
+                            <div
+                              key={kid.id}
+                              onClick={() => handleSelectKidProfile(kid)}
+                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                            >
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                                    {kid.kid_tag.replace(/^#+/, '')}
+                                  </span>
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                    Nursery
+                                  </span>
+                                </div>
+                                <p className="text-xs text-stone-500 mt-0.5">
+                                  {kid.breed} · {kid.gender} {currentWeight ? `· ${currentWeight}kg` : ''} · {formatGoatAge(kid.dob)}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                    isCritical
+                                      ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                      : isSick
+                                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                      : isQuar
+                                      ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
+                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {kid.status || 'Observation'}
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-stone-400" />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1319,6 +1609,7 @@ export const VetFrontlineView: React.FC = () => {
           onClick={() => {
             setActiveTab('goats');
             setSelectedGoatProfile(null);
+            setSelectedKidProfile(null);
           }}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
             activeTab === 'goats' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'

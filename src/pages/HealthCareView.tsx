@@ -34,6 +34,7 @@ import {
   Store,
   ExternalLink,
   Package,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
@@ -41,6 +42,7 @@ import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
 import { VaccinationScheduleModule } from '../components/vaccination/VaccinationScheduleModule';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
+import { downloadMortalityExcel } from '../utils/excelExport';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -60,6 +62,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   onBack,
 }) => {
   const {
+    farmName,
     health,
     goats,
     deleteHealth,
@@ -1775,6 +1778,27 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     </button>
                   )}
                 </div>
+
+                {/* Export Excel Button matching official template image_3712698f.png */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
+                    if (targetList.length === 0) {
+                      showToast('No mortality records to export.', 'info');
+                      return;
+                    }
+                    const success = await downloadMortalityExcel(targetList, farmName || 'Lula Farm');
+                    if (success) {
+                      showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#144f3e] text-white shadow-2xs transition-colors cursor-pointer"
+                  title="Export Mortality Registry to Excel"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
+                  <span>Export Excel</span>
+                </button>
 
                 {/* Export CSV Button */}
                 <button

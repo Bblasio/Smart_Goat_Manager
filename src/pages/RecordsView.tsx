@@ -66,8 +66,10 @@ import {
   formatSalesForExcel,
   downloadExcelFile,
   downloadCsvWithProperHeadings,
+  downloadHerdRegistryExcel,
+  downloadHerdRegistryCSV,
 } from '../utils/excelExport';
-import { exportTableToPDF } from '../utils/pdfExport';
+import { exportTableToPDF, exportHerdRegistryPDF } from '../utils/pdfExport';
 
 export type TabType = 'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor';
 
@@ -825,6 +827,44 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     let baseFilename = '';
     let sheetTitle = '';
 
+    // Special handling for Herd Registry (Goats) to match exact PDF & Excel user templates
+    if (tab === 'goats' || tab === 'selected-goats') {
+      const targetGoats: GoatRecord[] = customData || (tab === 'selected-goats' ? goats : (filteredGoats.length > 0 ? filteredGoats : goats));
+      if (!targetGoats || targetGoats.length === 0) {
+        showToast('No herd records available to export.', 'info');
+        return;
+      }
+      const baseFilename = tab === 'selected-goats' ? 'selected_goats_registry' : 'herd_goats_registry';
+
+      if (format === 'excel') {
+        downloadHerdRegistryExcel(
+          targetGoats,
+          user?.farm_name || farmName || 'Lula Farm'
+        );
+        showToast(`Exported ${targetGoats.length} herd records to Excel (.xlsx) matching official template.`, 'success');
+        return;
+      }
+
+      if (format === 'pdf') {
+        exportHerdRegistryPDF({
+          goats: targetGoats,
+          farmName: user?.farm_name || farmName || 'Lula Farm',
+          userEmail: user?.email || 'farmlula7@gmail.com',
+          farmLocation: user?.location || 'Sidindi, Kenya',
+          farmLogo: user?.logo_url,
+          filename: baseFilename,
+        });
+        showToast(`Downloaded official PDF for ${targetGoats.length} herd records.`, 'success');
+        return;
+      }
+
+      if (format === 'csv') {
+        downloadHerdRegistryCSV(targetGoats, baseFilename);
+        showToast(`Exported ${targetGoats.length} herd records to CSV.`, 'success');
+        return;
+      }
+    }
+
     if (tab === 'selected-goats' || (tab === 'goats' && customData)) {
       const targetGoats = customData || goats;
       rows = formatGoatsForExcel(targetGoats);
@@ -907,7 +947,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         farmLogo: user?.logo_url,
         filtersApplied: filterSummary,
       });
-      showToast(`Generating formatted PDF document for ${rows.length} ${sheetTitle} records...`, 'success');
+      showToast(`Downloaded PDF for ${rows.length} ${sheetTitle} records.`, 'success');
     }
   };
 

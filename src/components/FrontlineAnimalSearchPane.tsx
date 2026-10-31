@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
-import { GoatRecord, KidGrowthRecord } from '../types';
+import { GoatRecord, KidGrowthRecord, BreedingRecord } from '../types';
 import {
+  Home,
   Search,
   X,
+  Bell,
   Scale,
   Stethoscope,
   Skull,
@@ -12,8 +14,10 @@ import {
   Shield,
   Check,
   ChevronRight,
-  AlertCircle,
-  Clock,
+  ChevronDown,
+  Baby,
+  LogOut,
+  UserCheck,
 } from 'lucide-react';
 import { formatGoatAge, getGoatAgeInMonths } from '../utils/dateHelper';
 
@@ -36,40 +40,60 @@ export interface UnifiedAnimal {
   rawKid?: KidGrowthRecord;
 }
 
-interface FrontlineAnimalSearchPaneProps {
+export interface FrontlineAnimalSearchPaneProps {
   role: 'Staff' | 'Vet';
+  title?: string;
+  notificationCount?: number;
+  onNotificationClick?: () => void;
+  onHomeClick?: () => void;
+  onMenuClick?: () => void;
   onNavigateToHealth: (animalTag: string, animal: UnifiedAnimal) => void;
   onNavigateToMortality: (animalTag: string, animal: UnifiedAnimal) => void;
   onNavigateToFlushing?: (doeTag: string) => void;
   onNavigateToBuckPrep?: (buckTag: string) => void;
+  onRecordBirth?: (doeTag: string, breedingRecord?: BreedingRecord | null) => void;
   selectedAnimalOverride?: UnifiedAnimal | null;
   onClearSelectedAnimalOverride?: () => void;
 }
 
 export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps> = ({
   role,
+  title,
+  notificationCount = 0,
+  onNotificationClick,
+  onHomeClick,
+  onMenuClick,
   onNavigateToHealth,
   onNavigateToMortality,
   onNavigateToFlushing,
   onNavigateToBuckPrep,
+  onRecordBirth,
   selectedAnimalOverride,
   onClearSelectedAnimalOverride,
 }) => {
   const {
+    farmName,
+    user,
+    activeStaffUser,
+    activeRole,
+    setActiveRole,
+    logout,
     goats,
     kidGrowthRecords,
+    breeding,
     updateGoat,
     updateKidGrowthRecord,
     addDoeFlushingRecord,
     addBuckConditioningRecord,
     logActivity,
-    activeStaffUser,
   } = useFarm();
   const { showToast } = useToast();
 
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedAnimal, setSelectedAnimal] = useState<UnifiedAnimal | null>(null);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // Sync external selection override
   useEffect(() => {
@@ -91,8 +115,12 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   const [buckFeeding, setBuckFeeding] = useState('High-protein ration');
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
   const actorName = activeStaffUser?.full_name || (role === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
+  const displayUserName = activeStaffUser?.full_name || farmName || 'Lula';
 
   // Build unified registry of all animals (adults + kids)
   const allUnifiedAnimals = useMemo<UnifiedAnimal[]>(() => {
@@ -122,7 +150,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
       });
     });
 
-    // 2. Nursery kids (exclude any already registered as adult goats)
+    // 2. Nursery kids
     (kidGrowthRecords || []).forEach(k => {
       const cleanTag = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
       if (cleanTag && seenTags.has(cleanTag)) return;
@@ -167,11 +195,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
       .slice(0, 15);
   }, [allUnifiedAnimals, searchQuery]);
 
-  // Click outside listener for dropdown
+  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
         setIsSearchFocused(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -196,48 +227,69 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     }
   };
 
-  // Pre-breeding condition checks
+  // Pre-breeding condition checks:
+  // 1. Doe Flushing: Female, Active status, Age >= 12 months, Weight >= 25 kg
   const isFlushingEligible = (animal: UnifiedAnimal): boolean => {
     if (animal.isKid) return false;
     const g = animal.rawGoat;
     if (!g) return false;
     const st = (g.status || 'Active').toLowerCase();
-    if (st !== 'active') return false; // Exclude Dead, Sold, Pregnant, Sick
+    if (st !== 'active') return false;
     if (g.gender !== 'Female') return false;
 
-    // Age requirement: >= 12 months
     if (g.dob) {
       const ageMonths = getGoatAgeInMonths(g.dob);
       if (ageMonths !== null && ageMonths < 12) return false;
     }
 
-    // Weight requirement: >= 25 kg
     const wt = g.weight_kg;
     if (wt !== undefined && wt !== null && wt > 0 && wt < 25) return false;
 
     return true;
   };
 
+  // 2. Buck Conditioning: Male, Active status, Age >= 12 months, Weight >= 35 kg
   const isBuckConditioningEligible = (animal: UnifiedAnimal): boolean => {
     if (animal.isKid) return false;
     const g = animal.rawGoat;
     if (!g) return false;
     const st = (g.status || 'Active').toLowerCase();
-    if (st !== 'active') return false; // Exclude Dead, Sold, Sick
+    if (st !== 'active') return false;
     if (g.gender !== 'Male') return false;
 
-    // Age requirement: >= 12 months
     if (g.dob) {
       const ageMonths = getGoatAgeInMonths(g.dob);
       if (ageMonths !== null && ageMonths < 12) return false;
     }
 
-    // Weight requirement: >= 35 kg
     const wt = g.weight_kg;
     if (wt !== undefined && wt !== null && wt > 0 && wt < 35) return false;
 
     return true;
   };
+
+  // 3. Pregnancy check: Female, and in the pregnant list or status is Pregnant
+  const activePregnancyRecord = useMemo<BreedingRecord | null>(() => {
+    if (!selectedAnimal || selectedAnimal.isKid || selectedAnimal.gender !== 'Female') return null;
+    const cleanTag = selectedAnimal.tag.toUpperCase();
+
+    const matched = (breeding || []).find(b => {
+      const fTag = (b.female_id || '').replace(/^#+/, '').trim().toUpperCase();
+      const st = (b.status || '').toLowerCase();
+      const isDoe = fTag === cleanTag;
+      const isDeliveredOrFailed = st === 'delivered' || st === 'failed';
+      return isDoe && !isDeliveredOrFailed;
+    });
+
+    return matched || null;
+  }, [selectedAnimal, breeding]);
+
+  const isPregnantDoe = useMemo<boolean>(() => {
+    if (!selectedAnimal || selectedAnimal.isKid || selectedAnimal.gender !== 'Female') return false;
+    const st = (selectedAnimal.status || '').toLowerCase();
+    if (st === 'pregnant') return true;
+    return Boolean(activePregnancyRecord);
+  }, [selectedAnimal, activePregnancyRecord]);
 
   // Action: Save inline weight
   const handleSaveWeight = async () => {
@@ -251,7 +303,9 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         await updateKidGrowthRecord(selectedAnimal.rawKid.id, {
           thirty_day_weight_kg: weightInputVal,
         });
-        const matchedGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag.toUpperCase());
+        const matchedGoat = goats.find(
+          g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag.toUpperCase()
+        );
         if (matchedGoat) {
           await updateGoat(matchedGoat.id, { weight_kg: weightInputVal });
         }
@@ -265,7 +319,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         `Recorded by ${actorName}`
       );
 
-      setSelectedAnimal(prev => prev ? { ...prev, weight_kg: weightInputVal } : null);
+      setSelectedAnimal(prev => (prev ? { ...prev, weight_kg: weightInputVal } : null));
       setIsEditingWeight(false);
       showToast(`Weight updated to ${weightInputVal} kg for #${cleanTag}`, 'success');
     } catch {
@@ -284,7 +338,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         feeding_program: flushDiet,
         body_condition: flushTargetBCS >= 3.5 ? 'Good' : 'Moderate',
         status: 'Ongoing',
-        notes: `Enrolled via Quick Search by ${actorName}. Target BCS: ${flushTargetBCS}`,
+        notes: `Enrolled by ${actorName}. Target BCS: ${flushTargetBCS}`,
       });
 
       await logActivity(
@@ -306,13 +360,12 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     try {
       await addBuckConditioningRecord({
         buck_tag: selectedAnimal.tag_number,
-        inspection_date: todayStr,
-        scrotal_circumference_cm: 32,
-        bcs_score: 3.5,
-        breeding_soundness: buckSoundness,
-        nutrition_plan: buckFeeding,
-        status: 'Active',
-        notes: `Enrolled via Quick Search by ${actorName}`,
+        start_date: todayStr,
+        end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        body_condition: 'Good',
+        health_status: 'Healthy',
+        breeding_readiness: buckSoundness === 'Ready for Mating' ? 'Ready' : 'Conditioning',
+        notes: `Enrolled by ${actorName}. Soundness: ${buckSoundness}. Diet: ${buckFeeding}`,
       });
 
       await logActivity(
@@ -330,91 +383,227 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
   return (
     <>
-      {/* Sticky Search Bar Pane at the top */}
-      <div
-        ref={searchContainerRef}
-        className="sticky top-0 z-20 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md pt-1 pb-3 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 border-b border-stone-200/80 dark:border-stone-800/80 mb-4 transition-all"
-      >
-        <div className="relative">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => {
-              setSearchQuery(e.target.value);
-              setIsSearchFocused(true);
-            }}
-            onFocus={() => setIsSearchFocused(true)}
-            placeholder="Search animal by tag, name, breed (adult or kid)..."
-            className="w-full pl-10 pr-9 py-2.5 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 focus:bg-white dark:focus:bg-stone-850 shadow-2xs transition-all font-medium"
-          />
-          {searchQuery && (
+      {/* Top Header Bar adopting the user's screenshot layout */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-3.5 sm:px-6 py-2.5 shadow-2xs">
+        <div className="w-full flex items-center justify-between gap-3">
+          {/* Left: Home icon + Dynamic Title */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={onHomeClick || onMenuClick}
+              className="p-1.5 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer transition-colors"
+              aria-label="Home (Tasks)"
+              title="Home (Tasks)"
+            >
+              <Home className="w-5 h-5 stroke-[2.2]" />
+            </button>
+            <h1 className="font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg leading-tight truncate">
+              {title || 'Tasks'}
+            </h1>
+          </div>
+
+          {/* Right: Search trigger, Notification bell with count badge, User avatar dropdown */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Search Icon button (toggles collapsible search input) */}
             <button
               type="button"
               onClick={() => {
-                setSearchQuery('');
-                setIsSearchFocused(false);
+                setIsSearchOpen(prev => {
+                  const next = !prev;
+                  if (next) {
+                    setTimeout(() => {
+                      searchInputRef.current?.focus();
+                      setIsSearchFocused(true);
+                    }, 50);
+                  } else {
+                    setIsSearchFocused(false);
+                  }
+                  return next;
+                });
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
+                isSearchOpen
+                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                  : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800'
+              }`}
+              title="Search animals"
             >
-              <X className="w-4 h-4" />
+              <Search className="w-5 h-5 stroke-[2]" />
             </button>
-          )}
+
+            {/* Notification Bell with Badge */}
+            <button
+              type="button"
+              onClick={onNotificationClick}
+              className="relative p-2 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+              title="Notifications"
+            >
+              <Bell className="w-5 h-5 stroke-[2]" />
+              {notificationCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs border-2 border-white dark:border-[#181a19] animate-pulse">
+                  {notificationCount > 99 ? '99+' : notificationCount}
+                </span>
+              )}
+            </button>
+
+            {/* User Avatar + Dropdown Pill */}
+            <div className="relative" ref={userMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsUserMenuOpen(prev => !prev)}
+                className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer border border-stone-200 dark:border-stone-700/80"
+              >
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
+                  <img
+                    src={user?.logo_url || '/app.png'}
+                    alt={displayUserName}
+                    className="w-full h-full object-cover"
+                    onError={e => {
+                      (e.target as HTMLImageElement).src = '/app.png';
+                    }}
+                  />
+                </div>
+                <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 hidden xs:inline max-w-[90px] truncate">
+                  {displayUserName}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+              </button>
+
+              {/* User Dropdown Menu */}
+              {isUserMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs">
+                  <div className="px-3.5 py-2 border-b border-stone-100 dark:border-stone-800">
+                    <p className="font-bold text-stone-900 dark:text-stone-100 truncate">
+                      {actorName}
+                    </p>
+                    <p className="text-[11px] text-stone-500 capitalize">
+                      {role === 'Vet' ? 'Veterinary Officer' : 'Farm Staff'}
+                    </p>
+                  </div>
+
+                  {activeRole === 'Owner' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        setActiveRole('Owner');
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium flex items-center gap-2 cursor-pointer"
+                    >
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Switch to Owner</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-medium flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Live Search Results Dropdown */}
-        {isSearchFocused && searchQuery.trim().length > 0 && (
-          <div className="absolute left-3.5 right-3.5 sm:left-6 sm:right-6 top-full mt-1.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden max-h-80 overflow-y-auto z-50">
-            {searchResults.length === 0 ? (
-              <div className="p-4 text-center text-xs text-stone-500 dark:text-stone-400">
-                No matching animals found for "{searchQuery}"
-              </div>
-            ) : (
-              <div className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                {searchResults.map(animal => (
-                  <div
-                    key={`${animal.isKid ? 'kid' : 'goat'}-${animal.id}`}
-                    onClick={() => handleSelectAnimal(animal)}
-                    className="p-3 sm:p-3.5 hover:bg-stone-50 dark:hover:bg-stone-850 cursor-pointer flex items-center justify-between gap-3 transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 font-mono">
-                          #{animal.tag}
-                        </span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            animal.isKid
-                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                              : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                          }`}
-                        >
-                          {animal.isKid ? 'Kid' : animal.group || 'Adult'}
-                        </span>
-                        {animal.name && (
-                          <span className="text-xs text-stone-500 truncate">({animal.name})</span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-stone-500 mt-0.5 truncate">
-                        {animal.breed} · {animal.gender}
-                        {animal.weight_kg ? ` · ${animal.weight_kg} kg` : ''}
-                        {animal.dob ? ` · ${formatGoatAge(animal.dob)}` : ''}
-                      </p>
-                    </div>
+        {/* Collapsible Animal Search Bar - rendered only when user clicks search icon */}
+        {isSearchOpen && (
+          <div ref={searchContainerRef} className="relative mt-2.5 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="relative">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={e => {
+                  setSearchQuery(e.target.value);
+                  setIsSearchFocused(true);
+                }}
+                onFocus={() => setIsSearchFocused(true)}
+                placeholder="Search animal by tag, name, breed (adult or kid)..."
+                className="w-full pl-10 pr-9 py-2 bg-stone-100/90 dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 focus:bg-white dark:focus:bg-stone-850 shadow-2xs transition-all font-medium"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (searchQuery) {
+                    setSearchQuery('');
+                  } else {
+                    setIsSearchOpen(false);
+                  }
+                  setIsSearchFocused(false);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
+                title="Close search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                        {animal.status}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-stone-400" />
-                    </div>
+            {/* Live Search Results Dropdown */}
+            {isSearchFocused && searchQuery.trim().length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden max-h-80 overflow-y-auto z-50">
+                {searchResults.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-stone-500 dark:text-stone-400">
+                    No matching animals found for "{searchQuery}"
                   </div>
-                ))}
+                ) : (
+                  <div className="divide-y divide-stone-100 dark:divide-stone-800/60">
+                    {searchResults.map(animal => (
+                      <div
+                        key={`${animal.isKid ? 'kid' : 'goat'}-${animal.id}`}
+                        onClick={() => {
+                          handleSelectAnimal(animal);
+                          setIsSearchOpen(false);
+                        }}
+                        className="p-3 sm:p-3.5 hover:bg-stone-50 dark:hover:bg-stone-850 cursor-pointer flex items-center justify-between gap-3 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 font-mono">
+                              #{animal.tag}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                animal.isKid
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                                  : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                              }`}
+                            >
+                              {animal.isKid ? 'Kid' : animal.group || 'Adult'}
+                            </span>
+                            {animal.name && (
+                              <span className="text-xs text-stone-500 truncate">({animal.name})</span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-stone-500 mt-0.5 truncate">
+                            {animal.breed} · {animal.gender}
+                            {animal.weight_kg ? ` · ${animal.weight_kg} kg` : ''}
+                            {animal.dob ? ` · ${formatGoatAge(animal.dob)}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            {animal.status}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-stone-400" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
-      </div>
+      </header>
 
       {/* Animal Dossier & Direct Actions Modal */}
       {selectedAnimal && (
@@ -439,6 +628,12 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                     {selectedAnimal.status}
                   </span>
+                  {isPregnantDoe && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center gap-1">
+                      <Baby className="w-3 h-3" />
+                      Pregnant
+                    </span>
+                  )}
                 </div>
                 {selectedAnimal.name && (
                   <p className="text-xs text-stone-500 font-medium mt-0.5">{selectedAnimal.name}</p>
@@ -488,10 +683,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                 {(selectedAnimal.dam_tag || selectedAnimal.sire_tag) && (
                   <div className="flex items-center gap-4 text-stone-600 dark:text-stone-400">
                     {selectedAnimal.dam_tag && (
-                      <span>Dam: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.dam_tag.replace(/^#+/, '')}</strong></span>
+                      <span>
+                        Dam: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.dam_tag.replace(/^#+/, '')}</strong>
+                      </span>
                     )}
                     {selectedAnimal.sire_tag && (
-                      <span>Sire: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.sire_tag.replace(/^#+/, '')}</strong></span>
+                      <span>
+                        Sire: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.sire_tag.replace(/^#+/, '')}</strong>
+                      </span>
                     )}
                   </div>
                 )}
@@ -648,14 +847,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
               </div>
             )}
 
-            {/* Direct Action Buttons */}
+            {/* Direct Action Buttons tailored strictly by role */}
             <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-2">
               <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block">
                 Actions for #{selectedAnimal.tag}
               </span>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {/* 1. Log Weight */}
+                {/* 1. Log Weight (Available to both Staff and Vet) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -670,7 +869,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   <span>Log Weight</span>
                 </button>
 
-                {/* 2. Health Check / Sick Report */}
+                {/* 2. Health Action (Role accurate: Staff = Report Sick, Vet = Clinical Checkup) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -682,10 +881,10 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                 >
                   <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-                  <span>{role === 'Vet' ? 'Health Check' : 'Report Sick'}</span>
+                  <span>{role === 'Vet' ? 'Clinical Treatment' : 'Report Sick'}</span>
                 </button>
 
-                {/* 3. Mortality */}
+                {/* 3. Mortality Action (Role accurate: Staff = Report Death, Vet = Confirm Death / Necropsy) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -697,10 +896,29 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   className="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                 >
                   <Skull className="w-3.5 h-3.5 shrink-0" />
-                  <span>Report Death</span>
+                  <span>{role === 'Vet' ? 'Confirm Death' : 'Report Death'}</span>
                 </button>
 
-                {/* 4. Doe Flushing (Conditional: Female, active, age >= 12m, wt >= 25kg) */}
+                {/* 4. Record Birth (Appears when doe is pregnant!) */}
+                {isPregnantDoe && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tag = selectedAnimal.tag;
+                      const breedingRec = activePregnancyRecord;
+                      handleCloseModal();
+                      if (onRecordBirth) {
+                        onRecordBirth(tag, breedingRec);
+                      }
+                    }}
+                    className="p-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs col-span-2 sm:col-span-1"
+                  >
+                    <Baby className="w-3.5 h-3.5 shrink-0" />
+                    <span>Record Birth</span>
+                  </button>
+                )}
+
+                {/* 5. Doe Flushing (Conditional: Female, active, age >= 12m, wt >= 25kg) */}
                 {isFlushingEligible(selectedAnimal) && (
                   <button
                     type="button"
@@ -715,14 +933,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         setShowBuckPrepForm(false);
                       }
                     }}
-                    className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-800 dark:text-sky-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-sky-200 dark:border-sky-800 col-span-2 sm:col-span-1"
+                    className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-800 dark:text-sky-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-sky-200 dark:border-sky-800"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                     <span>Doe Flushing</span>
                   </button>
                 )}
 
-                {/* 5. Buck Conditioning (Conditional: Male, active, age >= 12m, wt >= 35kg) */}
+                {/* 6. Buck Conditioning (Conditional: Male, active, age >= 12m, wt >= 35kg) */}
                 {isBuckConditioningEligible(selectedAnimal) && (
                   <button
                     type="button"
@@ -737,7 +955,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         setShowFlushingForm(false);
                       }
                     }}
-                    className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-800 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-blue-200 dark:border-blue-800 col-span-2 sm:col-span-1"
+                    className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-800 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-blue-200 dark:border-blue-800"
                   >
                     <Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                     <span>Buck Conditioning</span>

@@ -5,6 +5,7 @@ import {
   GoatRecord,
   KidGrowthRecord,
   FarmTaskItem,
+  BreedingRecord,
 } from '../types';
 import {
   Stethoscope,
@@ -12,6 +13,7 @@ import {
   Calendar,
   Search,
   PlusCircle,
+  Plus,
   Bell,
   CheckCircle2,
   Clock,
@@ -34,6 +36,9 @@ import { formatGoatAge } from '../utils/dateHelper';
 import { HealthCareView } from './HealthCareView';
 import { BreedingEstimatorView } from './BreedingEstimatorView';
 import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
+import { FrontlineAnimalSearchPane } from '../components/FrontlineAnimalSearchPane';
+import { GoatHeadIcon } from '../components/GoatHeadIcon';
+import { RecordKiddingModal } from '../components/RecordKiddingModal';
 
 export const VetFrontlineView: React.FC = () => {
   const {
@@ -72,6 +77,10 @@ export const VetFrontlineView: React.FC = () => {
   type VetRecordAction = 'health' | 'quarantine' | 'ultrasound' | 'death' | 'vaccination' | 'buck_check';
   const [activeRecordAction, setActiveRecordAction] = useState<VetRecordAction | null>(null);
   const [selectedMortalityTag, setSelectedMortalityTag] = useState<string | null>(null);
+
+  // Kidding Modal for Vet Record Birth
+  const [isKiddingModalOpen, setIsKiddingModalOpen] = useState(false);
+  const [kiddingBreedingRecord, setKiddingBreedingRecord] = useState<BreedingRecord | null>(null);
 
   const vetName = activeStaffUser?.full_name || 'Veterinary Officer';
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -629,53 +638,104 @@ export const VetFrontlineView: React.FC = () => {
     ? 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'
     : 'w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6';
 
+  // Dynamic page title reflecting the current active view/sub-page
+  const getPageTitle = (): string => {
+    if (activeTab === 'tasks') return 'Tasks';
+    if (activeTab === 'goats') {
+      if (selectedGoatProfile) return `#${selectedGoatProfile.tag_number.replace(/^#+/, '')}`;
+      if (selectedKidProfile) return `#${selectedKidProfile.kid_tag.replace(/^#+/, '')}`;
+      return 'Goats';
+    }
+    if (activeTab === 'record') {
+      if (activeRecordAction === 'health') return 'Clinical Treatment';
+      if (activeRecordAction === 'quarantine') return 'Quarantine Ward';
+      if (activeRecordAction === 'death') return 'Confirm Mortality';
+      if (activeRecordAction === 'ultrasound') return 'Ultrasound';
+      if (activeRecordAction === 'vaccination') return 'Vaccination';
+      if (activeRecordAction === 'buck_check') return 'Buck Breeding Soundness';
+      return 'Record';
+    }
+    if (activeTab === 'alerts') return 'Notifications';
+    return 'Tasks';
+  };
+
   return (
-    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-20 sm:pb-8 font-sans">
-      {/* Top Frontline Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
-        <div className={`${contentWidthClass} py-3 flex items-center justify-between`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-              <Stethoscope className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
-                <span className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                  {farmName || 'Lula Farm'}
-                </span>
-                <span>/</span>
-                <span className="text-blue-700 dark:text-blue-400 font-medium">Vet Portal</span>
-              </div>
-              <p className="text-sm font-bold text-stone-800 dark:text-stone-100 truncate">
-                {vetName}
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 font-sans">
+      {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
+      <FrontlineAnimalSearchPane
+        role="Vet"
+        title={getPageTitle()}
+        notificationCount={activeAlerts.length}
+        onNotificationClick={() => setActiveTab('alerts')}
+        onHomeClick={() => {
+          setActiveTab('tasks');
+          setSelectedGoatProfile(null);
+          setSelectedKidProfile(null);
+          setActiveRecordAction(null);
+        }}
+        onMenuClick={() => {
+          setActiveTab('tasks');
+          setSelectedGoatProfile(null);
+          setSelectedKidProfile(null);
+          setActiveRecordAction(null);
+        }}
+        onNavigateToHealth={(animalTag, animal) => {
+          if (animal.rawGoat) {
+            handleSelectGoatProfile(animal.rawGoat);
+            setActiveTab('goats');
+          } else if (animal.rawKid) {
+            handleSelectKidProfile(animal.rawKid);
+            setGoatPageTab('kids');
+            setActiveTab('goats');
+          } else {
+            handleOpenRecordAction('health');
+            setActiveTab('record');
+          }
+        }}
+        onNavigateToMortality={(animalTag) => {
+          setSelectedMortalityTag(animalTag);
+          handleOpenRecordAction('death');
+          setActiveTab('record');
+        }}
+        onNavigateToFlushing={(doeTag) => {
+          const g = goats.find(
+            x => x.tag_number.replace(/^#+/, '').trim().toUpperCase() === doeTag.replace(/^#+/, '').trim().toUpperCase()
+          );
+          if (g) {
+            handleSelectGoatProfile(g);
+            setActiveTab('goats');
+          }
+        }}
+        onNavigateToBuckPrep={() => {
+          handleOpenRecordAction('buck_check');
+          setActiveTab('record');
+        }}
+        onRecordBirth={(doeTag, breedingRec) => {
+          const rec =
+            breedingRec ||
+            breeding.find(b => {
+              const f = (b.female_id || '').replace(/^#+/, '').trim().toUpperCase();
+              return f === doeTag.replace(/^#+/, '').trim().toUpperCase() && b.status !== 'Delivered' && b.status !== 'Failed';
+            });
+          if (rec) {
+            setKiddingBreedingRecord(rec);
+          } else {
+            setKiddingBreedingRecord({
+              id: `temp-${Date.now()}`,
+              female_id: doeTag,
+              male_id: 'Herd Sire',
+              mating_date: todayStr,
+              expected_birth: todayStr,
+              status: 'Active',
+            } as BreedingRecord);
+          }
+          setIsKiddingModalOpen(true);
+        }}
+      />
 
-          <div className="flex items-center gap-2 shrink-0">
-            {activeRole === 'Owner' && (
-              <button
-                type="button"
-                onClick={() => setActiveRole('Owner')}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
-                title="Return to Owner Administrator View"
-              >
-                Exit to Owner
-              </button>
-            )}
+      <header className="bg-white/80 dark:bg-[#181a19]/80 backdrop-blur-md border-b border-stone-200/60 dark:border-stone-800/60">
 
-            <button
-              type="button"
-              onClick={logout}
-              className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Desktop / Tablet Nav Switcher (4 Pages: Tasks, Goats, Record, Alerts) */}
+        {/* Desktop / Tablet Nav Switcher (3 Pages: Tasks, Goats, Record) */}
         <div className={`${contentWidthClass} pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto`}>
           <button
             type="button"
@@ -719,18 +779,6 @@ export const VetFrontlineView: React.FC = () => {
           >
             <PlusCircle className="w-4 h-4" />
             <span>Record</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('alerts')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'alerts'
-                ? 'bg-blue-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Bell className="w-4 h-4" />
-            <span>Alerts ({activeAlerts.length})</span>
           </button>
         </div>
       </header>
@@ -1592,63 +1640,88 @@ export const VetFrontlineView: React.FC = () => {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (4 Pages: Tasks, Goats, Record, Alerts) */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 py-2 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg">
-        <button
-          type="button"
-          onClick={() => setActiveTab('tasks')}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
-            activeTab === 'tasks' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-          }`}
-        >
-          <CalendarCheck className="w-5 h-5" />
-          <span>Tasks</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('goats');
-            setSelectedGoatProfile(null);
-            setSelectedKidProfile(null);
-          }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
-            activeTab === 'goats' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-          }`}
-        >
-          <Search className="w-5 h-5" />
-          <span>Goats</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('record');
-            setActiveRecordAction(null);
-          }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
-            activeTab === 'record' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-          }`}
-        >
-          <PlusCircle className="w-5 h-5" />
-          <span>Record</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('alerts')}
-          className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] font-bold cursor-pointer rounded-xl ${
-            activeTab === 'alerts' ? 'text-blue-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-          }`}
-        >
-          <div className="relative">
-            <Bell className="w-5 h-5" />
-            {activeAlerts.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center font-bold">
-                {activeAlerts.length}
-              </span>
-            )}
-          </div>
-          <span>Alerts</span>
-        </button>
+      {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
+          {/* 1. Tasks */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('tasks');
+              setActiveRecordAction(null);
+            }}
+            className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
+              activeTab === 'tasks'
+                ? 'text-blue-600 dark:text-blue-400 font-bold'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+            }`}
+          >
+            <div className="relative">
+              <CalendarCheck className="w-6 h-6 stroke-[2.2]" />
+              {pendingDueCount > 0 && (
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-600 text-white leading-none">
+                  {pendingDueCount}
+                </span>
+              )}
+            </div>
+            <span className="text-xs mt-1">Tasks</span>
+          </button>
+
+          {/* 2. Record (Floating Dark Green Circular Button) */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('record');
+            }}
+            className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
+          >
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#181a19] transition-transform active:scale-95 group-hover:scale-105">
+              <Plus className="w-7 h-7 stroke-[2.8]" />
+            </div>
+            <span
+              className={`text-xs mt-1 font-bold ${
+                activeTab === 'record'
+                  ? 'text-[#0e382c] dark:text-emerald-400 font-extrabold'
+                  : 'text-[#0e382c] dark:text-emerald-400'
+              }`}
+            >
+              Record
+            </span>
+          </button>
+
+          {/* 3. Goats */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('goats');
+              setSelectedGoatProfile(null);
+              setSelectedKidProfile(null);
+              setActiveRecordAction(null);
+            }}
+            className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
+              activeTab === 'goats'
+                ? 'text-blue-600 dark:text-blue-400 font-bold'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+            }`}
+          >
+            <GoatHeadIcon className="w-6 h-6" />
+            <span className="text-xs mt-1">Goats</span>
+          </button>
+        </div>
       </nav>
+
+      {/* Record Kidding Modal for Vet */}
+      {isKiddingModalOpen && (
+        <RecordKiddingModal
+          isOpen={isKiddingModalOpen}
+          onClose={() => setIsKiddingModalOpen(false)}
+          breedingRecord={kiddingBreedingRecord}
+          onSuccess={() => {
+            setIsKiddingModalOpen(false);
+            showToast('Newborn kids recorded and added to nursery', 'success');
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -28,6 +28,7 @@ import {
   Sparkles,
   CheckSquare,
   Calendar,
+  CalendarCheck,
   AlertCircle,
   AlertTriangle,
   Plus,
@@ -46,6 +47,8 @@ import { formatGoatAge } from '../utils/dateHelper';
 import { getDailyFarmOperationTasks } from '../utils/taskHelper';
 import { BreedingEstimatorView } from './BreedingEstimatorView';
 import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
+import { FrontlineAnimalSearchPane } from '../components/FrontlineAnimalSearchPane';
+import { GoatHeadIcon } from '../components/GoatHeadIcon';
 
 export const StaffFrontlineView: React.FC = () => {
   const {
@@ -1522,53 +1525,78 @@ export const StaffFrontlineView: React.FC = () => {
     },
   ];
 
+  // Dynamic page title reflecting the current active view/sub-page
+  const getPageTitle = (): string => {
+    if (activeTab === 'tasks') return 'Tasks';
+    if (activeTab === 'goats') {
+      if (selectedGoatProfile) return `#${selectedGoatProfile.tag_number.replace(/^#+/, '')}`;
+      if (selectedKidProfile) return `#${selectedKidProfile.kid_tag.replace(/^#+/, '')}`;
+      return 'Goats';
+    }
+    if (activeTab === 'record') {
+      if (activeRecordAction === 'sick') return 'Report Sick';
+      if (activeRecordAction === 'death') return 'Report Death';
+      if (activeRecordAction === 'pre_breeding') return 'Pre-Breeding';
+      if (activeRecordAction === 'mating') return 'Log Mating';
+      if (activeRecordAction === 'birth') return 'Record Birth';
+      if (activeRecordAction === 'weigh') return 'Log Weight';
+      if (activeRecordAction === 'stock') return 'Use Stock';
+      if (activeRecordAction === 'machinery') return 'Machinery & Tools';
+      if (activeRecordAction === 'expense') return 'Record Expense';
+      return 'Record';
+    }
+    if (activeTab === 'alerts') return 'Notifications';
+    return 'Tasks';
+  };
+
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32 font-sans">
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 py-3 shadow-2xs">
-        <div className="w-full max-w-4xl lg:max-w-5xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
-              <img
-                src={user?.logo_url || '/app.png'}
-                alt={farmName || 'Farm Logo'}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/app.png';
-                }}
-              />
-            </div>
-            <div>
-              <h1 className="font-bold text-stone-900 dark:text-stone-100 text-sm sm:text-base leading-tight">
-                {farmName || 'Smart Goat Farm'}
-              </h1>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Staff: <strong>{staffName}</strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {activeRole === 'Owner' && (
-              <button
-                type="button"
-                onClick={() => setActiveRole('Owner')}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
-              >
-                Exit to Owner
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={logout}
-              className="p-2 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
+      <FrontlineAnimalSearchPane
+        role="Staff"
+        title={getPageTitle()}
+        notificationCount={activeAlerts.length}
+        onNotificationClick={() => setActiveTab('alerts')}
+        onHomeClick={() => {
+          setActiveTab('tasks');
+          setSelectedGoatProfile(null);
+          setSelectedKidProfile(null);
+          setActiveRecordAction(null);
+        }}
+        onMenuClick={() => {
+          setActiveTab('tasks');
+          setSelectedGoatProfile(null);
+          setSelectedKidProfile(null);
+          setActiveRecordAction(null);
+        }}
+        onNavigateToHealth={(animalTag) => {
+          setSickTag(animalTag);
+          setActiveRecordAction('sick');
+          setActiveTab('record');
+        }}
+        onNavigateToMortality={(animalTag) => {
+          setDeathTag(animalTag);
+          setActiveRecordAction('death');
+          setActiveTab('record');
+        }}
+        onNavigateToFlushing={(doeTag) => {
+          setFlushDoeTag(doeTag);
+          setPreBreedingTab('flushing');
+          setActiveRecordAction('pre_breeding');
+          setActiveTab('record');
+        }}
+        onNavigateToBuckPrep={(buckTag) => {
+          setBuckTag(buckTag);
+          setPreBreedingTab('buck_prep');
+          setActiveRecordAction('pre_breeding');
+          setActiveTab('record');
+        }}
+        onRecordBirth={(doeTag) => {
+          setBirthDamTag(doeTag);
+          setActiveRecordAction('birth');
+          setActiveTab('record');
+        }}
+      />
 
       {/* Main Content Area */}
       <main className="w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6 py-5">
@@ -3182,75 +3210,72 @@ export const StaffFrontlineView: React.FC = () => {
         )}
       </main>
 
-      {/* Frontline Mobile & Tablet Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 py-2 sm:py-3 px-3 sm:px-6 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-around">
+      {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
+          {/* 1. Tasks */}
           <button
             type="button"
             onClick={() => {
               setActiveTab('tasks');
               setActiveRecordAction(null);
             }}
-            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'tasks' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
+            className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
+              activeTab === 'tasks'
+                ? 'text-blue-600 dark:text-blue-400 font-bold'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
             }`}
           >
             <div className="relative">
-              <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+              <CalendarCheck className="w-6 h-6 stroke-[2.2]" />
               {totalPendingDisplayCount > 0 && (
-                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-600 text-white leading-none">
                   {totalPendingDisplayCount}
                 </span>
               )}
             </div>
-            <span>Tasks</span>
+            <span className="text-xs mt-1">Tasks</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('goats');
-              setSelectedGoatProfile(null);
-              setActiveRecordAction(null);
-            }}
-            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'goats' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-            }`}
-          >
-            <Search className="w-5 h-5 sm:w-6 sm:h-6" />
-            <span>Goats</span>
-          </button>
-
+          {/* 2. Record (Floating Dark Green Circular Button) */}
           <button
             type="button"
             onClick={() => {
               setActiveTab('record');
             }}
-            className={`flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'record' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
-            }`}
+            className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
           >
-            <PlusCircle className="w-5 h-5 sm:w-6 sm:h-6" />
-            <span>Record</span>
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#181a19] transition-transform active:scale-95 group-hover:scale-105">
+              <Plus className="w-7 h-7 stroke-[2.8]" />
+            </div>
+            <span
+              className={`text-xs mt-1 font-bold ${
+                activeTab === 'record'
+                  ? 'text-[#0e382c] dark:text-emerald-400 font-extrabold'
+                  : 'text-[#0e382c] dark:text-emerald-400'
+              }`}
+            >
+              Record
+            </span>
           </button>
 
+          {/* 3. Goats */}
           <button
             type="button"
             onClick={() => {
-              setActiveTab('alerts');
+              setActiveTab('goats');
+              setSelectedGoatProfile(null);
+              setSelectedKidProfile(null);
               setActiveRecordAction(null);
             }}
-            className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[50px] gap-1 text-[11px] sm:text-xs font-bold cursor-pointer transition-colors px-3 py-1 rounded-xl ${
-              activeTab === 'alerts' ? 'text-emerald-600 font-extrabold' : 'text-stone-500 hover:text-stone-700'
+            className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
+              activeTab === 'goats'
+                ? 'text-blue-600 dark:text-blue-400 font-bold'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
             }`}
           >
-            <div className="relative">
-              <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
-              {activeAlerts.length > 0 && (
-                <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
-              )}
-            </div>
-            <span>Alerts</span>
+            <GoatHeadIcon className="w-6 h-6" />
+            <span className="text-xs mt-1">Goats</span>
           </button>
         </div>
       </nav>

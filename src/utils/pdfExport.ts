@@ -1,8 +1,21 @@
 /**
- * Utility to export records tables as a formatted PDF document,
- * utilizing the existing print styles (A4 landscape/portrait, exact borders,
- * record-table-grid styling, farm branding headers, audit stamps).
+ * Utility to export records tables as formatted PDF documents,
+ * directly downloading binary .pdf files matching exact user specification.
  */
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { GoatRecord } from '../types';
+import {
+  resolveGoatTag,
+  resolveGoatGroup,
+  resolveGoatBreed,
+  resolveGoatGender,
+  resolveGoatStatus,
+  resolveGoatWeight,
+  resolveGoatDOB,
+  resolveGoatOrigin,
+  resolveGoatPrice,
+} from './excelExport';
 
 export interface PDFExportOptions {
   title: string;
@@ -16,423 +29,428 @@ export interface PDFExportOptions {
   filtersApplied?: string;
 }
 
-/**
- * Escapes HTML characters to prevent XSS in exported documents
- */
-const escapeHTML = (str: any): string => {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-};
+export interface HerdRegistryPDFOptions {
+  goats: GoatRecord[];
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  filename?: string;
+  exportDateStr?: string;
+}
 
 /**
- * Generates the self-contained printable HTML document string
- * using the project's existing print styles.
+ * Directly downloads the official Herd Registry PDF document (.pdf)
+ * matching exact template from user reference (image_0a954ac5.png):
+ * - Direct file download (no HTML file, no print dialog)
+ * - Header: [Logo] Lula Farm / farmlula7@gmail.com / Sidindi, Kenya | HERD REGISTRY / Date: ...
+ * - Forest green dividing bar (#0e382c)
+ * - 10 columns: NO | EAR TAG | GROUP | BREED | GENDER | STATUS | WEIGHT | DOB | ORIGIN | PRICE
+ * - Pill badge styling for Group and Status, colored Gender
+ * - Page X of Y footer
  */
-export const generateRecordsPrintableHTML = (options: PDFExportOptions): string => {
-  const {
-    title,
-    subtitle,
-    records,
-    filename,
-    farmName = 'Smart Goat Manager',
-    userEmail = '',
-    farmLocation = '',
-    farmLogo = '',
-    filtersApplied = '',
-  } = options;
+export const exportHerdRegistryPDF = (options: HerdRegistryPDFOptions): boolean => {
+  try {
+    const {
+      goats,
+      farmName = 'Lula Farm',
+      userEmail = 'farmlula7@gmail.com',
+      farmLocation = 'Sidindi, Kenya',
+      farmLogo,
+      filename = 'herd_goats_registry',
+      exportDateStr,
+    } = options;
 
-  const headers = records.length > 0 ? Object.keys(records[0]) : [];
-  const isWide = headers.length > 6;
-  const orientation = isWide ? 'landscape' : 'portrait';
-  const docRefId = `SGM-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 899 + 100)}`;
-  const now = new Date();
-  const formattedDate = now.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const formattedTime = now.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+    if (!goats || goats.length === 0) return false;
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHTML(title)} - ${escapeHTML(farmName)}</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      -webkit-font-smoothing: antialiased;
-    }
-    @page {
-      size: A4 ${orientation};
-      margin: 10mm 12mm;
-    }
-    html, body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      color: #0f172a;
-      background: #ffffff;
-      margin: 0 auto;
-      padding: 16px 20px;
-      line-height: 1.4;
-      font-size: 11px;
-      width: ${isWide ? '297mm' : '210mm'};
-      max-width: ${isWide ? '297mm' : '210mm'};
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    .print-btn-bar {
-      margin-bottom: 20px;
-      padding: 12px 16px;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      border-radius: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    }
-    .header-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2.5px solid #059669;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-    .farm-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .farm-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid #cbd5e1;
-    }
-    .farm-avatar-fallback {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      background: #059669;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-    }
-    .farm-title {
-      font-size: 20px;
-      font-weight: 900;
-      margin: 0;
-      color: #0f172a;
-      letter-spacing: -0.5px;
-    }
-    .farm-email {
-      font-size: 11px;
-      font-weight: 600;
-      color: #059669;
-      margin-top: 2px;
-    }
-    .farm-meta {
-      font-size: 10px;
-      color: #64748b;
-      margin-top: 2px;
-    }
-    .doc-meta {
-      text-align: right;
-      font-size: 10.5px;
-      color: #475569;
-    }
-    .doc-meta strong {
-      color: #0f172a;
-    }
-    .report-badge {
-      display: inline-block;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      font-weight: 800;
-      font-size: 9.5px;
-      letter-spacing: 0.5px;
-      margin-top: 5px;
-      text-transform: uppercase;
-    }
+    // Landscape A4: 297mm width x 210mm height
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4',
+    });
 
-    /* Record Table Grid utilizing established print styles */
-    table.record-table-grid {
-      width: 100% !important;
-      border-collapse: collapse !important;
-      margin-top: 12px !important;
-      margin-bottom: 20px !important;
-      font-size: 10px !important;
-      border: 2px solid #334155 !important;
-    }
-    table.record-table-grid th,
-    table.record-table-grid td {
-      border: 1px solid #64748b !important;
-      padding: 6px 8px !important;
-      text-align: left;
-    }
-    table.record-table-grid th {
-      background-color: #f1f5f9 !important;
-      color: #0f172a !important;
-      font-weight: 700 !important;
-      text-transform: uppercase !important;
-      font-size: 9px !important;
-      letter-spacing: 0.3px !important;
-      border-bottom: 1.5px solid #334155 !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    table.record-table-grid tbody tr:nth-child(even) {
-      background-color: #f8fafc !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    table.record-table-grid tbody tr:hover {
-      background-color: #f1f5f9;
-    }
-    .badge-pill {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 9px;
-      font-weight: 600;
-    }
-    .badge-brand { background: #E7F4EE; color: #0F6E56; border: 1px solid #C3E6D6; }
-    .badge-emerald { background: #E7F4EE; color: #0F6E56; border: 1px solid #C3E6D6; }
-    .badge-amber { background: #FAEEDA; color: #854F0B; border: 1px solid #FAEEDA; }
-    .badge-rose { background: #FCEBEB; color: #A32D2D; border: 1px solid #FCEBEB; }
-    .badge-purple { background: #E7F4EE; color: #0F6E56; border: 1px solid #C3E6D6; }
-    .badge-blue { background: #E7F4EE; color: #0F6E56; border: 1px solid #C3E6D6; }
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+    const contentWidth = pageWidth - leftMargin - rightMargin;
 
-    .summary-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 10px;
-      color: #334155;
-      margin-bottom: 14px;
-    }
+    const now = new Date();
+    const formattedDate =
+      exportDateStr ||
+      now.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
 
-    .report-footer {
-      border-top: 1.5px solid #cbd5e1;
-      margin-top: 24px;
-      padding-top: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10px;
-      color: #64748b;
-    }
+    // Draw Header Box on Page 1 (and sub-pages handled via autoTable didDrawPage if multi-page)
+    const drawHeader = () => {
+      // 1. Logo box on left
+      const logoBoxX = leftMargin;
+      const logoBoxY = 10;
+      const logoBoxW = 14;
+      const logoBoxH = 14;
 
-    @media print {
-      .print-btn-bar { display: none !important; }
-      body { padding: 0 !important; width: 100% !important; max-width: 100% !important; }
-      @page { size: A4 ${orientation}; margin: 10mm 12mm; }
-      table.record-table-grid { border: 2px solid #334155 !important; page-break-inside: auto; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
-      thead { display: table-header-group; }
-      tfoot { display: table-footer-group; }
-      th { border: 1.5px solid #334155 !important; background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      td { border: 1px solid #64748b !important; }
-    }
-  </style>
-</head>
-<body>
-  <div class="print-btn-bar">
-    <div>
-      <span style="font-weight:700;font-size:13px;color:#065f46;">
-        📑 Professional Formatted PDF Document Ready
-      </span>
-      <span style="font-size:11px;color:#047857;margin-left:8px;">
-        Formatted with high-contrast borders and executive typography
-      </span>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="window.print()" style="background:#059669;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:11.5px;box-shadow:0 1px 2px rgba(0,0,0,0.1);">
-        🖨️ Save as PDF / Print
-      </button>
-    </div>
-  </div>
+      doc.setDrawColor(203, 213, 225); // #cbd5e1
+      doc.setFillColor(248, 250, 252); // #f8fafc
+      doc.roundedRect(logoBoxX, logoBoxY, logoBoxW, logoBoxH, 2.5, 2.5, 'FD');
 
-  <div class="header-box">
-    <div class="farm-brand">
-      ${
-        farmLogo
-          ? `<img src="${escapeHTML(farmLogo)}" alt="Logo" class="farm-logo" onerror="this.style.display='none'" />`
-          : `<div class="farm-avatar-fallback">${escapeHTML((farmName || 'S').charAt(0).toUpperCase())}</div>`
+      if (farmLogo && farmLogo.startsWith('data:image')) {
+        try {
+          doc.addImage(farmLogo, 'PNG', logoBoxX + 1, logoBoxY + 1, logoBoxW - 2, logoBoxH - 2);
+        } catch {
+          doc.setTextColor(71, 85, 105);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
+        }
+      } else {
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
       }
-      <div>
-        <h1 class="farm-title">${escapeHTML(farmName)}</h1>
-        ${userEmail ? `<div class="farm-email">${escapeHTML(userEmail)}</div>` : ''}
-        <div class="farm-meta">
-          ${farmLocation ? `${escapeHTML(farmLocation)} • ` : ''}Smart Goat Manager Records System
-        </div>
-      </div>
-    </div>
 
-    <div class="doc-meta">
-      <div style="font-size:14px;font-weight:800;color:#0f172a;text-transform:uppercase;">
-        ${escapeHTML(title)}
-      </div>
-      <div>Generated: <strong>${formattedDate}</strong> at ${formattedTime}</div>
-      <div>Audit Ref: <strong style="font-family:monospace;">${docRefId}</strong></div>
-      <div class="report-badge">${records.length} TOTAL RECORDS</div>
-    </div>
-  </div>
+      // 2. Farm Information
+      const infoX = logoBoxX + logoBoxW + 4;
+      doc.setTextColor(15, 23, 42); // #0f172a
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(farmName, infoX, logoBoxY + 4.5);
 
-  ${
-    subtitle || filtersApplied
-      ? `<div class="summary-strip">
-          <div><strong>Scope:</strong> ${escapeHTML(subtitle || title)}</div>
-          ${filtersApplied ? `<div><strong>Filter Applied:</strong> ${escapeHTML(filtersApplied)}</div>` : ''}
-          <div><strong>Format:</strong> Executive A4 (${orientation.toUpperCase()})</div>
-        </div>`
-      : ''
+      doc.setTextColor(13, 148, 136); // #0d9488
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(userEmail, infoX, logoBoxY + 9);
+
+      doc.setTextColor(100, 116, 139); // #64748b
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text(farmLocation, infoX, logoBoxY + 13);
+
+      // 3. Document Title & Date on Right
+      const rightX = pageWidth - rightMargin;
+      doc.setTextColor(14, 56, 44); // #0e382c
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text('HERD REGISTRY', rightX, logoBoxY + 5, { align: 'right' });
+
+      doc.setTextColor(71, 85, 105); // #475569
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date: ${formattedDate}`, rightX, logoBoxY + 10.5, { align: 'right' });
+
+      // 4. Forest Green Divider Bar
+      doc.setDrawColor(14, 56, 44); // #0e382c
+      doc.setLineWidth(0.7);
+      doc.line(leftMargin, 27, rightX, 27);
+    };
+
+    drawHeader();
+
+    // Prepare table body rows
+    const tableBody = goats.map((g, idx) => {
+      const tagVal = resolveGoatTag(g);
+      const grpVal = resolveGoatGroup(g);
+      const breedVal = resolveGoatBreed(g);
+      const genderVal = resolveGoatGender(g);
+      const statusVal = resolveGoatStatus(g);
+      const weightVal = resolveGoatWeight(g);
+      const dobVal = resolveGoatDOB(g);
+      const originVal = resolveGoatOrigin(g);
+      const priceVal = resolveGoatPrice(g);
+
+      return [
+        String(idx + 1),
+        tagVal,
+        grpVal && grpVal !== '—' ? grpVal : '—',
+        breedVal,
+        genderVal,
+        statusVal,
+        weightVal || '',
+        dobVal || '—',
+        originVal !== '—' ? originVal : '—',
+        priceVal || '',
+      ];
+    });
+
+    // AutoTable generating the 10-column registry
+    autoTable(doc, {
+      startY: 30,
+      head: [['NO', 'EAR TAG', 'GROUP', 'BREED', 'GENDER', 'STATUS', 'WEIGHT', 'DOB', 'ORIGIN', 'PRICE']],
+      body: tableBody,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 8,
+        cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
+        lineColor: [203, 213, 225], // #cbd5e1
+        lineWidth: 0.15,
+        valign: 'middle',
+        textColor: [15, 23, 42],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44], // Forest Green #0e382c
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        lineColor: [14, 56, 44],
+        lineWidth: 0.15,
+      },
+      columnStyles: {
+        0: { halign: 'center', cellWidth: 10 }, // NO
+        1: { halign: 'left', fontStyle: 'bold', cellWidth: 26 }, // EAR TAG
+        2: { halign: 'center', cellWidth: 18 }, // GROUP
+        3: { halign: 'left', cellWidth: 22 }, // BREED
+        4: { halign: 'left', fontStyle: 'bold', cellWidth: 22 }, // GENDER
+        5: { halign: 'left', cellWidth: 32 }, // STATUS
+        6: { halign: 'right', cellWidth: 22 }, // WEIGHT
+        7: { halign: 'center', cellWidth: 26 }, // DOB
+        8: { halign: 'left', cellWidth: 64 }, // ORIGIN
+        9: { halign: 'right', cellWidth: 27 }, // PRICE
+      },
+      didParseCell: (data) => {
+        // Head row column alignments
+        if (data.section === 'head') {
+          if (data.column.index === 0 || data.column.index === 2 || data.column.index === 7) {
+            data.cell.styles.halign = 'center';
+          } else if (data.column.index === 6 || data.column.index === 9) {
+            data.cell.styles.halign = 'right';
+          }
+        }
+        // Body row gender color
+        if (data.section === 'body' && data.column.index === 4) {
+          const gStr = String(data.cell.raw || '');
+          if (gStr.toLowerCase() === 'female') {
+            data.cell.styles.textColor = [192, 38, 211]; // #c026d3
+          } else if (gStr.toLowerCase() === 'male') {
+            data.cell.styles.textColor = [37, 99, 235]; // #2563eb
+          }
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section === 'body') {
+          // 1. Group Pill Badge (e.g. A, B in soft purple pill)
+          if (data.column.index === 2) {
+            const grp = String(data.cell.raw || '');
+            if (grp && grp !== '—') {
+              const { x, y, width, height } = data.cell;
+              const pillW = 10;
+              const pillH = 4.5;
+              const px = x + (width - pillW) / 2;
+              const py = y + (height - pillH) / 2;
+
+              doc.setFillColor(233, 213, 255); // #e9d5ff
+              doc.setDrawColor(216, 180, 254); // #d8b4fe
+              doc.roundedRect(px, py, pillW, pillH, 2, 2, 'FD');
+
+              doc.setTextColor(88, 28, 135); // #581c87
+              doc.setFontSize(7);
+              doc.setFont('helvetica', 'bold');
+              doc.text(grp, px + pillW / 2, py + pillH / 2 + 1, { align: 'center' });
+            }
+          }
+
+          // 2. Status Pill Badge (Active, Awaiting vet, Quarantine)
+          if (data.column.index === 5) {
+            const st = String(data.cell.raw || '');
+            if (st) {
+              const stLower = st.toLowerCase();
+              let bgR = 241, bgG = 245, bgB = 249;
+              let textR = 71, textG = 85, textB = 105;
+
+              if (stLower === 'active') {
+                bgR = 220; bgG = 252; bgB = 231; // #dcfce7
+                textR = 21; textG = 128; textB = 61; // #15803d
+              } else if (stLower.includes('awaiting') || stLower.includes('vet')) {
+                bgR = 224; bgG = 242; bgB = 254; // #e0f2fe
+                textR = 3; textG = 105; textB = 161; // #0369a1
+              } else if (stLower.includes('quarant')) {
+                bgR = 254; bgG = 243; bgB = 199; // #fef3c7
+                textR = 180; textG = 83; textB = 9; // #b45309
+              }
+
+              const { x, y, width, height } = data.cell;
+              doc.setFontSize(7);
+              doc.setFont('helvetica', 'bold');
+              const textWidth = doc.getTextWidth(st);
+              const pillW = Math.min(width - 3, textWidth + 5);
+              const pillH = 4.5;
+              const px = x + 1.5;
+              const py = y + (height - pillH) / 2;
+
+              doc.setFillColor(bgR, bgG, bgB);
+              doc.roundedRect(px, py, pillW, pillH, 1.8, 1.8, 'F');
+
+              doc.setTextColor(textR, textG, textB);
+              doc.text(st, px + pillW / 2, py + pillH / 2 + 1, { align: 'center' });
+            }
+          }
+        }
+      },
+      didDrawPage: (data) => {
+        // Redraw header on subsequent pages if multi-page
+        if (data.pageNumber > 1) {
+          drawHeader();
+        }
+
+        // Footer: Page X of Y (centered)
+        const totalPages = (doc as any).internal.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.text(
+          `Page ${data.pageNumber} of ${totalPages}`,
+          pageWidth / 2,
+          pageHeight - 6,
+          { align: 'center' }
+        );
+      },
+      margin: { top: 30, left: leftMargin, right: rightMargin, bottom: 12 },
+    });
+
+    // Direct binary PDF download (no HTML file, no print dialog)
+    const dateSuffix = new Date().toISOString().split('T')[0];
+    const safeFilename = `${filename || 'herd_goats_registry'}-${dateSuffix}.pdf`;
+    doc.save(safeFilename);
+    return true;
+  } catch (err) {
+    console.error('Failed to export Herd Registry PDF directly:', err);
+    return false;
   }
-
-  <table class="record-table-grid">
-    <thead>
-      <tr>
-        <th style="width:40px;text-align:center;">#</th>
-        ${headers.map(h => `<th>${escapeHTML(h)}</th>`).join('')}
-      </tr>
-    </thead>
-    <tbody>
-      ${
-        records.length === 0
-          ? `<tr><td colspan="${headers.length + 1}" style="text-align:center;padding:24px;color:#64748b;">No records available to display.</td></tr>`
-          : records
-              .map((row, idx) => {
-                return `<tr>
-                  <td style="text-align:center;font-weight:600;color:#64748b;font-size:9.5px;">${idx + 1}</td>
-                  ${headers
-                    .map(h => {
-                      const val = row[h];
-                      const str = val !== null && val !== undefined ? String(val) : '—';
-                      // Highlight common statuses
-                      if (str === 'Healthy' || str === 'Active') {
-                        return `<td><span class="badge-pill badge-brand">${escapeHTML(str)}</span></td>`;
-                      }
-                      if (str === 'Pregnant' || str === 'Female (Doe)') {
-                        return `<td><span class="badge-pill badge-brand">${escapeHTML(str)}</span></td>`;
-                      }
-                      if (str === 'Male (Buck)') {
-                        return `<td><span class="badge-pill badge-blue">${escapeHTML(str)}</span></td>`;
-                      }
-                      if (str === 'Sold' || str === 'Under Treatment' || str === 'Critical') {
-                        return `<td><span class="badge-pill badge-rose">${escapeHTML(str)}</span></td>`;
-                      }
-                      if (str === 'Observation' || str === 'Pending') {
-                        return `<td><span class="badge-pill badge-amber">${escapeHTML(str)}</span></td>`;
-                      }
-                      return `<td>${escapeHTML(str)}</td>`;
-                    })
-                    .join('')}
-                </tr>`;
-              })
-              .join('')
-      }
-    </tbody>
-  </table>
-
-  <div class="report-footer">
-    <div>
-      Smart Goat Manager Caprine Enterprise Records • Verified Farm Archive
-    </div>
-    <div>
-      Document Ref: <strong style="font-family:monospace;">${docRefId}</strong> • Page 1 of 1
-    </div>
-  </div>
-</body>
-</html>`;
 };
 
 /**
- * Triggers the PDF export workflow:
- * 1. Assembles formatted HTML with exact print styles
- * 2. Uses a dedicated hidden iframe to trigger the system print / "Save as PDF" dialog
- * 3. Falls back gracefully to new window print if iframe is restricted
+ * Generic table PDF exporter for other tabs (Breeding, Health, Milk, Sales, Kids),
+ * directly downloading binary .pdf files using jsPDF.
  */
 export const exportTableToPDF = (options: PDFExportOptions): boolean => {
   try {
-    const htmlContent = generateRecordsPrintableHTML(options);
+    const {
+      title,
+      subtitle,
+      records,
+      filename,
+      farmName = 'Smart Goat Manager Farm',
+      userEmail = '',
+      farmLocation = '',
+      farmLogo,
+      filtersApplied,
+    } = options;
 
-    // Create an isolated hidden iframe
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
+    if (!records || records.length === 0) return false;
 
-    const doc = iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(htmlContent);
-      doc.close();
+    const headers = Object.keys(records[0]);
+    const isWide = headers.length > 6;
 
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch (e) {
-          console.warn('Iframe print failed, falling back to new window:', e);
-          const win = window.open('', '_blank');
-          if (win) {
-            win.document.write(htmlContent);
-            win.document.close();
-            win.focus();
-            win.print();
-          }
-        } finally {
-          setTimeout(() => {
-            try {
-              document.body.removeChild(iframe);
-            } catch {
-              // Ignore removal errors
-            }
-          }, 4000);
+    // Create jsPDF instance
+    const doc = new jsPDF({
+      orientation: isWide ? 'landscape' : 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+
+    const now = new Date();
+    const formattedDate = now.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    // Draw Top Header
+    const drawHeader = () => {
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(farmName, leftMargin, 14);
+
+      if (userEmail || farmLocation) {
+        doc.setTextColor(100, 116, 139);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        const contactStr = [userEmail, farmLocation].filter(Boolean).join(' • ');
+        doc.text(contactStr, leftMargin, 18.5);
+      }
+
+      doc.setTextColor(14, 56, 44);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text(title.toUpperCase(), pageWidth - rightMargin, 14, { align: 'right' });
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date: ${formattedDate}`, pageWidth - rightMargin, 18.5, { align: 'right' });
+
+      // Divider line
+      doc.setDrawColor(14, 56, 44);
+      doc.setLineWidth(0.6);
+      doc.line(leftMargin, 22, pageWidth - rightMargin, 22);
+
+      if (subtitle || filtersApplied) {
+        doc.setTextColor(100, 116, 139);
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica', 'italic');
+        const subStr = [subtitle, filtersApplied ? `Filter: ${filtersApplied}` : ''].filter(Boolean).join(' | ');
+        doc.text(subStr, leftMargin, 25.5);
+      }
+    };
+
+    drawHeader();
+
+    const tableRows = records.map(r => headers.map(h => String(r[h] ?? '—')));
+
+    autoTable(doc, {
+      startY: subtitle || filtersApplied ? 28 : 25,
+      head: [headers],
+      body: tableRows,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 7.5,
+        cellPadding: 2,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+        valign: 'middle',
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+      },
+      didDrawPage: (data) => {
+        if (data.pageNumber > 1) {
+          drawHeader();
         }
-      }, 500);
-      return true;
-    }
+        const totalPages = (doc as any).internal.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.text(
+          `Page ${data.pageNumber} of ${totalPages}`,
+          pageWidth / 2,
+          pageHeight - 6,
+          { align: 'center' }
+        );
+      },
+      margin: { top: 26, left: leftMargin, right: rightMargin, bottom: 12 },
+    });
 
-    // Fallback: new window
-    const printWin = window.open('', '_blank');
-    if (printWin) {
-      printWin.document.write(htmlContent);
-      printWin.document.close();
-      printWin.focus();
-      printWin.print();
-      return true;
-    }
-
-    return false;
+    const dateSuffix = new Date().toISOString().split('T')[0];
+    const safeFilename = `${filename || 'document'}-${dateSuffix}.pdf`;
+    doc.save(safeFilename);
+    return true;
   } catch (err) {
-    console.error('Failed to export table as PDF:', err);
+    console.error('Failed to export table as PDF directly:', err);
     return false;
   }
 };

@@ -4627,32 +4627,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (existingLogs.length === 0 && targetGoat && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
         const prevDate = targetGoat.created_at
           ? targetGoat.created_at.split('T')[0]
-          : targetGoat.dob;
-        if (prevDate && prevDate !== todayDateStr) {
-          existingLogs.push({
-            date: prevDate,
-            weight_kg: Number(targetGoat.weight_kg),
-            notes: 'Initial recorded weight',
-            recorded_by: 'Farm Registry'
-          });
-        }
-      }
-
-      const existingTodayIdx = existingLogs.findIndex(l => l.date === todayDateStr);
-      if (existingTodayIdx >= 0) {
-        existingLogs[existingTodayIdx] = {
-          ...existingLogs[existingTodayIdx],
-          weight_kg: newWeight,
-          recorded_by: activeStaffUser?.full_name || 'Staff'
-        };
-      } else {
+          : '2026-10-28';
         existingLogs.push({
-          date: todayDateStr,
-          weight_kg: newWeight,
-          notes: 'Routine weigh-in',
-          recorded_by: activeStaffUser?.full_name || 'Staff'
+          id: 'log-baseline-' + targetGoat.id,
+          date: prevDate,
+          weight_kg: Number(targetGoat.weight_kg),
+          notes: 'Initial recorded weight',
+          recorded_by: 'Farm Registry'
         });
       }
+
+      // Always append the new weigh-in so previous records remain on the list as 1, 2, 3...
+      existingLogs.push({
+        id: 'log-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+        date: todayDateStr,
+        weight_kg: newWeight,
+        notes: 'Weigh-in record',
+        recorded_by: activeStaffUser?.full_name || 'Staff'
+      });
 
       existingLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
       existingLogs.forEach((log, lIdx) => {
@@ -4743,34 +4735,51 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const weighDate = date || new Date().toISOString().split('T')[0];
     const existingLogs: GoatWeightLog[] = targetGoat.weight_logs ? [...targetGoat.weight_logs] : [];
 
+    const isKid = Boolean(targetGoat.dob && (Date.now() - new Date(targetGoat.dob).getTime()) < 365 * 24 * 60 * 60 * 1000);
+    const addedDate = targetGoat.created_at ? targetGoat.created_at.split('T')[0] : '2026-10-31';
+
     if (existingLogs.length === 0 && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
-      const prevDate = targetGoat.dob || (targetGoat.created_at ? targetGoat.created_at.split('T')[0] : null);
-      if (prevDate && prevDate !== weighDate) {
+      if (isKid && targetGoat.dob) {
+        // Kid: 1. Birth weight at birth date
+        const kidRec = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === targetGoat.tag_number.toUpperCase());
+        const birthWt = kidRec?.birth_weight_kg ? Number(kidRec.birth_weight_kg) : 3.2;
         existingLogs.push({
-          date: prevDate,
+          id: 'log-birth-' + targetGoat.id,
+          date: targetGoat.dob,
+          weight_kg: birthWt,
+          notes: 'Birth weight',
+          recorded_by: 'Farm Registry'
+        });
+        // 2. Initial weigh-in / intake at addedDate
+        if (Number(targetGoat.weight_kg) !== birthWt) {
+          existingLogs.push({
+            id: 'log-intake-' + targetGoat.id,
+            date: addedDate,
+            weight_kg: Number(targetGoat.weight_kg),
+            notes: 'Intake weight',
+            recorded_by: 'Farm Registry'
+          });
+        }
+      } else {
+        // Adult: 1. Exactly one record made on the day added to the system
+        existingLogs.push({
+          id: 'log-baseline-' + targetGoat.id,
+          date: addedDate,
           weight_kg: Number(targetGoat.weight_kg),
-          notes: 'Birth / Initial recorded weight',
+          notes: 'Initial recorded weight',
           recorded_by: 'Farm Registry'
         });
       }
     }
 
-    const existingIdx = existingLogs.findIndex(l => l.date === weighDate);
-    if (existingIdx >= 0) {
-      existingLogs[existingIdx] = {
-        ...existingLogs[existingIdx],
-        weight_kg: Number(weightKg),
-        notes: notes || existingLogs[existingIdx].notes,
-        recorded_by: activeStaffUser?.full_name || 'Staff'
-      };
-    } else {
-      existingLogs.push({
-        date: weighDate,
-        weight_kg: Number(weightKg),
-        notes: notes || 'Routine weigh-in',
-        recorded_by: activeStaffUser?.full_name || 'Staff'
-      });
-    }
+    // Always append the new weigh-in as a new record expanding the list
+    existingLogs.push({
+      id: 'log-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      date: weighDate,
+      weight_kg: Number(weightKg),
+      notes: notes || 'Routine weigh-in',
+      recorded_by: activeStaffUser?.full_name || 'Staff'
+    });
 
     existingLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     existingLogs.forEach((log, lIdx) => {

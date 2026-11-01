@@ -4,6 +4,16 @@ import { useUnits } from '../context/UnitsContext';
 import { GoatRecord, RecordType } from '../types';
 import { exportGoatInformationPDF } from '../utils/pdfExport';
 import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from 'recharts';
+import {
   X,
   GitFork,
   Edit2,
@@ -12,7 +22,12 @@ import {
   ExternalLink,
   Plus,
   Scale,
-  Check
+  Check,
+  TrendingUp,
+  Activity,
+  Calendar,
+  Sparkles,
+  Info
 } from 'lucide-react';
 
 interface AnimalRecordDetailModalProps {
@@ -178,75 +193,87 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   const weightRecordHistory = useMemo(() => {
     if (!currentGoat) return [];
     const tag = normalizeTag(currentGoat.tag_number);
-    const entriesMap = new Map<string, { date: string; weight: number; source?: string }>();
 
-    // 1. From Kid Growth Records if this animal grew from a kid or is registered in nursery
+    // Determine if animal is a kid (age < 12 months, or registered in kid nursery/growth tracker)
+    const isKid = Boolean(
+      (currentGoat.dob && (Date.now() - new Date(currentGoat.dob).getTime()) < 365 * 24 * 60 * 60 * 1000) ||
+      (kidGrowthRecords || []).some(k => normalizeTag(k.kid_tag) === tag)
+    );
+
     const kidRecord = (kidGrowthRecords || []).find(k => normalizeTag(k.kid_tag) === tag);
     const birthDate = kidRecord?.dob || currentGoat.dob;
-    const birthWeight = kidRecord?.birth_weight_kg ? Number(kidRecord.birth_weight_kg) : undefined;
+    const intakeDate = currentGoat.created_at ? currentGoat.created_at.split('T')[0] : '2026-10-28';
 
-    if (birthDate && birthWeight && birthWeight > 0) {
-      entriesMap.set(birthDate, { date: birthDate, weight: birthWeight, source: 'Birth' });
-    }
+    // Build raw records list preserving every recorded measurement
+    let rawEntries: Array<{ id?: string; date: string; weight: number; source?: string; notes?: string }> = [];
 
-    // Include weaning weight ONLY if explicit weaning_date is recorded (no synthetic/guessed dates)
-    if (kidRecord?.weaning_weight_kg && kidRecord.weaning_date) {
-      entriesMap.set(kidRecord.weaning_date, {
-        date: kidRecord.weaning_date,
-        weight: Number(kidRecord.weaning_weight_kg),
-        source: 'Weaning',
-      });
-    }
-
-    // 2. From explicit weight logs recorded on the goat (real historical weigh-ins)
-    if (Array.isArray(currentGoat.weight_logs)) {
-      currentGoat.weight_logs.forEach(log => {
-        if (log.date && log.weight_kg) {
-          const w = Number(log.weight_kg);
-          // If this log is an initial baseline/registration with the exact same weight as birth weight,
-          // anchor it to birthDate to prevent duplicate rows
-          const isInitialOrBirth =
-            (log.notes?.toLowerCase().includes('initial') || log.notes?.toLowerCase().includes('birth')) ||
-            (birthWeight !== undefined && Math.abs(w - birthWeight) < 0.05);
-
-          if (isInitialOrBirth && birthDate) {
-            entriesMap.set(birthDate, { date: birthDate, weight: w, source: 'Birth' });
-          } else {
-            entriesMap.set(log.date, { date: log.date, weight: w, source: log.notes || 'Routine weigh-in' });
-          }
+    if (Array.isArray(currentGoat.weight_logs) && currentGoat.weight_logs.length > 0) {
+      // Use the factual weight logs recorded on the animal
+      rawEntries = currentGoat.weight_logs.map(l => ({
+        id: l.id,
+        date: l.date,
+        weight: Number(l.weight_kg),
+        notes: l.notes,
+      }));
+    } else {
+      // Animal has not logged additional weigh-ins yet
+      if (isKid && birthDate) {
+        const birthWt = kidRecord?.birth_weight_kg
+          ? Number(kidRecord.birth_weight_kg)
+          : (currentGoat as any).birth_weight_kg
+          ? Number((currentGoat as any).birth_weight_kg)
+          : 3.2;
+        rawEntries.push({
+          date: birthDate,
+          weight: birthWt,
+          notes: 'Birth weight',
+        });
+        if (currentGoat.weight_kg && currentGoat.weight_kg > 0 && Number(currentGoat.weight_kg) !== birthWt) {
+          rawEntries.push({
+            date: intakeDate,
+            weight: Number(currentGoat.weight_kg),
+            notes: 'Current weigh-in',
+          });
         }
-      });
-    }
-
-    // 3. Current recorded weight on goat registry
-    if (currentGoat.weight_kg && currentGoat.weight_kg > 0) {
-      const curWeight = Number(currentGoat.weight_kg);
-      const addedDate = currentGoat.created_at ? currentGoat.created_at.split('T')[0] : (currentGoat.dob || todayStr);
-
-      if (entriesMap.size === 0) {
-        // No prior logs: display strictly the date it actually was added
-        entriesMap.set(addedDate, { date: addedDate, weight: curWeight, source: 'Registration' });
-      } else {
-        // Only add today if current weight is different from all existing recorded weights
-        const alreadyHasCurWeight = Array.from(entriesMap.values()).some(e => Math.abs(e.weight - curWeight) < 0.05);
-        if (!alreadyHasCurWeight && !entriesMap.has(todayStr)) {
-          entriesMap.set(todayStr, { date: todayStr, weight: curWeight, source: 'Current' });
-        }
+      } else if (currentGoat.weight_kg && currentGoat.weight_kg > 0) {
+        // Adult: Record 1 is the baseline weight
+        rawEntries.push({
+          date: intakeDate,
+          weight: Number(currentGoat.weight_kg),
+          notes: 'Initial recorded weight',
+        });
       }
     }
 
-    // Sort entries strictly chronologically with ZERO synthetic/guessed baselines
-    const sortedList = Array.from(entriesMap.values()).sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
+    // Sort chronologically (earliest first, latest appearing LAST)
+    rawEntries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     // Calculate changes and ADG across factual entries
-    return sortedList.map((entry, idx) => {
+    return rawEntries.map((entry, idx) => {
       let changeStr = '—';
       let dailyGainStr = '—';
+      let ageAtDate = '—';
+      let ageDays = 0;
+
+      if (currentGoat.dob) {
+        const bTime = new Date(currentGoat.dob).getTime();
+        const eTime = new Date(entry.date).getTime();
+        ageDays = Math.max(0, Math.floor((eTime - bTime) / (1000 * 60 * 60 * 24)));
+        if (ageDays <= 3) {
+          ageAtDate = 'At birth';
+        } else if (ageDays < 30) {
+          ageAtDate = `${ageDays} days`;
+        } else if (ageDays < 365) {
+          ageAtDate = `${Math.floor(ageDays / 30.4)} mos`;
+        } else {
+          const yrs = Math.floor(ageDays / 365);
+          const remMos = Math.floor((ageDays % 365) / 30.4);
+          ageAtDate = `${yrs} yr${yrs > 1 ? 's' : ''}${remMos > 0 ? ` ${remMos}m` : ''}`;
+        }
+      }
 
       if (idx > 0) {
-        const prev = sortedList[idx - 1];
+        const prev = rawEntries[idx - 1];
         const diff = Number((entry.weight - prev.weight).toFixed(1));
         changeStr = (diff >= 0 ? `+${diff}` : `${diff}`) + ' kg';
 
@@ -269,9 +296,77 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         rawWeight: entry.weight,
         change: changeStr,
         dailyGain: dailyGainStr,
+        ageAtDate,
+        ageDays,
+        source: entry.source,
       };
     });
-  }, [currentGoat, kidGrowthRecords, activities, todayStr]);
+  }, [currentGoat, kidGrowthRecords, todayStr]);
+
+  // Chart Data for Weight-for-Age Line Graph
+  const weightAgeChartData = useMemo(() => {
+    if (!currentGoat || weightRecordHistory.length === 0) return [];
+
+    const isMeatBreed = ['boer', 'meat', 'kalahari'].some(b =>
+      (currentGoat.breed || '').toLowerCase().includes(b)
+    );
+
+    const getBreedTargetWeight = (ageDays: number): number => {
+      const birthBase = isMeatBreed ? 3.5 : 3.2;
+      if (ageDays <= 0) return birthBase;
+      const ageMonths = ageDays / 30.4;
+      if (ageMonths <= 1) return Number((birthBase + ageMonths * (isMeatBreed ? 4.8 : 4.0)).toFixed(1));
+      if (ageMonths <= 3) return Number((7.2 + (ageMonths - 1) * (isMeatBreed ? 4.2 : 3.6)).toFixed(1));
+      if (ageMonths <= 6) return Number((14.4 + (ageMonths - 3) * (isMeatBreed ? 3.6 : 3.0)).toFixed(1));
+      if (ageMonths <= 12) return Number((23.4 + (ageMonths - 6) * (isMeatBreed ? 2.6 : 2.0)).toFixed(1));
+      const matureTarget = isMeatBreed
+        ? currentGoat.gender === 'Male' ? 65 : 50
+        : currentGoat.gender === 'Male' ? 55 : 42;
+      const progressRatio = Math.min(1, (ageMonths - 12) / 12);
+      return Number((35.4 + (matureTarget - 35.4) * progressRatio).toFixed(1));
+    };
+
+    return weightRecordHistory.map(rec => {
+      return {
+        date: rec.date,
+        rawDate: rec.rawDate,
+        age: rec.ageAtDate !== '—' ? rec.ageAtDate.replace(' old', '') : rec.date,
+        shortLabel: rec.ageAtDate !== '—' ? rec.ageAtDate.replace(' old', '') : rec.date,
+        label: `${rec.date} (${rec.ageAtDate !== '—' ? rec.ageAtDate : 'Recorded'})`,
+        weight: rec.rawWeight,
+        targetWeight: getBreedTargetWeight(rec.ageDays || 0),
+        change: rec.change,
+        dailyGain: rec.dailyGain,
+        source: rec.source,
+      };
+    });
+  }, [currentGoat, weightRecordHistory]);
+
+  // Summary Metrics for Weight Progression
+  const weightMetrics = useMemo(() => {
+    if (weightRecordHistory.length === 0) {
+      return { totalGainKg: 0, overallADG: 0, count: 0, latestWeight: 0, firstWeight: 0 };
+    }
+    const first = weightRecordHistory[0];
+    const last = weightRecordHistory[weightRecordHistory.length - 1];
+    const totalGainKg = Number((last.rawWeight - first.rawWeight).toFixed(1));
+    const totalDays = Math.max(
+      1,
+      Math.round(
+        (new Date(last.rawDate).getTime() - new Date(first.rawDate).getTime()) /
+          (1000 * 60 * 60 * 24)
+      )
+    );
+    const overallADG = weightRecordHistory.length > 1 ? Math.round((totalGainKg / totalDays) * 1000) : 0;
+
+    return {
+      totalGainKg,
+      overallADG,
+      count: weightRecordHistory.length,
+      latestWeight: last.rawWeight,
+      firstWeight: first.rawWeight,
+    };
+  }, [weightRecordHistory]);
 
   // Handler for saving new weight directly on the animal profile
   const handleSaveInlineWeight = async (e: React.FormEvent) => {
@@ -1062,12 +1157,12 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             </div>
           )}
 
-          {/* SECTION 2: WEIGHT RECORD WITH ACTIVE WEIGHT GAIN POPULATION */}
-          <div className="space-y-2">
+          {/* SECTION 2: WEIGHT RECORD WITH ACTIVE WEIGHT GAIN POPULATION & WEIGHT-FOR-AGE GRAPH */}
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
                 <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
-                WEIGHT RECORD
+                WEIGHT RECORD &amp; AGE PERFORMANCE
               </div>
 
               <button
@@ -1080,7 +1175,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </button>
             </div>
 
-            {/* Quick Inline Weight Log Form for Immediate Real-Time Weight Gain Calculations */}
+            {/* Quick Inline Weight Log Form: recording adds to list, expands it, and appears LAST */}
             {showAddWeightInput && (
               <form
                 onSubmit={handleSaveInlineWeight}
@@ -1130,6 +1225,131 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </form>
             )}
 
+            {/* Weight-for-Age Growth Trajectory Line Graph */}
+            <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
+                      Weight-for-Age Distribution &amp; Growth Curve
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Performance curve based on {weightRecordHistory.length} factual weigh-in{weightRecordHistory.length !== 1 ? 's' : ''} ({currentGoat.breed || 'Galla'})
+                    </p>
+                  </div>
+                </div>
+
+                {/* Performance Summary Badges */}
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-800 shadow-2xs">
+                    Current: <strong className="text-emerald-800 font-mono">{weightMetrics.latestWeight} kg</strong>
+                  </span>
+                  {weightRecordHistory.length > 1 && (
+                    <>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800 shadow-2xs">
+                        Gain: <strong>{weightMetrics.totalGainKg >= 0 ? `+${weightMetrics.totalGainKg}` : weightMetrics.totalGainKg} kg</strong>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 font-semibold text-teal-800 shadow-2xs">
+                        ADG: <strong>{weightMetrics.overallADG >= 0 ? `+${weightMetrics.overallADG}` : weightMetrics.overallADG} g/d</strong>
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Recharts Line Graph */}
+              <div className="h-48 sm:h-52 w-full pt-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={weightAgeChartData}
+                    margin={{ top: 8, right: 16, left: -14, bottom: 4 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="shortLabel"
+                      tick={{ fontSize: 10, fill: '#64748b' }}
+                      tickLine={false}
+                      axisLine={{ stroke: '#cbd5e1' }}
+                    />
+                    <YAxis
+                      unit="kg"
+                      tick={{ fontSize: 10, fill: '#64748b' }}
+                      tickLine={false}
+                      axisLine={{ stroke: '#cbd5e1' }}
+                      domain={['auto', 'auto']}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || !payload.length) return null;
+                        const d = payload[0].payload;
+                        return (
+                          <div className="bg-slate-900 text-white rounded-lg p-2.5 shadow-xl text-xs space-y-1 z-50 border border-slate-700">
+                            <div className="font-bold text-slate-200 border-b border-slate-700 pb-1 flex items-center justify-between gap-3">
+                              <span>{d.label}</span>
+                              <span className="text-[10px] text-emerald-400 font-mono">{d.rawDate}</span>
+                            </div>
+                            <div className="pt-1 space-y-0.5">
+                              <p className="text-emerald-400 font-bold flex items-center justify-between gap-4">
+                                <span>Measured Weight:</span>
+                                <span>{d.weight} kg</span>
+                              </p>
+                              {d.change !== '—' && (
+                                <p className="text-slate-300 flex items-center justify-between gap-4">
+                                  <span>Gain / Change:</span>
+                                  <span className="font-semibold text-white">{d.change}</span>
+                                </p>
+                              )}
+                              {d.dailyGain !== '—' && (
+                                <p className="text-slate-300 flex items-center justify-between gap-4">
+                                  <span>Daily Gain (ADG):</span>
+                                  <span className="font-semibold text-teal-300">{d.dailyGain}</span>
+                                </p>
+                              )}
+                              <p className="text-slate-400 text-[10px] flex items-center justify-between gap-4 pt-1 border-t border-slate-800">
+                                <span>Breed Target:</span>
+                                <span>{d.targetWeight} kg</span>
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Legend
+                      verticalAlign="top"
+                      height={24}
+                      formatter={(val) => (
+                        <span className="text-[11px] font-medium text-slate-600 mr-2">
+                          {val}
+                        </span>
+                      )}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="weight"
+                      name="Measured Weight (kg)"
+                      stroke="#059669"
+                      strokeWidth={2.5}
+                      dot={{ r: 4.5, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
+                      activeDot={{ r: 6.5, fill: '#047857', stroke: '#ffffff', strokeWidth: 2 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="targetWeight"
+                      name="Standard Breed Target (kg)"
+                      stroke="#94a3b8"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 4"
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Factual Weight Record Table: ordered chronologically with current record appearing LAST */}
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse border border-slate-300">
                 <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">

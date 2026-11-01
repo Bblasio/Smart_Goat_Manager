@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { exportSalesReportPDF } from '../utils/pdfExport';
 
 export type ReportCategoryKey =
   | 'summary'
@@ -634,6 +635,25 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
     setIsGenerating(true);
     showNotification('Preparing and downloading official PDF document...');
     try {
+      if (selectedCategory === 'sales') {
+        const activeFarmName = user?.farm_name || farmName || 'Lula Farm';
+        const formattedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const periodStr = `${startDate} – ${endDate}`;
+        exportSalesReportPDF({
+          sales: periodSales,
+          goats,
+          farmName: activeFarmName,
+          userEmail: user?.email || 'farmlula7@gmail.com',
+          farmLocation: user?.location || 'Sidindi, Kenya',
+          farmLogo: user?.logo_url,
+          dateStr: formattedDate,
+          periodStr,
+          filename: `Sales_Report_${activeFarmName.replace(/[^a-zA-Z0-9]/g, '_')}_${startDate}_${endDate}.pdf`,
+        });
+        showNotification('Official Sales Report PDF downloaded successfully!');
+        return;
+      }
+
       const reportElement = document.getElementById('printable-farm-report-sheet');
       if (!reportElement) {
         window.print();

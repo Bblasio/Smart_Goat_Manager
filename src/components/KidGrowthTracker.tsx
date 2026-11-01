@@ -140,7 +140,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           sire_tag: cleanFatherTag || undefined,
           sire_name: fatherGoat?.name,
           birth_weight_kg: birthWt,
-          thirty_day_weight_kg: currentWt,
+          thirty_day_weight_kg: undefined,
           status: 'Nursing',
         });
 

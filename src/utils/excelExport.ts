@@ -889,3 +889,259 @@ export const downloadCsvWithProperHeadings = (
   URL.revokeObjectURL(url);
   return true;
 };
+
+/**
+ * Download Sales Report in native Excel (.xlsx) matching exact template from screenshot image_a252565c.png
+ * - Forest green merged header "Lula Farm — Sales Report"
+ * - Date and Period row
+ * - Headers: No | Date | Goat Tag | Buyer Name | Buying Price (KES) | Sale Price (KES) | Profit / Loss (KES)
+ * - Soft green fill on profit (#dcfce7), soft red fill on loss (#fee2e2)
+ * - Blank rows padded up to at least 4 rows
+ * - Totals row at the bottom with pale light green fill (#ECFDF5) and bold numbers
+ */
+export const downloadSalesReportExcel = async (
+  sales: SaleRecord[],
+  goats: GoatRecord[] = [],
+  farmName: string = 'Lula Farm',
+  dateStr?: string,
+  periodStr?: string,
+  baseFilename: string = 'sales_report'
+): Promise<boolean> => {
+  if (!sales) return false;
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Sales Report', {
+    views: [{ showGridLines: true }],
+  });
+
+  const now = new Date();
+  const formattedDate =
+    dateStr ||
+    now.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const formattedPeriod =
+    periodStr ||
+    `01 Nov ${now.getFullYear()} – 30 Nov ${now.getFullYear()}`;
+
+  // Row 1: Merged Title Banner
+  worksheet.mergeCells('A1:G1');
+  const titleCell = worksheet.getCell('A1');
+  titleCell.value = `${farmName} — Sales Report`;
+  titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF0E382C' },
+  };
+  titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  worksheet.getRow(1).height = 28;
+
+  // Row 2: Date & Period Banner
+  worksheet.mergeCells('A2:G2');
+  const dateCell = worksheet.getCell('A2');
+  dateCell.value = `Date: ${formattedDate}    |    Period: ${formattedPeriod}`;
+  dateCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF166534' } };
+  dateCell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFF0FDF4' },
+  };
+  dateCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  worksheet.getRow(2).height = 20;
+
+  // Row 3: Column Headers matching screenshot image_a252565c.png
+  const colConfigs = [
+    { header: 'No', width: 8, align: 'center' },
+    { header: 'Date', width: 16, align: 'left' },
+    { header: 'Goat Tag', width: 16, align: 'left' },
+    { header: 'Buyer Name', width: 28, align: 'left' },
+    { header: 'Buying Price (KES)', width: 20, align: 'right' },
+    { header: 'Sale Price (KES)', width: 20, align: 'right' },
+    { header: 'Profit / Loss (KES)', width: 22, align: 'right' },
+  ];
+
+  const headerRow = worksheet.getRow(3);
+  headerRow.height = 24;
+
+  colConfigs.forEach((c, idx) => {
+    const cell = headerRow.getCell(idx + 1);
+    cell.value = c.header;
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF0E382C' },
+    };
+    cell.alignment = { vertical: 'middle', horizontal: c.align as any };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FF0E382C' } },
+      left: { style: 'thin', color: { argb: 'FF0E382C' } },
+      bottom: { style: 'thin', color: { argb: 'FF0E382C' } },
+      right: { style: 'thin', color: { argb: 'FF0E382C' } },
+    };
+  });
+
+  const thinBorder: any = {
+    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+  };
+
+  const goatMap = new Map(goats.map(g => [(g.tag_number || '').trim().toUpperCase(), g]));
+  let totalBuying = 0;
+  let totalSale = 0;
+
+  sales.forEach((s, idx) => {
+    const rowNum = 4 + idx;
+    const row = worksheet.getRow(rowNum);
+    row.height = 22;
+
+    const cleanTag = (s.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+    const matchedGoat = goatMap.get(cleanTag) || goats.find(g => g.id === s.goat_id);
+    const buyingPrice = Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+    const salePrice = Number(s.price) || 0;
+    const profitLoss = s.profit_loss !== undefined ? Number(s.profit_loss) : (salePrice - buyingPrice);
+
+    totalBuying += buyingPrice;
+    totalSale += salePrice;
+
+    const d = s.sale_date ? new Date(s.sale_date) : new Date();
+    const dateText = !isNaN(d.getTime())
+      ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      : (s.sale_date || '—');
+
+    // Col A: No
+    const cA = row.getCell(1);
+    cA.value = idx + 1;
+    cA.font = { name: 'Calibri', size: 10, color: { argb: 'FF475569' } };
+    cA.alignment = { vertical: 'middle', horizontal: 'center' };
+    cA.border = thinBorder;
+
+    // Col B: Date
+    const cB = row.getCell(2);
+    cB.value = dateText;
+    cB.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+    cB.alignment = { vertical: 'middle', horizontal: 'left' };
+    cB.border = thinBorder;
+
+    // Col C: Goat Tag
+    const cC = row.getCell(3);
+    cC.value = cleanTag || s.goat_id;
+    cC.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+    cC.alignment = { vertical: 'middle', horizontal: 'left' };
+    cC.border = thinBorder;
+
+    // Col D: Buyer Name
+    const cD = row.getCell(4);
+    cD.value = s.buyer_name || '—';
+    cD.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+    cD.alignment = { vertical: 'middle', horizontal: 'left' };
+    cD.border = thinBorder;
+
+    // Col E: Buying Price
+    const cE = row.getCell(5);
+    cE.value = buyingPrice;
+    cE.numFmt = '#,##0';
+    cE.font = { name: 'Calibri', size: 10, color: { argb: 'FF334155' } };
+    cE.alignment = { vertical: 'middle', horizontal: 'right' };
+    cE.border = thinBorder;
+
+    // Col F: Sale Price
+    const cF = row.getCell(6);
+    cF.value = salePrice;
+    cF.numFmt = '#,##0';
+    cF.font = { name: 'Calibri', size: 10, color: { argb: 'FF334155' } };
+    cF.alignment = { vertical: 'middle', horizontal: 'right' };
+    cF.border = thinBorder;
+
+    // Col G: Profit / Loss (colored fill)
+    const cG = row.getCell(7);
+    cG.value = profitLoss;
+    cG.numFmt = '+#,##0;-#,##0;0';
+    cG.alignment = { vertical: 'middle', horizontal: 'right' };
+    cG.border = thinBorder;
+
+    if (profitLoss >= 0) {
+      cG.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } }; // Soft light green #dcfce7
+      cG.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF15803D' } }; // #15803d
+    } else {
+      cG.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } }; // Soft light red #fee2e2
+      cG.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB91C1C' } }; // #b91c1c
+    }
+  });
+
+  // Pad blank rows up to at least 4 rows
+  const padCount = Math.max(0, 4 - sales.length);
+  for (let p = 0; p < padCount; p++) {
+    const pRow = worksheet.getRow(4 + sales.length + p);
+    pRow.height = 22;
+    for (let c = 1; c <= 7; c++) {
+      const cell = pRow.getCell(c);
+      cell.value = '';
+      cell.border = thinBorder;
+    }
+  }
+
+  // Totals Row
+  const totalRowNum = 4 + Math.max(sales.length, 4);
+  const totalRow = worksheet.getRow(totalRowNum);
+  totalRow.height = 24;
+
+  worksheet.mergeCells(`A${totalRowNum}:D${totalRowNum}`);
+  const totalsLabelCell = worksheet.getCell(`A${totalRowNum}`);
+  totalsLabelCell.value = 'TOTALS';
+  totalsLabelCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0E382C' } };
+  totalsLabelCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+  for (let c = 1; c <= 7; c++) {
+    const cell = totalRow.getCell(c);
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } }; // Soft pale green #ecfdf5
+    cell.border = thinBorder;
+  }
+
+  const cTotalBuying = totalRow.getCell(5);
+  cTotalBuying.value = totalBuying;
+  cTotalBuying.numFmt = '#,##0';
+  cTotalBuying.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0E382C' } };
+  cTotalBuying.alignment = { vertical: 'middle', horizontal: 'right' };
+
+  const cTotalSale = totalRow.getCell(6);
+  cTotalSale.value = totalSale;
+  cTotalSale.numFmt = '#,##0';
+  cTotalSale.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0E382C' } };
+  cTotalSale.alignment = { vertical: 'middle', horizontal: 'right' };
+
+  const totalProfitLoss = totalSale - totalBuying;
+  const cTotalProfitLoss = totalRow.getCell(7);
+  cTotalProfitLoss.value = totalProfitLoss;
+  cTotalProfitLoss.numFmt = '+#,##0;-#,##0;0';
+  cTotalProfitLoss.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0E382C' } };
+  cTotalProfitLoss.alignment = { vertical: 'middle', horizontal: 'right' };
+
+  // Set column widths
+  colConfigs.forEach((c, idx) => {
+    worksheet.getColumn(idx + 1).width = c.width;
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const dateSuffix = now.toISOString().split('T')[0];
+  const fullFileName = `${baseFilename}-${dateSuffix}.xlsx`;
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fullFileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return true;
+};

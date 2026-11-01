@@ -27,7 +27,8 @@ import {
   SupplierRecord,
   SupplyTransactionRecord,
   SupplyItemType,
-  DailyReportRecord
+  DailyReportRecord,
+  GoatWeightLog
 } from '../types';
 import {
   initialFarmUser,
@@ -140,6 +141,7 @@ interface FarmContextType {
   addGoat: (goat: Omit<GoatRecord, 'id' | 'created_at'>) => Promise<void>;
   addMultipleGoats: (goats: Omit<GoatRecord, 'id' | 'created_at'>[]) => Promise<GoatRecord[]>;
   updateGoat: (id: string, updates: Partial<GoatRecord>) => Promise<void>;
+  addGoatWeightRecord: (goatId: string, weightKg: number, date?: string, notes?: string) => Promise<void>;
   bulkUpdateGoats: (ids: string[], updates: Partial<GoatRecord>) => Promise<void>;
   bulkDeleteGoats: (ids: string[]) => Promise<void>;
   deleteGoat: (id: string) => Promise<void>;
@@ -1380,6 +1382,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             dob: val.dob || val.date_of_birth || new Date().toISOString().split('T')[0],
             created_at: val.created_at || val.createdAt || new Date().toISOString(),
             weight_kg: val.weight_kg != null ? Number(val.weight_kg) : (val.weight != null ? Number(val.weight) : 45),
+            weight_logs: val.weight_logs ? ensureArray<GoatWeightLog>(val.weight_logs) : undefined,
             status: val.status || 'Active',
             group: groupClean,
             seller_name: val.seller_name || val.seller || val.vendor || undefined,
@@ -4583,6 +4586,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       k === 'pen_id' ||
       k === 'pen_name' ||
       k === 'weight_kg' ||
+      k === 'weight_logs' ||
       k === 'notes' ||
       k === 'is_pregnant' ||
       k === 'awaiting_vet_confirmation' ||
@@ -4611,14 +4615,67 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     const nowIso = new Date().toISOString();
+    const todayDateStr = nowIso.split('T')[0];
+
+    // Maintain adult weight logs and compute weight gain mechanism
+    let calculatedWeightLogs: GoatWeightLog[] | undefined = updates.weight_logs;
+    if (updates.weight_kg !== undefined && !updates.weight_logs) {
+      const targetGoat = goats.find(g => g.id === id);
+      const newWeight = Number(updates.weight_kg);
+      const existingLogs: GoatWeightLog[] = targetGoat?.weight_logs ? [...targetGoat.weight_logs] : [];
+
+      if (existingLogs.length === 0 && targetGoat && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
+        const prevDate = targetGoat.created_at
+          ? targetGoat.created_at.split('T')[0]
+          : targetGoat.dob;
+        if (prevDate && prevDate !== todayDateStr) {
+          existingLogs.push({
+            date: prevDate,
+            weight_kg: Number(targetGoat.weight_kg),
+            notes: 'Initial recorded weight',
+            recorded_by: 'Farm Registry'
+          });
+        }
+      }
+
+      const existingTodayIdx = existingLogs.findIndex(l => l.date === todayDateStr);
+      if (existingTodayIdx >= 0) {
+        existingLogs[existingTodayIdx] = {
+          ...existingLogs[existingTodayIdx],
+          weight_kg: newWeight,
+          recorded_by: activeStaffUser?.full_name || 'Staff'
+        };
+      } else {
+        existingLogs.push({
+          date: todayDateStr,
+          weight_kg: newWeight,
+          notes: 'Routine weigh-in',
+          recorded_by: activeStaffUser?.full_name || 'Staff'
+        });
+      }
+
+      existingLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      existingLogs.forEach((log, lIdx) => {
+        if (lIdx > 0) {
+          const prevLog = existingLogs[lIdx - 1];
+          const diff = Number((log.weight_kg - prevLog.weight_kg).toFixed(1));
+          log.change_kg = diff;
+          const days = Math.max(1, Math.round((new Date(log.date).getTime() - new Date(prevLog.date).getTime()) / (1000 * 60 * 60 * 24)));
+          log.daily_gain_g = Math.round((diff / days) * 1000);
+        } else {
+          log.change_kg = undefined;
+          log.daily_gain_g = undefined;
+        }
+      });
+
+      calculatedWeightLogs = existingLogs;
+      updates.weight_logs = existingLogs;
+    }
+
     setGoats(prevGoats => {
       const nextGoats = prevGoats.map(g => {
         if (g.id !== id) return g;
         let newStatus = updates.status !== undefined ? updates.status : g.status;
-        // Strictly preserve Quarantine status: once an animal is in quarantine, its status remains 'Quarantine'
-        // even if routine activities, treatments, or vaccinations are performed,
-        // UNLESS the update is an explicit quarantine release (is_quarantine_release: true),
-        // or the animal died ('Dead') or was sold ('Sold').
         if (g.status === 'Quarantine' && updates.status && updates.status !== 'Quarantine') {
           if (updates.status !== 'Dead' && updates.status !== 'Sold' && !(updates as any).is_quarantine_release) {
             newStatus = 'Quarantine';
@@ -4626,6 +4683,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const next = { ...g, ...updates, status: newStatus };
+        if (calculatedWeightLogs) {
+          next.weight_logs = calculatedWeightLogs;
+        }
         if (newStatus === 'Quarantine') {
           next.quarantine_start_date = g.quarantine_start_date || updates.quarantine_start_date || nowIso;
         } else {
@@ -4660,6 +4720,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             sanitizedUpdates[k] = null;
           }
         });
+        if (calculatedWeightLogs) {
+          sanitizedUpdates.weight_logs = calculatedWeightLogs;
+        }
         if (finalStatus === 'Quarantine') {
           sanitizedUpdates.quarantine_start_date = targetGoat?.quarantine_start_date || updates.quarantine_start_date || nowIso;
         } else if (finalStatus) {
@@ -4672,22 +4735,60 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Firebase updateGoat error:', err);
       }
     }
+  };
 
-    // Always update the canonical root node in Realtime Database
-    const sanitizedUpdates: Record<string, any> = {};
-    Object.entries(updates).forEach(([k, v]) => {
-      if (v !== undefined) {
-        sanitizedUpdates[k] = v;
-      } else if (k === 'photo_url' || k === 'quarantine_start_date') {
-        sanitizedUpdates[k] = null;
+  const addGoatWeightRecord = async (goatId: string, weightKg: number, date?: string, notes?: string) => {
+    const targetGoat = goats.find(g => g.id === goatId || g.tag_number.toLowerCase() === goatId.toLowerCase());
+    if (!targetGoat) return;
+    const weighDate = date || new Date().toISOString().split('T')[0];
+    const existingLogs: GoatWeightLog[] = targetGoat.weight_logs ? [...targetGoat.weight_logs] : [];
+
+    if (existingLogs.length === 0 && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
+      const prevDate = targetGoat.dob || (targetGoat.created_at ? targetGoat.created_at.split('T')[0] : null);
+      if (prevDate && prevDate !== weighDate) {
+        existingLogs.push({
+          date: prevDate,
+          weight_kg: Number(targetGoat.weight_kg),
+          notes: 'Birth / Initial recorded weight',
+          recorded_by: 'Farm Registry'
+        });
+      }
+    }
+
+    const existingIdx = existingLogs.findIndex(l => l.date === weighDate);
+    if (existingIdx >= 0) {
+      existingLogs[existingIdx] = {
+        ...existingLogs[existingIdx],
+        weight_kg: Number(weightKg),
+        notes: notes || existingLogs[existingIdx].notes,
+        recorded_by: activeStaffUser?.full_name || 'Staff'
+      };
+    } else {
+      existingLogs.push({
+        date: weighDate,
+        weight_kg: Number(weightKg),
+        notes: notes || 'Routine weigh-in',
+        recorded_by: activeStaffUser?.full_name || 'Staff'
+      });
+    }
+
+    existingLogs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    existingLogs.forEach((log, lIdx) => {
+      if (lIdx > 0) {
+        const prevLog = existingLogs[lIdx - 1];
+        const diff = Number((log.weight_kg - prevLog.weight_kg).toFixed(1));
+        log.change_kg = diff;
+        const days = Math.max(1, Math.round((new Date(log.date).getTime() - new Date(prevLog.date).getTime()) / (1000 * 60 * 60 * 24)));
+        log.daily_gain_g = Math.round((diff / days) * 1000);
       }
     });
-    if (updates.status === 'Quarantine' && !updates.quarantine_start_date) {
-      sanitizedUpdates.quarantine_start_date = nowIso;
-    } else if (updates.status && updates.status !== 'Quarantine') {
-      sanitizedUpdates.quarantine_start_date = null;
-    }
-    await syncWriteToRtdb('goats', id, sanitizedUpdates);
+
+    await updateGoat(targetGoat.id, { weight_kg: Number(weightKg), weight_logs: existingLogs });
+    await logActivity(
+      `Weighed #${targetGoat.tag_number.replace(/^#+/, '')}: ${weightKg} kg`,
+      'Task',
+      `New weight recorded: ${weightKg} kg (${weighDate})`
+    );
   };
 
   const bulkUpdateGoats = async (ids: string[], updates: Partial<GoatRecord>) => {
@@ -8149,6 +8250,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addGoat,
         addMultipleGoats,
         updateGoat,
+        addGoatWeightRecord,
         bulkUpdateGoats,
         bulkDeleteGoats,
         deleteGoat,

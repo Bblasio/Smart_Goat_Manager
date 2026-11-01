@@ -11,6 +11,16 @@ export interface QuarantineRoutineItem {
   notes?: string;
 }
 
+export interface GoatWeightLog {
+  id?: string;
+  date: string;
+  weight_kg: number;
+  change_kg?: number;
+  daily_gain_g?: number;
+  notes?: string;
+  recorded_by?: string;
+}
+
 export interface GoatRecord {
   id: string;
   tag_number: string;
@@ -20,6 +30,7 @@ export interface GoatRecord {
   dob: string;
   created_at: string;
   weight_kg?: number;
+  weight_logs?: GoatWeightLog[];
   status?: 'Active' | 'Sold' | 'Quarantine' | 'Pregnant' | 'Dead' | 'Deceased' | 'Observation' | 'Under Treatment' | 'Critical' | 'Awaiting Vet' | 'Culled' | 'Culling';
   awaiting_vet_confirmation?: boolean;
   death_reported_by?: string;

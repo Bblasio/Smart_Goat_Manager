@@ -25,6 +25,8 @@ import {
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { exportSalesReportPDF } from '../utils/pdfExport';
+import { downloadSalesReportExcel } from '../utils/excelExport';
 
 export type ReportCategory = 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding';
 export type DurationPreset = 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
@@ -340,67 +342,78 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
     // If Sales Report or Summary
     if (reportCategory === 'sales' || reportCategory === 'summary') {
+      const isSalesOnly = reportCategory === 'sales';
+      const paddedBlankRowsCount = isSalesOnly ? Math.max(0, 4 - filteredSales.length) : 0;
+
       contentHtml += `
-        <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #15803d;padding-bottom:4px;color:#15803d;font-weight:800;letter-spacing:0.3px;">
-          Goat Sales & Revenue Transactions (${filteredSales.length} Records)
+        <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #064e3b;padding-bottom:4px;color:#064e3b;font-weight:800;letter-spacing:0.3px;">
+          SALES REPORT (${filteredSales.length} Transactions)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;border:1px solid #cbd5e1;">
           <thead>
-            <tr style="background:#f0fdf4;text-align:left;border-bottom:1.5px solid #86efac;">
-              <th style="padding:6px 8px;">Date</th>
-              <th style="padding:6px 8px;">Goat Tag ID</th>
-              <th style="padding:6px 8px;">Goat Name & Breed</th>
-              <th style="padding:6px 8px;">Buyer / Customer</th>
-              <th style="padding:6px 8px;text-align:right;">Buying Price (KES)</th>
-              <th style="padding:6px 8px;text-align:right;">Sale Price (KES)</th>
-              <th style="padding:6px 8px;text-align:right;">Profit / Loss (KES)</th>
+            <tr style="background:#064e3b;color:#ffffff;text-align:left;">
+              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:center;width:40px;">NO</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;">DATE</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;">GOAT TAG</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;">BUYER NAME</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">BUYING PRICE (KES)</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">SALE PRICE (KES)</th>
+              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">PROFIT / LOSS (KES)</th>
             </tr>
           </thead>
           <tbody>
             ${filteredSales.length === 0 ? `<tr><td colspan="7" style="padding:10px;text-align:center;color:#64748b;">No goat sales recorded in this duration.</td></tr>` :
-              filteredSales.map(s => {
+              filteredSales.map((s, idx) => {
                 const g = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
-                const matchedKid = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === s.goat_id.toUpperCase() || k.id === s.goat_id);
-                const isKid = Boolean(matchedKid || g?.dam_tag || g?.sire_tag || (g && !g.seller_name && (!g.purchase_price || g.purchase_price === 0)));
                 const bPrice = Number(s.purchase_price ?? g?.purchase_price ?? 0);
                 const sPrice = Number(s.price || 0);
                 const pLoss = sPrice - bPrice;
+                const formattedSaleDate = (() => {
+                  try {
+                    const d = new Date(s.sale_date);
+                    return isNaN(d.getTime()) ? s.sale_date : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                  } catch {
+                    return s.sale_date;
+                  }
+                })();
+                const isProfitable = pLoss >= 0;
                 return `
                   <tr style="border-bottom:1px solid #cbd5e1;">
-                    <td style="padding:6px 8px;font-family:monospace;">${s.sale_date}</td>
-                    <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${s.goat_id}</td>
-                    <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || (isKid ? 'Kid' : 'Herd Stock'))}</td>
-                    <td style="padding:6px 8px;">${s.buyer_name || 'Commercial Buyer'}</td>
-                    <td style="padding:6px 8px;text-align:right;font-family:monospace;color:#475569;">
-                      ${bPrice > 0 ? `KES ${bPrice.toLocaleString()}` : isKid ? 'KES 0 (Kid)' : 'KES 0'}
+                    <td style="padding:7px 8px;text-align:center;color:#475569;border:1px solid #cbd5e1;">${idx + 1}</td>
+                    <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:500;">${formattedSaleDate}</td>
+                    <td style="padding:7px 8px;font-weight:bold;border:1px solid #cbd5e1;">${s.goat_id}</td>
+                    <td style="padding:7px 8px;border:1px solid #cbd5e1;">${s.buyer_name || 'Buyer'}</td>
+                    <td style="padding:7px 8px;text-align:right;border:1px solid #cbd5e1;color:#1e293b;">
+                      ${bPrice.toLocaleString()}
                     </td>
-                    <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#15803d;font-family:monospace;">KES ${sPrice.toLocaleString()}</td>
-                    <td style="padding:6px 8px;text-align:right;font-weight:bold;font-family:monospace;color:${pLoss >= 0 ? '#15803d' : '#b91c1c'};">
-                      ${pLoss >= 0 ? '+' : ''}KES ${pLoss.toLocaleString()}
+                    <td style="padding:7px 8px;text-align:right;border:1px solid #cbd5e1;color:#1e293b;font-weight:600;">
+                      ${sPrice.toLocaleString()}
+                    </td>
+                    <td style="padding:7px 8px;text-align:right;border:1px solid #cbd5e1;font-weight:bold;background:${isProfitable ? '#ecfdf5' : '#fee2e2'};color:${isProfitable ? '#15803d' : '#b91c1c'};">
+                      ${isProfitable ? '+' : ''}${pLoss.toLocaleString()}
                     </td>
                   </tr>
                 `;
               }).join('')
             }
+            ${Array.from({ length: paddedBlankRowsCount }).map((_, pIdx) => `
+              <tr style="border-bottom:1px solid #cbd5e1;height:28px;">
+                <td style="padding:7px 8px;text-align:center;color:#94a3b8;border:1px solid #cbd5e1;">${filteredSales.length + pIdx + 1}</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+                <td style="padding:7px 8px;border:1px solid #cbd5e1;">&nbsp;</td>
+              </tr>
+            `).join('')}
           </tbody>
           <tfoot>
-            <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Total Animals Sold:</td>
-              <td colspan="3" style="padding:6px 8px;text-align:right;color:#0f172a;">${filteredSales.length} Goats</td>
-            </tr>
-            <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Gross Sales Receipts:</td>
-              <td colspan="3" style="padding:6px 8px;text-align:right;color:#15803d;font-weight:bold;">KES ${grossSalesReceipts.toLocaleString()}</td>
-            </tr>
-            <tr style="background:#f8fafc;font-weight:bold;">
-              <td colspan="4" style="padding:6px 8px;text-align:right;color:#475569;">Total Acquisition Cost (Goats Sold):</td>
-              <td colspan="3" style="padding:6px 8px;text-align:right;color:#475569;">KES ${totalSalesBuyingCost.toLocaleString()}</td>
-            </tr>
-            <tr style="background:#f0fdf4;font-weight:bold;font-size:11px;border-top:2px solid #15803d;">
-              <td colspan="4" style="padding:7px 8px;text-align:right;color:#14532d;text-transform:uppercase;">Total Revenue (Net Profit from Sales):</td>
-              <td colspan="3" style="padding:7px 8px;text-align:right;color:${totalRevenue >= 0 ? '#15803d' : '#b91c1c'};font-weight:900;">
-                ${totalRevenue >= 0 ? '+' : ''}KES ${totalRevenue.toLocaleString()}
-              </td>
+            <tr style="background:#ecfdf5;font-weight:bold;border-top:2px solid #064e3b;">
+              <td colspan="4" style="padding:8px;text-align:right;color:#064e3b;font-weight:900;letter-spacing:0.5px;border:1px solid #cbd5e1;">TOTALS</td>
+              <td style="padding:8px;text-align:right;color:#064e3b;font-weight:bold;border:1px solid #cbd5e1;">${totalSalesBuyingCost.toLocaleString()}</td>
+              <td style="padding:8px;text-align:right;color:#064e3b;font-weight:bold;border:1px solid #cbd5e1;">${grossSalesReceipts.toLocaleString()}</td>
+              <td style="padding:8px;text-align:right;color:#064e3b;font-weight:900;border:1px solid #cbd5e1;">${totalRevenue >= 0 ? '+' : ''}${totalRevenue.toLocaleString()}</td>
             </tr>
           </tfoot>
         </table>
@@ -847,6 +860,26 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   const handleDownloadPDF = () => {
     try {
       showToast('Generating official PDF report...');
+
+      if (reportCategory === 'sales') {
+        const activeFarmName = user?.farm_name || farmName || 'Lula Farm';
+        const formattedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const periodStr = `${startDate} – ${endDate}`;
+        exportSalesReportPDF({
+          sales: filteredSales,
+          goats,
+          farmName: activeFarmName,
+          userEmail: user?.email || 'farmlula7@gmail.com',
+          farmLocation: user?.location || 'Sidindi, Kenya',
+          farmLogo: user?.logo_url,
+          dateStr: formattedDate,
+          periodStr,
+          filename: `Sales_Report_${activeFarmName.replace(/[^a-zA-Z0-9]/g, '_')}_${startDate}_${endDate}.pdf`,
+        });
+        showToast('Downloaded official Sales Report PDF successfully!');
+        return;
+      }
+
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
@@ -858,8 +891,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
       const activeLocation = user?.location || '—';
 
       let reportTitle = 'FARM OPERATIONS & PRODUCTION REPORT';
-      if (reportCategory === 'sales') reportTitle = 'OFFICIAL GOAT SALES & COMMERCIAL REVENUE LEDGER';
-      else if (reportCategory === 'expenditure') reportTitle = 'OFFICIAL FARM EXPENDITURE & OPERATING COST AUDIT';
+      if (reportCategory === 'expenditure') reportTitle = 'OFFICIAL FARM EXPENDITURE & OPERATING COST AUDIT';
       else if (reportCategory === 'milk') reportTitle = 'DAIRY PRODUCTION & MILK HARVEST REPORT';
       else if (reportCategory === 'health') reportTitle = 'VETERINARY CARE & CLINICAL INTERVENTIONS AUDIT';
       else if (reportCategory === 'breeding') reportTitle = 'BREEDING CYCLES & GESTATION REGISTRY';
@@ -990,38 +1022,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             });
           }
         }
-      } else if (reportCategory === 'sales') {
-        autoTable(doc, {
-          startY: startY,
-          head: [[
-            { content: 'Date' },
-            { content: 'Goat Tag' },
-            { content: 'Breed' },
-            { content: 'Buyer Name' },
-            { content: 'Sale Price (KES)', styles: { halign: 'right' } }
-          ]],
-          body: filteredSales.length > 0
-            ? filteredSales.map(s => {
-                const g = goatMap.get(s.goat_id.toUpperCase());
-                return [s.sale_date, s.goat_id, g?.breed || 'Goat', s.buyer_name || 'Direct Sale', Number(s.price).toLocaleString()];
-              })
-            : [['—', '—', '—', 'No sales logged in this duration', '0']],
-          foot: [[
-            { content: 'TOTAL SALES REVENUE:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
-            { content: `KES ${totalSalesRevenue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } }
-          ]],
-          theme: 'striped',
-          headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
-          footStyles: { fillColor: [240, 253, 244], textColor: [15, 110, 86], fontStyle: 'bold', fontSize: 8 },
-          styles: { fontSize: 7.5, cellPadding: 2.5 },
-          columnStyles: {
-            0: { cellWidth: 26 },
-            1: { cellWidth: 30 },
-            2: { cellWidth: 36 },
-            3: { cellWidth: 50 },
-            4: { cellWidth: 40, halign: 'right', fontStyle: 'bold' }
-          }
-        });
       } else if (reportCategory === 'milk') {
         autoTable(doc, {
           startY: startY,
@@ -1198,9 +1198,25 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   };
 
   // 2. Download True Excel Workbook (.xlsx) with Formatted Sheets and Columns
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     try {
-      const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
+      const activeFarmName = user?.farm_name || farmName || 'Lula Farm';
+
+      if (reportCategory === 'sales') {
+        const formattedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const periodStr = `${startDate} – ${endDate}`;
+        await downloadSalesReportExcel(
+          filteredSales,
+          goats,
+          activeFarmName,
+          formattedDate,
+          periodStr,
+          `Sales_Report_${activeFarmName.replace(/[^a-zA-Z0-9]/g, '_')}_${startDate}_${endDate}.xlsx`
+        );
+        showToast('Downloaded official Sales Report Excel (.xlsx) successfully!');
+        return;
+      }
+
       const cleanFarm = activeFarmName.replace(/[^a-zA-Z0-9]/g, '_');
       const wb = XLSX.utils.book_new();
 
@@ -1238,25 +1254,6 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
           mWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 28 }, { wch: 22 }];
           XLSX.utils.book_append_sheet(wb, mWs, 'Mortality Losses');
         }
-      } else if (reportCategory === 'sales') {
-        const rows: any[][] = [
-          ['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Sale Price (KES)']
-        ];
-        filteredSales.forEach(s => {
-          const g = goatMap.get(s.goat_id.toUpperCase());
-          rows.push([
-            s.sale_date,
-            s.goat_id,
-            g?.name || '',
-            g?.breed || '',
-            s.buyer_name || 'Direct Sale',
-            Number(s.price) || 0
-          ]);
-        });
-        rows.push(['TOTAL', '', '', '', 'Total Sales Revenue', totalSalesRevenue]);
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 28 }, { wch: 18 }];
-        XLSX.utils.book_append_sheet(wb, ws, 'Goat Sales');
       } else if (reportCategory === 'milk') {
         const rows: any[][] = [
           ['Date', 'Goat Tag', 'Morning Yield (L)', 'Evening Yield (L)', 'Daily Total (L)']
@@ -1775,95 +1772,99 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 </span>
               </div>
 
-              {filteredSales.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-bold uppercase tracking-wider">
+              {filteredSales.length > 0 || reportCategory === 'sales' ? (
+                <div className="overflow-x-auto border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden shadow-2xs">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-[#064e3b] text-white font-bold uppercase tracking-wider text-[11px]">
                       <tr>
-                        <th className="px-3 py-2.5">Date</th>
-                        <th className="px-3 py-2.5">Goat Tag</th>
-                        <th className="px-3 py-2.5">Goat Name & Details</th>
-                        <th className="px-3 py-2.5">Buyer Name</th>
-                        <th className="px-3 py-2.5 text-right">Buying Price</th>
-                        <th className="px-3 py-2.5 font-bold text-right">Sale Price</th>
-                        <th className="px-3 py-2.5 font-bold text-right">Profit / Loss</th>
+                        <th className="px-3 py-2.5 text-center w-12 border-r border-[#085a44]">NO</th>
+                        <th className="px-3 py-2.5 border-r border-[#085a44]">DATE</th>
+                        <th className="px-3 py-2.5 border-r border-[#085a44]">GOAT TAG</th>
+                        <th className="px-3 py-2.5 border-r border-[#085a44]">BUYER NAME</th>
+                        <th className="px-3 py-2.5 text-right border-r border-[#085a44]">BUYING PRICE (KES)</th>
+                        <th className="px-3 py-2.5 text-right border-r border-[#085a44]">SALE PRICE (KES)</th>
+                        <th className="px-3 py-2.5 text-right">PROFIT / LOSS (KES)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredSales.map(s => {
+                    <tbody className="divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900">
+                      {filteredSales.map((s, idx) => {
                         const goat = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
-                        const matchedKid = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === s.goat_id.toUpperCase() || k.id === s.goat_id);
-                        const isKid = Boolean(matchedKid || goat?.dam_tag || goat?.sire_tag || (goat && !goat.seller_name && (!goat.purchase_price || goat.purchase_price === 0)));
                         const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
                         const sPrice = Number(s.price || 0);
                         const pLoss = sPrice - bPrice;
+                        const formattedSaleDate = (() => {
+                          try {
+                            const d = new Date(s.sale_date);
+                            return isNaN(d.getTime()) ? s.sale_date : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                          } catch {
+                            return s.sale_date;
+                          }
+                        })();
+                        const isProfitable = pLoss >= 0;
                         return (
-                          <tr key={s.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
-                            <td className="px-3 py-2.5 font-mono">{s.sale_date}</td>
-                            <td className="px-3 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
-                              <span className="bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded text-stone-800 dark:text-stone-200">
-                                {s.goat_id}
-                              </span>
+                          <tr key={s.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/50">
+                            <td className="px-3 py-2.5 text-center text-stone-600 dark:text-stone-400 font-mono border-r border-stone-200 dark:border-stone-800">
+                              {idx + 1}
                             </td>
-                            <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
-                              {goat?.name ? <strong>{goat.name}</strong> : (goat?.breed || (isKid ? 'Kid' : 'Herd Stock'))}
-                              {goat?.breed && <span className="text-stone-500 text-[11px] ml-1">({goat.breed})</span>}
+                            <td className="px-3 py-2.5 font-medium text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800 whitespace-nowrap">
+                              {formattedSaleDate}
                             </td>
-                            <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200">{s.buyer_name}</td>
-                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400 text-right">
-                              {bPrice > 0 ? `KES ${bPrice.toLocaleString()}` : isKid ? 'KES 0 (Kid)' : 'KES 0'}
+                            <td className="px-3 py-2.5 font-bold font-mono text-stone-900 dark:text-stone-100 border-r border-stone-200 dark:border-stone-800">
+                              {s.goat_id}
                             </td>
-                            <td className="px-3 py-2.5 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-right">
-                              KES {sPrice.toLocaleString()}
+                            <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800">
+                              {s.buyer_name || 'Buyer'}
                             </td>
-                            <td className="px-3 py-2.5 font-mono font-bold text-right">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full font-bold text-xs ${
-                                  pLoss >= 0
-                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                }`}
-                              >
-                                {pLoss >= 0 ? '+' : ''}KES {pLoss.toLocaleString()}
-                              </span>
+                            <td className="px-3 py-2.5 font-mono text-stone-700 dark:text-stone-300 text-right border-r border-stone-200 dark:border-stone-800">
+                              {bPrice.toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-semibold text-stone-900 dark:text-stone-100 text-right border-r border-stone-200 dark:border-stone-800">
+                              {sPrice.toLocaleString()}
+                            </td>
+                            <td
+                              className={`px-3 py-2.5 font-mono font-bold text-right ${
+                                isProfitable
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
+                                  : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
+                              }`}
+                            >
+                              {isProfitable ? '+' : ''}{pLoss.toLocaleString()}
                             </td>
                           </tr>
                         );
                       })}
+
+                      {/* Padding up to at least 4 rows if fewer rows exist */}
+                      {Array.from({ length: Math.max(0, 4 - filteredSales.length) }).map((_, pIdx) => (
+                        <tr key={`blank-sales-row-${pIdx}`} className="h-9">
+                          <td className="px-3 py-2 text-center text-stone-300 dark:text-stone-600 font-mono border-r border-stone-200 dark:border-stone-800">
+                            {filteredSales.length + pIdx + 1}
+                          </td>
+                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                          <td className="px-3 py-2">&nbsp;</td>
+                        </tr>
+                      ))}
                     </tbody>
-                    <tfoot className="bg-stone-50 dark:bg-stone-800/60 font-bold border-t border-stone-200 dark:border-stone-700">
+                    <tfoot className="bg-[#ecfdf5] dark:bg-emerald-950/40 font-bold border-t-2 border-[#064e3b]">
                       <tr>
-                        <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
-                          Animals Sold:
+                        <td
+                          colSpan={4}
+                          className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 uppercase tracking-wider font-black text-xs border-r border-emerald-200 dark:border-emerald-800"
+                        >
+                          TOTALS
                         </td>
-                        <td colSpan={3} className="px-3 py-1.5 text-right text-stone-900 dark:text-stone-100 font-mono">
-                          {filteredSales.length} Goats
+                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                          {totalSalesBuyingCost.toLocaleString()}
                         </td>
-                      </tr>
-                      <tr>
-                        <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
-                          Gross Sales Receipts:
+                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                          {grossSalesReceipts.toLocaleString()}
                         </td>
-                        <td colSpan={3} className="px-3 py-1.5 text-right text-emerald-700 dark:text-emerald-400 font-mono font-bold">
-                          KES {grossSalesReceipts.toLocaleString()}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td colSpan={4} className="px-3 py-1.5 text-right text-stone-600 dark:text-stone-300">
-                          Total Buying Cost:
-                        </td>
-                        <td colSpan={3} className="px-3 py-1.5 text-right text-stone-700 dark:text-stone-300 font-mono">
-                          KES {totalSalesBuyingCost.toLocaleString()}
-                        </td>
-                      </tr>
-                      <tr className="border-t border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/50 dark:bg-emerald-950/20">
-                        <td colSpan={4} className="px-3 py-2 text-right text-emerald-950 dark:text-emerald-200 uppercase text-[11px] font-bold">
-                          Total Revenue (Net Profit from Sales):
-                        </td>
-                        <td colSpan={3} className={`px-3 py-2 text-right font-mono text-sm font-black ${
-                          totalRevenue >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                        }`}>
-                          {totalRevenue >= 0 ? '+' : ''}KES {totalRevenue.toLocaleString()}
+                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-black text-xs">
+                          {totalRevenue >= 0 ? '+' : ''}{totalRevenue.toLocaleString()}
                         </td>
                       </tr>
                     </tfoot>

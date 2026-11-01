@@ -4,7 +4,7 @@
  */
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { GoatRecord } from '../types';
+import { GoatRecord, SaleRecord } from '../types';
 import {
   resolveGoatTag,
   resolveGoatGroup,
@@ -454,3 +454,822 @@ export const exportTableToPDF = (options: PDFExportOptions): boolean => {
     return false;
   }
 };
+
+export interface GoatInformationPDFOptions {
+  goat: GoatRecord;
+  weightRecords: Array<{
+    no: number | string;
+    date: string;
+    weight: string;
+    change: string;
+    dailyGain: string;
+  }>;
+  healthRecords: Array<{
+    no: number | string;
+    date: string;
+    type: string;
+    details: string;
+    dose: string;
+    vet: string;
+    nextDue: string;
+  }>;
+  breedingRecords: Array<{
+    no: number | string;
+    date: string;
+    stage: string;
+    partnerTag: string;
+    details: string;
+    expectedKidding: string;
+  }>;
+  kidsBorn: Array<{
+    no: number | string;
+    date: string;
+    kidTag: string;
+    sex: string;
+    birthWeight: string;
+    status: string;
+  }>;
+  saleRecord?: {
+    date: string;
+    buyer: string;
+    price: string;
+    weight?: string;
+    notes?: string;
+  } | null;
+  mortalityRecord?: {
+    date: string;
+    cause: string;
+    ageAtDeath: string;
+    weight?: string;
+    vet?: string;
+    notes?: string;
+  } | null;
+  milkRecords?: Array<{
+    no: number | string;
+    date: string;
+    morning: string;
+    evening: string;
+    total: string;
+    recordedBy: string;
+  }>;
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  exportDateStr?: string;
+}
+
+/**
+ * Directly downloads the official GOAT INFORMATION PDF document (.pdf)
+ * matching exact template from user reference (image_67feab13.png):
+ * - Portrait A4
+ * - Header: [Logo] Lula Farm / farmlula7@gmail.com / Sidindi, Kenya | GOAT INFORMATION / Date: ...
+ * - Forest green dividing bar (#0e382c)
+ * - | IDENTITY section with Photo placeholder box and 2-column key-value grid (Ear tag, Group, Breed, Gender, DOB, Age, Status, Origin, Dam, Sire)
+ * - | SALE RECORD (if sold) / | MORTALITY RECORD (if deceased)
+ * - | WEIGHT RECORD table (#0e382c head): NO | DATE | WEIGHT (KG) | CHANGE (KG) | DAILY GAIN (G)
+ * - | HEALTH RECORDS table (#0e382c head): NO | DATE | TYPE | DETAILS / MEDICINE | DOSE | VET | NEXT DUE / END
+ * - | BREEDING RECORDS table (#0e382c head): NO | DATE | STAGE | PARTNER TAG | DETAILS / RESULT | EXPECTED KIDDING
+ * - Kids born sub-table (#0e382c head): NO | DATE | KID TAG | SEX | BIRTH WEIGHT | STATUS
+ * - | MILK PRODUCTION RECORD (if doe has milk logs)
+ */
+export const exportGoatInformationPDF = (options: GoatInformationPDFOptions): boolean => {
+  try {
+    const {
+      goat,
+      weightRecords,
+      healthRecords,
+      breedingRecords,
+      kidsBorn,
+      saleRecord,
+      mortalityRecord,
+      milkRecords,
+      farmName = 'Lula Farm',
+      userEmail = 'farmlula7@gmail.com',
+      farmLocation = 'Sidindi, Kenya',
+      farmLogo,
+      exportDateStr,
+    } = options;
+
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 12;
+    const rightMargin = 12;
+    const contentWidth = pageWidth - leftMargin - rightMargin;
+
+    const now = new Date();
+    const formattedDate =
+      exportDateStr ||
+      now.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    // 1. Header Box
+    const drawHeader = (startY = 10) => {
+      const logoBoxX = leftMargin;
+      const logoBoxY = startY;
+      const logoBoxW = 13;
+      const logoBoxH = 13;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(logoBoxX, logoBoxY, logoBoxW, logoBoxH, 2, 2, 'FD');
+
+      if (farmLogo && farmLogo.startsWith('data:image')) {
+        try {
+          doc.addImage(farmLogo, 'PNG', logoBoxX + 1, logoBoxY + 1, logoBoxW - 2, logoBoxH - 2);
+        } catch {
+          doc.setTextColor(71, 85, 105);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8, { align: 'center' });
+        }
+      } else {
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8, { align: 'center' });
+      }
+
+      const infoX = logoBoxX + logoBoxW + 3;
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text(farmName, infoX, logoBoxY + 4.2);
+
+      doc.setTextColor(13, 148, 136);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text(userEmail, infoX, logoBoxY + 8.2);
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(farmLocation, infoX, logoBoxY + 12);
+
+      const rightX = pageWidth - rightMargin;
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text('GOAT INFORMATION', rightX, logoBoxY + 4.5, { align: 'right' });
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date: ${formattedDate}`, rightX, logoBoxY + 9, { align: 'right' });
+
+      // Forest green divider (#0e382c)
+      doc.setDrawColor(14, 56, 44);
+      doc.setLineWidth(0.7);
+      doc.line(leftMargin, logoBoxY + 16, pageWidth - rightMargin, logoBoxY + 16);
+    };
+
+    drawHeader(10);
+    let currentY = 29;
+
+    const drawSectionTitle = (title: string, y: number) => {
+      doc.setTextColor(14, 56, 44);
+      doc.setFontSize(9.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`| ${title}`, leftMargin, y);
+    };
+
+    // 2. IDENTITY Section
+    drawSectionTitle('IDENTITY', currentY);
+    currentY += 3;
+
+    // Photo Box (Left)
+    const photoBoxW = 28;
+    const photoBoxH = 34;
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineDashPattern([1.5, 1], 0);
+    doc.setFillColor(248, 250, 252);
+    doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
+    doc.setLineDashPattern([], 0);
+
+    doc.setTextColor(148, 163, 184);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
+
+    // Key-Value Grid (Right)
+    const gridX = leftMargin + photoBoxW + 3;
+    const identityBody = [
+      ['Ear tag', goat.tag_number || '—', 'Group', String(goat.group || '—')],
+      ['Breed', goat.breed || '—', 'Gender', goat.gender || '—'],
+      ['Date of birth', goat.dob || '—', 'Age', goat.dob ? calculateAgeSimple(goat.dob) : '—'],
+      ['Status', goat.status || 'Active', 'Origin', goat.seller_name || 'Born on farm'],
+      ['Dam', goat.dam_tag || '—', 'Sire', goat.sire_tag || '—'],
+    ];
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: gridX, right: rightMargin },
+      body: identityBody,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 7.5,
+        cellPadding: 1.6,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        valign: 'middle',
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 24, fillColor: [248, 250, 252] },
+        1: { textColor: [15, 23, 42], cellWidth: 52 },
+        2: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 24, fillColor: [248, 250, 252] },
+        3: { textColor: [15, 23, 42] },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 5;
+
+    // Optional: SALE RECORD
+    if (saleRecord) {
+      drawSectionTitle('SALE RECORD', currentY);
+      currentY += 2.5;
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: leftMargin, right: rightMargin },
+        head: [['SALE DATE', 'BUYER NAME', 'SALE PRICE', 'SALE WEIGHT', 'NOTES / RECEIPT']],
+        body: [[
+          saleRecord.date,
+          saleRecord.buyer,
+          saleRecord.price,
+          saleRecord.weight || '—',
+          saleRecord.notes || '—'
+        ]],
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.15 },
+        headStyles: { fillColor: [14, 56, 44], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+      });
+      currentY = (doc as any).lastAutoTable.finalY + 5;
+    }
+
+    // Optional: MORTALITY RECORD
+    if (mortalityRecord) {
+      drawSectionTitle('MORTALITY RECORD', currentY);
+      currentY += 2.5;
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: leftMargin, right: rightMargin },
+        head: [['DEATH DATE', 'CAUSE OF DEATH', 'AGE AT DEATH', 'DEATH WEIGHT', 'ATTENDING VET', 'POST-MORTEM NOTES']],
+        body: [[
+          mortalityRecord.date,
+          mortalityRecord.cause,
+          mortalityRecord.ageAtDeath,
+          mortalityRecord.weight || '—',
+          mortalityRecord.vet || '—',
+          mortalityRecord.notes || '—'
+        ]],
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.15 },
+        headStyles: { fillColor: [14, 56, 44], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+      });
+      currentY = (doc as any).lastAutoTable.finalY + 5;
+    }
+
+    // 3. WEIGHT RECORD Section
+    drawSectionTitle('WEIGHT RECORD', currentY);
+    currentY += 2.5;
+
+    const weightRows = weightRecords.map(w => [
+      String(w.no),
+      w.date,
+      w.weight,
+      w.change,
+      w.dailyGain,
+    ]);
+    while (weightRows.length < 4) {
+      weightRows.push(['', '', '', '', '']);
+    }
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: leftMargin, right: rightMargin },
+      head: [['NO', 'DATE', 'WEIGHT (KG)', 'CHANGE (KG)', 'DAILY GAIN (G)']],
+      body: weightRows,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 7,
+        cellPadding: 1.5,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.2,
+      },
+      columnStyles: {
+        0: { cellWidth: 12, halign: 'center' },
+        1: { cellWidth: 32 },
+        2: { cellWidth: 42 },
+        3: { cellWidth: 42 },
+        4: { halign: 'left' },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 5;
+
+    // 4. HEALTH RECORDS Section
+    drawSectionTitle('HEALTH RECORDS', currentY);
+    currentY += 2.5;
+
+    const healthRows = healthRecords.map(h => [
+      String(h.no),
+      h.date,
+      h.type,
+      h.details,
+      h.dose,
+      h.vet,
+      h.nextDue,
+    ]);
+    while (healthRows.length < 5) {
+      healthRows.push(['', '', '', '', '', '', '']);
+    }
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: leftMargin, right: rightMargin },
+      head: [['NO', 'DATE', 'TYPE', 'DETAILS / MEDICINE', 'DOSE', 'VET', 'NEXT DUE / END']],
+      body: healthRows,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 6.8,
+        cellPadding: 1.5,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7,
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 24 },
+        2: { cellWidth: 26 },
+        3: { cellWidth: 54 },
+        4: { cellWidth: 20 },
+        5: { cellWidth: 24 },
+        6: { halign: 'left' },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 5;
+
+    // Page break check for BREEDING RECORDS
+    if (currentY > pageHeight - 75) {
+      doc.addPage();
+      drawHeader(10);
+      currentY = 29;
+    }
+
+    // 5. BREEDING RECORDS Section
+    drawSectionTitle('BREEDING RECORDS', currentY);
+    currentY += 2.5;
+
+    const breedingRows = breedingRecords.map(b => [
+      String(b.no),
+      b.date,
+      b.stage,
+      b.partnerTag,
+      b.details,
+      b.expectedKidding,
+    ]);
+    while (breedingRows.length < 3) {
+      breedingRows.push(['', '', '', '', '', '']);
+    }
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: leftMargin, right: rightMargin },
+      head: [['NO', 'DATE', 'STAGE', 'PARTNER TAG', 'DETAILS / RESULT', 'EXPECTED KIDDING']],
+      body: breedingRows,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 6.8,
+        cellPadding: 1.5,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7,
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 24 },
+        2: { cellWidth: 26 },
+        3: { cellWidth: 28 },
+        4: { cellWidth: 56 },
+        5: { halign: 'left' },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 3.5;
+
+    // Sub-title: Kids born
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Kids born', leftMargin, currentY);
+    currentY += 2;
+
+    const kidsRows = kidsBorn.map(k => [
+      String(k.no),
+      k.date,
+      k.kidTag,
+      k.sex,
+      k.birthWeight,
+      k.status,
+    ]);
+    while (kidsRows.length < 3) {
+      kidsRows.push(['', '', '', '', '', '']);
+    }
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: leftMargin, right: rightMargin },
+      head: [['NO', 'DATE', 'KID TAG', 'SEX', 'BIRTH WEIGHT', 'STATUS']],
+      body: kidsRows,
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 6.8,
+        cellPadding: 1.5,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7,
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 32 },
+        2: { cellWidth: 36 },
+        3: { cellWidth: 26 },
+        4: { cellWidth: 36 },
+        5: { halign: 'left' },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 5;
+
+    // 6. Optional MILK PRODUCTION RECORD Section
+    if (milkRecords && milkRecords.length > 0) {
+      if (currentY > pageHeight - 50) {
+        doc.addPage();
+        drawHeader(10);
+        currentY = 29;
+      }
+      drawSectionTitle('MILK PRODUCTION RECORD', currentY);
+      currentY += 2.5;
+
+      const milkRows = milkRecords.map(m => [
+        String(m.no),
+        m.date,
+        m.morning,
+        m.evening,
+        m.total,
+        m.recordedBy,
+      ]);
+
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: leftMargin, right: rightMargin },
+        head: [['NO', 'DATE', 'MORNING (L)', 'EVENING (L)', 'TOTAL (L)', 'RECORDED BY']],
+        body: milkRows,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 6.8,
+          cellPadding: 1.5,
+          lineColor: [203, 213, 225],
+          lineWidth: 0.15,
+          textColor: [30, 41, 59],
+        },
+        headStyles: {
+          fillColor: [14, 56, 44],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 7,
+        },
+      });
+    }
+
+    const safeFilename = `Goat-${goat.tag_number || 'Record'}-Information.pdf`;
+    doc.save(safeFilename);
+    return true;
+  } catch (err) {
+    console.error('Failed to export Goat Information PDF:', err);
+    return false;
+  }
+};
+
+const calculateAgeSimple = (dobString?: string): string => {
+  if (!dobString) return '—';
+  const birth = new Date(dobString);
+  if (isNaN(birth.getTime())) return '—';
+  const now = new Date();
+  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+  if (now.getDate() < birth.getDate()) months--;
+  if (months < 0) return 'Newborn';
+  if (months < 1) {
+    const days = Math.floor((now.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24));
+    return `${Math.max(1, days)} days`;
+  }
+  if (months < 12) return `${months} mos`;
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
+  return `${years} yrs${remainingMonths > 0 ? ` ${remainingMonths}m` : ''}`;
+};
+
+export interface SalesReportPDFOptions {
+  sales: SaleRecord[];
+  goats?: GoatRecord[];
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  dateStr?: string;
+  periodStr?: string;
+  filename?: string;
+}
+
+/**
+ * Directly downloads the official Sales Report PDF document (.pdf)
+ * matching exact template from user reference (image_a252565c.png):
+ * - Direct file download (no HTML file, no print dialog)
+ * - Header: [Logo] Lula Farm / farmlula7@gmail.com / Sidindi, Kenya | SALES REPORT / Date: ... / Period: ...
+ * - Forest green dividing bar (#0e382c)
+ * - 7 columns: NO | DATE | GOAT TAG | BUYER NAME | BUYING PRICE (KES) | SALE PRICE (KES) | PROFIT / LOSS (KES)
+ * - Soft green fill for profit (#dcfce7), soft red fill for loss (#fee2e2)
+ * - Blank grid rows padded up to at least 4 rows
+ * - Totals footer row with pale green fill (#ecfdf5) and bold totals
+ */
+export const exportSalesReportPDF = (options: SalesReportPDFOptions): boolean => {
+  try {
+    const {
+      sales,
+      goats = [],
+      farmName = 'Lula Farm',
+      userEmail = 'farmlula7@gmail.com',
+      farmLocation = 'Sidindi, Kenya',
+      farmLogo,
+      dateStr,
+      periodStr,
+      filename = 'sales_report',
+    } = options;
+
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+
+    const now = new Date();
+    const formattedDate =
+      dateStr ||
+      now.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    const formattedPeriod =
+      periodStr ||
+      `01 Nov ${now.getFullYear()} – 30 Nov ${now.getFullYear()}`;
+
+    const drawHeader = () => {
+      // 1. Logo box on left
+      const logoBoxX = leftMargin;
+      const logoBoxY = 10;
+      const logoBoxW = 14;
+      const logoBoxH = 14;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(logoBoxX, logoBoxY, logoBoxW, logoBoxH, 2.5, 2.5, 'FD');
+
+      if (farmLogo && farmLogo.startsWith('data:image')) {
+        try {
+          doc.addImage(farmLogo, 'PNG', logoBoxX + 1, logoBoxY + 1, logoBoxW - 2, logoBoxH - 2);
+        } catch {
+          doc.setTextColor(71, 85, 105);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
+        }
+      } else {
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
+      }
+
+      // 2. Farm Information
+      const infoX = logoBoxX + logoBoxW + 4;
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(farmName, infoX, logoBoxY + 4.5);
+
+      doc.setTextColor(13, 148, 136);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(userEmail, infoX, logoBoxY + 9);
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text(farmLocation, infoX, logoBoxY + 13);
+
+      // 3. Document Title, Date & Period on Right
+      const rightX = pageWidth - rightMargin;
+      doc.setTextColor(14, 56, 44);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('SALES REPORT', rightX, logoBoxY + 4.5, { align: 'right' });
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date: ${formattedDate}`, rightX, logoBoxY + 9.2, { align: 'right' });
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Period: ${formattedPeriod}`, rightX, logoBoxY + 13.5, { align: 'right' });
+
+      // 4. Forest Green Divider Bar
+      doc.setDrawColor(14, 56, 44);
+      doc.setLineWidth(0.7);
+      doc.line(leftMargin, 27, rightX, 27);
+    };
+
+    drawHeader();
+
+    const goatMap = new Map(goats.map(g => [(g.tag_number || '').trim().toUpperCase(), g]));
+    let totalBuying = 0;
+    let totalSale = 0;
+
+    const tableBody = sales.map((s, idx) => {
+      const cleanTag = (s.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+      const matchedGoat = goatMap.get(cleanTag) || goats.find(g => g.id === s.goat_id);
+      const buyingPrice = Number(s.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      const salePrice = Number(s.price) || 0;
+      const profitLoss = s.profit_loss !== undefined ? Number(s.profit_loss) : (salePrice - buyingPrice);
+
+      totalBuying += buyingPrice;
+      totalSale += salePrice;
+
+      const d = s.sale_date ? new Date(s.sale_date) : new Date();
+      const dateText = !isNaN(d.getTime())
+        ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : (s.sale_date || '—');
+
+      const profitLossText = profitLoss >= 0 ? `+${profitLoss.toLocaleString()}` : `${profitLoss.toLocaleString()}`;
+
+      return [
+        String(idx + 1),
+        dateText,
+        cleanTag || s.goat_id,
+        s.buyer_name || '—',
+        buyingPrice > 0 ? buyingPrice.toLocaleString() : '0',
+        salePrice.toLocaleString(),
+        profitLossText,
+      ];
+    });
+
+    // Pad blank rows up to at least 4 rows to match reference image template
+    while (tableBody.length < 4) {
+      tableBody.push(['', '', '', '', '', '', '']);
+    }
+
+    const totalProfitLoss = totalSale - totalBuying;
+    const totalProfitLossText = totalProfitLoss >= 0 ? `+${totalProfitLoss.toLocaleString()}` : `${totalProfitLoss.toLocaleString()}`;
+
+    autoTable(doc, {
+      startY: 30,
+      head: [['NO', 'DATE', 'GOAT TAG', 'BUYER NAME', 'BUYING PRICE\n(KES)', 'SALE PRICE\n(KES)', 'PROFIT / LOSS\n(KES)']],
+      body: tableBody,
+      foot: [[
+        { content: 'TOTALS', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', textColor: [14, 56, 44] } },
+        { content: totalBuying.toLocaleString(), styles: { halign: 'right', fontStyle: 'bold', textColor: [14, 56, 44] } },
+        { content: totalSale.toLocaleString(), styles: { halign: 'right', fontStyle: 'bold', textColor: [14, 56, 44] } },
+        { content: totalProfitLossText, styles: { halign: 'right', fontStyle: 'bold', textColor: [14, 56, 44] } },
+      ]],
+      theme: 'grid',
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.5,
+        cellPadding: { top: 2.8, bottom: 2.8, left: 2.5, right: 2.5 },
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        valign: 'middle',
+        textColor: [15, 23, 42],
+      },
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8.5,
+        lineColor: [14, 56, 44],
+        lineWidth: 0.15,
+        valign: 'middle',
+      },
+      footStyles: {
+        fillColor: [236, 253, 245], // #ecfdf5
+        textColor: [14, 56, 44],
+        fontStyle: 'bold',
+        fontSize: 9,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.2,
+        valign: 'middle',
+      },
+      columnStyles: {
+        0: { halign: 'center', cellWidth: 12 }, // NO
+        1: { halign: 'left', cellWidth: 32 }, // DATE
+        2: { halign: 'left', fontStyle: 'bold', cellWidth: 32 }, // GOAT TAG
+        3: { halign: 'left', cellWidth: 70 }, // BUYER NAME
+        4: { halign: 'right', cellWidth: 41 }, // BUYING PRICE
+        5: { halign: 'right', cellWidth: 41 }, // SALE PRICE
+        6: { halign: 'right', fontStyle: 'bold', cellWidth: 41 }, // PROFIT / LOSS
+      },
+      didParseCell: (data) => {
+        if (data.section === 'head') {
+          if (data.column.index === 0) data.cell.styles.halign = 'center';
+          else if (data.column.index >= 4) data.cell.styles.halign = 'right';
+        }
+        if (data.section === 'body') {
+          if (data.column.index === 6) {
+            const rawVal = String(data.cell.raw || '').trim();
+            if (rawVal.startsWith('+')) {
+              data.cell.styles.fillColor = [220, 252, 231]; // Soft green #dcfce7
+              data.cell.styles.textColor = [21, 128, 61]; // #15803d
+            } else if (rawVal.startsWith('-')) {
+              data.cell.styles.fillColor = [254, 226, 226]; // Soft pink/red #fee2e2
+              data.cell.styles.textColor = [185, 28, 28]; // #b91c1c
+            }
+          }
+        }
+      },
+      didDrawPage: (data) => {
+        if (data.pageNumber > 1) {
+          drawHeader();
+        }
+        const totalPages = (doc as any).internal.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.text(
+          `Page ${data.pageNumber} of ${totalPages}`,
+          pageWidth / 2,
+          pageHeight - 6,
+          { align: 'center' }
+        );
+      },
+      margin: { top: 30, left: leftMargin, right: rightMargin, bottom: 12 },
+    });
+
+    const dateSuffix = new Date().toISOString().split('T')[0];
+    const safeFilename = `${filename || 'sales_report'}-${dateSuffix}.pdf`;
+    doc.save(safeFilename);
+    return true;
+  } catch (err) {
+    console.error('Failed to export Sales Report PDF directly:', err);
+    return false;
+  }
+};
+
+

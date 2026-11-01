@@ -87,6 +87,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   };
 
   // Format current date for document header
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
   const todayFormatted = useMemo(() => {
     return new Date().toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -532,62 +533,69 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   if (!isOpen || !currentGoat) return null;
 
   // Handler for Direct PDF Export matching image_67feab13.png
-  const handleDownloadPDF = () => {
-    exportGoatInformationPDF({
-      goat: currentGoat,
-      weightRecords: weightRecordHistory,
-      healthRecords: goatHealthRecords.map(h => ({
-        no: h.no,
-        date: h.date,
-        type: h.type,
-        details: h.details,
-        dose: h.dose,
-        vet: h.vet,
-        nextDue: h.nextDue,
-      })),
-      breedingRecords: goatBreedingRecords.map(b => ({
-        no: b.no,
-        date: b.date,
-        stage: b.stage,
-        partnerTag: b.partnerTag,
-        details: b.details,
-        expectedKidding: b.expectedKidding,
-      })),
-      kidsBorn: allOffspringList.map(k => ({
-        no: k.no,
-        date: k.date,
-        kidTag: k.kidTag,
-        sex: k.sex,
-        birthWeight: k.birthWeight,
-        status: k.status,
-      })),
-      saleRecord: goatSaleRecord
-        ? {
-            date: formatDateDisplay(goatSaleRecord.sale_date),
-            buyer: goatSaleRecord.buyer_name,
-            price: formatCurrency(goatSaleRecord.price),
-            weight: currentGoat.weight_kg ? `${currentGoat.weight_kg} kg` : undefined,
-            notes: goatSaleRecord.profit_loss !== undefined
-              ? `Profit/Loss: ${goatSaleRecord.profit_loss >= 0 ? '+' : ''}${formatCurrency(goatSaleRecord.profit_loss)}`
-              : 'Completed farm sale',
-          }
-        : null,
-      mortalityRecord: goatMortalityRecord
-        ? {
-            date: formatDateDisplay(goatMortalityRecord.death_date),
-            cause: goatMortalityRecord.death_cause,
-            ageAtDeath: goatMortalityRecord.death_age || calculateAge(currentGoat.dob),
-            weight: goatMortalityRecord.death_weight_kg ? `${goatMortalityRecord.death_weight_kg} kg` : undefined,
-            vet: goatMortalityRecord.death_examiner || goatMortalityRecord.attended_by || undefined,
-            notes: goatMortalityRecord.post_mortem_notes || goatMortalityRecord.death_notes || undefined,
-          }
-        : null,
-      milkRecords: goatMilkRecords,
-      farmName: 'Lula Farm',
-      userEmail: 'farmlula7@gmail.com',
-      farmLocation: 'Sidindi, Kenya',
-      exportDateStr: todayFormatted,
-    });
+  const handleDownloadPDF = async () => {
+    try {
+      setIsExportingPDF(true);
+      await exportGoatInformationPDF({
+        goat: currentGoat,
+        weightRecords: weightRecordHistory,
+        healthRecords: goatHealthRecords.map(h => ({
+          no: h.no,
+          date: h.date,
+          type: h.type,
+          details: h.details,
+          dose: h.dose,
+          vet: h.vet,
+          nextDue: h.nextDue,
+        })),
+        breedingRecords: goatBreedingRecords.map(b => ({
+          no: b.no,
+          date: b.date,
+          stage: b.stage,
+          partnerTag: b.partnerTag,
+          details: b.details,
+          expectedKidding: b.expectedKidding,
+        })),
+        kidsBorn: allOffspringList.map(k => ({
+          no: k.no,
+          date: k.date,
+          kidTag: k.kidTag,
+          sex: k.sex,
+          birthWeight: k.birthWeight,
+          status: k.status,
+        })),
+        saleRecord: goatSaleRecord
+          ? {
+              date: formatDateDisplay(goatSaleRecord.sale_date),
+              buyer: goatSaleRecord.buyer_name,
+              price: formatCurrency(goatSaleRecord.price),
+              weight: currentGoat.weight_kg ? `${currentGoat.weight_kg} kg` : undefined,
+              notes: goatSaleRecord.profit_loss !== undefined
+                ? `Profit/Loss: ${goatSaleRecord.profit_loss >= 0 ? '+' : ''}${formatCurrency(goatSaleRecord.profit_loss)}`
+                : 'Completed farm sale',
+            }
+          : null,
+        mortalityRecord: goatMortalityRecord
+          ? {
+              date: formatDateDisplay(goatMortalityRecord.death_date),
+              cause: goatMortalityRecord.death_cause,
+              ageAtDeath: goatMortalityRecord.death_age || calculateAge(currentGoat.dob),
+              weight: goatMortalityRecord.death_weight_kg ? `${goatMortalityRecord.death_weight_kg} kg` : undefined,
+              vet: goatMortalityRecord.death_examiner || goatMortalityRecord.attended_by || undefined,
+              notes: goatMortalityRecord.post_mortem_notes || goatMortalityRecord.death_notes || undefined,
+            }
+          : null,
+        milkRecords: goatMilkRecords,
+        farmName: user?.farm_name || 'Lula Farm',
+        userEmail: user?.email || 'farmlula7@gmail.com',
+        farmLocation: user?.location || 'Sidindi, Kenya',
+        farmLogo: user?.logo_url || '/images/nav/profile.jpg',
+        goatPhoto: currentGoat.photo_url || animalPhoto,
+        exportDateStr: todayFormatted,
+      });
+    } finally {
+      setIsExportingPDF(false);
+    }
   };
 
   const handlePrint = () => {
@@ -735,12 +743,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
 
             <button
               type="button"
+              disabled={isExportingPDF}
               onClick={handleDownloadPDF}
-              className="px-2.5 py-1 rounded-lg bg-[#0e382c] hover:bg-[#13493a] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-lg bg-[#0e382c] hover:bg-[#13493a] disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
               title="Directly download official PDF dossier"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
+              <Download className={`w-3.5 h-3.5 ${isExportingPDF ? 'animate-bounce' : ''}`} />
+              <span>{isExportingPDF ? 'Downloading...' : 'Download PDF'}</span>
             </button>
 
             <button

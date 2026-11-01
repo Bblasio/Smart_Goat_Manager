@@ -17,6 +17,73 @@ import {
   resolveGoatPrice,
 } from './excelExport';
 
+/**
+ * Utility to load an image from URL or path and convert it to a base64 Data URL
+ * so that jsPDF can embed it reliably without blank boxes.
+ */
+export const loadImageAsDataUrl = (url?: string, timeoutMs = 3000): Promise<string | null> => {
+  if (!url) return Promise.resolve(null);
+  if (url.startsWith('data:image/')) return Promise.resolve(url);
+
+  return new Promise((resolve) => {
+    let finished = false;
+    const finish = (result: string | null) => {
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
+        resolve(result);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      finish(null);
+    }, timeoutMs);
+
+    try {
+      const img = new Image();
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        img.crossOrigin = 'anonymous';
+      }
+
+      const processImg = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const width = img.naturalWidth || img.width || 300;
+          const height = img.naturalHeight || img.height || 300;
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish(null);
+            return;
+          }
+          const isPng = url.toLowerCase().includes('.png');
+          if (!isPng) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const mimeType = isPng ? 'image/png' : 'image/jpeg';
+          const dataUrl = canvas.toDataURL(mimeType, 0.95);
+          finish(dataUrl);
+        } catch {
+          finish(null);
+        }
+      };
+
+      img.onload = processImg;
+      img.onerror = () => finish(null);
+      img.src = url;
+
+      if (img.complete && img.naturalWidth > 0) {
+        processImg();
+      }
+    } catch {
+      finish(null);
+    }
+  });
+};
+
 export interface PDFExportOptions {
   title: string;
   subtitle?: string;
@@ -516,6 +583,7 @@ export interface GoatInformationPDFOptions {
   userEmail?: string;
   farmLocation?: string;
   farmLogo?: string;
+  goatPhoto?: string;
   exportDateStr?: string;
 }
 
@@ -533,7 +601,7 @@ export interface GoatInformationPDFOptions {
  * - Kids born sub-table (#0e382c head): NO | DATE | KID TAG | SEX | BIRTH WEIGHT | STATUS
  * - | MILK PRODUCTION RECORD (if doe has milk logs)
  */
-export const exportGoatInformationPDF = (options: GoatInformationPDFOptions): boolean => {
+export const exportGoatInformationPDF = async (options: GoatInformationPDFOptions): Promise<boolean> => {
   try {
     const {
       goat,
@@ -548,8 +616,30 @@ export const exportGoatInformationPDF = (options: GoatInformationPDFOptions): bo
       userEmail = 'farmlula7@gmail.com',
       farmLocation = 'Sidindi, Kenya',
       farmLogo,
+      goatPhoto,
       exportDateStr,
     } = options;
+
+    // 1. Resolve and preload Farm Logo
+    let logoDataUrl = await loadImageAsDataUrl(farmLogo);
+    if (!logoDataUrl) {
+      logoDataUrl = await loadImageAsDataUrl('/images/nav/profile.jpg');
+    }
+    if (!logoDataUrl) {
+      logoDataUrl = await loadImageAsDataUrl('/lula-goat.png');
+    }
+
+    // 2. Resolve and preload Goat/Breed Photo
+    const isKid = Boolean(goat.dob && (Date.now() - new Date(goat.dob).getTime()) < 180 * 24 * 60 * 60 * 1000);
+    const defaultPhoto = isKid
+      ? '/images/nav/breeding.jpg'
+      : goat.gender === 'Female'
+      ? '/images/nav/doe.jpg'
+      : '/images/landing_hero_goat.jpg';
+    let photoDataUrl = await loadImageAsDataUrl(goatPhoto || goat.photo_url);
+    if (!photoDataUrl) {
+      photoDataUrl = await loadImageAsDataUrl(defaultPhoto);
+    }
 
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -576,27 +666,28 @@ export const exportGoatInformationPDF = (options: GoatInformationPDFOptions): bo
     const drawHeader = (startY = 10) => {
       const logoBoxX = leftMargin;
       const logoBoxY = startY;
-      const logoBoxW = 13;
-      const logoBoxH = 13;
+      const logoBoxW = 14;
+      const logoBoxH = 14;
 
       doc.setDrawColor(203, 213, 225);
-      doc.setFillColor(248, 250, 252);
+      doc.setFillColor(255, 255, 255);
       doc.roundedRect(logoBoxX, logoBoxY, logoBoxW, logoBoxH, 2, 2, 'FD');
 
-      if (farmLogo && farmLogo.startsWith('data:image')) {
+      if (logoDataUrl) {
         try {
-          doc.addImage(farmLogo, 'PNG', logoBoxX + 1, logoBoxY + 1, logoBoxW - 2, logoBoxH - 2);
+          const logoFormat = logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+          doc.addImage(logoDataUrl, logoFormat, logoBoxX + 0.6, logoBoxY + 0.6, logoBoxW - 1.2, logoBoxH - 1.2);
         } catch {
           doc.setTextColor(71, 85, 105);
           doc.setFontSize(8);
           doc.setFont('helvetica', 'bold');
-          doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8, { align: 'center' });
+          doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
         }
       } else {
         doc.setTextColor(71, 85, 105);
         doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
-        doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8, { align: 'center' });
+        doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
       }
 
       const infoX = logoBoxX + logoBoxW + 3;
@@ -650,15 +741,31 @@ export const exportGoatInformationPDF = (options: GoatInformationPDFOptions): bo
     const photoBoxW = 28;
     const photoBoxH = 34;
     doc.setDrawColor(203, 213, 225);
-    doc.setLineDashPattern([1.5, 1], 0);
     doc.setFillColor(248, 250, 252);
-    doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
-    doc.setLineDashPattern([], 0);
 
-    doc.setTextColor(148, 163, 184);
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
+    if (photoDataUrl) {
+      try {
+        doc.roundedRect(leftMargin, currentY, photoBoxW, photoBoxH, 1.5, 1.5, 'FD');
+        const photoFormat = photoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+        doc.addImage(photoDataUrl, photoFormat, leftMargin + 0.6, currentY + 0.6, photoBoxW - 1.2, photoBoxH - 1.2);
+      } catch {
+        doc.setLineDashPattern([1.5, 1], 0);
+        doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
+        doc.setLineDashPattern([], 0);
+        doc.setTextColor(148, 163, 184);
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
+      }
+    } else {
+      doc.setLineDashPattern([1.5, 1], 0);
+      doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
+      doc.setLineDashPattern([], 0);
+      doc.setTextColor(148, 163, 184);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
+    }
 
     // Key-Value Grid (Right)
     const gridX = leftMargin + photoBoxW + 3;

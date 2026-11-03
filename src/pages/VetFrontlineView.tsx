@@ -7,8 +7,11 @@ import {
   FarmTaskItem,
   BreedingRecord,
 } from '../types';
+import { AnimalRecordDetailModal } from '../components/AnimalRecordDetailModal';
 import {
   Stethoscope,
+  Scale,
+  Package,
   CalendarCheck,
   Calendar,
   Search,
@@ -48,6 +51,10 @@ export const VetFrontlineView: React.FC = () => {
     setActiveRole,
     logout,
     goats,
+    addGoat,
+    addGoatWeightRecord,
+    addMedication,
+    restockMedication,
     breeding,
     farmTasks,
     toggleTaskDone,
@@ -73,7 +80,7 @@ export const VetFrontlineView: React.FC = () => {
   const [goatSearchQuery, setGoatSearchQuery] = useState('');
   const [kidSearchQuery, setKidSearchQuery] = useState('');
 
-  // 5 Vertical Record Action Pages
+  // 6 Vertical Record Action Pages
   type VetRecordAction = 'health' | 'quarantine' | 'ultrasound' | 'death' | 'vaccination' | 'buck_check';
   const [activeRecordAction, setActiveRecordAction] = useState<VetRecordAction | null>(null);
   const [selectedMortalityTag, setSelectedMortalityTag] = useState<string | null>(null);
@@ -81,6 +88,11 @@ export const VetFrontlineView: React.FC = () => {
   // Kidding Modal for Vet Record Birth
   const [isKiddingModalOpen, setIsKiddingModalOpen] = useState(false);
   const [kiddingBreedingRecord, setKiddingBreedingRecord] = useState<BreedingRecord | null>(null);
+
+  // Full detail modal (AnimalRecordDetailModal)
+  const [fullDetailGoat, setFullDetailGoat] = useState<GoatRecord | null>(null);
+  const [newVetWeightVal, setNewVetWeightVal] = useState<number>(0);
+  const [newVetWeightDate, setNewVetWeightDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
 
   const vetName = activeStaffUser?.full_name || 'Veterinary Officer';
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -502,6 +514,45 @@ export const VetFrontlineView: React.FC = () => {
     return goats.filter(g => g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation);
   }, [goats]);
 
+  const handleVetSaveGoatWeight = async (goat: GoatRecord, weight: number, date?: string) => {
+    if (weight <= 0) {
+      showToast('Please enter a valid weight', 'error');
+      return;
+    }
+    const weighDate = date || todayStr;
+    await addGoatWeightRecord(goat.id, weight, weighDate);
+    showToast(`Weight recorded: ${weight} kg for #${goat.tag_number.replace(/^#+/, '')} (${weighDate})`, 'success');
+  };
+
+  const handleVetSaveKidWeight = async (kid: KidGrowthRecord, weight: number, date?: string) => {
+    if (weight <= 0) {
+      showToast('Please enter a valid weight', 'error');
+      return;
+    }
+    const weighDate = date || todayStr;
+    const cleanTag = kid.kid_tag.trim().toUpperCase();
+    let matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === cleanTag);
+    if (!matchingGoat) {
+      await addGoat({
+        tag_number: kid.kid_tag,
+        name: kid.kid_name || `Kid ${kid.kid_tag.replace(/^#+/, '')}`,
+        breed: kid.breed || 'Galla',
+        gender: kid.gender,
+        dob: kid.dob,
+        weight_kg: weight,
+        dam_tag: kid.dam_tag,
+        sire_tag: kid.sire_tag,
+        status: 'Active',
+        group: 'Nursery',
+      });
+      matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === cleanTag);
+    }
+    if (matchingGoat) {
+      await addGoatWeightRecord(matchingGoat.id, weight, weighDate);
+    }
+    showToast(`Weight recorded: ${weight} kg for #${kid.kid_tag.replace(/^#+/, '')} (${weighDate})`, 'success');
+  };
+
   const RECORD_ACTION_MENU = useMemo(() => [
     {
       id: 'health' as const,
@@ -536,7 +587,7 @@ export const VetFrontlineView: React.FC = () => {
       label: 'Vaccinate',
       icon: Syringe,
       circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
-      badge: scheduledVaccinations.length > 0 ? scheduledVaccinations.length : 2,
+      badge: scheduledVaccinations.length,
     },
     {
       id: 'buck_check' as const,
@@ -678,6 +729,9 @@ export const VetFrontlineView: React.FC = () => {
           setSelectedGoatProfile(null);
           setSelectedKidProfile(null);
           setActiveRecordAction(null);
+        }}
+        onSelectGoatRecord={(goat) => {
+          setFullDetailGoat(goat);
         }}
         onNavigateToHealth={(animalTag, animal) => {
           if (animal.rawGoat) {
@@ -1155,8 +1209,106 @@ export const VetFrontlineView: React.FC = () => {
                           {selectedGoatProfile.breed} · {selectedGoatProfile.gender} · {formatGoatAge(selectedGoatProfile.dob)}
                         </p>
                       </div>
-                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 self-start">
-                        Status: {selectedGoatProfile.status || 'Active'}
+                      <div className="flex items-center gap-2">
+                        <div className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 self-start">
+                          Status: {selectedGoatProfile.status || 'Active'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setFullDetailGoat(selectedGoatProfile)}
+                          className="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 border border-stone-200 dark:border-stone-700"
+                        >
+                          <span>Full Dossier</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Exact Inline Weigh-in Bar */}
+                    <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                        <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">New Weigh-in:</span>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
+                          Date:
+                          <input
+                            type="date"
+                            value={newVetWeightDate}
+                            onChange={e => setNewVetWeightDate(e.target.value)}
+                            className="px-2 py-1 bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono text-stone-900 dark:text-stone-100"
+                            required
+                          />
+                        </label>
+                        <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
+                          Weight (kg):
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            placeholder="e.g. 28.5"
+                            value={newVetWeightVal || ''}
+                            onChange={e => setNewVetWeightVal(parseFloat(e.target.value) || 0)}
+                            className="w-24 px-2 py-1 bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono text-stone-900 dark:text-stone-100"
+                            required
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleVetSaveGoatWeight(selectedGoatProfile, newVetWeightVal, newVetWeightDate)}
+                          className="px-3.5 py-1.5 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Save &amp; Calculate</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Weight Record Table (NO, DATE, WEIGHT (KG), CHANGE (KG), DAILY GAIN (G)) */}
+                    <div className="space-y-2 pt-2">
+                      <div className="text-xs font-bold text-[#0e382c] dark:text-emerald-400 tracking-wider flex items-center gap-1.5">
+                        <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
+                        <span>WEIGHT RECORD</span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-stone-700">
+                          <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+                            <tr>
+                              <th className="px-3 py-2 text-center w-12 border-r border-emerald-900">NO</th>
+                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
+                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">WEIGHT (KG)</th>
+                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">CHANGE (KG)</th>
+                              <th className="px-3 py-2 text-left">DAILY GAIN (G)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 dark:divide-stone-800">
+                            {(selectedGoatProfile.weight_logs && selectedGoatProfile.weight_logs.length > 0
+                              ? selectedGoatProfile.weight_logs
+                              : selectedGoatProfile.weight_kg
+                              ? [{ id: 'b', date: selectedGoatProfile.created_at ? selectedGoatProfile.created_at.split('T')[0] : '2026-10-31', weight_kg: selectedGoatProfile.weight_kg }]
+                              : []
+                            ).map((log, idx) => (
+                              <tr key={log.id || idx} className="hover:bg-slate-50 dark:hover:bg-stone-800/40">
+                                <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
+                                  {log.date}
+                                </td>
+                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
+                                  {log.weight_kg} kg
+                                </td>
+                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
+                                  {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
+                                </td>
+                                <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
+                                  {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   </div>
@@ -1198,7 +1350,7 @@ export const VetFrontlineView: React.FC = () => {
                           return (
                             <div
                               key={goat.id}
-                              onClick={() => handleSelectGoatProfile(goat)}
+                              onClick={() => setFullDetailGoat(goat)}
                               className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
@@ -1324,6 +1476,47 @@ export const VetFrontlineView: React.FC = () => {
                         </p>
                       </div>
                     )}
+
+                    {/* Exact Inline Weigh-in Bar */}
+                    <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                        <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">New Weigh-in:</span>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
+                          Date:
+                          <input
+                            type="date"
+                            value={newVetWeightDate}
+                            onChange={e => setNewVetWeightDate(e.target.value)}
+                            className="px-2 py-1 bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono text-stone-900 dark:text-stone-100"
+                            required
+                          />
+                        </label>
+                        <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
+                          Weight (kg):
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            placeholder="e.g. 5.5"
+                            value={newVetWeightVal || ''}
+                            onChange={e => setNewVetWeightVal(parseFloat(e.target.value) || 0)}
+                            className="w-24 px-2 py-1 bg-white dark:bg-stone-850 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono text-stone-900 dark:text-stone-100"
+                            required
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleVetSaveKidWeight(selectedKidProfile, newVetWeightVal, newVetWeightDate)}
+                          className="px-3.5 py-1.5 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Save &amp; Calculate</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   /* Kids List */
@@ -1364,7 +1557,28 @@ export const VetFrontlineView: React.FC = () => {
                           return (
                             <div
                               key={kid.id}
-                              onClick={() => handleSelectKidProfile(kid)}
+                              onClick={() => {
+                                const cleanTag = kid.kid_tag.replace(/^#+/, '').trim().toUpperCase();
+                                const matched = goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag);
+                                if (matched) {
+                                  setFullDetailGoat(matched);
+                                } else {
+                                   setFullDetailGoat({
+                                    id: kid.id,
+                                    tag_number: kid.kid_tag,
+                                    name: kid.kid_name || `Kid #${kid.kid_tag.replace(/^#+/, '')}`,
+                                    breed: kid.breed || 'Galla',
+                                    gender: (kid.gender as any) || 'Female',
+                                    dob: kid.dob,
+                                    weight_kg: kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg || 4,
+                                    dam_tag: kid.dam_tag,
+                                    sire_tag: kid.sire_tag,
+                                    status: 'Active',
+                                    group: 'Nursery',
+                                    created_at: kid.created_at || kid.dob,
+                                  });
+                                }
+                              }}
                               className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
@@ -1722,6 +1936,21 @@ export const VetFrontlineView: React.FC = () => {
           }}
         />
       )}
+
+      {/* Global Animal Record Detail Modal for Vet (Exact same profile & weigh-in view as owners) */}
+      <AnimalRecordDetailModal
+        isOpen={Boolean(fullDetailGoat)}
+        onClose={() => setFullDetailGoat(null)}
+        goat={fullDetailGoat}
+        onSelectGoatByTag={(tagNumber) => {
+          const target = goats.find(
+            g => (g.tag_number || '').replace(/^#+/, '').trim().toLowerCase() === tagNumber.replace(/^#+/, '').trim().toLowerCase()
+          );
+          if (target) {
+            setFullDetailGoat(target);
+          }
+        }}
+      />
     </div>
   );
 };

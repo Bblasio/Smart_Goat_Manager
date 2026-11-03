@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { FarmProvider, useFarm } from './context/FarmContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
@@ -32,7 +32,8 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { MobileTabletInstallPopup } from './components/MobileTabletInstallPopup';
 import { AppFooter } from './components/AppFooter';
 import { RecordType, AppView, GoatRecord } from './types';
-import { getFarmNotifications } from './utils/notificationHelper';
+import { getFarmNotifications, getRoleSpecificAlerts, triggerDeviceNotification, RoleFarmAlert } from './utils/notificationHelper';
+import { IncomingNotificationPopup } from './components/IncomingNotificationPopup';
 import { UnitsProvider } from './context/UnitsContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PageContentSkeleton } from './components/PageContentSkeleton';
@@ -61,7 +62,9 @@ const MainLayout: React.FC = () => {
     recordsLoaded,
     vaccinationEvents,
     sales,
+    expenses,
     quarantineRecords,
+    farmInputs,
   } = useFarm();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
@@ -113,12 +116,84 @@ const MainLayout: React.FC = () => {
     ]
   );
 
-  // Active un-dismissed alerts for today
+  // Role-specific alerts count for notification badge
+  const roleAlerts = useMemo(() => {
+    return getRoleSpecificAlerts(
+      activeRole,
+      goats,
+      breeding,
+      health,
+      feeds,
+      medications,
+      fodder,
+      farmTasks || [],
+      vaccinationEvents,
+      sales,
+      expenses,
+      quarantineRecords,
+      farmInputs
+    );
+  }, [
+    activeRole,
+    goats,
+    breeding,
+    health,
+    feeds,
+    medications,
+    fodder,
+    farmTasks,
+    vaccinationEvents,
+    sales,
+    expenses,
+    quarantineRecords,
+    farmInputs,
+  ]);
+
+  // Active alerts count for bell badge
   const todayAlertCount = useMemo(() => {
-    return notifications.todayNotifications.filter(
-      n => !dismissedNotificationIds.includes(n.id)
-    ).length;
-  }, [notifications.todayNotifications, dismissedNotificationIds]);
+    try {
+      const stored = localStorage.getItem('sgm_cleared_role_alerts');
+      const clearedIds: string[] = stored ? JSON.parse(stored) : [];
+      return roleAlerts.filter(a => !clearedIds.includes(a.id)).length;
+    } catch {
+      return roleAlerts.length;
+    }
+  }, [roleAlerts, isNotificationModalOpen]);
+
+  // Track incoming alerts: completely silent upon login, triggers sound & popup only on new alerts received after login
+  const prevAlertIdsRef = useRef<Set<string> | null>(null);
+  const wasAuthenticatedRef = useRef<boolean>(isAuthenticated);
+  const [incomingNotificationPopup, setIncomingNotificationPopup] = useState<RoleFarmAlert | null>(null);
+
+  useEffect(() => {
+    // If not authenticated, reset alert ref and close any popup
+    if (!isAuthenticated) {
+      prevAlertIdsRef.current = null;
+      wasAuthenticatedRef.current = false;
+      setIncomingNotificationPopup(null);
+      return;
+    }
+
+    const currentIds = new Set(roleAlerts.map(a => a.id));
+
+    // When logging in / first load after authentication, SILENTLY sync alerts without playing chime or showing popup
+    if (!wasAuthenticatedRef.current) {
+      wasAuthenticatedRef.current = true;
+      prevAlertIdsRef.current = currentIds;
+      return;
+    }
+
+    // Only fire for brand new alerts received AFTER the user is already authenticated and active
+    if (prevAlertIdsRef.current !== null) {
+      const incoming = roleAlerts.filter(a => !prevAlertIdsRef.current!.has(a.id));
+      if (incoming.length > 0) {
+        const latest = incoming[0];
+        triggerDeviceNotification(latest.title, latest.description);
+        setIncomingNotificationPopup(latest);
+      }
+    }
+    prevAlertIdsRef.current = currentIds;
+  }, [roleAlerts, isAuthenticated]);
 
   const handleDismissNotification = (id: string) => {
     setDismissedNotificationIds(prev => {
@@ -674,6 +749,13 @@ const MainLayout: React.FC = () => {
         onDismiss={handleDismissNotification}
         onDismissAllToday={handleDismissAllToday}
         onNavigate={handleNavigate}
+      />
+
+      {/* In-App Real-Time Notification Pop-up Banner */}
+      <IncomingNotificationPopup
+        notification={incomingNotificationPopup}
+        onClose={() => setIncomingNotificationPopup(null)}
+        onOpenCenter={() => setIsNotificationModalOpen(true)}
       />
 
       {/* Offline connectivity indicator banner */}

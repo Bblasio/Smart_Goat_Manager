@@ -52,6 +52,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
   onSave,
   item,
 }) => {
+  const { currency } = useUnits();
   const [name, setName] = useState('');
   const [category, setCategory] = useState<MachineryCategory>('Farm Machinery & Vehicles');
   const [status, setStatus] = useState<MachineryStatus>('Operational');
@@ -121,190 +122,243 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-8">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400">
-              <Wrench className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                {item ? 'Edit Machinery / Equipment' : 'Add Machinery or Equipment'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Tractors, chaff cutters, milking kits, tools &amp; spare parts
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+        {/* Modal Header */}
+        <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold tracking-tight text-white">
+              {item ? 'Edit Machinery / Equipment' : 'Add Machinery or Equipment'}
+            </h3>
+            <p className="text-xs text-emerald-100/80 mt-0.5">
+              Tractors, chaff cutters, milking kits, tools &amp; spare parts
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Equipment / Machinery Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Chaff Cutter 5HP Electric, Milking Machine 2-Bucket, Tool Set"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-[#0F6E56] outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Category *
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value as MachineryCategory)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-[#0F6E56] outline-none"
-              >
-                {MACHINERY_CATEGORIES.map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+        {/* Modal Form */}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+          {/* SECTION 1: Equipment Details */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Equipment Details
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Operating Status *
-              </label>
-              <select
-                value={status}
-                onChange={e => setStatus(e.target.value as MachineryStatus)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-[#0F6E56] outline-none"
-              >
-                {MACHINERY_STATUSES.map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Equipment / Machinery Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="e.g., Chaff Cutter 5HP Electric, Milking Machine 2-Bucket, Tool Set"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Model / Serial / Tag #
-              </label>
-              <input
-                type="text"
-                value={modelOrSerial}
-                onChange={e => setModelOrSerial(e.target.value)}
-                placeholder="e.g. CC-300 Heavy Duty or SN-884920"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Category <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value as MachineryCategory)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                >
+                  {MACHINERY_CATEGORIES.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Quantity Units *
-              </label>
-              <input
-                type="number"
-                min="1"
-                required
-                value={quantity}
-                onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Operating Status <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={status}
+                  onChange={e => setStatus(e.target.value as MachineryStatus)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                >
+                  {MACHINERY_STATUSES.map(s => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Purchase Date
-              </label>
-              <input
-                type="date"
-                value={purchaseDate}
-                onChange={e => setPurchaseDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
+          {/* SECTION 2: Identification & Allocation */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Identification &amp; Allocation
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Cost ($)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={purchaseCost}
-                onChange={e => setPurchaseCost(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Model / Serial / Tag #
+                </label>
+                <input
+                  type="text"
+                  value={modelOrSerial}
+                  onChange={e => setModelOrSerial(e.target.value)}
+                  placeholder="e.g., CC-300 / SN-884920"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                />
+              </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Storage Location
-              </label>
-              <input
-                type="text"
-                value={storageLocation}
-                onChange={e => setStorageLocation(e.target.value)}
-                placeholder="Shed / Barn"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Quantity Units <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={quantity}
+                  onChange={e => setQuantity(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-bold font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Storage Location
+                </label>
+                <input
+                  type="text"
+                  value={storageLocation}
+                  onChange={e => setStorageLocation(e.target.value)}
+                  placeholder="e.g., Main Equipment Shed"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Assigned Staff / Operator
+                </label>
+                <input
+                  type="text"
+                  value={assignedTo}
+                  onChange={e => setAssignedTo(e.target.value)}
+                  placeholder="e.g., Farm Staff / John"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Photo / Image URL (Optional)
-            </label>
-            <input
-              type="url"
-              value={photoUrl}
-              onChange={e => setPhotoUrl(e.target.value)}
-              placeholder="https://example.com/equipment-photo.jpg"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-            />
+          {/* SECTION 3: Procurement & Valuation */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Procurement &amp; Valuation
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Purchase Date
+                </label>
+                <input
+                  type="date"
+                  value={purchaseDate}
+                  onChange={e => setPurchaseDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Purchase Cost ({currency})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={purchaseCost}
+                  onChange={e => setPurchaseCost(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Maintenance Notes / Specifications
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              placeholder="e.g. Next blade sharpening due in 3 months. 3-phase power."
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none resize-none"
-            />
+          {/* SECTION 4: Additional Information */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Additional Information
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Photo / Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={photoUrl}
+                  onChange={e => setPhotoUrl(e.target.value)}
+                  placeholder="https://example.com/equipment-photo.jpg"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Maintenance Notes / Specifications
+                </label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  placeholder="e.g., Next blade sharpening due in 3 months. 3-phase power."
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2.5">
+          {/* Modal Actions Footer */}
+          <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? 'Saving...' : item ? 'Update Equipment' : 'Add Equipment'}
+              {isSubmitting ? 'Saving...' : item ? 'Update Equipment' : 'Save Equipment'}
             </button>
           </div>
         </form>
@@ -340,6 +394,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
   item,
 }) => {
   const { suppliers } = useFarm();
+  const { currency } = useUnits();
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FarmInputCategory>('Fertilizer');
   const [quantity, setQuantity] = useState('50');
@@ -417,240 +472,292 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-8">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
-              <Sprout className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                {item ? 'Edit Farm Input' : 'Add Farm Input Stock'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Fertilizers, seeds, pesticides &amp; crop supplies
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+        {/* Modal Header */}
+        <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold tracking-tight text-white">
+              {item ? 'Edit Farm Input' : 'Add Farm Input Stock'}
+            </h3>
+            <p className="text-xs text-emerald-100/80 mt-0.5">
+              Fertilizers, seeds, pesticides &amp; crop supplies
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Input Product Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. CAN 26% Nitrogen Fertilizer, Certified Rhodes Grass Seed"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Category *
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value as FarmInputCategory)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              >
-                {INPUT_CATEGORIES.map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+        {/* Modal Form */}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+          {/* SECTION 1: Input Product Details */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Input Product Details
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Batch / Lot #
-              </label>
-              <input
-                type="text"
-                value={batchNumber}
-                onChange={e => setBatchNumber(e.target.value)}
-                placeholder="e.g. BAT-2026-X"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Stock Quantity *
-              </label>
-              <input
-                type="number"
-                required
-                min="0"
-                step="0.01"
-                value={quantity}
-                onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Unit *
-              </label>
-              <select
-                value={unit}
-                onChange={e => setUnit(e.target.value as FarmInputUnit)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              >
-                {INPUT_UNITS.map(u => (
-                  <option key={u} value={u}>{u}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Safety Threshold
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={minThreshold}
-                onChange={e => setMinThreshold(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Cost Per Unit ($)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={costPerUnit}
-                onChange={e => setCostPerUnit(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Expiry Date
-              </label>
-              <input
-                type="date"
-                value={expiryDate}
-                onChange={e => setExpiryDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Storage Location
-              </label>
-              <input
-                type="text"
-                value={storageLocation}
-                onChange={e => setStorageLocation(e.target.value)}
-                placeholder="Store Room A"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Supplier (Select from Suppliers Module)
-            </label>
-            {suppliers && suppliers.length > 0 ? (
-              <select
-                value={supplier}
-                onChange={e => setSupplier(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
-              >
-                <option value="">-- Choose Supplier from Suppliers Module --</option>
-                {suppliers.map(s => (
-                  <option key={s.id} value={s.name}>
-                    {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
-                  </option>
-                ))}
-                {supplier && !suppliers.some(s => s.name === supplier) && (
-                  <option value={supplier}>{supplier} (Custom)</option>
-                )}
-              </select>
-            ) : (
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Input Product Name <span className="text-rose-500">*</span>
+                </label>
                 <input
                   type="text"
-                  value={supplier}
-                  onChange={e => setSupplier(e.target.value)}
-                  placeholder="e.g. Kenya Seed Company, Local Siaya Agrovet"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+                  required
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="e.g., CAN 26% Nitrogen Fertilizer, Certified Rhodes Grass Seed, Neem Oil"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
                 />
-                <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                  Tip: Register your vendors in the <strong>Suppliers</strong> module to select them from a dropdown here.
-                </p>
               </div>
-            )}
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Category <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value as FarmInputCategory)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                >
+                  {INPUT_CATEGORIES.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Active Ingredient / Formulation
+                </label>
+                <input
+                  type="text"
+                  value={activeIngredient}
+                  onChange={e => setActiveIngredient(e.target.value)}
+                  placeholder="e.g., 26% N, Azadirachtin 0.03%, Bacillus thuringiensis"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Active Ingredient / Application Notes
-            </label>
-            <input
-              type="text"
-              value={activeIngredient}
-              onChange={e => setActiveIngredient(e.target.value)}
-              placeholder="e.g. 26% N, Azadirachtin 0.03%"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-            />
+          {/* SECTION 2: Quantity & Stock Management */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Quantity &amp; Stock Management
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Stock Quantity <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="0.01"
+                  value={quantity}
+                  onChange={e => setQuantity(e.target.value)}
+                  placeholder="e.g., 50"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-bold font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Unit of Measure <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={unit}
+                  onChange={e => setUnit(e.target.value as FarmInputUnit)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-medium cursor-pointer"
+                >
+                  {INPUT_UNITS.map(u => (
+                    <option key={u} value={u}>{u}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Safety Low-Stock Alert
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={minThreshold}
+                  onChange={e => setMinThreshold(e.target.value)}
+                  placeholder="e.g., 10"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Photo / Image URL (Optional)
-            </label>
-            <input
-              type="url"
-              value={photoUrl}
-              onChange={e => setPhotoUrl(e.target.value)}
-              placeholder="https://example.com/farm-input-photo.jpg"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-            />
+          {/* SECTION 3: Procurement & Storage */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Procurement &amp; Storage
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Cost Per Unit ({currency})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={costPerUnit}
+                  onChange={e => setCostPerUnit(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Expiry Date
+                </label>
+                <input
+                  type="date"
+                  value={expiryDate}
+                  onChange={e => setExpiryDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Storage Location
+                </label>
+                <input
+                  type="text"
+                  value={storageLocation}
+                  onChange={e => setStorageLocation(e.target.value)}
+                  placeholder="e.g., Store Room A, Chemical Cabinet"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Batch / Lot Code
+                </label>
+                <input
+                  type="text"
+                  value={batchNumber}
+                  onChange={e => setBatchNumber(e.target.value)}
+                  placeholder="e.g., BAT-2026-X"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Supplier / Vendor
+                </label>
+                {suppliers && suppliers.length > 0 ? (
+                  <select
+                    value={supplier}
+                    onChange={e => setSupplier(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  >
+                    <option value="">-- Choose Supplier from Suppliers Module --</option>
+                    {suppliers.map(s => (
+                      <option key={s.id} value={s.name}>
+                        {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
+                      </option>
+                    ))}
+                    {supplier && !suppliers.some(s => s.name === supplier) && (
+                      <option value={supplier}>{supplier} (Custom)</option>
+                    )}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={supplier}
+                    onChange={e => setSupplier(e.target.value)}
+                    placeholder="e.g., Kenya Seed Company, Local Siaya Agrovet"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                  />
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2.5">
+          {/* SECTION 4: Additional Information */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Additional Information
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Photo / Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={photoUrl}
+                  onChange={e => setPhotoUrl(e.target.value)}
+                  placeholder="https://example.com/farm-input-photo.jpg"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Application Notes &amp; Guidelines
+                </label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  placeholder="e.g., Apply 50kg per acre during secondary weeding; wear personal protective gear."
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Modal Actions Footer */}
+          <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? 'Saving...' : item ? 'Update Input Stock' : 'Add Input Stock'}
+              {isSubmitting ? 'Saving...' : item ? 'Update Input Stock' : 'Save Input Stock'}
             </button>
           </div>
         </form>
@@ -712,24 +819,36 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
   const exceedsStock = mode === 'use' && parsedAmount > item.quantity;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 animate-in fade-in zoom-in-95 duration-150">
-        <h3 className="text-base font-bold text-stone-900 dark:text-white">
-          {mode === 'use' ? 'Record Input Consumption' : 'Restock Input Item'}
-        </h3>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-          {item.name} • Available: {item.quantity} {item.unit}
-        </p>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+        {/* Modal Header */}
+        <div className="bg-[#0e382c] px-5 sm:px-6 py-4 flex items-center justify-between text-white">
+          <div>
+            <h3 className="text-base font-bold tracking-tight text-white">
+              {mode === 'use' ? 'Record Input Consumption' : 'Restock Input Item'}
+            </h3>
+            <p className="text-xs text-emerald-100/80 mt-0.5 truncate max-w-[220px] sm:max-w-[260px]">
+              {item.name} • Available: {item.quantity} {item.unit}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Quantity to {mode === 'use' ? 'Consume' : 'Add'} ({item.unit}) *
+              <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
+                Quantity to {mode === 'use' ? 'Consume' : 'Add'} ({item.unit}) <span className="text-rose-500">*</span>
               </label>
               {mode === 'use' && (
-                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  Available: {item.quantity} {item.unit}
+                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  Stock: {item.quantity} {item.unit}
                 </span>
               )}
             </div>
@@ -741,14 +860,14 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               max={mode === 'use' ? item.quantity : undefined}
               value={amount}
               onChange={e => setAmount(e.target.value)}
-              className={`w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56] ${
+              className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border rounded-xl text-stone-900 dark:text-stone-100 font-bold font-mono outline-none transition-all ${
                 exceedsStock
                   ? 'border-rose-500 text-rose-700 bg-rose-50/40'
-                  : 'border-stone-200 dark:border-stone-700'
+                  : 'border-stone-200 dark:border-stone-700 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c]'
               }`}
             />
             {exceedsStock && (
-              <p className="text-[11px] text-rose-600 font-semibold mt-1">
+              <p className="text-xs text-rose-600 font-semibold mt-1">
                 Cannot exceed available stock of {item.quantity} {item.unit}
               </p>
             )}
@@ -756,8 +875,8 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
 
           {mode === 'restock' && (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Cost per Unit ({currency}) — Auto-records Farm Expense
+              <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
+                Cost per Unit ({currency})
               </label>
               <input
                 type="number"
@@ -766,7 +885,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
                 value={cost}
                 onChange={e => setCost(e.target.value)}
                 placeholder={item.cost_per_unit ? String(item.cost_per_unit) : 'e.g. 1200'}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all"
               />
               {(() => {
                 const qtyVal = parseFloat(amount) || 0;
@@ -777,8 +896,8 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
                     ? Number(item.cost_per_unit)
                     : 0;
                 return effectiveCost > 0 && qtyVal > 0 ? (
-                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                    Will add {formatCurrency(Math.round(qtyVal * effectiveCost))} to farm expenses (Farm Inputs).
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                    Auto-records {formatCurrency(Math.round(qtyVal * effectiveCost))} to farm expenses.
                   </p>
                 ) : null;
               })()}
@@ -786,7 +905,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+            <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
               Reason / Destination Notes
             </label>
             <input
@@ -794,23 +913,23 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder={mode === 'use' ? 'e.g. Applied to Pasture Plot 2' : 'e.g. Purchased from Agrovet'}
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all"
             />
           </div>
 
-          <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+          <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+              className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || exceedsStock || parsedAmount <= 0}
-              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Processing...' : mode === 'use' ? 'Deduct Stock' : 'Confirm Restock'}
             </button>
@@ -885,206 +1004,244 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-8">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                Log Stock Movement
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Purchases, stock received, issues, consumption, adjustments &amp; transfers
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+        {/* Modal Header */}
+        <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold tracking-tight text-white">
+              Log Stock Movement
+            </h3>
+            <p className="text-xs text-emerald-100/80 mt-0.5">
+              Purchases, stock received, issues, consumption, adjustments &amp; transfers
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Movement Type *
-              </label>
-              <select
-                value={movementType}
-                onChange={e => setMovementType(e.target.value as StockMovementType)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
-              >
-                {MOVEMENT_TYPES.map(t => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
+        {/* Modal Form */}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+          {/* SECTION 1: Movement Classification */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Movement Classification
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Category *
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value as any)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              >
-                <option value="Feeds & Supplements">Feeds & Supplements</option>
-                <option value="Machinery & Equipment">Machinery & Equipment</option>
-                <option value="Farm Inputs">Farm Inputs</option>
-                <option value="Fodder">Fodder</option>
-                <option value="Medications">Medications</option>
-              </select>
-            </div>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Movement Type <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={movementType}
+                  onChange={e => setMovementType(e.target.value as StockMovementType)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                >
+                  {MOVEMENT_TYPES.map(t => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Item Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={itemName}
-              onChange={e => setItemName(e.target.value)}
-              placeholder="e.g. Dairy Goat Pellets 50kg, Mineral Lick Block, Tractor Fuel"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0F6E56]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Quantity *
-              </label>
-              <input
-                type="number"
-                required
-                min="0.01"
-                step="0.01"
-                value={quantity}
-                onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Unit *
-              </label>
-              <input
-                type="text"
-                required
-                value={unit}
-                onChange={e => setUnit(e.target.value)}
-                placeholder="kg, bags, units"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Date *
-              </label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Inventory Category <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value as any)}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                >
+                  <option value="Feeds & Supplements">Feeds & Supplements</option>
+                  <option value="Machinery & Equipment">Machinery & Equipment</option>
+                  <option value="Farm Inputs">Farm Inputs</option>
+                  <option value="Fodder">Fodder</option>
+                  <option value="Medications">Medications</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Reference / PO #
-              </label>
-              <input
-                type="text"
-                value={referenceNo}
-                onChange={e => setReferenceNo(e.target.value)}
-                placeholder="e.g. PO-8940 or INV-102"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
+          {/* SECTION 2: Item & Quantity Tracking */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Item &amp; Quantity Tracking
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Handled By (Staff)
+            <div className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Item Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={itemName}
+                  onChange={e => setItemName(e.target.value)}
+                  placeholder="e.g., Dairy Goat Pellets 50kg, Mineral Lick Block, Tractor Fuel"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Quantity <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0.01"
+                    step="0.01"
+                    value={quantity}
+                    onChange={e => setQuantity(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-bold font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Unit <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={unit}
+                    onChange={e => setUnit(e.target.value)}
+                    placeholder="kg, bags, units"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Date <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={date}
+                    onChange={e => setDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 3: Custody & Locations */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Custody &amp; Locations
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Reference / PO #
+                </label>
+                <input
+                  type="text"
+                  value={referenceNo}
+                  onChange={e => setReferenceNo(e.target.value)}
+                  placeholder="e.g., PO-8940 or INV-102"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Handled By (Staff)
+                </label>
+                <input
+                  type="text"
+                  value={handledBy}
+                  onChange={e => setHandledBy(e.target.value)}
+                  placeholder="Staff member name"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Source Location
+                </label>
+                <input
+                  type="text"
+                  value={fromLocation}
+                  onChange={e => setFromLocation(e.target.value)}
+                  placeholder="Where it came from"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                  Destination Location
+                </label>
+                <input
+                  type="text"
+                  value={toLocation}
+                  onChange={e => setToLocation(e.target.value)}
+                  placeholder="Where it is stored or used"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 4: Additional Information */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                Additional Information
+              </h4>
+              <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                Movement Notes / Purpose
               </label>
-              <input
-                type="text"
-                value={handledBy}
-                onChange={e => setHandledBy(e.target.value)}
-                placeholder="Staff Member name"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                placeholder="e.g., Regular monthly replenishment for flock nutrition."
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Source Location
-              </label>
-              <input
-                type="text"
-                value={fromLocation}
-                onChange={e => setFromLocation(e.target.value)}
-                placeholder="Where it came from"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                Destination Location
-              </label>
-              <input
-                type="text"
-                value={toLocation}
-                onChange={e => setToLocation(e.target.value)}
-                placeholder="Where it is stored or used"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Movement Notes / Purpose
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              placeholder="e.g. Regular monthly replenishment for flock nutrition"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white outline-none"
-            />
-          </div>
-
-          <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2.5">
+          {/* Modal Actions Footer */}
+          <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Recording...' : 'Record Movement'}
             </button>

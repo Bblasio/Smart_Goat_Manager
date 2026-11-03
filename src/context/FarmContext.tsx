@@ -4730,7 +4730,48 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addGoatWeightRecord = async (goatId: string, weightKg: number, date?: string, notes?: string) => {
-    const targetGoat = goats.find(g => g.id === goatId || g.tag_number.toLowerCase() === goatId.toLowerCase());
+    let targetGoat = goats.find(
+      g =>
+        g.id === goatId ||
+        g.tag_number.toLowerCase() === goatId.toLowerCase() ||
+        g.tag_number.replace(/^#+/, '').toLowerCase() === goatId.replace(/^#+/, '').toLowerCase()
+    );
+
+    if (!targetGoat) {
+      const kidRec = (kidGrowthRecords || []).find(
+        k =>
+          k.id === goatId ||
+          (k.kid_tag || '').toLowerCase() === goatId.toLowerCase() ||
+          (k.kid_tag || '').replace(/^#+/, '').toLowerCase() === goatId.replace(/^#+/, '').toLowerCase()
+      );
+      if (kidRec) {
+        const cleanTag = (kidRec.kid_tag || '').replace(/^#+/, '').trim();
+        await addGoat({
+          tag_number: cleanTag,
+          name: kidRec.kid_name || `Kid #${cleanTag}`,
+          breed: kidRec.breed || 'Galla',
+          gender: kidRec.gender,
+          dob: kidRec.dob,
+          weight_kg: Number(weightKg),
+          dam_tag: kidRec.dam_tag,
+          sire_tag: kidRec.sire_tag,
+          status: 'Active',
+          group: 'Nursery',
+        });
+        targetGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').toLowerCase() === cleanTag.toLowerCase()) || {
+          id: kidRec.id,
+          tag_number: cleanTag,
+          name: kidRec.kid_name,
+          breed: kidRec.breed || 'Galla',
+          gender: kidRec.gender,
+          dob: kidRec.dob,
+          weight_kg: Number(weightKg),
+          status: 'Active',
+          group: 'Nursery',
+        } as GoatRecord;
+      }
+    }
+
     if (!targetGoat) return;
     const weighDate = date || new Date().toISOString().split('T')[0];
     const existingLogs: GoatWeightLog[] = targetGoat.weight_logs ? [...targetGoat.weight_logs] : [];
@@ -4741,7 +4782,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (existingLogs.length === 0 && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
       if (isKid && targetGoat.dob) {
         // Kid: 1. Birth weight at birth date
-        const kidRec = (kidGrowthRecords || []).find(k => (k.kid_tag || '').toUpperCase() === targetGoat.tag_number.toUpperCase());
+        const kidRec = (kidGrowthRecords || []).find(
+          k => (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === targetGoat!.tag_number.replace(/^#+/, '').toUpperCase()
+        );
         const birthWt = kidRec?.birth_weight_kg ? Number(kidRec.birth_weight_kg) : 3.2;
         existingLogs.push({
           id: 'log-birth-' + targetGoat.id,
@@ -4793,6 +4836,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     await updateGoat(targetGoat.id, { weight_kg: Number(weightKg), weight_logs: existingLogs });
+
+    // Sync weight back to kid registry if kid
+    const matchingKid = (kidGrowthRecords || []).find(
+      k => (k.kid_tag || '').replace(/^#+/, '').toLowerCase() === targetGoat!.tag_number.replace(/^#+/, '').toLowerCase()
+    );
+    if (matchingKid) {
+      await updateKidGrowthRecord(matchingKid.id, {
+        thirty_day_weight_kg: Number(weightKg),
+      });
+    }
+
     await logActivity(
       `Weighed #${targetGoat.tag_number.replace(/^#+/, '')}: ${weightKg} kg`,
       'Task',

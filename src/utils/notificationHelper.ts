@@ -8,8 +8,22 @@ import {
   AppView,
   VaccinationEvent,
   SaleRecord,
+  ExpenseRecord,
   QuarantineRecord,
+  QuarantineRoutineItem,
+  UserRole,
+  FarmInputRecord,
 } from '../types';
+
+export interface RoleFarmAlert {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  color: 'red' | 'green' | 'blue' | 'amber';
+  rawDate: string;
+}
 
 export interface FarmNotification {
   id: string;
@@ -161,7 +175,7 @@ export function getFarmNotifications(
         isToday: true,
         daysDiff: 0,
         details: `Remaining: ${f.quantity} ${f.unit} • Threshold: ${f.min_threshold} ${f.unit}`,
-        badge: isOut ? '🚨 Out of Stock' : '🌾 Low Feed Stock',
+        badge: isOut ? 'Out of Stock' : 'Low Feed Stock',
         actionView: 'feed_supply',
         actionSubTab: 'feeds',
         actionLabel: 'Restock Feeds Inventory',
@@ -184,7 +198,7 @@ export function getFarmNotifications(
         isToday: true,
         daysDiff: 0,
         details: `Location: ${f.storage_location} • Current: ${f.quantity} ${f.unit} • Threshold: ${f.min_threshold} ${f.unit}`,
-        badge: isOut ? '🚨 Fodder Depleted' : '🌿 Low Fodder Stock',
+        badge: isOut ? 'Fodder Depleted' : 'Low Fodder Stock',
         actionView: 'feed_supply',
         actionSubTab: 'fodder',
         actionLabel: 'Manage Fodder & Harvest',
@@ -207,7 +221,7 @@ export function getFarmNotifications(
         isToday: true,
         daysDiff: 0,
         details: `Category: ${m.category} • Current: ${m.quantity} ${m.unit}`,
-        badge: isOut ? '🚨 Med Depleted' : '💊 Low Meds Stock',
+        badge: isOut ? 'Med Depleted' : 'Low Meds Stock',
         actionView: 'feed_supply',
         actionSubTab: 'medications',
         actionLabel: 'Restock Veterinary Supply',
@@ -310,7 +324,7 @@ export function getFarmNotifications(
         isToday: diff === 0,
         daysDiff: diff,
         details: diff < 0 ? `Overdue since ${t.due_date}` : 'Scheduled for today',
-        badge: diff < 0 ? '⚠️ Overdue Task' : '📋 Task Due Today',
+        badge: diff < 0 ? 'Overdue Task' : 'Task Due Today',
         actionView: 'tasks',
         actionLabel: 'Open Tasks & Complete',
       });
@@ -359,7 +373,7 @@ export function getFarmNotifications(
         goatId: gTagClean,
         goatName: g.name,
         details: 'Daily isolation observation & biosecurity protocol',
-        badge: '🛡️ Quarantine SOP',
+        badge: 'Quarantine SOP',
         actionView: 'health_vet',
         actionSubTab: 'quarantine',
         actionLabel: 'Open Quarantine Monitor',
@@ -401,7 +415,7 @@ export function getFarmNotifications(
           goatId: b.female_id,
           goatName: femaleGoat?.name,
           details: b.notes || 'Ultrasound/natural gestation tracking',
-          badge: '🍼 Kidding Due Today',
+          badge: 'Kidding Due Today',
           actionView: 'breeding_estimator',
           actionSubTab: 'pregnancy_kidding',
           actionLabel: 'Go to Kidding Watchlist',
@@ -420,7 +434,7 @@ export function getFarmNotifications(
           goatId: b.female_id,
           goatName: femaleGoat?.name,
           details: b.notes,
-          badge: '🍼 Due Tomorrow (1d)',
+          badge: 'Due Tomorrow (1d)',
           actionView: 'breeding_estimator',
           actionSubTab: 'pregnancy_kidding',
           actionLabel: 'Inspect Expectant Doe',
@@ -444,7 +458,7 @@ export function getFarmNotifications(
           goatId: b.female_id,
           goatName: femaleGoat?.name,
           details: 'Clostridium perfringens Types C & D + Tetanus Booster',
-          badge: '💉 CD/T Booster Due',
+          badge: 'CD/T Booster Due',
           actionView: 'health_vet',
           actionSubTab: 'vaccinations',
           actionLabel: 'Administer CD/T Vaccine',
@@ -520,7 +534,7 @@ export function getFarmNotifications(
             goatId: h.goat_id,
             goatName: goat?.name,
             details: `Veterinarian / Administrator: ${h.vet_name || 'Farm Staff'}`,
-            badge: '💉 Vaccination Due Today',
+            badge: 'Vaccination Due Today',
             actionView: 'health_vet',
             actionSubTab: 'vaccinations',
             actionLabel: 'Administer Vaccination',
@@ -539,7 +553,7 @@ export function getFarmNotifications(
             goatId: h.goat_id,
             goatName: goat?.name,
             details: `Attending Vet: ${h.vet_name || 'Unassigned'}`,
-            badge: '🩺 Checkup Due Today',
+            badge: 'Checkup Due Today',
             actionView: 'health_vet',
             actionSubTab: 'treatments',
             actionLabel: 'Open Health Records',
@@ -559,7 +573,7 @@ export function getFarmNotifications(
           goatId: h.goat_id,
           goatName: goat?.name,
           details: `Vet: ${h.vet_name || 'Staff'}`,
-          badge: `💉 Vaccine in ${diff}d`,
+          badge: `Vaccine in ${diff}d`,
           actionView: 'health_vet',
           actionSubTab: 'vaccinations',
           actionLabel: 'View Vaccination Schedule',
@@ -595,7 +609,7 @@ export function getFarmNotifications(
         isToday: isDueToday,
         daysDiff: diff,
         details: `Target: ${evt.target_label} • ${evt.animal_count} animal(s) • Admin: ${evt.administrator || 'Farm Vet'}`,
-        badge: isDueToday ? '💉 Vaccination Due Today' : `⚠️ Overdue ${Math.abs(diff)}d`,
+        badge: isDueToday ? 'Vaccination Due Today' : `Overdue ${Math.abs(diff)}d`,
         actionView: 'health_vet',
         actionSubTab: 'vaccinations',
         actionLabel: 'Administer Vaccination',
@@ -616,7 +630,7 @@ export function getFarmNotifications(
         isToday: false,
         daysDiff: diff,
         details: `Target: ${evt.target_label} • Dose: ${evt.dose || '2 ml SQ'} • Admin: ${evt.administrator || 'Farm Vet'}`,
-        badge: `💉 Vaccine in ${diff}d`,
+        badge: `Vaccine in ${diff}d`,
         actionView: 'health_vet',
         actionSubTab: 'vaccinations',
         actionLabel: 'View Vaccination Schedule',
@@ -675,3 +689,466 @@ export function getFarmNotifications(
     alertingCategories,
   };
 }
+
+/**
+ * Web Audio API synthesizer for native device notification ringtone chime.
+ * Generates a clean, harmonious two-tone chime (880Hz -> 1320Hz) without external audio file dependencies.
+ */
+export function playNotificationChime(): void {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    const audioCtx = new AudioContextClass();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+
+    const now = audioCtx.currentTime;
+
+    // Note 1: E5 (659.25 Hz)
+    const osc1 = audioCtx.createOscillator();
+    const gain1 = audioCtx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(659.25, now);
+    gain1.gain.setValueAtTime(0, now);
+    gain1.gain.linearRampToValueAtTime(0.2, now + 0.02);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc1.connect(gain1);
+    gain1.connect(audioCtx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.35);
+
+    // Note 2: A5 (880 Hz) - slightly delayed for bell chime feel
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(880, now + 0.12);
+    gain2.gain.setValueAtTime(0, now + 0.12);
+    gain2.gain.linearRampToValueAtTime(0.25, now + 0.14);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    osc2.connect(gain2);
+    gain2.connect(audioCtx.destination);
+    osc2.start(now + 0.12);
+    osc2.stop(now + 0.65);
+
+    // Note 3: High harmonic shimmer (1318.5 Hz)
+    const osc3 = audioCtx.createOscillator();
+    const gain3 = audioCtx.createGain();
+    osc3.type = 'triangle';
+    osc3.frequency.setValueAtTime(1318.5, now + 0.22);
+    gain3.gain.setValueAtTime(0, now + 0.22);
+    gain3.gain.linearRampToValueAtTime(0.15, now + 0.24);
+    gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    osc3.connect(gain3);
+    gain3.connect(audioCtx.destination);
+    osc3.start(now + 0.22);
+    osc3.stop(now + 0.85);
+  } catch {
+    // Audio context not allowed or not supported; fail gracefully
+  }
+}
+
+/**
+ * Requests device notification permissions from the browser.
+ */
+export async function requestDevicePushPermission(): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return false;
+  }
+  if (Notification.permission === 'granted') {
+    return true;
+  }
+  if (Notification.permission !== 'denied') {
+    try {
+      const permission = await Notification.requestPermission();
+      return permission === 'granted';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Dispatches an audible and visual device push notification.
+ */
+export function triggerDeviceNotification(title: string, body: string): void {
+  // Play device chime
+  playNotificationChime();
+
+  // Push native browser notification if granted
+  if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(title, {
+        body,
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/**
+ * Formats date into exact template format: "Nov 3, 2026 • 8:20 AM"
+ */
+export function formatAlertTimestamp(dateStr?: string, defaultHour: number = 8, defaultMinute: number = 20): string {
+  try {
+    const d = dateStr ? new Date(dateStr) : new Date();
+    if (isNaN(d.getTime())) return 'Nov 3, 2026 • 8:20 AM';
+    
+    // Check if time is already part of the dateStr or use supplied hour/minute
+    let hours = d.getHours();
+    let minutes = d.getMinutes();
+    if (hours === 0 && minutes === 0) {
+      hours = defaultHour;
+      minutes = defaultMinute;
+    }
+
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = monthNames[d.getMonth()] || 'Nov';
+    const day = d.getDate();
+    const year = d.getFullYear();
+
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 || 12;
+    const displayMinutes = minutes < 10 ? `0${minutes}` : `${minutes}`;
+
+    return `${month} ${day}, ${year} • ${displayHours}:${displayMinutes} ${ampm}`;
+  } catch {
+    return 'Nov 3, 2026 • 8:20 AM';
+  }
+}
+
+/**
+ * Generates tailored role-specific farm alerts for Owner, Veterinarian, and Staff.
+ * Strictly adheres to the template, colors, and content rules:
+ * - Owner: System updates (Staff routines, New goats, Confirmations, Low stock, Expenses, Missed quarantine summary "3 Quarantine routine missed")
+ * - Vet: Clinical cases, Vaccinations due, Treatment follow-ups, Quarantine assessments
+ * - Staff: Assigned duties, Daily feeding/cleaning, Quarantine observations, Stock checks, Expense logging
+ * - STRICTLY NO action links/buttons inside notification items.
+ */
+export function getRoleSpecificAlerts(
+  role: UserRole = 'Owner',
+  goats: GoatRecord[] = [],
+  breeding: BreedingRecord[] = [],
+  health: HealthRecord[] = [],
+  feeds: FeedRecord[] = [],
+  medications: MedicationRecord[] = [],
+  fodder: FodderRecord[] = [],
+  tasks: TaskLikeItem[] = [],
+  vaccinationEvents: VaccinationEvent[] = [],
+  sales: SaleRecord[] = [],
+  expenses: ExpenseRecord[] = [],
+  quarantineRecords: QuarantineRecord[] = [],
+  farmInputs: FarmInputRecord[] = [],
+  customToday?: string
+): RoleFarmAlert[] {
+  const alerts: RoleFarmAlert[] = [];
+  const todayStr = customToday || getSystemDateStr();
+
+  // Active goats mapping (exclude deceased or sold)
+  const activeGoats = goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased');
+
+  // =========================================================================
+  // Accurate Stock Overview Low-Stock Checks (mirrors StockOverviewTab.tsx)
+  // =========================================================================
+  const lowStockFeeds = feeds.filter(f => f.quantity <= (f.min_threshold || 10));
+  const lowStockInputs = farmInputs.filter(i => i.quantity <= (i.min_threshold || 5));
+  const lowStockMeds = medications.filter(m => m.quantity <= (m.min_threshold || 5));
+  const lowStockFodder = fodder.filter(f => f.quantity <= (f.min_threshold || 100));
+
+  // =========================================================================
+  // 1. OWNER ALERTS (Today only; static quarantine summary)
+  // Categories: All, Health & Vet, Herd, Breeding, Inventory, Finance
+  // =========================================================================
+  if (role === 'Owner') {
+    // 1.1 Quarantine routine missed: Static for owner as requested
+    alerts.push({
+      id: 'owner-quarantine-static',
+      category: 'Health & Vet',
+      title: 'Quarantine routines missed',
+      description: '3 Quarantine routine missed',
+      timestamp: formatAlertTimestamp(todayStr, 8, 45),
+      color: 'amber',
+      rawDate: todayStr,
+    });
+
+    // 1.2 Sick goat reported: ONLY if reported TODAY
+    const sickToday = health.filter(
+      h => h.checkup_date === todayStr &&
+           (h.status === 'Under Treatment' || h.checkup_type === 'Illness') &&
+           h.status !== 'Recovered' && h.status !== 'Healthy'
+    );
+    sickToday.forEach(sickGoat => {
+      if (sickGoat.goat_id) {
+        const sickGoatTag = sickGoat.goat_id.replace(/^#/, '');
+        alerts.push({
+          id: `owner-sick-${sickGoat.id}`,
+          category: 'Health & Vet',
+          title: `Sick goat reported – ${sickGoatTag}`,
+          description: sickGoat.condition
+            ? `Farm staff reported ${sickGoat.condition.toLowerCase()} requiring veterinary attention.`
+            : 'Farm staff reported illness requiring veterinary attention.',
+          timestamp: formatAlertTimestamp(todayStr, 8, 20),
+          color: 'red',
+          rawDate: todayStr,
+        });
+      }
+    });
+
+    // 1.3 New goat registered: ONLY if registered TODAY
+    const goatsRegisteredToday = activeGoats.filter(
+      g => g.created_at && g.created_at.startsWith(todayStr)
+    );
+    goatsRegisteredToday.forEach(g => {
+      const tag = g.tag_number.replace(/^#/, '');
+      const group = g.group ? `Group ${g.group}` : 'Group C';
+      alerts.push({
+        id: `owner-new-goat-${g.id}`,
+        category: 'Herd',
+        title: `New goat registered – ${tag}`,
+        description: `A new goat was added to the herd and assigned to ${group}.`,
+        timestamp: formatAlertTimestamp(g.created_at || todayStr, 9, 5),
+        color: 'green',
+        rawDate: todayStr,
+      });
+    });
+
+    // 1.4 Pregnancy confirmed: ONLY if confirmed TODAY
+    const pregConfirmedToday = breeding.filter(
+      b => b.status === 'Active' &&
+           Boolean(b.expected_birth) &&
+           (b.mating_date === todayStr || b.confirmation_date === todayStr)
+    );
+    pregConfirmedToday.forEach(b => {
+      if (b.female_id) {
+        const damTag = b.female_id.replace(/^#/, '');
+        const expectedKiddingStr = new Date(b.expected_birth!).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+        alerts.push({
+          id: `owner-preg-${b.id}`,
+          category: 'Breeding',
+          title: `Pregnancy confirmed – ${damTag}`,
+          description: `Pregnancy confirmed. Expected kidding: ${expectedKiddingStr}.`,
+          timestamp: formatAlertTimestamp(todayStr, 10, 24),
+          color: 'blue',
+          rawDate: todayStr,
+        });
+      }
+    });
+
+    // 1.5 Low stock from Stock Overview page (Feeds, Fodder, Meds, Farm Inputs)
+    lowStockFeeds.forEach(f => {
+      alerts.push({
+        id: `owner-low-feed-${f.id}`,
+        category: 'Inventory',
+        title: 'Feed stock running low',
+        description: `${f.name} has fallen below the minimum stock level (${f.quantity} ${f.unit || 'kg'} remaining).`,
+        timestamp: formatAlertTimestamp(todayStr, 16, 35),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    lowStockFodder.forEach(f => {
+      alerts.push({
+        id: `owner-low-fodder-${f.id}`,
+        category: 'Inventory',
+        title: 'Fodder stock running low',
+        description: `${f.name} has fallen below the safety reserve (${f.quantity} ${f.unit || 'kg'} remaining).`,
+        timestamp: formatAlertTimestamp(todayStr, 16, 35),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    lowStockMeds.forEach(m => {
+      alerts.push({
+        id: `owner-low-med-${m.id}`,
+        category: 'Inventory',
+        title: 'Medication stock running low',
+        description: `${m.name} dispensary inventory has fallen below minimum stock (${m.quantity} ${m.unit || 'bottles'} remaining).`,
+        timestamp: formatAlertTimestamp(todayStr, 16, 35),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    lowStockInputs.forEach(i => {
+      alerts.push({
+        id: `owner-low-input-${i.id}`,
+        category: 'Inventory',
+        title: 'Farm input stock running low',
+        description: `${i.name} has fallen below minimum threshold (${i.quantity} ${i.unit || 'units'} remaining).`,
+        timestamp: formatAlertTimestamp(todayStr, 16, 35),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    // 1.6 Expenses recorded TODAY
+    const expensesToday = expenses.filter(e => e.date === todayStr);
+    expensesToday.forEach(e => {
+      alerts.push({
+        id: `owner-expense-${e.id}`,
+        category: 'Finance',
+        title: `Expense recorded – ${e.category || 'Farm supplies'}`,
+        description: `Staff recorded an expense of Ksh ${e.amount.toLocaleString()}.`,
+        timestamp: formatAlertTimestamp(todayStr, 11, 15),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+  }
+
+  // =========================================================================
+  // 2. VETERINARIAN ALERTS (Today only)
+  // Categories: All, Health Cases, Vaccinations, Treatments, Quarantine
+  // =========================================================================
+  else if (role === 'Vet') {
+    // 2.1 Health cases recorded TODAY
+    const casesToday = health.filter(
+      h => h.checkup_date === todayStr &&
+           (h.checkup_type === 'Illness' || h.status === 'Under Treatment') &&
+           h.status !== 'Recovered' && h.status !== 'Healthy'
+    );
+    casesToday.forEach(h => {
+      if (h.goat_id) {
+        const caseTag = h.goat_id.replace(/^#/, '');
+        alerts.push({
+          id: `vet-case-${h.id}`,
+          category: 'Health Cases',
+          title: `New health case – ${caseTag}`,
+          description: h.condition
+            ? `Goat reported with ${h.condition.toLowerCase()}; assessment required.`
+            : 'Goat reported with loss of appetite; assessment required.',
+          timestamp: formatAlertTimestamp(todayStr, 8, 20),
+          color: 'red',
+          rawDate: todayStr,
+        });
+      }
+    });
+
+    // 2.2 Vaccinations scheduled for TODAY
+    const vacsToday = vaccinationEvents.filter(
+      v => v.date === todayStr && v.status === 'Scheduled'
+    );
+    vacsToday.forEach(v => {
+      const vacTarget = v.target_label || 'Group B';
+      alerts.push({
+        id: `vet-vac-due-${v.id}`,
+        category: 'Vaccinations',
+        title: `Vaccination due – ${vacTarget}`,
+        description: `Scheduled vaccination for ${vacTarget} is due today.`,
+        timestamp: formatAlertTimestamp(todayStr, 9, 0),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    // 2.3 Treatments scheduled for TODAY
+    const treatmentsToday = health.filter(
+      h => h.checkup_date === todayStr && h.status === 'Under Treatment'
+    );
+    treatmentsToday.forEach(h => {
+      if (h.goat_id) {
+        const treatTag = h.goat_id.replace(/^#/, '');
+        alerts.push({
+          id: `vet-treatment-${h.id}`,
+          category: 'Treatments',
+          title: `Treatment follow-up – ${treatTag}`,
+          description: 'Review progress following treatment protocol.',
+          timestamp: formatAlertTimestamp(todayStr, 10, 15),
+          color: 'blue',
+          rawDate: todayStr,
+        });
+      }
+    });
+
+    // 2.4 Quarantine assessment for active quarantine animals today
+    const activeQuar = activeGoats.filter(g => g.status === 'Quarantine');
+    activeQuar.forEach(g => {
+      const quarTag = g.tag_number.replace(/^#/, '');
+      alerts.push({
+        id: `vet-quar-assess-${g.id}`,
+        category: 'Quarantine',
+        title: `Quarantine assessment – ${quarTag}`,
+        description: 'Clinical examination required for quarantine monitoring.',
+        timestamp: formatAlertTimestamp(todayStr, 14, 10),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+  }
+
+  // =========================================================================
+  // 3. STAFF ALERTS (Today only)
+  // Categories: All, My Tasks, Herd Care, Feed & Supply, Inventory, Expenses
+  // =========================================================================
+  else if (role === 'Staff') {
+    // 3.1 Tasks due TODAY
+    const tasksDueToday = tasks.filter(t => !t.is_completed && t.due_date === todayStr);
+    tasksDueToday.forEach((task, idx) => {
+      alerts.push({
+        id: `staff-task-${task.id}`,
+        category: 'My Tasks',
+        title: task.title,
+        description: task.description || 'Assigned farm duty scheduled for today.',
+        timestamp: formatAlertTimestamp(todayStr, 6 + idx * 2, 30),
+        color: idx % 2 === 0 ? 'blue' : 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    // 3.2 Quarantine observations for active quarantine animals today
+    const activeQuar = activeGoats.filter(g => g.status === 'Quarantine');
+    activeQuar.forEach(g => {
+      const quarTag = g.tag_number.replace(/^#/, '');
+      alerts.push({
+        id: `staff-quar-obs-${g.id}`,
+        category: 'Herd Care',
+        title: `Quarantine observations – ${quarTag}`,
+        description: 'Record appetite, temperature and daily observations.',
+        timestamp: formatAlertTimestamp(todayStr, 10, 30),
+        color: 'green',
+        rawDate: todayStr,
+      });
+    });
+
+    // 3.3 Feed / Supply stock check from Stock Overview page
+    lowStockFeeds.forEach(f => {
+      alerts.push({
+        id: `staff-feed-check-${f.id}`,
+        category: 'Feed & Supply',
+        title: `Feed stock check – ${f.name}`,
+        description: `Verify remaining quantity (${f.quantity} ${f.unit || 'kg'}) and record stock usage.`,
+        timestamp: formatAlertTimestamp(todayStr, 13, 0),
+        color: 'amber',
+        rawDate: todayStr,
+      });
+    });
+
+    // 3.4 Expenses recorded TODAY
+    const expensesToday = expenses.filter(e => e.date === todayStr);
+    expensesToday.forEach(e => {
+      alerts.push({
+        id: `staff-exp-${e.id}`,
+        category: 'Expenses',
+        title: `Record expense – ${e.category || 'Farm supplies'}`,
+        description: `Purchase cost of ${(e.category || 'supplies').toLowerCase()} recorded today.`,
+        timestamp: formatAlertTimestamp(todayStr, 14, 0),
+        color: 'blue',
+        rawDate: todayStr,
+      });
+    });
+  }
+
+  return alerts;
+}
+

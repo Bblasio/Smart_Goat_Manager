@@ -21,6 +21,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   Sparkles,
+  UserPlus,
+  RotateCw,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 
@@ -64,6 +66,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   const [isAddStaffModalOpen, setIsAddStaffModalOpen] = useState(false);
   const [isEditWorkerModalOpen, setIsEditWorkerModalOpen] = useState(false);
   const [editingWorkerId, setEditingWorkerId] = useState<string | null>(null);
+  const [showModalPassword, setShowModalPassword] = useState(true);
 
   const [staffForm, setStaffForm] = useState<{
     full_name: string;
@@ -588,21 +591,22 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
         />
       )}
 
-      {/* Add / Edit Staff Modal */}
+      {/* Add / Edit Staff Modal matching screenshot */}
       {(isAddStaffModalOpen || isEditWorkerModalOpen) && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-xl shadow-2xl p-6 sm:p-7 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 sticky top-0 bg-white dark:bg-stone-900 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#dcf3e7] text-[#0e5c3e] flex items-center justify-center shrink-0">
+                  <UserPlus className="w-6 h-6 stroke-[2]" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                    {isEditWorkerModalOpen ? 'Edit Staff Profile & Privileges' : 'Add Staff Member & Assign Privileges'}
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+                    {isEditWorkerModalOpen ? 'Edit Staff Member' : 'Add Staff Member'}
                   </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Assign login credentials and operational permissions for the farm
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Create login credentials and assign a system role.
                   </p>
                 </div>
               </div>
@@ -613,18 +617,22 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                   setIsEditWorkerModalOpen(false);
                   setEditingWorkerId(null);
                 }}
-                className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg cursor-pointer"
+                className="p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg cursor-pointer"
+                aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveStaffForm} className="space-y-4">
-              {/* 1. Personal Identity */}
+            <form onSubmit={handleSaveStaffForm} className="space-y-4 pt-1">
+              {/* 1. STAFF INFORMATION */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">1. Staff Information</h4>
+                <div className="w-full bg-[#dcf3e7] dark:bg-[#0e382c]/40 text-[#0e5c3e] dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider">
+                  1. STAFF INFORMATION
+                </div>
+
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
                     Full Name *
                   </label>
                   <input
@@ -633,13 +641,13 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     value={staffForm.full_name}
                     onChange={e => setStaffForm(prev => ({ ...prev, full_name: e.target.value }))}
                     placeholder="e.g. Samuel Kipchoge"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
                       Phone Contact
                     </label>
                     <input
@@ -647,32 +655,34 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.phone}
                       onChange={e => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
                       placeholder="+254 7..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
                       Assigned Station / Barn
                     </label>
                     <input
                       type="text"
                       value={staffForm.location}
                       onChange={e => setStaffForm(prev => ({ ...prev, location: e.target.value }))}
-                      placeholder="e.g. Barn 1 - Breeding Section"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      placeholder="Barn 1 - Production"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* 2. System Login Credentials */}
-              <div className="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
-                <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">2. System Login Credentials</h4>
+              {/* 2. SYSTEM LOGIN CREDENTIALS */}
+              <div className="space-y-3">
+                <div className="w-full bg-[#dcf3e7] dark:bg-[#0e382c]/40 text-[#0e5c3e] dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider">
+                  2. SYSTEM LOGIN CREDENTIALS
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
                       Staff Username / Login ID
                     </label>
                     <input
@@ -680,15 +690,12 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.username}
                       onChange={e => setStaffForm(prev => ({ ...prev, username: e.target.value }))}
                       placeholder="e.g. samuel"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                     />
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                      Short sign-in identifier (optional fallback to email prefix).
-                    </p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
                       Staff Email Address *
                     </label>
                     <input
@@ -697,129 +704,81 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.email}
                       onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
                       placeholder="e.g. samuel@farm.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                     />
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                      Primary system email identifier for sign-in.
-                    </p>
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                    <label className="block text-xs font-bold text-gray-900 dark:text-gray-200">
                       Assigned Login Password *
                     </label>
                     <button
                       type="button"
                       onClick={handleGeneratePassword}
-                      className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-[#0e5c3e] dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <Sparkles className="w-3 h-3" />
+                      <RotateCw className="w-3.5 h-3.5" />
                       <span>Generate Password</span>
                     </button>
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={staffForm.password || ''}
-                    onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                    placeholder="e.g. password123"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                  />
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                    The staff member will use this password to enter this farm account.
-                  </p>
-                </div>
-              </div>
-
-              {/* 3. System Role */}
-              <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800">
-                <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">3. System Role (RBAC)</h4>
-                <select
-                  value={staffForm.role}
-                  onChange={e => {
-                    const newRole = e.target.value as UserRole;
-                    setStaffForm(prev => ({ ...prev, role: newRole }));
-                    if (newRole === 'Staff') {
-                      applyPermissionPreset('staff');
-                    } else if (newRole === 'Vet') {
-                      applyPermissionPreset('vet');
-                    } else if (newRole === 'Owner') {
-                      applyPermissionPreset('all');
-                    }
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  <option value="Staff">Staff — Daily chores, deworming, kids nursery, mating logs, stock usage, machine &amp; sick reports</option>
-                  <option value="Vet">Veterinarian (Vet) — Clinical triage, vaccines, FAMACHA, ultrasound, death certification &amp; pharmacy</option>
-                  <option value="Owner">Owner — Administrator with full system access &amp; role assignment</option>
-                </select>
-              </div>
-
-              {/* 4. Granular Privileges Checkboxes */}
-              <div className="space-y-2.5 pt-2 border-t border-stone-200 dark:border-stone-800">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider">4. Operational Privileges</h4>
-                  <div className="flex items-center gap-1.5">
+                  <div className="relative">
+                    <input
+                      type={showModalPassword ? 'text' : 'password'}
+                      required
+                      value={staffForm.password || ''}
+                      onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                      placeholder="Staff@5512"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                    />
                     <button
                       type="button"
-                      onClick={() => applyPermissionPreset('staff')}
-                      className="px-2 py-1 text-[10px] rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 cursor-pointer font-medium"
+                      onClick={() => setShowModalPassword(prev => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer"
+                      aria-label={showModalPassword ? 'Hide password' : 'Show password'}
                     >
-                      Staff Preset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyPermissionPreset('vet')}
-                      className="px-2 py-1 text-[10px] rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 cursor-pointer font-medium"
-                    >
-                      Vet Preset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyPermissionPreset('all')}
-                      className="px-2 py-1 text-[10px] rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer font-medium"
-                    >
-                      All Access
+                      {showModalPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-200 dark:border-stone-700">
-                  {ALL_PRIVILEGES.map(p => {
-                    const isChecked = staffForm.permissions.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className={`flex items-start gap-2.5 p-2 rounded-xl cursor-pointer select-none transition-colors border ${
-                          isChecked
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
-                            : 'bg-white dark:bg-stone-800/80 border-stone-200 dark:border-stone-700/60 hover:bg-stone-100/60'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => togglePermission(p.id)}
-                          className="w-4 h-4 mt-0.5 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 leading-tight">
-                            {p.label}
-                          </p>
-                          <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 leading-tight">
-                            {p.desc}
-                          </p>
-                        </div>
-                      </label>
-                    );
-                  })}
+              {/* 3. SYSTEM ROLE */}
+              <div className="space-y-2">
+                <div className="w-full bg-[#dcf3e7] dark:bg-[#0e382c]/40 text-[#0e5c3e] dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider">
+                  3. SYSTEM ROLE
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-900 dark:text-gray-200 mb-1">
+                    System Role
+                  </label>
+                  <select
+                    value={staffForm.role}
+                    onChange={e => {
+                      const newRole = e.target.value as UserRole;
+                      const perms = newRole === 'Owner'
+                        ? ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances', 'reports', 'settings']
+                        : newRole === 'Vet'
+                        ? ['tasks', 'records', 'health', 'breeding']
+                        : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'];
+                      setStaffForm(prev => ({
+                        ...prev,
+                        role: newRole,
+                        permissions: perms,
+                      }));
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e] cursor-pointer"
+                  >
+                    <option value="Staff">Staff</option>
+                    <option value="Vet">Vet</option>
+                    <option value="Owner">Owner</option>
+                  </select>
                 </div>
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5 sticky bottom-0 bg-white dark:bg-stone-900 z-10">
+              <div className="pt-3 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -827,15 +786,15 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     setIsEditWorkerModalOpen(false);
                     setEditingWorkerId(null);
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 rounded-xl transition-colors cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer"
+                  className="px-6 py-2.5 bg-[#0e5c3e] hover:bg-[#093d29] text-white rounded-xl text-sm font-bold transition-colors shadow-xs cursor-pointer"
                 >
-                  {isEditWorkerModalOpen ? 'Save Changes & Privileges' : 'Add Staff Member'}
+                  {isEditWorkerModalOpen ? 'Save Changes' : 'Add Staff Member'}
                 </button>
               </div>
             </form>

@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import {
-  PawPrint,
   HeartPulse,
   TrendingDown,
   Receipt,
@@ -212,10 +211,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
       {/* 1. Goat Population Overview Card (Consistent across roles) */}
       <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-            <PawPrint className="w-4 h-4" />
-          </div>
+        <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
             Goat Population Overview
           </h3>

@@ -1988,210 +1988,265 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Add / Edit Feed Modal */}
       {isAddFeedOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <Package className="w-5 h-5 text-emerald-600" />
-                <span>{editingFeed ? 'Edit Feed Record' : 'Add Feed Stock'}</span>
-              </h2>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
+            {/* Classy Dark Green Header */}
+            <div className="bg-[#0e382c] text-white px-5 sm:px-7 py-4 sm:py-5 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight leading-snug">
+                  {editingFeed ? 'Edit Feed Record' : 'Add Feed Stock'}
+                </h2>
+                <p className="text-xs text-emerald-100/80 font-normal mt-0.5">
+                  Nutritional concentrates, commercial feeds, hay & supplements
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setIsAddFeedOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                className="text-white/70 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveFeed} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Feed / Forage Name *
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  defaultValue={editingFeed?.name || ''}
-                  placeholder="e.g., Alfalfa Hay Bales, Dairy Goat Pellets 16%"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Category *
-                  </label>
-                  <select
-                    name="category"
-                    required
-                    defaultValue={editingFeed?.category || 'Fodder & Hay'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  >
-                    <option value="Fodder & Hay">Fodder & Hay</option>
-                    <option value="Concentrate">Concentrate</option>
-                    <option value="Mineral & Salt">Mineral & Salt</option>
-                    <option value="Silage">Silage</option>
-                    <option value="Supplement">Supplement</option>
-                  </select>
+            <form onSubmit={handleSaveFeed} className="p-5 sm:p-7 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+              {/* SECTION 1: Feed Information */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Feed Information
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Unit of Measurement *
-                  </label>
-                  <select
-                    name="unit"
-                    required
-                    defaultValue={editingFeed?.unit || 'bales'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  >
-                    <option value="bales">bales</option>
-                    <option value="bags">bags</option>
-                    <option value="kg">kg</option>
-                    <option value="tons">tons</option>
-                    <option value="blocks">blocks</option>
-                  </select>
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Feed / Forage Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      defaultValue={editingFeed?.name || ''}
+                      placeholder="e.g., Alfalfa Hay Bales, Dairy Goat Pellets 16%, Mineral Block"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Current Quantity *
-                  </label>
-                  <input
-                    type="number"
-                    name="quantity"
-                    step="any"
-                    required
-                    defaultValue={editingFeed ? editingFeed.quantity : ''}
-                    placeholder="e.g. 50"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Category <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="category"
+                      required
+                      defaultValue={editingFeed?.category || 'Fodder & Hay'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                    >
+                      <option value="Fodder & Hay">Fodder & Hay</option>
+                      <option value="Concentrate">Concentrate</option>
+                      <option value="Mineral & Salt">Mineral & Salt</option>
+                      <option value="Silage">Silage</option>
+                      <option value="Supplement">Supplement</option>
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Low-Stock Alert Level *
-                  </label>
-                  <input
-                    type="number"
-                    name="min_threshold"
-                    step="any"
-                    required
-                    defaultValue={editingFeed ? editingFeed.min_threshold : ''}
-                    placeholder="e.g. 10"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Unit of Measurement <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="unit"
+                      required
+                      defaultValue={editingFeed?.unit || 'bales'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-medium cursor-pointer"
+                    >
+                      <option value="bales">bales</option>
+                      <option value="bags">bags</option>
+                      <option value="kg">kg</option>
+                      <option value="tons">tons</option>
+                      <option value="blocks">blocks</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Cost per Unit ({currency})
-                  </label>
-                  <input
-                    type="number"
-                    name="cost_per_unit"
-                    step="any"
-                    defaultValue={editingFeed?.cost_per_unit || ''}
-                    placeholder="e.g. 850"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
+              {/* SECTION 2: Stock & Quantity Management */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Stock & Quantity Management
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Current Quantity <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="quantity"
+                      step="any"
+                      required
+                      defaultValue={editingFeed ? editingFeed.quantity : ''}
+                      placeholder="e.g., 50"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-bold font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Low-Stock Alert Level <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="min_threshold"
+                      step="any"
+                      required
+                      defaultValue={editingFeed ? editingFeed.min_threshold : ''}
+                      placeholder="e.g., 10"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Cost per Unit ({currency})
+                    </label>
+                    <input
+                      type="number"
+                      name="cost_per_unit"
+                      step="any"
+                      defaultValue={editingFeed?.cost_per_unit || ''}
+                      placeholder="e.g., 850"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Storage Location
+                    </label>
+                    <input
+                      type="text"
+                      name="storage_location"
+                      defaultValue={editingFeed?.storage_location || ''}
+                      placeholder="e.g., Barn Shed A, Silo 1"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Storage Location
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Expiry Date (Optional)
                   </label>
                   <input
-                    type="text"
-                    name="storage_location"
-                    defaultValue={editingFeed?.storage_location || ''}
-                    placeholder="e.g. Barn Shed A, Silo 1"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                    type="date"
+                    name="expiry_date"
+                    defaultValue={editingFeed?.expiry_date || ''}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Supplier (Select from Suppliers Module)
-                </label>
-                {suppliers && suppliers.length > 0 ? (
-                  <select
-                    name="supplier"
-                    defaultValue={editingFeed?.supplier || ''}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="">-- Choose Supplier from Suppliers Module --</option>
-                    {suppliers.map(s => (
-                      <option key={s.id} value={s.name}>
-                        {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
-                      </option>
-                    ))}
-                    {editingFeed?.supplier && !suppliers.some(s => s.name === editingFeed.supplier) && (
-                      <option value={editingFeed.supplier}>{editingFeed.supplier} (Custom)</option>
-                    )}
-                  </select>
-                ) : (
-                  <div className="space-y-1">
+              {/* SECTION 3: Supplier & Procurement */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Supplier & Procurement
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Supplier (Select from Suppliers Module)
+                  </label>
+                  {suppliers && suppliers.length > 0 ? (
+                    <select
+                      name="supplier"
+                      defaultValue={editingFeed?.supplier || ''}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl font-medium focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none cursor-pointer"
+                    >
+                      <option value="">-- Choose Supplier from Suppliers Module --</option>
+                      {suppliers.map(s => (
+                        <option key={s.id} value={s.name}>
+                          {s.name} ({s.category}){s.location ? ` • ${s.location}` : ''}
+                        </option>
+                      ))}
+                      {editingFeed?.supplier && !suppliers.some(s => s.name === editingFeed.supplier) && (
+                        <option value={editingFeed.supplier}>{editingFeed.supplier} (Custom)</option>
+                      )}
+                    </select>
+                  ) : (
                     <input
                       type="text"
                       name="supplier"
                       defaultValue={editingFeed?.supplier || ''}
-                      placeholder="e.g. Unga Farm Care, Kenya Seed"
-                      className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                      placeholder="e.g., Unga Farm Care, Kenya Seed, Local Agrovet"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
                     />
-                    <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                      Tip: Register your vendors in the <strong>Suppliers</strong> module to select them from a dropdown here.
-                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* SECTION 4: Additional Information */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Additional Information
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Photo / Image URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      name="photo_url"
+                      defaultValue={editingFeed?.photo_url || editingFeed?.image_url || ''}
+                      placeholder="https://example.com/feed-photo.jpg"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
                   </div>
-                )}
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Notes & Nutrient Specifications
+                    </label>
+                    <textarea
+                      name="notes"
+                      rows={3}
+                      defaultValue={editingFeed?.notes || ''}
+                      placeholder="e.g., 18% crude protein, fed twice daily to lactation group"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 resize-none leading-relaxed"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Photo / Image URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  name="photo_url"
-                  defaultValue={editingFeed?.photo_url || editingFeed?.image_url || ''}
-                  placeholder="https://example.com/feed-photo.jpg"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Notes & Nutrient Specifications
-                </label>
-                <textarea
-                  name="notes"
-                  rows={2}
-                  defaultValue={editingFeed?.notes || ''}
-                  placeholder="e.g., 18% crude protein, fed twice daily to lactation group"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+              {/* Modal Footer */}
+              <div className="pt-4 pb-1 border-t border-stone-100 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => setIsAddFeedOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl"
+                  className="px-5 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+                  className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer flex items-center gap-1.5"
                 >
-                  {editingFeed ? 'Update Feed' : 'Save Feed Stock'}
+                  <span>{editingFeed ? 'Update Feed' : 'Save Feed Stock'}</span>
                 </button>
               </div>
             </form>
@@ -2201,203 +2256,266 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Add / Edit Medication Modal */}
       {isAddMedOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <Pill className="w-5 h-5 text-blue-600" />
-                <span>{editingMed ? 'Edit Medication Record' : 'Add Veterinary Medication'}</span>
-              </h2>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+            {/* Modal Header */}
+            <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold tracking-tight text-white">
+                  {editingMed ? 'Edit Medication Record' : 'Add Veterinary Medication'}
+                </h3>
+                <p className="text-xs text-emerald-100/80 mt-0.5">
+                  Clinical drugs, vaccines, dewormers & medical supplies
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setIsAddMedOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-600"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveMed} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Medication Name *
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  defaultValue={editingMed?.name || ''}
-                  placeholder="e.g., Albendazole 10%, Oxytetracycline 20%, CD/T Vaccine"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Category *
-                  </label>
-                  <select
-                    name="category"
-                    id="select-med-category"
-                    required
-                    defaultValue={editingMed?.category || 'Dewormer'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  >
-                    {medicationCategories.map(cat => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+            {/* Modal Form */}
+            <form onSubmit={handleSaveMed} className="p-5 sm:p-6 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+              {/* SECTION 1: Medication Details */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Medication Details
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Unit *
-                  </label>
-                  <select
-                    name="unit"
-                    required
-                    defaultValue={editingMed?.unit || 'vials'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  >
-                    <option value="vials">vials</option>
-                    <option value="bottles">bottles</option>
-                    <option value="ml">ml</option>
-                    <option value="doses">doses</option>
-                    <option value="tubes">tubes</option>
-                    <option value="bolus">bolus</option>
-                  </select>
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Medication Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      defaultValue={editingMed?.name || ''}
+                      placeholder="e.g., Albendazole 10%, Oxytetracycline 20%, CD/T Vaccine"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Quantity Stocked *
-                  </label>
-                  <input
-                    type="number"
-                    name="quantity"
-                    required
-                    defaultValue={editingMed ? editingMed.quantity : ''}
-                    placeholder="e.g. 10"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Category <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="category"
+                      id="select-med-category"
+                      required
+                      defaultValue={editingMed?.category || 'Dewormer'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                    >
+                      {medicationCategories.map(cat => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Low-Stock Alert Level *
-                  </label>
-                  <input
-                    type="number"
-                    name="min_threshold"
-                    required
-                    defaultValue={editingMed ? editingMed.min_threshold : ''}
-                    placeholder="e.g. 2"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Unit of Dispensing <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="unit"
+                      required
+                      defaultValue={editingMed?.unit || 'vials'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-medium cursor-pointer"
+                    >
+                      <option value="vials">vials</option>
+                      <option value="bottles">bottles</option>
+                      <option value="ml">ml</option>
+                      <option value="doses">doses</option>
+                      <option value="tubes">tubes</option>
+                      <option value="bolus">bolus</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* SECTION 2: Stock & Expiry Tracking */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Stock & Expiry Tracking
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Available Stock <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="quantity"
+                      step="any"
+                      required
+                      defaultValue={editingMed ? editingMed.quantity : ''}
+                      placeholder="e.g., 10"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-bold font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Low-Stock Alert Level <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="min_threshold"
+                      step="any"
+                      required
+                      defaultValue={editingMed ? editingMed.min_threshold : ''}
+                      placeholder="e.g., 2"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Cost per Unit ({currency})
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      name="cost_per_unit"
+                      defaultValue={editingMed?.cost_per_unit || ''}
+                      placeholder="e.g., 450"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Batch Code
+                    </label>
+                    <input
+                      type="text"
+                      name="batch_number"
+                      defaultValue={editingMed?.batch_number || ''}
+                      placeholder="e.g., BATCH-2026-X"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Expiry Date *
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    Expiry Date <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="date"
                     name="expiry_date"
                     required
                     defaultValue={editingMed?.expiry_date || '2027-06-30'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Batch Code
-                  </label>
-                  <input
-                    type="text"
-                    name="batch_number"
-                    defaultValue={editingMed?.batch_number || ''}
-                    placeholder="e.g. BATCH-2026-X"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Cost per Unit (Optional, {currency})
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    name="cost_per_unit"
-                    defaultValue={editingMed?.cost_per_unit || ''}
-                    placeholder="e.g. 450"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
+              {/* SECTION 3: Clinical Indications & Storage */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Clinical Indications & Storage
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Storage Requirement
-                  </label>
-                  <input
-                    type="text"
-                    name="storage_requirements"
-                    defaultValue={editingMed?.storage_requirements || ''}
-                    placeholder="e.g. Refrigerate 2-8°C, Cool Dark Cabinet"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Indications / Target Conditions
+                    </label>
+                    <input
+                      type="text"
+                      name="target_diseases"
+                      defaultValue={editingMed?.target_diseases || ''}
+                      placeholder="e.g., Barber pole worm, Pneumonia, Mastitis, Foot rot"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Storage Requirement
+                    </label>
+                    <input
+                      type="text"
+                      name="storage_requirements"
+                      defaultValue={editingMed?.storage_requirements || ''}
+                      placeholder="e.g., Refrigerate 2-8°C, Cool Dark Cabinet"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Indications / Target Conditions
-                </label>
-                <input
-                  type="text"
-                  name="target_diseases"
-                  defaultValue={editingMed?.target_diseases || ''}
-                  placeholder="e.g. Barber pole worm, Pneumonia, Mastitis, Foot rot"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                />
+              {/* SECTION 4: Additional Information */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Additional Information
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Photo / Image URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      name="photo_url"
+                      defaultValue={editingMed?.photo_url || editingMed?.image_url || ''}
+                      placeholder="https://example.com/medication-photo.jpg"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Dosage Instructions & Notes
+                    </label>
+                    <textarea
+                      name="notes"
+                      rows={2}
+                      defaultValue={editingMed?.notes || ''}
+                      placeholder="e.g., 1ml per 10kg body weight subcutaneously; repeat in 21 days."
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Photo / Image URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  name="photo_url"
-                  defaultValue={editingMed?.photo_url || editingMed?.image_url || ''}
-                  placeholder="https://example.com/medication-photo.jpg"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+              {/* Modal Actions Footer */}
+              <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => setIsAddMedOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 rounded-xl"
+                  className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs"
+                  className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer flex items-center gap-1.5"
                 >
-                  {editingMed ? 'Update Medication' : 'Save Medication'}
+                  <span>{editingMed ? 'Update Medication' : 'Save Medication'}</span>
                 </button>
               </div>
             </form>
@@ -2656,21 +2774,17 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Add / Edit Fodder Modal */}
       {isAddFodderOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xl p-6 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-                  <Wheat className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
-                    {editingFodder ? 'Edit Forage Resource' : 'Add Forage / Fodder Resource'}
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Vegetative nutrition & farm forage crops
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
+            {/* Classy Dark Green Header */}
+            <div className="bg-[#0e382c] text-white px-5 sm:px-7 py-4 sm:py-5 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight leading-snug">
+                  {editingFodder ? 'Edit Fodder Resource' : 'Add Fodder Resource'}
+                </h2>
+                <p className="text-xs text-emerald-100/80 font-normal mt-0.5">
+                  Record forage crop, harvest, and storage details
+                </p>
               </div>
               <button
                 type="button"
@@ -2678,280 +2792,334 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   setIsAddFodderOpen(false);
                   setEditingFodder(null);
                 }}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+                className="text-white/70 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveFodder} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Forage Variety / Resource Name *
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  defaultValue={editingFodder?.name || ''}
-                  placeholder="e.g., Super Napier Grass (Pakchong 1), Boma Rhodes Bales, Maize Silage"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Forage Type *
-                  </label>
-                  <select
-                    name="fodder_type"
-                    required
-                    defaultValue={editingFodder?.fodder_type || 'Napier'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  >
-                    <option value="Napier">Napier</option>
-                    <option value="Fresh grass">Fresh grass</option>
-                    <option value="Hay">Hay</option>
-                    <option value="Lucerne">Lucerne</option>
-                    <option value="Rhodes grass">Rhodes grass</option>
-                    <option value="Maize fodder">Maize fodder</option>
-                    <option value="Silage">Silage</option>
-                    <option value="Crop residues">Crop residues</option>
-                    <option value="Tree fodder">Tree fodder</option>
-                    <option value="Other Forage">Other Forage</option>
-                  </select>
+            <form onSubmit={handleSaveFodder} className="p-5 sm:p-7 space-y-6 max-h-[calc(88vh-130px)] overflow-y-auto">
+              {/* SECTION 1: Fodder Details */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Fodder Details
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Growth / Lifecycle Stage *
-                  </label>
-                  <select
-                    name="growth_stage"
-                    required
-                    defaultValue={editingFodder?.growth_stage || 'Harvested & Stored'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  >
-                    <option value="Growing / Vegetative">Growing / Vegetative</option>
-                    <option value="Ready for Harvest">Ready for Harvest</option>
-                    <option value="Regrowing / Stubble">Regrowing / Stubble</option>
-                    <option value="Harvested & Stored">Harvested & Stored</option>
-                  </select>
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Fodder Variety / Resource Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      defaultValue={editingFodder?.name || ''}
+                      placeholder="e.g., Super Napier, Boma Rhodes, Maize Fodder"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Plot / Field Source
-                  </label>
-                  <input
-                    type="text"
-                    name="plot_source"
-                    defaultValue={editingFodder?.plot_source || editingFodder?.field_source || ''}
-                    placeholder="e.g. Plot A - River Paddock"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Fodder Type <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="fodder_type"
+                      required
+                      defaultValue={editingFodder?.fodder_type || 'Napier'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                    >
+                      <option value="Napier">Napier</option>
+                      <option value="Fresh grass">Fresh grass</option>
+                      <option value="Hay">Hay</option>
+                      <option value="Lucerne">Lucerne</option>
+                      <option value="Rhodes grass">Rhodes grass</option>
+                      <option value="Maize fodder">Maize fodder</option>
+                      <option value="Silage">Silage</option>
+                      <option value="Crop residues">Crop residues</option>
+                      <option value="Tree fodder">Tree fodder</option>
+                      <option value="Other Forage">Other Forage</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Cultivation Acres
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    name="plot_acres"
-                    defaultValue={editingFodder?.plot_acres || ''}
-                    placeholder="e.g. 2.5"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Growth / Lifecycle Stage <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="growth_stage"
+                      required
+                      defaultValue={editingFodder?.growth_stage || 'Harvested & Stored'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-850 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                    >
+                      <option value="Growing / Vegetative">Growing / Vegetative</option>
+                      <option value="Ready for Harvest">Ready for Harvest</option>
+                      <option value="Regrowing / Stubble">Regrowing / Stubble</option>
+                      <option value="Harvested & Stored">Harvested & Stored</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Plot / Field Source
+                    </label>
+                    <input
+                      type="text"
+                      name="plot_source"
+                      defaultValue={editingFodder?.plot_source || editingFodder?.field_source || ''}
+                      placeholder="e.g., Plot A – River Paddock"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Available Quantity *
-                  </label>
-                  <input
-                    type="number"
-                    name="quantity"
-                    step="any"
-                    required
-                    defaultValue={editingFodder ? editingFodder.quantity : ''}
-                    placeholder="e.g. 450"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
-                  />
+              {/* SECTION 2: Production & Quantity */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Production & Quantity
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Unit *
-                  </label>
-                  <select
-                    name="unit"
-                    required
-                    defaultValue={editingFodder?.unit || 'kg'}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  >
-                    <option value="kg">kg</option>
-                    <option value="bales">bales</option>
-                    <option value="bundles">bundles</option>
-                    <option value="tonnes">tonnes</option>
-                    <option value="bags">bags</option>
-                    <option value="sacks">sacks</option>
-                  </select>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Cultivation Acres
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      name="plot_acres"
+                      defaultValue={editingFodder?.plot_acres || ''}
+                      placeholder="e.g., 2.5"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Available Quantity <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="quantity"
+                      step="any"
+                      required
+                      defaultValue={editingFodder ? editingFodder.quantity : ''}
+                      placeholder="e.g., 450"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-bold font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Unit <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="unit"
+                      required
+                      defaultValue={editingFodder?.unit || 'kg'}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-medium cursor-pointer"
+                    >
+                      <option value="kg">kg</option>
+                      <option value="bales">bales</option>
+                      <option value="bundles">bundles</option>
+                      <option value="tonnes">tonnes</option>
+                      <option value="bags">bags</option>
+                      <option value="sacks">sacks</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Min Threshold <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="min_threshold"
+                      step="any"
+                      required
+                      defaultValue={editingFodder ? editingFodder.min_threshold : 100}
+                      placeholder="e.g., 100"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Min Threshold *
-                  </label>
-                  <input
-                    type="number"
-                    name="min_threshold"
-                    step="any"
-                    required
-                    defaultValue={editingFodder ? editingFodder.min_threshold : 100}
-                    placeholder="e.g. 100"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Cumulative Harvested
+                    </label>
+                    <input
+                      type="number"
+                      name="total_produced"
+                      step="any"
+                      defaultValue={editingFodder?.total_produced || editingFodder?.quantity || ''}
+                      placeholder="e.g., 1200"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Cumulative Harvested
-                  </label>
-                  <input
-                    type="number"
-                    name="total_produced"
-                    step="any"
-                    defaultValue={editingFodder?.total_produced || editingFodder?.quantity || ''}
-                    placeholder="e.g. 1200"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Cumulative Fed to Animals
-                  </label>
-                  <input
-                    type="number"
-                    name="total_used"
-                    step="any"
-                    defaultValue={editingFodder?.total_used || 0}
-                    placeholder="e.g. 750"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Storage Location
-                  </label>
-                  <input
-                    type="text"
-                    name="storage_location"
-                    defaultValue={editingFodder?.storage_location || ''}
-                    placeholder="e.g. Green Chop Shed, Hay Barn Bay 1"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Dry Matter % (DM)
-                  </label>
-                  <input
-                    type="number"
-                    step="1"
-                    min="5"
-                    max="100"
-                    name="dry_matter_percentage"
-                    defaultValue={editingFodder?.dry_matter_percentage || ''}
-                    placeholder="e.g. 22% fresh / 88% hay"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Cumulative Fed to Animals
+                    </label>
+                    <input
+                      type="number"
+                      name="total_used"
+                      step="any"
+                      defaultValue={editingFodder?.total_used || 0}
+                      placeholder="0"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Valuation per Unit ({currency})
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    name="cost_per_unit"
-                    defaultValue={editingFodder?.cost_per_unit || ''}
-                    placeholder="e.g. 5"
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
+              {/* SECTION 3: Storage & Quality */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Storage & Quality
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Last Cut / Harvest Date
-                  </label>
-                  <input
-                    type="date"
-                    name="harvest_date"
-                    defaultValue={editingFodder?.harvest_date || new Date().toISOString().split('T')[0]}
-                    className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Storage Location
+                    </label>
+                    <input
+                      type="text"
+                      name="storage_location"
+                      defaultValue={editingFodder?.storage_location || ''}
+                      placeholder="e.g., Green Chop Shed, Barn"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Dry Matter % (DM)
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="5"
+                      max="100"
+                      name="dry_matter_percentage"
+                      defaultValue={editingFodder?.dry_matter_percentage || ''}
+                      placeholder="e.g., 22% fresh / 88% hay"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Photo / Image URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  name="photo_url"
-                  defaultValue={editingFodder?.photo_url || editingFodder?.image_url || ''}
-                  placeholder="https://example.com/fodder-plot.jpg"
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                />
+              {/* SECTION 4: Valuation & Dates */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Valuation & Dates
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Valuation per Unit ({currency || 'Ksh'})
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      name="cost_per_unit"
+                      defaultValue={editingFodder?.cost_per_unit || ''}
+                      placeholder="e.g., 5"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Last Cut / Harvest Date
+                    </label>
+                    <input
+                      type="date"
+                      name="harvest_date"
+                      defaultValue={editingFodder?.harvest_date || new Date().toISOString().split('T')[0]}
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-mono"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                  Agronomic Notes & Feeding Guidelines
-                </label>
-                <textarea
-                  name="notes"
-                  rows={2}
-                  defaultValue={editingFodder?.notes || ''}
-                  placeholder="e.g., Wilt before chopping to reduce moisture, fed alongside high-protein legumes."
-                  className="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100"
-                />
+              {/* SECTION 5: Additional Information */}
+              <div className="space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0e382c] dark:text-emerald-400 uppercase tracking-wider shrink-0">
+                    Additional Information
+                  </h4>
+                  <div className="h-px bg-[#0e382c]/20 dark:bg-emerald-500/30 flex-1"></div>
+                </div>
+
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Photo / Image URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      name="photo_url"
+                      defaultValue={editingFodder?.photo_url || editingFodder?.image_url || ''}
+                      placeholder="https://example.com/fodder.jpg"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                      Agronomic Notes & Feeding Guidelines
+                    </label>
+                    <textarea
+                      name="notes"
+                      rows={3}
+                      defaultValue={editingFodder?.notes || ''}
+                      placeholder="e.g., Wilt before chopping to reduce moisture, feed with high-protein legumes."
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 resize-none leading-relaxed"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex justify-end gap-2">
+              {/* Modal Footer */}
+              <div className="pt-4 pb-1 border-t border-stone-100 dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setIsAddFodderOpen(false);
                     setEditingFodder(null);
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] text-white rounded-xl shadow-xs cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#0e382c] hover:bg-[#144f3e] text-white text-xs font-bold transition-all shadow-sm active:scale-98 cursor-pointer flex items-center gap-1.5"
                 >
-                  {editingFodder ? 'Update Forage Resource' : 'Save Forage Resource'}
+                  <span>{editingFodder ? 'Update Fodder' : 'Save Fodder'}</span>
                 </button>
               </div>
             </form>

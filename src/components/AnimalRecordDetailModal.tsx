@@ -65,7 +65,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   const { formatWeight, formatMilk, formatCurrency } = useUnits();
 
   // Inline weight logging state for adults and kids
-  const [showAddWeightInput, setShowAddWeightInput] = useState(false);
+  const [showAddWeightInput, setShowAddWeightInput] = useState(true);
   const [newWeightVal, setNewWeightVal] = useState<string>('');
   const [newWeightDate, setNewWeightDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [isSavingWeight, setIsSavingWeight] = useState(false);

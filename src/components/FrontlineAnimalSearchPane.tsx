@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { GoatRecord, KidGrowthRecord, BreedingRecord } from '../types';
+import { AnimalRecordDetailModal } from './AnimalRecordDetailModal';
 import {
   Home,
   Search,
@@ -52,6 +53,7 @@ export interface FrontlineAnimalSearchPaneProps {
   onNavigateToFlushing?: (doeTag: string) => void;
   onNavigateToBuckPrep?: (buckTag: string) => void;
   onRecordBirth?: (doeTag: string, breedingRecord?: BreedingRecord | null) => void;
+  onSelectGoatRecord?: (goat: GoatRecord) => void;
   selectedAnimalOverride?: UnifiedAnimal | null;
   onClearSelectedAnimalOverride?: () => void;
 }
@@ -68,6 +70,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   onNavigateToFlushing,
   onNavigateToBuckPrep,
   onRecordBirth,
+  onSelectGoatRecord,
   selectedAnimalOverride,
   onClearSelectedAnimalOverride,
 }) => {
@@ -93,12 +96,13 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedAnimal, setSelectedAnimal] = useState<UnifiedAnimal | null>(null);
+  const [profileModalGoat, setProfileModalGoat] = useState<GoatRecord | null>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // Sync external selection override
   useEffect(() => {
     if (selectedAnimalOverride) {
-      setSelectedAnimal(selectedAnimalOverride);
+      handleSelectAnimal(selectedAnimalOverride);
     }
   }, [selectedAnimalOverride]);
 
@@ -212,13 +216,47 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   const handleSelectAnimal = (animal: UnifiedAnimal) => {
     setSelectedAnimal(animal);
     setIsSearchFocused(false);
+    setIsSearchOpen(false);
+    setSearchQuery('');
     setIsEditingWeight(false);
     setShowFlushingForm(false);
     setShowBuckPrepForm(false);
+
+    let targetGoat: GoatRecord | undefined;
+    if (animal.rawGoat) {
+      targetGoat = animal.rawGoat;
+    } else {
+      const cleanTag = animal.tag.replace(/^#+/, '').trim().toUpperCase();
+      targetGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag);
+      if (!targetGoat) {
+        targetGoat = {
+          id: animal.id,
+          tag_number: animal.tag,
+          name: animal.name || `Kid #${animal.tag}`,
+          breed: animal.breed || 'Galla',
+          gender: (animal.gender as any) || 'Female',
+          dob: animal.dob || todayStr,
+          weight_kg: animal.weight_kg || 4,
+          dam_tag: animal.dam_tag,
+          sire_tag: animal.sire_tag,
+          status: (animal.status as any) || 'Active',
+          group: animal.group || 'Nursery',
+          created_at: animal.rawKid?.created_at || animal.dob || todayStr,
+        };
+      }
+    }
+
+    if (targetGoat) {
+      if (onSelectGoatRecord) {
+        onSelectGoatRecord(targetGoat);
+      }
+      setProfileModalGoat(targetGoat);
+    }
   };
 
   const handleCloseModal = () => {
     setSelectedAnimal(null);
+    setProfileModalGoat(null);
     setIsEditingWeight(false);
     setShowFlushingForm(false);
     setShowBuckPrepForm(false);
@@ -605,367 +643,20 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         )}
       </header>
 
-      {/* Animal Dossier & Direct Actions Modal */}
-      {selectedAnimal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6 space-y-4">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                    #{selectedAnimal.tag}
-                  </h3>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${
-                      selectedAnimal.isKid
-                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                    }`}
-                  >
-                    {selectedAnimal.isKid ? 'Nursery Kid' : selectedAnimal.group || 'Adult Goat'}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                    {selectedAnimal.status}
-                  </span>
-                  {isPregnantDoe && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center gap-1">
-                      <Baby className="w-3 h-3" />
-                      Pregnant
-                    </span>
-                  )}
-                </div>
-                {selectedAnimal.name && (
-                  <p className="text-xs text-stone-500 font-medium mt-0.5">{selectedAnimal.name}</p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCloseModal}
-                className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Animal Details Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850/60">
-                <span className="text-stone-400 block text-[10px] font-semibold uppercase">Breed</span>
-                <strong className="text-xs sm:text-sm text-stone-800 dark:text-stone-200 font-semibold truncate block">
-                  {selectedAnimal.breed}
-                </strong>
-              </div>
-              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850/60">
-                <span className="text-stone-400 block text-[10px] font-semibold uppercase">Gender</span>
-                <strong className="text-xs sm:text-sm text-stone-800 dark:text-stone-200 font-semibold truncate block">
-                  {selectedAnimal.gender}
-                </strong>
-              </div>
-              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850/60">
-                <span className="text-stone-400 block text-[10px] font-semibold uppercase">Age</span>
-                <strong className="text-xs sm:text-sm text-stone-800 dark:text-stone-200 font-semibold truncate block">
-                  {selectedAnimal.dob ? formatGoatAge(selectedAnimal.dob) : 'Adult'}
-                </strong>
-              </div>
-              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-850/60">
-                <span className="text-stone-400 block text-[10px] font-semibold uppercase">Weight</span>
-                <strong className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 font-bold truncate block">
-                  {selectedAnimal.weight_kg ? `${selectedAnimal.weight_kg} kg` : '—'}
-                </strong>
-              </div>
-            </div>
-
-            {/* Pedigree & Location */}
-            {(selectedAnimal.dam_tag || selectedAnimal.sire_tag || selectedAnimal.notes) && (
-              <div className="p-3 bg-stone-50/70 dark:bg-stone-850/40 rounded-xl border border-stone-200/60 dark:border-stone-800/60 text-xs space-y-1">
-                {(selectedAnimal.dam_tag || selectedAnimal.sire_tag) && (
-                  <div className="flex items-center gap-4 text-stone-600 dark:text-stone-400">
-                    {selectedAnimal.dam_tag && (
-                      <span>
-                        Dam: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.dam_tag.replace(/^#+/, '')}</strong>
-                      </span>
-                    )}
-                    {selectedAnimal.sire_tag && (
-                      <span>
-                        Sire: <strong className="text-stone-800 dark:text-stone-200 font-mono">{selectedAnimal.sire_tag.replace(/^#+/, '')}</strong>
-                      </span>
-                    )}
-                  </div>
-                )}
-                {selectedAnimal.notes && (
-                  <p className="text-stone-500 leading-relaxed text-[11px] pt-0.5">
-                    {selectedAnimal.notes}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Inline Weight Editor Panel */}
-            {isEditingWeight && (
-              <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl space-y-2 animate-in fade-in">
-                <div className="flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                  <span className="flex items-center gap-1.5">
-                    <Scale className="w-4 h-4 text-emerald-600" />
-                    Log New Weight (kg)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingWeight(false)}
-                    className="text-stone-400 hover:text-stone-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.5"
-                    value={weightInputVal}
-                    onChange={e => setWeightInputVal(parseFloat(e.target.value) || 0)}
-                    className="flex-1 px-3 py-2 bg-white dark:bg-stone-900 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-bold font-mono text-stone-900 dark:text-stone-100"
-                    placeholder="Enter weight in kg..."
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveWeight}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    Save
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Inline Doe Flushing Panel */}
-            {showFlushingForm && (
-              <div className="p-3.5 bg-sky-50/60 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-2xl space-y-2.5 animate-in fade-in">
-                <div className="flex items-center justify-between text-xs font-bold text-sky-900 dark:text-sky-200">
-                  <span className="flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-sky-600" />
-                    Enroll Doe #{selectedAnimal.tag} in Flushing
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowFlushingForm(false)}
-                    className="text-stone-400 hover:text-stone-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-0.5">
-                      Flushing Diet
-                    </label>
-                    <input
-                      type="text"
-                      value={flushDiet}
-                      onChange={e => setFlushDiet(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-stone-900 border border-sky-200 dark:border-sky-700 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-0.5">
-                      Target Body Condition Score (BCS): {flushTargetBCS}
-                    </label>
-                    <input
-                      type="range"
-                      min="2.5"
-                      max="4.5"
-                      step="0.5"
-                      value={flushTargetBCS}
-                      onChange={e => setFlushTargetBCS(parseFloat(e.target.value))}
-                      className="w-full accent-sky-600 cursor-pointer"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleEnrollFlushing}
-                    className="w-full py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Confirm Flushing Enrollment
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Inline Buck Conditioning Panel */}
-            {showBuckPrepForm && (
-              <div className="p-3.5 bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl space-y-2.5 animate-in fade-in">
-                <div className="flex items-center justify-between text-xs font-bold text-blue-900 dark:text-blue-200">
-                  <span className="flex items-center gap-1.5">
-                    <Shield className="w-4 h-4 text-blue-600" />
-                    Record Buck #{selectedAnimal.tag} Conditioning
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowBuckPrepForm(false)}
-                    className="text-stone-400 hover:text-stone-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-0.5">
-                      Breeding Soundness Evaluation (BSE)
-                    </label>
-                    <select
-                      value={buckSoundness}
-                      onChange={e => setBuckSoundness(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-stone-900 border border-blue-200 dark:border-blue-700 rounded-xl text-xs font-semibold cursor-pointer"
-                    >
-                      <option value="Sound / Healthy">Sound / Healthy</option>
-                      <option value="Ready for Mating">Ready for Mating</option>
-                      <option value="Conditioning Needed">Conditioning Needed</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-0.5">
-                      Nutrition Ration
-                    </label>
-                    <input
-                      type="text"
-                      value={buckFeeding}
-                      onChange={e => setBuckFeeding(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white dark:bg-stone-900 border border-blue-200 dark:border-blue-700 rounded-xl text-xs"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleEnrollBuckPrep}
-                    className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Confirm Buck Conditioning
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Direct Action Buttons tailored strictly by role */}
-            <div className="pt-2 border-t border-stone-100 dark:border-stone-800 space-y-2">
-              <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block">
-                Actions for #{selectedAnimal.tag}
-              </span>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {/* 1. Log Weight (Available to both Staff and Vet) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWeightInputVal(selectedAnimal.weight_kg || 25.0);
-                    setIsEditingWeight(prev => !prev);
-                    setShowFlushingForm(false);
-                    setShowBuckPrepForm(false);
-                  }}
-                  className="p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-800 dark:text-stone-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700"
-                >
-                  <Scale className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Log Weight</span>
-                </button>
-
-                {/* 2. Health Action (Role accurate: Staff = Report Sick, Vet = Clinical Checkup) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const tag = selectedAnimal.tag;
-                    const animal = selectedAnimal;
-                    handleCloseModal();
-                    onNavigateToHealth(tag, animal);
-                  }}
-                  className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
-                >
-                  <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-                  <span>{role === 'Vet' ? 'Clinical Treatment' : 'Report Sick'}</span>
-                </button>
-
-                {/* 3. Mortality Action (Role accurate: Staff = Report Death, Vet = Confirm Death / Necropsy) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const tag = selectedAnimal.tag;
-                    const animal = selectedAnimal;
-                    handleCloseModal();
-                    onNavigateToMortality(tag, animal);
-                  }}
-                  className="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
-                >
-                  <Skull className="w-3.5 h-3.5 shrink-0" />
-                  <span>{role === 'Vet' ? 'Confirm Death' : 'Report Death'}</span>
-                </button>
-
-                {/* 4. Record Birth (Appears when doe is pregnant!) */}
-                {isPregnantDoe && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const tag = selectedAnimal.tag;
-                      const breedingRec = activePregnancyRecord;
-                      handleCloseModal();
-                      if (onRecordBirth) {
-                        onRecordBirth(tag, breedingRec);
-                      }
-                    }}
-                    className="p-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs col-span-2 sm:col-span-1"
-                  >
-                    <Baby className="w-3.5 h-3.5 shrink-0" />
-                    <span>Record Birth</span>
-                  </button>
-                )}
-
-                {/* 5. Doe Flushing (Conditional: Female, active, age >= 12m, wt >= 25kg) */}
-                {isFlushingEligible(selectedAnimal) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onNavigateToFlushing) {
-                        const tag = selectedAnimal.tag;
-                        handleCloseModal();
-                        onNavigateToFlushing(tag);
-                      } else {
-                        setShowFlushingForm(prev => !prev);
-                        setIsEditingWeight(false);
-                        setShowBuckPrepForm(false);
-                      }
-                    }}
-                    className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-800 dark:text-sky-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-sky-200 dark:border-sky-800"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                    <span>Doe Flushing</span>
-                  </button>
-                )}
-
-                {/* 6. Buck Conditioning (Conditional: Male, active, age >= 12m, wt >= 35kg) */}
-                {isBuckConditioningEligible(selectedAnimal) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onNavigateToBuckPrep) {
-                        const tag = selectedAnimal.tag;
-                        handleCloseModal();
-                        onNavigateToBuckPrep(tag);
-                      } else {
-                        setShowBuckPrepForm(prev => !prev);
-                        setIsEditingWeight(false);
-                        setShowFlushingForm(false);
-                      }
-                    }}
-                    className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-800 dark:text-blue-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-blue-200 dark:border-blue-800"
-                  >
-                    <Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                    <span>Buck Conditioning</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Full Animal Record & Weigh-in Profile Modal (matching owner profile) */}
+      <AnimalRecordDetailModal
+        isOpen={Boolean(profileModalGoat)}
+        onClose={handleCloseModal}
+        goat={profileModalGoat}
+        onSelectGoatByTag={(tagNumber) => {
+          const found = goats.find(
+            g => (g.tag_number || '').replace(/^#+/, '').trim().toLowerCase() === tagNumber.replace(/^#+/, '').trim().toLowerCase()
+          );
+          if (found) {
+            setProfileModalGoat(found);
+          }
+        }}
+      />
     </>
   );
 };

@@ -146,9 +146,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   const isVetTask = (t: FarmTaskItem): boolean => {
     if (t.assigned_to_role === 'Vet') return true;
     if (t.assigned_to_role === 'Staff') return false;
-    const cat = t.category;
-    if (cat === 'vaccination' || cat === 'medical' || cat === 'deworming') return true;
+    const cat = (t.category || '').toLowerCase();
+    if (cat === 'vaccination' || cat === 'medical' || cat === 'deworming' || cat === 'clinical' || cat === 'health') return true;
     const title = (t.title || '').toLowerCase();
+    const desc = (t.description || '').toLowerCase();
     return (
       title.includes('vaccin') ||
       title.includes('necropsy') ||
@@ -157,6 +158,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       title.includes('booster') ||
       title.includes('treatment') ||
       title.includes('deworm') ||
+      title.includes('examination') ||
+      desc.includes('clinical') ||
+      desc.includes('veterinary') ||
       t.tag === 'Health Check'
     );
   };
@@ -941,11 +945,11 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           st === 'critical' ||
           st === 'under treatment' ||
           st === 'under observation' ||
+          st === 'observation' ||
           st === 'awaiting vet' ||
           Boolean(g.awaiting_vet_confirmation)
         );
       })
-      .slice(0, 3)
       .forEach(g => {
         const isAwaitingDeath = g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation;
         const title = isAwaitingDeath
@@ -962,6 +966,31 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           created_at: todayStr,
           assigned_to_role: 'Vet',
         });
+      });
+
+    // Also include any active unresolved health records reported by staff
+    (health || [])
+      .filter(h => {
+        const st = (h.status || '').toLowerCase().trim();
+        if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return false;
+        return Boolean(h.reported_by) || st === 'observation' || st === 'under treatment' || h.checkup_type === 'Illness';
+      })
+      .forEach(h => {
+        const cleanTag = (h.goat_id || '').replace(/^#+/, '');
+        const title = `Clinical Health Examination: #${cleanTag} (${h.condition || 'Illness'})`;
+        if (!taskMap.has(title.toLowerCase())) {
+          taskMap.set(title.toLowerCase(), {
+            id: `vet-health-${h.id}`,
+            title,
+            category: 'medical',
+            due_date: todayStr,
+            urgency: 'urgent',
+            is_important: true,
+            is_completed: false,
+            created_at: todayStr,
+            assigned_to_role: 'Vet',
+          });
+        }
       });
 
     // 3. Veterinary tasks in farmTasks strictly for today (e.g. marked completed or created for today)

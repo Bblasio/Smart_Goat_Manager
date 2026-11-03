@@ -589,7 +589,7 @@ export const StaffFrontlineView: React.FC = () => {
         } catch {}
 
         await logActivity(
-          `Reported ${kid ? 'kid' : 'goat'} #${cleanTag} under observation`,
+          `Reported sick goat: #${cleanTag} - ${conditionStr}`,
           'Health',
           conditionStr
         );

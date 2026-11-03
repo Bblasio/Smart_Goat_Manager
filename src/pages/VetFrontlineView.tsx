@@ -255,7 +255,11 @@ export const VetFrontlineView: React.FC = () => {
 
   // Animals Flagged or Reported by Staff
   const flaggedClinicalGoats = useMemo(() => {
-    return goats
+    const list: any[] = [];
+    const seenTags = new Set<string>();
+
+    // 1. Goats in herd with clinical / observation status
+    goats
       .filter(g => {
         if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
         const st = (g.status || '').toLowerCase().trim();
@@ -270,18 +274,68 @@ export const VetFrontlineView: React.FC = () => {
           Boolean(g.awaiting_vet_confirmation)
         );
       })
-      .sort((a, b) => {
-        const priority = (s?: string, awaiting?: boolean) => {
-          if (awaiting) return 4;
-          const low = (s || '').toLowerCase();
-          if (low.includes('critical') || low.includes('awaiting')) return 4;
-          if (low.includes('observation') || low.includes('sick')) return 3;
-          if (low.includes('treatment')) return 2;
-          return 1;
-        };
-        return priority(b.status, b.awaiting_vet_confirmation) - priority(a.status, a.awaiting_vet_confirmation);
+      .forEach(g => {
+        const cleanTag = (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase();
+        seenTags.add(cleanTag);
+        list.push(g);
       });
-  }, [goats]);
+
+    // 2. Any goat or kid from active health records reported by staff or unresolved
+    (health || [])
+      .filter(h => {
+        const st = (h.status || '').toLowerCase().trim();
+        if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return false;
+        return (
+          st === 'observation' ||
+          st === 'under observation' ||
+          st === 'under treatment' ||
+          st === 'critical' ||
+          h.checkup_type === 'Illness' ||
+          Boolean(h.reported_by)
+        );
+      })
+      .forEach(h => {
+        const cleanTag = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+        if (cleanTag && !seenTags.has(cleanTag)) {
+          seenTags.add(cleanTag);
+          const matchedGoat = goats.find(
+            g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag || g.id === h.goat_id
+          );
+          if (matchedGoat) {
+            list.push({
+              ...matchedGoat,
+              notes: h.notes || `Reported: ${h.condition}`,
+            });
+          } else {
+            const matchedKid = (kidGrowthRecords || []).find(
+              k => (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag
+            );
+            list.push({
+              id: `flagged-kid-${h.id}`,
+              tag_number: cleanTag,
+              name: matchedKid?.kid_name || 'Kid',
+              breed: 'Kid',
+              group: 'Nursery',
+              status: h.status || 'Observation',
+              notes: h.notes || `Reported: ${h.condition}`,
+              isKid: true,
+            });
+          }
+        }
+      });
+
+    return list.sort((a, b) => {
+      const priority = (s?: string, awaiting?: boolean) => {
+        if (awaiting) return 4;
+        const low = (s || '').toLowerCase();
+        if (low.includes('critical') || low.includes('awaiting')) return 4;
+        if (low.includes('observation') || low.includes('sick')) return 3;
+        if (low.includes('treatment')) return 2;
+        return 1;
+      };
+      return priority(b.status, b.awaiting_vet_confirmation) - priority(a.status, a.awaiting_vet_confirmation);
+    });
+  }, [goats, health, kidGrowthRecords]);
 
   const isVetTask = (t: FarmTaskItem): boolean => {
     if (t.assigned_to_role === 'Vet') return true;
@@ -298,6 +352,7 @@ export const VetFrontlineView: React.FC = () => {
       title.includes('booster') ||
       title.includes('treatment') ||
       title.includes('deworm') ||
+      title.includes('examination') ||
       desc.includes('clinical') ||
       desc.includes('veterinary') ||
       t.tag === 'Health Check'
@@ -314,6 +369,33 @@ export const VetFrontlineView: React.FC = () => {
       return 0;
     }
   };
+
+  // Today's active clinical tasks assigned to Vet (including staff reported sick animal examinations!)
+  const vetTodayTasks = useMemo(() => {
+    const list: FarmTaskItem[] = [];
+    const seenIds = new Set<string>();
+
+    (farmTasks || []).forEach(t => {
+      if (!t || t.is_completed) return;
+      // Due today or overdue
+      if (t.due_date && t.due_date > todayStr) return;
+
+      const isDirectedToVet =
+        t.assigned_to_role === 'Vet' ||
+        isVetTask(t) ||
+        (t.assigned_to_name && (
+          t.assigned_to_name.trim().toLowerCase() === vetName.trim().toLowerCase() ||
+          t.assigned_to_name.trim().toLowerCase() === (activeStaffUser?.username || '').trim().toLowerCase()
+        ));
+
+      if (isDirectedToVet && !seenIds.has(t.id)) {
+        seenIds.add(t.id);
+        list.push(t);
+      }
+    });
+
+    return list.sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
+  }, [farmTasks, todayStr, vetName, activeStaffUser]);
 
   // Future scheduled tasks assigned to Vet by the owner or management
   const vetScheduledTasks = useMemo(() => {
@@ -391,8 +473,8 @@ export const VetFrontlineView: React.FC = () => {
 
   const pendingDueCount = useMemo(() => {
     const qCount = quarantineGoats.length > 0 ? 1 : 0;
-    return qCount + scheduledVaccinations.length + flaggedClinicalGoats.length;
-  }, [quarantineGoats, scheduledVaccinations, flaggedClinicalGoats]);
+    return qCount + scheduledVaccinations.length + flaggedClinicalGoats.length + vetTodayTasks.length;
+  }, [quarantineGoats, scheduledVaccinations, flaggedClinicalGoats, vetTodayTasks]);
 
   const handleMarkTaskDone = async (taskId: string, title?: string, dueDate?: string) => {
     const targetTask = farmTasks.find(t => t.id === taskId);
@@ -1016,8 +1098,75 @@ export const VetFrontlineView: React.FC = () => {
               </div>
             )}
 
-            {/* 4. HEALTHY HERD EMPTY STATE: When Quarantine, Vaccinations, and Flagged are all 0 */}
-            {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && (
+            {/* 3.5. CLINICAL TASKS & SICK ANIMAL EXAMINATIONS DUE TODAY */}
+            {vetTodayTasks.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
+                    <Stethoscope className="w-4 h-4" />
+                    <span>Clinical Tasks & Staff Reports ({vetTodayTasks.length})</span>
+                  </div>
+                  <span className="text-[11px] text-stone-500">Due today / staff requests</span>
+                </div>
+
+                <div className="space-y-2">
+                  {vetTodayTasks.map(task => {
+                    const cleanTag = task.goat_id ? task.goat_id.replace(/^#+/, '') : '';
+                    return (
+                      <div
+                        key={task.id}
+                        className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 font-mono">
+                              {task.title}
+                            </span>
+                            {cleanTag && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                #{cleanTag}
+                              </span>
+                            )}
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
+                              {task.urgency === 'high' || task.urgency === 'urgent' ? 'High Priority' : 'Due Today'}
+                            </span>
+                          </div>
+                          {task.description && (
+                            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+                              {task.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleOpenRecordAction('health');
+                              setActiveTab('record');
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                          >
+                            <Stethoscope className="w-3.5 h-3.5" />
+                            <span>Examine &amp; Treat</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
+                            className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                          >
+                            Done
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 4. HEALTHY HERD EMPTY STATE: When Quarantine, Vaccinations, Flagged, and Today's Tasks are all 0 */}
+            {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && vetTodayTasks.length === 0 && (
               <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3">
                 <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <CheckCircle2 className="w-6 h-6" />

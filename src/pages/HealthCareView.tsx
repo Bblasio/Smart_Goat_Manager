@@ -349,10 +349,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
   // Goats reported by staff or with clinical flags
   const staffReportedGoatsList = useMemo(() => {
-    return goats.filter(g => {
-      if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
+    const list: GoatRecord[] = [];
+    const seenIds = new Set<string>();
+
+    goats.forEach(g => {
+      if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return;
       const st = (g.status || '').toLowerCase().trim();
-      return (
+      const isFlagged =
         Boolean(g.awaiting_vet_confirmation) ||
         st === 'sick' ||
         st === 'observation' ||
@@ -360,10 +363,32 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         st === 'under treatment' ||
         st === 'critical' ||
         st === 'awaiting vet' ||
-        Boolean(g.death_sighting_notes)
-      );
+        Boolean(g.death_sighting_notes);
+
+      if (isFlagged && !seenIds.has(g.id)) {
+        seenIds.add(g.id);
+        list.push(g);
+      }
     });
-  }, [goats]);
+
+    // Also include any goat that has an active health record reported by staff
+    (health || []).forEach(h => {
+      const st = (h.status || '').toLowerCase().trim();
+      if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return;
+      if (Boolean(h.reported_by) || st === 'observation' || st === 'under treatment' || h.checkup_type === 'Illness') {
+        const cleanGid = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+        const matchedGoat = goats.find(
+          g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanGid || g.id === h.goat_id
+        );
+        if (matchedGoat && !seenIds.has(matchedGoat.id) && matchedGoat.status !== 'Sold' && matchedGoat.status !== 'Dead') {
+          seenIds.add(matchedGoat.id);
+          list.push(matchedGoat);
+        }
+      }
+    });
+
+    return list;
+  }, [goats, health]);
 
   // Target identification details helper
   const getTargetDetails = () => {
@@ -907,7 +932,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const activeCasesRecords = useMemo(() => {
     return health.filter(record => {
       const st = (record.status || '').toLowerCase().trim();
-      const isResolved = st === 'healthy' || st === 'recovered';
+      const isResolved = st === 'healthy' || st === 'recovered' || st === 'deceased' || st === 'culled';
       if (isResolved) return false;
 
       // Herd-wide, kid cohort, or group prophylactic treatments are never individual sick cases
@@ -916,9 +941,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         return false;
       }
 
-      // Check if animal is currently active in the herd (already discharged)
-      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === record.goat_id.trim().toUpperCase());
-      if (matchedGoat && (matchedGoat.status || '').toLowerCase() === 'active' && !matchedGoat.awaiting_vet_confirmation) {
+      // Strictly exclude sold or dead animals
+      const cleanGid = (record.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanGid || g.id === record.goat_id
+      );
+      if (matchedGoat && (matchedGoat.status === 'Sold' || matchedGoat.status === 'Dead' || matchedGoat.status === 'Deceased' || Boolean(matchedGoat.death_date))) {
         return false;
       }
 
@@ -943,13 +971,20 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         (record.vet_name && record.vet_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (record.checkup_type && record.checkup_type.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (record.status && record.status.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (record.notes && record.notes.toLowerCase().includes(searchTerm.toLowerCase()));
+        (record.notes && record.notes.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (record.reported_by && record.reported_by.toLowerCase().includes(searchTerm.toLowerCase()));
 
       if (!matchesSearch) return false;
 
       if (filterType !== 'all') {
-        const typeMatch = record.checkup_type?.toLowerCase() === filterType.toLowerCase();
-        const statusMatch = record.status?.toLowerCase() === filterType.toLowerCase();
+        const fLow = filterType.toLowerCase();
+        const typeMatch = record.checkup_type?.toLowerCase() === fLow;
+        const sLow = (record.status || '').toLowerCase();
+        const statusMatch =
+          sLow === fLow ||
+          (fLow === 'under observation' && (sLow === 'observation' || sLow === 'under observation')) ||
+          (fLow === 'under treatment' && (sLow === 'treatment' || sLow === 'under treatment')) ||
+          (fLow === 'illness' && (record.checkup_type?.toLowerCase() === 'illness' || sLow.includes('sick')));
         if (!typeMatch && !statusMatch) {
           return false;
         }

@@ -929,6 +929,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const [clinicalViewMode, setClinicalViewMode] = useState<'active' | 'history'>('active');
 
   // Active cases: Records for individual animals currently requiring active clinical care / under treatment / under observation / critical
+  // Any flagged animal reported by staff is recorded here as an active case
   const activeCasesRecords = useMemo(() => {
     return health.filter(record => {
       const st = (record.status || '').toLowerCase().trim();
@@ -954,9 +955,27 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     });
   }, [health, goats]);
 
-  // Treatment History: Complete historical log of all treatments, dewormings, vaccinations, and health checks administered
+  // Treatment History: STRICTLY for vets only, after they have examined the animals or decided to treat them
+  // Excludes active staff-flagged reports awaiting veterinary examination
   const historyRecords = useMemo(() => {
-    return [...health].sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
+    return health
+      .filter(record => {
+        // Exclude pending staff reports awaiting vet examination (they are active cases, not history)
+        const isStaffFlaggedReport = Boolean(record.reported_by) && (!record.vet_name || record.vet_name.trim() === '');
+        const st = (record.status || '').toLowerCase().trim();
+        const isPendingObservation = st === 'observation' || st === 'under observation';
+
+        if (isStaffFlaggedReport || isPendingObservation) {
+          return false;
+        }
+
+        // History is strictly for vet records (vet_name present or treated/resolved)
+        const hasVetIntervention = Boolean(record.vet_name && record.vet_name.trim() !== '');
+        const isResolvedTreatment = st === 'healthy' || st === 'recovered' || st === 'culling';
+
+        return hasVetIntervention || isResolvedTreatment;
+      })
+      .sort((a, b) => new Date(b.checkup_date).getTime() - new Date(a.checkup_date).getTime());
   }, [health]);
 
   const baseRecords = clinicalViewMode === 'active' ? activeCasesRecords : historyRecords;
@@ -1513,6 +1532,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             reported_by: activeStaffUser?.full_name || 'Veterinary Officer',
             vet_name: healthVetName.trim() || activeStaffUser?.full_name || 'Dr. Wekesa (Veterinary Officer)',
           });
+
+          // 4b. If treating an individual animal, resolve any pending staff observation report for that animal
+          if (!targetDetails.isGroupOrHerd && targetDetails.goat) {
+            const cleanTargetTag = targetDetails.goat.tag_number.replace(/^#+/, '').trim().toUpperCase();
+            const pendingStaffReports = health.filter(h => {
+              const hTag = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+              return (hTag === cleanTargetTag || h.goat_id === targetDetails.goat?.id) &&
+                     (!h.vet_name || h.vet_name.trim() === '') &&
+                     (h.status === 'Observation' || (h.status as any) === 'Under Observation');
+            });
+            for (const pending of pendingStaffReports) {
+              await updateHealth(pending.id, {
+                status: recordStatus,
+                vet_name: healthVetName.trim() || activeStaffUser?.full_name || 'Dr. Wekesa (Veterinary Officer)',
+                treatment: finalTreatmentSummary,
+              });
+            }
+          }
         },
         `Recording treatment for ${targetDetails.label}...`,
         'Updating veterinary treatment ledger'

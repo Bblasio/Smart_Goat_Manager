@@ -5,3 +5,6 @@ dist-ssr
 .env
 .env.*.local
 serviceAccountKey.json
+*.tsbuildinfo
+public/assets/
+tmp/

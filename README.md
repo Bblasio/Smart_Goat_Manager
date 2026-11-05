@@ -351,7 +351,7 @@ smart-goat-manager/
 │   └── pwa-512x512.png               # High-res PWA icon
 ├── src/
 │   ├── assets/                       # Embedded application graphics & logo
-│   ├── components/                   # Reusable UI component library
+│   ├── components/                   # Reusable UI component library (modals, forms, widgets)
 │   │   ├── inventory/                # Farm inputs, machinery & stock movement tabs
 │   │   ├── DashboardSummaryCard.tsx  # Executive 4-metric KPI summary panels
 │   │   ├── GoatRecordsTableTemplate.tsx # Universal herd data grid with action menus
@@ -359,13 +359,15 @@ smart-goat-manager/
 │   │   ├── PedigreeTreeModal.tsx     # Interactive genealogical family tree
 │   │   ├── WeightTrendsChart.tsx     # Recharts liveweight biomass growth curve
 │   │   └── FinancialTrackingModule.tsx # Cash flow ledger, sales & expense tables
-│   ├── context/                      # Global state providers
-│   │   ├── FarmContext.tsx           # Central VM, business logic & Firebase sync
+│   ├── context/                      # Global state management & real-time sync
+│   │   ├── FarmContext.tsx           # Central store, business logic & Firebase RTDB sync
 │   │   ├── ToastContext.tsx          # Real-time field notification toasts
 │   │   ├── ThemeContext.tsx          # Dark / Light mode preference manager
 │   │   └── UnitsContext.tsx          # Currency (Ksh, USD, EUR) & Weight (kg, lbs)
-│   ├── pages/                        # Primary application views
-│   │   ├── DashboardView.tsx         # Executive farm dashboard
+│   ├── lib/                          # Backend & Cloud Infrastructure
+│   │   └── firebase.ts               # Firebase App, Authentication & Realtime Database config
+│   ├── pages/                        # Primary role-based application views
+│   │   ├── DashboardView.tsx         # Executive farm dashboard & alerts
 │   │   ├── RecordsView.tsx           # Herd registry & animal dossiers
 │   │   ├── BreedingEstimatorView.tsx # 4-stage breeding lifecycle manager
 │   │   ├── HealthCareView.tsx        # Healthcare, withdrawals & 14-day quarantine
@@ -373,9 +375,12 @@ smart-goat-manager/
 │   │   ├── TasksView.tsx             # Daily task checklists & schedule calendar
 │   │   ├── ReportsView.tsx           # Census reports & PDF export engine
 │   │   ├── ProfileView.tsx           # Farm profile, acreage & logo customizer
-│   │   └── UserManagementView.tsx    # Staff credentials, roles & permissions
+│   │   ├── UserManagementView.tsx    # Staff credentials, roles & permissions
+│   │   ├── VetFrontlineView.tsx      # Specialized veterinarian frontline workstation
+│   │   └── StaffFrontlineView.tsx    # Mobile barn staff daily operations workstation
+│   ├── utils/                        # Business calculations, audio chimes & export tools
 │   ├── types.ts                      # Strict TypeScript domain interfaces
-│   ├── App.tsx                       # Root view router & navigation scaffold
+│   ├── App.tsx                       # Root view router, push notifications & auth state
 │   ├── main.tsx                      # Vite React entrypoint
 │   └── index.css                     # Tailwind CSS global design system
 ├── metadata.json                     # AI Studio application metadata

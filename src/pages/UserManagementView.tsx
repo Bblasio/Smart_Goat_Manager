@@ -132,7 +132,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
       location: worker.location || '',
       role,
       permissions: initialPerms,
-      password: worker.password || '',
+      password: '',
     });
     setIsAddStaffModalOpen(false);
     setIsEditWorkerModalOpen(true);
@@ -208,7 +208,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       if (isEditWorkerModalOpen && editingWorkerId) {
         await runWithLoading(
           async () => {
-            await updateWorker(editingWorkerId, {
+            const updatePayload: Partial<WorkerRecord> = {
               full_name: staffForm.full_name.trim(),
               username: sanitizedUsername,
               email: staffForm.email.trim().toLowerCase(),
@@ -216,8 +216,11 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
               location: staffForm.location.trim(),
               role: staffForm.role,
               permissions: staffForm.permissions,
-              password: staffForm.password?.trim() || undefined,
-            });
+            };
+            if (staffForm.password && staffForm.password.trim()) {
+              updatePayload.password = staffForm.password.trim();
+            }
+            await updateWorker(editingWorkerId, updatePayload);
           },
           `Updating ${staffForm.full_name} profile...`,
           'Updating staff account permissions and ledger records'
@@ -400,19 +403,22 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
           <table className="w-full text-left text-sm border-collapse record-table-grid">
             <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   Name
                 </th>
-                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                  Phone Number
+                </th>
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   Email
                 </th>
-                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   Username
                 </th>
-                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   Role
                 </th>
-                <th className="px-5 py-3.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
+                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
                   Action
                 </th>
               </tr>
@@ -430,96 +436,44 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         isEven ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900'
                       } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
-                      {/* 1. Name */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">
-                            {item.full_name.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-bold text-stone-900 dark:text-stone-100 truncate">
-                              {item.full_name}
-                            </div>
-                            {(item.location || item.phone) && (
-                              <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-2">
-                                {item.location && <span>📍 {item.location}</span>}
-                                {item.phone && <span>📞 {item.phone}</span>}
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                      {/* 1. Name (Only name, no other info) */}
+                      <td className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 text-sm whitespace-nowrap">
+                        {item.full_name}
                       </td>
 
-                      {/* 2. Email */}
-                      <td className="px-5 py-3.5 font-mono text-xs text-stone-700 dark:text-stone-300">
+                      {/* 2. Phone Number */}
+                      <td className="px-3.5 py-2.5 font-mono text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                        {item.phone || '—'}
+                      </td>
+
+                      {/* 3. Email */}
+                      <td className="px-3.5 py-2.5 font-mono text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap">
                         {item.email || '—'}
                       </td>
 
-                      {/* 3. Username */}
-                      <td className="px-5 py-3.5">
-                        <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold">
-                          @{item.username || (item.email ? item.email.split('@')[0] : 'user')}
+                      {/* 4. Username (Without @ prefix) */}
+                      <td className="px-3.5 py-2.5 font-mono text-xs text-stone-800 dark:text-stone-200 whitespace-nowrap">
+                        {item.username || (item.email ? item.email.split('@')[0] : 'user')}
+                      </td>
+
+                      {/* 5. Role */}
+                      <td className="px-3.5 py-2.5 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs ${
+                            role === 'Owner'
+                              ? 'bg-purple-50 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                              : role === 'Vet'
+                              ? 'bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                              : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                          }`}
+                        >
+                          {role}
                         </span>
                       </td>
 
-                      {/* 4. Role */}
-                      <td className="px-5 py-3.5">
-                        {isAdmin ? (
-                          <div className="flex items-center gap-2">
-                            <select
-                              id={`select-role-worker-${item.id}`}
-                              value={role}
-                              onChange={async e => {
-                                const newRole = e.target.value as UserRole;
-                                await runWithLoading(
-                                  () => updateWorker(item.id, { role: newRole }),
-                                  `Updating role for ${item.full_name}...`,
-                                  `Assigning ${newRole} permissions to staff account`
-                                );
-                                showToast(`Assigned ${newRole} role to ${item.full_name}`, 'success');
-                              }}
-                              className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
-                                role === 'Owner'
-                                  ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-800'
-                                  : role === 'Vet'
-                                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
-                                  : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                              }`}
-                              title="Change assigned role"
-                            >
-                              <option value="Owner">Owner</option>
-                              <option value="Vet">Vet</option>
-                              <option value="Staff">Staff</option>
-                            </select>
-                          </div>
-                        ) : (
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-2xs ${
-                              role === 'Owner'
-                                ? 'bg-purple-600'
-                                : role === 'Vet'
-                                ? 'bg-blue-600'
-                                : 'bg-emerald-600'
-                            }`}
-                          >
-                            <span>{role}</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 5. Action */}
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            id={`btn-test-staff-${item.id}`}
-                            onClick={() => handleTestStaffView(item)}
-                            className="p-1.5 text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
-                            title={`Test Farm View as ${item.full_name}`}
-                          >
-                            <UserCheck className="w-4 h-4" />
-                          </button>
-
+                      {/* 6. Action (Test view removed, only edit and delete) */}
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             id={`btn-edit-worker-${item.id}`}
@@ -566,7 +520,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                 })
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-stone-400 dark:text-stone-500">
                     No staff records found matching your search.
                   </td>
                 </tr>
@@ -712,7 +666,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-bold text-gray-900 dark:text-gray-200">
-                      Assigned Login Password *
+                      {isEditWorkerModalOpen ? 'New Password' : 'Password *'}
                     </label>
                     <button
                       type="button"
@@ -726,10 +680,10 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                   <div className="relative">
                     <input
                       type={showModalPassword ? 'text' : 'password'}
-                      required
+                      required={!isEditWorkerModalOpen}
                       value={staffForm.password || ''}
                       onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
-                      placeholder="Staff@5512"
+                      placeholder={isEditWorkerModalOpen ? 'Leave blank to keep current' : 'Enter password'}
                       className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
                     />
                     <button

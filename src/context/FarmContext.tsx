@@ -6027,6 +6027,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? ['tasks', 'records', 'health', 'breeding']
       : ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'];
 
+    const definedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, v]) => v !== undefined)
+    );
+
     const fullUpdated: WorkerRecord = {
       ...(oldWorker || {
         id,
@@ -6035,7 +6039,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'Staff',
         permissions: defaultPerms,
       } as WorkerRecord),
-      ...updates,
+      ...definedUpdates,
       id,
       role: resolvedRole,
       permissions: updates.permissions || oldWorker?.permissions || defaultPerms,

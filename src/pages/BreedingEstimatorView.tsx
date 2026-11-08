@@ -173,12 +173,12 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return new Set(buckRecords.map(r => r.buck_tag.trim().toUpperCase()));
   }, [buckRecords]);
 
-  // Does available for mating: includes does from pre-breeding flushing and active herd females, excluding already mated does
+  // Does available for mating: strictly from pre-breeding flushing, excluding already mated does
   const availableDoes = useMemo(() => {
     const combinedDoes: GoatRecord[] = [];
     const seenTags = new Set<string>();
 
-    // 1. Does from pre-breeding flushing
+    // Strictly does enrolled in pre-breeding flushing
     doeRecords.forEach(r => {
       const tag = r.doe_tag.trim().toUpperCase();
       if (!tag || matedDoeTags.has(tag) || seenTags.has(tag)) return;
@@ -199,24 +199,15 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       }
     });
 
-    // 2. Active females in herd not currently mated or pregnant
-    goats.forEach(g => {
-      const tag = (g.tag_number || '').trim().toUpperCase();
-      const st = (g.status || '').toLowerCase();
-      if (!tag || seenTags.has(tag) || g.gender !== 'Female' || st === 'sold' || st === 'dead' || st === 'deceased' || st === 'pregnant' || matedDoeTags.has(tag)) return;
-      seenTags.add(tag);
-      combinedDoes.push(g);
-    });
-
     return combinedDoes;
-  }, [doeRecords, goats, matedDoeTags, goatMap]);
+  }, [doeRecords, matedDoeTags, goatMap]);
 
-  // Bucks available for mating: includes bucks from pre-breeding conditioning and active herd males
+  // Bucks available for mating: strictly from pre-breeding conditioning
   const allConditionedBucks = useMemo(() => {
     const combinedBucks: GoatRecord[] = [];
     const seenTags = new Set<string>();
 
-    // 1. Bucks from pre-breeding conditioning
+    // Strictly bucks enrolled in pre-breeding conditioning
     buckRecords.forEach(r => {
       const tag = r.buck_tag.trim().toUpperCase();
       if (!tag || seenTags.has(tag)) return;
@@ -237,17 +228,8 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       }
     });
 
-    // 2. Active males in herd
-    goats.forEach(g => {
-      const tag = (g.tag_number || '').trim().toUpperCase();
-      const st = (g.status || '').toLowerCase();
-      if (!tag || seenTags.has(tag) || g.gender !== 'Male' || st === 'sold' || st === 'dead' || st === 'deceased') return;
-      seenTags.add(tag);
-      combinedBucks.push(g);
-    });
-
     return combinedBucks;
-  }, [buckRecords, goats, goatMap]);
+  }, [buckRecords, goatMap]);
 
   // Mating Form States (Strictly Zero Prepopulation)
   const [selectedDoeTag, setSelectedDoeTag] = useState<string>('');
@@ -666,7 +648,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     required
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                   >
-                    <option value="">-- Select Doe Tag --</option>
+                    <option value="">
+                      {availableDoes.length > 0 ? '-- Select Doe Tag (from Pre-Breeding) --' : '-- No does currently in Pre-Breeding --'}
+                    </option>
                     {availableDoes.map(d => {
                       const grp = d.group ? ` • Group ${d.group}` : '';
                       return (
@@ -697,7 +681,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     required
                     className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
                   >
-                    <option value="">-- Select Sire (Buck) Tag --</option>
+                    <option value="">
+                      {allConditionedBucks.length > 0 ? '-- Select Sire (Buck) Tag (from Pre-Breeding) --' : '-- No bucks currently in Pre-Breeding --'}
+                    </option>
                     {allConditionedBucks.map(b => {
                       const grp = b.group ? ` • Group ${b.group}` : '';
                       return (

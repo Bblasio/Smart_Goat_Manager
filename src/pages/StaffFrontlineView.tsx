@@ -882,36 +882,26 @@ export const StaffFrontlineView: React.FC = () => {
     );
   }, [buckConditioningRecords]);
 
-  // Eligible does for mating (Age >= 12m, weight >= 25kg, alive, female, or enrolled in flushing)
+  // Eligible does for mating: strictly from pre-breeding flushing, excluding already mated or pregnant does
   const matingEligibleDoes = useMemo(() => {
     return goats
       .filter(g => {
-        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
+        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold' || g.status === 'Pregnant') return false;
         if (g.gender !== 'Female') return false;
-        const inFlushing = flushingDoeTags.has(g.tag_number.trim().toUpperCase());
-        return inFlushing || isBreedingEligible(g, 'Female');
+        return flushingDoeTags.has(g.tag_number.trim().toUpperCase());
       })
-      .sort((a, b) => {
-        const aFlush = flushingDoeTags.has(a.tag_number.trim().toUpperCase()) ? 1 : 0;
-        const bFlush = flushingDoeTags.has(b.tag_number.trim().toUpperCase()) ? 1 : 0;
-        return bFlush - aFlush;
-      });
+      .sort((a, b) => a.tag_number.localeCompare(b.tag_number));
   }, [goats, flushingDoeTags]);
 
-  // Eligible bucks for mating (Age >= 12m, weight >= 35kg, alive, male, or enrolled in conditioning)
+  // Eligible bucks for mating: strictly from pre-breeding conditioning
   const matingEligibleBucks = useMemo(() => {
     return goats
       .filter(g => {
         if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
         if (g.gender !== 'Male') return false;
-        const inConditioning = conditionedBuckTags.has(g.tag_number.trim().toUpperCase());
-        return inConditioning || isBreedingEligible(g, 'Male');
+        return conditionedBuckTags.has(g.tag_number.trim().toUpperCase());
       })
-      .sort((a, b) => {
-        const aCond = conditionedBuckTags.has(a.tag_number.trim().toUpperCase()) ? 1 : 0;
-        const bCond = conditionedBuckTags.has(b.tag_number.trim().toUpperCase()) ? 1 : 0;
-        return bCond - aCond;
-      });
+      .sort((a, b) => a.tag_number.localeCompare(b.tag_number));
   }, [goats, conditionedBuckTags]);
 
   const selectedMateDoe = useMemo(() => {

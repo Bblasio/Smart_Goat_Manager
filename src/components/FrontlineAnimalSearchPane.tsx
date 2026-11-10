@@ -84,6 +84,8 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     goats,
     kidGrowthRecords,
     breeding,
+    doeFlushingRecords,
+    buckConditioningRecords,
     updateGoat,
     updateKidGrowthRecord,
     addDoeFlushingRecord,
@@ -96,6 +98,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedAnimal, setSelectedAnimal] = useState<UnifiedAnimal | null>(null);
+  const [resolvedGoatForModal, setResolvedGoatForModal] = useState<GoatRecord | null>(null);
   const [profileModalGoat, setProfileModalGoat] = useState<GoatRecord | null>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
@@ -221,6 +224,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     setIsEditingWeight(false);
     setShowFlushingForm(false);
     setShowBuckPrepForm(false);
+    setWeightInputVal(animal.weight_kg || 0);
 
     let targetGoat: GoatRecord | undefined;
     if (animal.rawGoat) {
@@ -247,15 +251,16 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     }
 
     if (targetGoat) {
+      setResolvedGoatForModal(targetGoat);
       if (onSelectGoatRecord) {
         onSelectGoatRecord(targetGoat);
       }
-      setProfileModalGoat(targetGoat);
     }
   };
 
   const handleCloseModal = () => {
     setSelectedAnimal(null);
+    setResolvedGoatForModal(null);
     setProfileModalGoat(null);
     setIsEditingWeight(false);
     setShowFlushingForm(false);
@@ -266,7 +271,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   };
 
   // Pre-breeding condition checks:
-  // 1. Doe Flushing: Female, Active status, Age >= 12 months, Weight >= 25 kg
+  // 1. Doe Flushing: Female, Active status, not pregnant, Age >= 12 months, Weight >= 25 kg
   const isFlushingEligible = (animal: UnifiedAnimal): boolean => {
     if (animal.isKid) return false;
     const g = animal.rawGoat;
@@ -274,6 +279,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     const st = (g.status || 'Active').toLowerCase();
     if (st !== 'active') return false;
     if (g.gender !== 'Female') return false;
+    if (isPregnantDoe) return false;
 
     if (g.dob) {
       const ageMonths = getGoatAgeInMonths(g.dob);
@@ -328,6 +334,23 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     if (st === 'pregnant') return true;
     return Boolean(activePregnancyRecord);
   }, [selectedAnimal, activePregnancyRecord]);
+
+  // Pre-breeding enrollment status
+  const isAlreadyInFlushing = useMemo(() => {
+    if (!selectedAnimal || selectedAnimal.isKid || selectedAnimal.gender !== 'Female') return false;
+    const cleanTag = selectedAnimal.tag.toUpperCase();
+    return (doeFlushingRecords || []).some(
+      r => r.doe_tag.replace(/^#+/, '').trim().toUpperCase() === cleanTag
+    );
+  }, [selectedAnimal, doeFlushingRecords]);
+
+  const isAlreadyInConditioning = useMemo(() => {
+    if (!selectedAnimal || selectedAnimal.isKid || selectedAnimal.gender !== 'Male') return false;
+    const cleanTag = selectedAnimal.tag.toUpperCase();
+    return (buckConditioningRecords || []).some(
+      r => r.buck_tag.replace(/^#+/, '').trim().toUpperCase() === cleanTag
+    );
+  }, [selectedAnimal, buckConditioningRecords]);
 
   // Action: Save inline weight
   const handleSaveWeight = async () => {
@@ -642,6 +665,267 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
           </div>
         )}
       </header>
+
+      {/* Animal Action Modal (Quick Frontline Pane) */}
+      {selectedAnimal && !profileModalGoat && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4 my-8">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100 font-mono">
+                    #{selectedAnimal.tag}
+                  </h3>
+                  <span
+                    className={`text-xs font-bold px-2 py-0.5 rounded-md ${
+                      selectedAnimal.isKid
+                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                    }`}
+                  >
+                    {selectedAnimal.isKid ? 'Kid' : selectedAnimal.gender}
+                  </span>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                    {selectedAnimal.status}
+                  </span>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">
+                  {selectedAnimal.breed} • {selectedAnimal.group || 'Herd'}
+                  {selectedAnimal.dob ? ` • ${formatGoatAge(selectedAnimal.dob)}` : ''}
+                  {selectedAnimal.weight_kg ? ` • ${selectedAnimal.weight_kg} kg` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Inline Weight Editor */}
+            {isEditingWeight ? (
+              <div className="p-3.5 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-750 space-y-2">
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                  Update Live Weight (kg)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.5"
+                    max="160"
+                    value={weightInputVal || ''}
+                    onChange={e => setWeightInputVal(parseFloat(e.target.value) || 0)}
+                    placeholder="Enter weight in kg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveWeight}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer shadow-2xs"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingWeight(false)}
+                    className="px-3 py-2 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Inline Flushing Form for Eligible Doe */}
+            {showFlushingForm && (
+              <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                    Enroll Doe #{selectedAnimal.tag} into Flushing
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowFlushingForm(false)}
+                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-xs font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 mb-1">
+                    Feeding Protocol
+                  </label>
+                  <input
+                    type="text"
+                    value={flushDiet}
+                    onChange={e => setFlushDiet(e.target.value)}
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-stone-800 border border-emerald-300 dark:border-emerald-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEnrollFlushing}
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-2xs"
+                >
+                  Confirm Flushing Enrollment
+                </button>
+              </div>
+            )}
+
+            {/* Inline Buck Conditioning Form for Eligible Buck */}
+            {showBuckPrepForm && (
+              <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-blue-900 dark:text-blue-200">
+                    Enroll Buck #{selectedAnimal.tag} into Conditioning
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowBuckPrepForm(false)}
+                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-xs font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-blue-800 dark:text-blue-300 mb-1">
+                    Breeding Readiness
+                  </label>
+                  <select
+                    value={buckSoundness}
+                    onChange={e => setBuckSoundness(e.target.value)}
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-stone-800 border border-blue-300 dark:border-blue-700 rounded-xl text-stone-900 dark:text-stone-100"
+                  >
+                    <option value="Conditioning">In Conditioning</option>
+                    <option value="Ready for Mating">Ready for Mating</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEnrollBuckPrep}
+                  className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-2xs"
+                >
+                  Confirm Buck Conditioning
+                </button>
+              </div>
+            )}
+
+            {/* Primary Action Buttons */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              {/* 1. View Details */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (resolvedGoatForModal) {
+                    setProfileModalGoat(resolvedGoatForModal);
+                  }
+                }}
+                className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-xs font-bold transition-colors shadow-2xs"
+              >
+                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <span>View Details</span>
+              </button>
+
+              {/* 2. Log Weight */}
+              <button
+                type="button"
+                onClick={() => {
+                  setWeightInputVal(selectedAnimal.weight_kg || 0);
+                  setIsEditingWeight(prev => !prev);
+                  setShowFlushingForm(false);
+                  setShowBuckPrepForm(false);
+                }}
+                className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-xs font-bold transition-colors shadow-2xs"
+              >
+                <Scale className="w-4 h-4 text-emerald-600" />
+                <span>Log Weight</span>
+              </button>
+
+              {/* 3. Health / Report Sick */}
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigateToHealth(selectedAnimal.tag_number, selectedAnimal);
+                  handleCloseModal();
+                }}
+                className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-xs font-bold transition-colors shadow-2xs"
+              >
+                <Stethoscope className="w-4 h-4 text-teal-600" />
+                <span>Health Check</span>
+              </button>
+
+              {/* 4. Mortality */}
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigateToMortality(selectedAnimal.tag_number, selectedAnimal);
+                  handleCloseModal();
+                }}
+                className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-stone-800 dark:text-stone-200 hover:text-rose-600 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-xs font-bold transition-colors shadow-2xs"
+              >
+                <Skull className="w-4 h-4 text-rose-500" />
+                <span>Report Mortality</span>
+              </button>
+            </div>
+
+            {/* Pre-Breeding Condition Action Section */}
+            {/* If Female meets conditions: Flushing */}
+            {isFlushingEligible(selectedAnimal) && (
+              <div className="pt-2">
+                {isAlreadyInFlushing ? (
+                  <div className="w-full p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center flex items-center justify-center gap-2">
+                    <Check className="w-4 h-4" />
+                    <span>Enrolled in Pre-Breeding Flushing</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowFlushingForm(prev => !prev);
+                      setShowBuckPrepForm(false);
+                      setIsEditingWeight(false);
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Flushing for Female</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* If Male meets conditions: Buck Conditioning */}
+            {isBuckConditioningEligible(selectedAnimal) && (
+              <div className="pt-2">
+                {isAlreadyInConditioning ? (
+                  <div className="w-full p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-bold text-center flex items-center justify-center gap-2">
+                    <Check className="w-4 h-4" />
+                    <span>In Buck Conditioning</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBuckPrepForm(prev => !prev);
+                      setShowFlushingForm(false);
+                      setIsEditingWeight(false);
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs transition-colors"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>Buck Conditioning</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Full Animal Record & Weigh-in Profile Modal (matching owner profile) */}
       <AnimalRecordDetailModal

@@ -23,6 +23,12 @@ import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
 import { useActionLoading } from '../../context/ActionLoadingContext';
 import { VaccinationEvent } from '../../types';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  getAnimalExitDateMap,
+  normalizeAnimalKey,
+} from '../../utils/healthMetricsHelper';
 
 interface VaccinationScheduleModuleProps {
   onNavigateToTasks?: () => void;
@@ -39,6 +45,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 }) => {
   const {
     goats,
+    sales,
+    mortalities,
+    kidGrowthRecords,
     user,
     activeStaffUser,
     activeRole,
@@ -107,10 +116,28 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [adminDeductStock, setAdminDeductStock] = useState<boolean>(true);
   const [adminDeductAmount, setAdminDeductAmount] = useState<number>(1);
 
-  // Real herd counts (strictly from real goats on farm)
+  const soldOrDeadIds = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
+
+  const exitDateMap = useMemo(
+    () => getAnimalExitDateMap(goats, sales, mortalities),
+    [goats, sales, mortalities]
+  );
+
+  const isGoatAliveOnFarm = (g: typeof goats[0]): boolean => {
+    const st = (g.status || 'Active').trim().toLowerCase();
+    if (st === 'dead' || st === 'deceased' || st === 'sold' || st === 'awaiting vet') return false;
+    if (g.awaiting_vet_confirmation || g.death_date) return false;
+    if (isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(g.id, soldOrDeadIds)) return false;
+    return true;
+  };
+
+  // Real herd counts (strictly from living goats on farm)
   const activeGoatsOnFarm = useMemo(() => {
-    return goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold');
-  }, [goats]);
+    return goats.filter(isGoatAliveOnFarm);
+  }, [goats, soldOrDeadIds]);
 
   const totalHerdCount = activeGoatsOnFarm.length;
 
@@ -252,40 +279,67 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     const rawIds = Array.isArray(evt.goat_ids) ? evt.goat_ids : [];
     const statusMap = evt.individual_statuses || {};
     const statusKeys = Object.keys(statusMap);
-    const administeredCount = statusKeys.filter(k => statusMap[k] === 'Administered').length;
+    const evtDateStr = (evt.administration_date || evt.date || '').split('T')[0];
+
+    const findGoatByIdentifier = (identifier: string) => {
+      const clean = normalizeAnimalKey(identifier);
+      return goats.find(
+        g => normalizeAnimalKey(g.tag_number) === clean || g.id === identifier || normalizeAnimalKey(g.id) === clean
+      );
+    };
+
+    const isTagEligibleForEvent = (identifier: string): boolean => {
+      const clean = normalizeAnimalKey(identifier);
+      const matchedGoat = findGoatByIdentifier(identifier);
+      const exited =
+        isIdentifierSoldOrDead(identifier, soldOrDeadIds) ||
+        (matchedGoat ? !isGoatAliveOnFarm(matchedGoat) : false);
+
+      if (!exited) return true;
+
+      // For Scheduled or Overdue events, sold/dead/awaiting-vet animals must immediately stop being counted
+      if (evt.status !== 'Completed') return false;
+
+      // For Completed events, exclude if animal exited strictly before the vaccination event date
+      const exitDate = exitDateMap.get(clean) || (matchedGoat?.death_date ? matchedGoat.death_date.split('T')[0] : undefined);
+      if (!exitDate) return false;
+      if (evtDateStr && exitDate < evtDateStr) return false;
+      return true;
+    };
 
     // 1. Explicit goat IDs stored
     if (rawIds.length > 0) {
-      const count = evt.status === 'Completed' && administeredCount > 0 ? administeredCount : rawIds.length;
-      const matched = rawIds.map(tag => {
-        const found = activeGoatsOnFarm.find(g => g.tag_number.toUpperCase() === tag.toUpperCase() || g.id === tag);
+      const eligibleIds = rawIds.filter(isTagEligibleForEvent);
+      const matched = eligibleIds.map(tag => {
+        const found = findGoatByIdentifier(tag);
         return found || { id: tag, tag_number: tag, breed: 'Goat', gender: 'Female' as const, group: evt.target_group || 'A', status: 'Active' as const };
       });
+      const eligibleAdministeredCount = eligibleIds.filter(tag => statusMap[tag] === 'Administered').length;
+      const count = evt.status === 'Completed' && eligibleAdministeredCount > 0 ? eligibleAdministeredCount : matched.length;
       return { count, enrolledGoats: matched };
     }
 
     // 2. Individual statuses recorded
     if (statusKeys.length > 0) {
-      const count = evt.status === 'Completed' && administeredCount > 0 ? administeredCount : (rawCount > 0 ? rawCount : statusKeys.length);
-      const matched = statusKeys.map(tag => {
-        const found = activeGoatsOnFarm.find(g => g.tag_number.toUpperCase() === tag.toUpperCase() || g.id === tag);
+      const eligibleKeys = statusKeys.filter(isTagEligibleForEvent);
+      const matched = eligibleKeys.map(tag => {
+        const found = findGoatByIdentifier(tag);
         return found || { id: tag, tag_number: tag, breed: 'Goat', gender: 'Female' as const, group: evt.target_group || 'A', status: 'Active' as const };
       });
+      const eligibleAdministeredCount = eligibleKeys.filter(tag => statusMap[tag] === 'Administered').length;
+      const count = evt.status === 'Completed' && eligibleAdministeredCount > 0 ? eligibleAdministeredCount : matched.length;
       return { count, enrolledGoats: matched };
     }
 
-    // 3. Animal count > 0 without explicit IDs
+    // 3. Animal count > 0 without explicit IDs (derive strictly from currently living candidates)
+    const candidates = getCandidateGoatsForEvent(evt);
     if (rawCount > 0) {
-      const candidates = getCandidateGoatsForEvent(evt);
       const slice = candidates.slice(0, rawCount);
-      return { count: rawCount, enrolledGoats: slice.length > 0 ? slice : activeGoatsOnFarm.slice(0, rawCount) };
+      return { count: slice.length, enrolledGoats: slice };
     }
 
-    // 4. Legacy records with animal_count === 0 (e.g. from user's screenshot)
-    const candidates = getCandidateGoatsForEvent(evt);
-    const derivedCount = candidates.length > 0 ? candidates.length : (activeGoatsOnFarm.length > 0 ? Math.min(activeGoatsOnFarm.length, 5) : 1);
-    const enrolled = candidates.length > 0 ? candidates : activeGoatsOnFarm.slice(0, derivedCount);
-    return { count: derivedCount, enrolledGoats: enrolled };
+    // 4. Legacy records with animal_count === 0
+    return { count: candidates.length, enrolledGoats: candidates };
   };
 
   const getScopeBadge = (evt: VaccinationEvent) => {
@@ -518,7 +572,8 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     setAdminDate(new Date().toISOString().split('T')[0]);
     setAdminNotes(event.notes || '');
     setAdminDeductStock(true);
-    setAdminDeductAmount(event.animal_count || 1);
+    const liveCount = getEventAnimalInfo(event).count;
+    setAdminDeductAmount(liveCount > 0 ? liveCount : 1);
     setIsRecordAdminModalOpen(true);
   };
 
@@ -546,6 +601,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     try {
       await runWithLoading(
         async () => {
+          const liveInfo = getEventAnimalInfo(eventToAdminister);
+          const livingTags = liveInfo.enrolledGoats.map(g => g.tag_number);
+
           // 1. Deduct quantity used from Medical Inventory if requested
           if (adminDeductStock && adminInventoryId && selectedMed) {
             const deductQty = Number(adminDeductAmount) || 1;
@@ -553,21 +611,15 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               adminInventoryId,
               deductQty,
               undefined,
-              `Vaccination administration: ${eventToAdminister.vaccine_name} for ${eventToAdminister.animal_count} animals (${eventToAdminister.target_label})`
+              `Vaccination administration: ${eventToAdminister.vaccine_name} for ${livingTags.length} animals (${eventToAdminister.target_label})`
             );
           }
 
-          // 2. Mark all enrolled animals as administered
+          // 2. Mark only living enrolled animals as administered (exclude any sold/dead goats)
           const updatedStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
-          if (eventToAdminister.individual_statuses && Object.keys(eventToAdminister.individual_statuses).length > 0) {
-            Object.keys(eventToAdminister.individual_statuses).forEach(k => {
-              updatedStatuses[k] = 'Administered';
-            });
-          } else if (eventToAdminister.goat_ids && eventToAdminister.goat_ids.length > 0) {
-            eventToAdminister.goat_ids.forEach(tag => {
-              updatedStatuses[tag] = 'Administered';
-            });
-          }
+          livingTags.forEach(tag => {
+            updatedStatuses[tag] = 'Administered';
+          });
 
           // 3. Update the vaccination event record
           const finalVaccineName =
@@ -586,6 +638,8 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             dose: adminDose,
             route: adminRoute,
             notes: adminNotes.trim() || undefined,
+            goat_ids: livingTags,
+            animal_count: livingTags.length,
             individual_statuses: updatedStatuses,
           });
         },
@@ -595,6 +649,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
       // Update selectedEventForView if currently open
       if (selectedEventForView && selectedEventForView.id === eventToAdminister.id) {
+        const liveInfo = getEventAnimalInfo(eventToAdminister);
+        const livingTags = liveInfo.enrolledGoats.map(g => g.tag_number);
+        const updatedStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
+        livingTags.forEach(tag => {
+          updatedStatuses[tag] = 'Administered';
+        });
         setSelectedEventForView({
           ...selectedEventForView,
           status: 'Completed',
@@ -606,12 +666,15 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           dose: adminDose,
           route: adminRoute,
           notes: adminNotes.trim() || undefined,
+          goat_ids: livingTags,
+          animal_count: livingTags.length,
+          individual_statuses: updatedStatuses,
         });
       }
 
       showToast(
         adminDeductStock && selectedMed
-          ? `Vaccination recorded! Administered to ${eventToAdminister.animal_count} animals & deducted ${adminDeductAmount} ${selectedMed.unit} from ${selectedMed.name}.`
+          ? `Vaccination recorded! Administered to ${getEventAnimalInfo(eventToAdminister).count} animals & deducted ${adminDeductAmount} ${selectedMed.unit} from ${selectedMed.name}.`
           : `Vaccination successfully recorded as Completed!`,
         'success'
       );
@@ -658,12 +721,11 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     const targetEvt = events.find(e => e.id === evtId) || selectedEventForView;
     if (!targetEvt) return;
 
+    const livingTags = getEventAnimalInfo(targetEvt).enrolledGoats.map(g => g.tag_number);
     const updatedStatuses: Record<string, 'Administered' | 'Pending' | 'Flagged'> = {};
-    if (targetEvt.individual_statuses) {
-      Object.keys(targetEvt.individual_statuses).forEach(k => {
-        updatedStatuses[k] = 'Administered';
-      });
-    }
+    livingTags.forEach(tag => {
+      updatedStatuses[tag] = 'Administered';
+    });
 
     try {
       await runWithLoading(
@@ -671,6 +733,8 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           await updateVaccinationEvent(evtId, {
             status: 'Completed',
             administration_date: today,
+            goat_ids: livingTags,
+            animal_count: livingTags.length,
             individual_statuses: updatedStatuses,
           });
         },
@@ -683,6 +747,8 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           ...selectedEventForView,
           status: 'Completed',
           administration_date: today,
+          goat_ids: livingTags,
+          animal_count: livingTags.length,
           individual_statuses: updatedStatuses,
         });
       }

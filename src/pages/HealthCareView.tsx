@@ -43,6 +43,11 @@ import { QuarantineActionModal } from '../components/QuarantineActionModal';
 import { VaccinationScheduleModule } from '../components/vaccination/VaccinationScheduleModule';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { downloadMortalityExcel } from '../utils/excelExport';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+} from '../utils/healthMetricsHelper';
 
 interface HealthCareViewProps {
   onNavigate: (view: AppView) => void;
@@ -85,6 +90,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     logActivity,
     kidGrowthRecords,
     updateKidGrowthRecord,
+    sales,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const isVet = activeRole === 'Vet' || activeStaffUser?.role === 'Vet';
@@ -92,6 +98,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
+
+  const soldOrDeadIds = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
 
   const [viewingMortalityItem, setViewingMortalityItem] = useState<any | null>(null);
 
@@ -107,8 +118,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
   // Staff reported deaths pending vet verification
   const staffReportedDeaths = useMemo(() => {
-    return goats.filter(g => g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation));
-  }, [goats]);
+    return goats.filter(
+      g =>
+        !isGoatStatusExited(g.status, g.death_date) &&
+        !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) &&
+        !isIdentifierSoldOrDead(g.id, soldOrDeadIds) &&
+        (g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation))
+    );
+  }, [goats, soldOrDeadIds]);
 
   // Sync activeSubTab if initialTab changes from parent
   useEffect(() => {
@@ -232,10 +249,17 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const [isStoreDrawerOpen, setIsStoreDrawerOpen] = useState(false);
   const [storeSearchQuery, setStoreSearchQuery] = useState('');
 
-  // Active goats in herd (not sold or deceased)
+  // Active goats in herd (not sold, deceased, or awaiting vet death verification)
   const activeGoatsList = useMemo(() => {
-    return goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Deceased');
-  }, [goats]);
+    return goats.filter(
+      g =>
+        !isGoatStatusExited(g.status, g.death_date) &&
+        g.status !== 'Awaiting Vet' &&
+        !g.awaiting_vet_confirmation &&
+        !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) &&
+        !isIdentifierSoldOrDead(g.id, soldOrDeadIds)
+    );
+  }, [goats, soldOrDeadIds]);
 
   // Accurate kids list fetched directly from the Kids Registry (`kidGrowthRecords`)
   const kidGoatsList = useMemo(() => {
@@ -256,11 +280,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     }> = [];
 
     // 1. Primary Source: kids registered in the kids registry (kidGrowthRecords)
-    // Filter out kids marked as 'Sold'
+    // Filter out kids marked as 'Sold' or 'Dead'
     (kidGrowthRecords || []).forEach(k => {
       const clean = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
       if (!clean || seen.has(clean)) return;
-      if ((k.status || '').toLowerCase() === 'sold') return;
+      if (isGoatStatusExited(k.status) || isIdentifierSoldOrDead(k.kid_tag, soldOrDeadIds) || isIdentifierSoldOrDead(k.id, soldOrDeadIds)) return;
 
       seen.add(clean);
       const matchingGoat = activeGoatsList.find(
@@ -329,7 +353,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     });
 
     return list;
-  }, [kidGrowthRecords, activeGoatsList]);
+  }, [kidGrowthRecords, activeGoatsList, soldOrDeadIds]);
 
   // Distinct groups across the farm
   const availableGroups = useMemo(() => {
@@ -339,13 +363,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     set.add('Dry Does');
     set.add('Bucks');
     set.add('Weaners');
-    goats.forEach(g => {
+    activeGoatsList.forEach(g => {
       if (g.group && typeof g.group === 'string' && g.group.trim()) {
         set.add(g.group.trim());
       }
     });
     return Array.from(set);
-  }, [goats]);
+  }, [activeGoatsList]);
 
   // Goats reported by staff or with clinical flags
   const staffReportedGoatsList = useMemo(() => {
@@ -353,7 +377,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     const seenIds = new Set<string>();
 
     goats.forEach(g => {
-      if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return;
+      if (
+        isGoatStatusExited(g.status, g.death_date) ||
+        isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) ||
+        isIdentifierSoldOrDead(g.id, soldOrDeadIds)
+      ) {
+        return;
+      }
       const st = (g.status || '').toLowerCase().trim();
       const isFlagged =
         Boolean(g.awaiting_vet_confirmation) ||
@@ -375,12 +405,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     (health || []).forEach(h => {
       const st = (h.status || '').toLowerCase().trim();
       if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return;
+      if (isIdentifierSoldOrDead(h.goat_id, soldOrDeadIds)) return;
       if (Boolean(h.reported_by) || st === 'observation' || st === 'under treatment' || h.checkup_type === 'Illness') {
         const cleanGid = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
         const matchedGoat = goats.find(
           g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanGid || g.id === h.goat_id
         );
-        if (matchedGoat && !seenIds.has(matchedGoat.id) && matchedGoat.status !== 'Sold' && matchedGoat.status !== 'Dead') {
+        if (
+          matchedGoat &&
+          !seenIds.has(matchedGoat.id) &&
+          !isGoatStatusExited(matchedGoat.status, matchedGoat.death_date) &&
+          !isIdentifierSoldOrDead(matchedGoat.tag_number, soldOrDeadIds) &&
+          !isIdentifierSoldOrDead(matchedGoat.id, soldOrDeadIds)
+        ) {
           seenIds.add(matchedGoat.id);
           list.push(matchedGoat);
         }
@@ -388,14 +425,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     });
 
     return list;
-  }, [goats, health]);
+  }, [goats, health, soldOrDeadIds]);
 
   // Target identification details helper
   const getTargetDetails = () => {
     if (healthTargetScope === 'all_herd') {
       return {
         label: `All Herd (${activeGoatsList.length} head)`,
-        animalCount: activeGoatsList.length || 1,
+        animalCount: activeGoatsList.length,
         isGroupOrHerd: true,
       };
     }
@@ -403,7 +440,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       if (healthKidTag === 'all' || !healthKidTag) {
         return {
           label: `All Kids (${kidGoatsList.length} head)`,
-          animalCount: kidGoatsList.length || 1,
+          animalCount: kidGoatsList.length,
           isGroupOrHerd: true,
         };
       } else {
@@ -424,7 +461,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       const count = activeGoatsList.filter(g => (g.group || '').toLowerCase() === healthTargetGroup.toLowerCase()).length;
       return {
         label: `Group: ${healthTargetGroup} (${count} head)`,
-        animalCount: count || 1,
+        animalCount: count,
         isGroupOrHerd: true,
       };
     }
@@ -1514,6 +1551,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     }
 
     const targetDetails = getTargetDetails();
+
+    if (targetDetails.isGroupOrHerd && targetDetails.animalCount <= 0) {
+      showToast('No active living animals in the selected herd or group.', 'error');
+      return;
+    }
+
+    if (!targetDetails.isGroupOrHerd && isIdentifierSoldOrDead(targetDetails.label, soldOrDeadIds)) {
+      showToast(`Cannot record treatment: #${targetDetails.label} is marked as Sold or Deceased.`, 'error');
+      return;
+    }
 
     setIsSubmittingHealth(true);
     try {
@@ -2630,7 +2677,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
                       >
                         <option value="">-- Choose active goat from herd --</option>
-                        {goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold').map(g => (
+                        {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).map(g => (
                           <option key={g.id} value={g.tag_number}>
                             {g.tag_number} - {g.name || g.breed} ({g.gender})
                           </option>

@@ -12,6 +12,11 @@ import {
   CheckCircle2,
   Calendar
 } from 'lucide-react';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+} from '../utils/healthMetricsHelper';
 
 interface QuarantineActionModalProps {
   isOpen: boolean;
@@ -24,7 +29,7 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
   onClose,
   defaultGoatTag = '',
 }) => {
-  const { goats, isolateGoatToQuarantine, activeRole, activeStaffUser, user } = useFarm();
+  const { goats, sales, mortalities, kidGrowthRecords, isolateGoatToQuarantine, activeRole, activeStaffUser, user } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
 
@@ -50,13 +55,34 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Active herd animals available for quarantine (excluding dead, sold, or already quarantined)
-  const availableGoats = goats.filter(g => g.status !== 'Dead' && g.status !== 'Sold' && g.status !== 'Quarantine');
+  const soldOrDeadIds = getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords);
+
+  // Active herd animals available for quarantine (excluding dead, sold, awaiting vet, or already quarantined)
+  const availableGoats = goats.filter(
+    g =>
+      !isGoatStatusExited(g.status, g.death_date) &&
+      !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) &&
+      !isIdentifierSoldOrDead(g.id, soldOrDeadIds) &&
+      g.status !== 'Quarantine' &&
+      g.status !== 'Awaiting Vet' &&
+      !g.awaiting_vet_confirmation
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTag.trim()) {
       showToast('Please select or specify a goat to isolate.', 'warning');
+      return;
+    }
+    const cleanSelected = selectedTag.replace(/^#+/, '').trim().toUpperCase();
+    const targetGoat = goats.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanSelected || g.id === selectedTag.trim()
+    );
+    if (
+      isIdentifierSoldOrDead(cleanSelected, soldOrDeadIds) ||
+      (targetGoat && (isGoatStatusExited(targetGoat.status, targetGoat.death_date) || isIdentifierSoldOrDead(targetGoat.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(targetGoat.id, soldOrDeadIds)))
+    ) {
+      showToast('Cannot quarantine an animal that is already Sold or Deceased.', 'error');
       return;
     }
 

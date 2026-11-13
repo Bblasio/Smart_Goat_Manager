@@ -172,17 +172,73 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     );
   }, [currentGoat, ageMonths, kidGrowthRecords]);
 
+  // Sale, Mortality, and Kid Nursery cross-checks for accurate lifecycle gating
+  const goatSaleRecord = useMemo(() => {
+    if (!currentGoat) return null;
+    const tag = normalizeTag(currentGoat.tag_number);
+    const id = currentGoat.id;
+    return sales.find(s => {
+      const sTag = normalizeTag(s.goat_id);
+      return (sTag && sTag === tag) || s.goat_id === id;
+    }) || null;
+  }, [currentGoat, sales]);
+
+  const goatMortalityRecord = useMemo(() => {
+    if (!currentGoat) return null;
+    const tag = normalizeTag(currentGoat.tag_number);
+    const id = currentGoat.id;
+    return mortalities.find(m => {
+      const mTag = normalizeTag(m.goat_id);
+      return (mTag && mTag === tag) || m.goat_id === id;
+    }) || null;
+  }, [currentGoat, mortalities]);
+
+  const matchingKidRecord = useMemo(() => {
+    if (!currentGoat) return null;
+    const tag = normalizeTag(currentGoat.tag_number);
+    return (kidGrowthRecords || []).find(
+      k => normalizeTag(k.kid_tag) === tag || k.id === currentGoat.id
+    ) || null;
+  }, [currentGoat, kidGrowthRecords]);
+
   // Status & Eligibility checks
   const rawStatus = (currentGoat?.status || 'Active').trim().toLowerCase();
-  const isDeadOrDeceased = rawStatus === 'dead' || rawStatus === 'deceased';
-  const isSold = rawStatus === 'sold';
-  const isPendingDeathConfirmation = Boolean(
-    currentGoat && (rawStatus === 'awaiting vet' || currentGoat.awaiting_vet_confirmation)
+  const kidRawStatus = (matchingKidRecord?.status || '').trim().toLowerCase();
+  const isDeadOrDeceased = Boolean(
+    currentGoat &&
+      (rawStatus === 'dead' ||
+        rawStatus === 'deceased' ||
+        kidRawStatus === 'dead' ||
+        kidRawStatus === 'deceased' ||
+        Boolean(currentGoat.death_date) ||
+        Boolean(goatMortalityRecord))
   );
-  const isInQuarantine = rawStatus === 'quarantine';
+  const isSold = Boolean(
+    currentGoat &&
+      !isDeadOrDeceased &&
+      (rawStatus === 'sold' || kidRawStatus === 'sold' || Boolean(goatSaleRecord))
+  );
+  const isPendingDeathConfirmation = Boolean(
+    currentGoat &&
+      !isDeadOrDeceased &&
+      !isSold &&
+      (rawStatus === 'awaiting vet' || currentGoat.awaiting_vet_confirmation)
+  );
+  const isInQuarantine = !isDeadOrDeceased && !isSold && rawStatus === 'quarantine';
   const isAliveOnFarm = Boolean(
     currentGoat && !isDeadOrDeceased && !isSold && !isPendingDeathConfirmation
   );
+  const effectiveExitDateStr = (
+    goatMortalityRecord?.death_date ||
+    currentGoat?.death_date ||
+    goatSaleRecord?.sale_date ||
+    ''
+  ).split('T')[0];
+  const displayAnimalStatus = isDeadOrDeceased
+    ? 'Dead'
+    : isSold
+    ? 'Sold'
+    : (currentGoat?.status || 'Active');
 
   const activePregnancyRecord = useMemo(() => {
     if (!currentGoat || isYoungKid || currentGoat.gender !== 'Female') return null;
@@ -255,27 +311,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   const isMilkEligible = isAliveOnFarm && !isInQuarantine && !isYoungKid && currentGoat?.gender === 'Female';
   const isSaleEligible = isAliveOnFarm && !isInQuarantine && !isConfirmedPregnantDoe;
 
-  // Sale record for this goat
-  const goatSaleRecord = useMemo(() => {
-    if (!currentGoat) return null;
-    const tag = normalizeTag(currentGoat.tag_number);
-    const id = currentGoat.id;
-    return sales.find(s => {
-      const sTag = normalizeTag(s.goat_id);
-      return (sTag && sTag === tag) || s.goat_id === id;
-    }) || null;
-  }, [currentGoat, sales]);
-
-  // Mortality record for this goat
-  const goatMortalityRecord = useMemo(() => {
-    if (!currentGoat) return null;
-    const tag = normalizeTag(currentGoat.tag_number);
-    const id = currentGoat.id;
-    return mortalities.find(m => {
-      const mTag = normalizeTag(m.goat_id);
-      return (mTag && mTag === tag) || m.goat_id === id;
-    }) || null;
-  }, [currentGoat, mortalities]);
+  // (Sale & mortality records resolved above for lifecycle gating)
 
   // Comprehensive Weight Gain History Mechanism for Adults & Kids (Strictly Factual)
   const weightRecordHistory = useMemo(() => {
@@ -480,11 +516,14 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     if (!currentGoat) return [];
     const tag = normalizeTag(currentGoat.tag_number);
     const id = currentGoat.id;
+    const dobDateStr = currentGoat.dob ? currentGoat.dob.split('T')[0] : '';
+    const isExited = isDeadOrDeceased || isSold;
 
     const list: Array<{
       no: number;
       id: string;
       date: string;
+      rawDate: string;
       type: 'Quarantine' | 'Vaccination' | 'Health check' | 'Treatment' | 'Deworming';
       details: string;
       dose: string;
@@ -492,11 +531,18 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
       nextDue: string;
     }> = [];
 
-    // From Health records
+    // From Health records (stop non-mortality clinical records after exit date)
     health
       .filter(h => {
         const hTag = normalizeTag(h.goat_id);
-        return (hTag && hTag === tag) || h.goat_id === id;
+        const matchesAnimal = (hTag && hTag === tag) || h.goat_id === id;
+        if (!matchesAnimal) return false;
+        const hDate = (h.checkup_date || '').split('T')[0];
+        const isMortalityCheck = h.checkup_type === 'Mortality' || h.status === 'Deceased';
+        if (isExited && !isMortalityCheck && effectiveExitDateStr && hDate && hDate > effectiveExitDateStr) {
+          return false;
+        }
+        return true;
       })
       .forEach(h => {
         let mappedType: 'Quarantine' | 'Vaccination' | 'Health check' | 'Treatment' | 'Deworming' = 'Health check';
@@ -509,33 +555,71 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
           no: 0,
           id: h.id,
           date: formatDateDisplay(h.checkup_date),
+          rawDate: (h.checkup_date || '').split('T')[0],
           type: mappedType,
           details: [h.condition, h.treatment].filter(Boolean).join(' - ') || 'Routine examination',
           dose: h.treatment ? 'As prescribed' : '—',
           vet: h.vet_name || 'Farm Vet',
-          nextDue: (h as any).next_due ? formatDateDisplay((h as any).next_due) : '—',
+          nextDue: isExited ? '—' : ((h as any).next_due ? formatDateDisplay((h as any).next_due) : '—'),
         });
       });
 
-    // From Vaccination Events
+    // From Vaccination Events (strictly respect enrolled goat_ids/individual_statuses and stop at Sale/Death)
     (vaccinationEvents || []).forEach(v => {
-      const isTargetMatch =
-        v.target_group === 'All' ||
-        v.scope === 'all' ||
-        (v.target_group && v.target_group === currentGoat.group) ||
-        (Array.isArray(v.goat_ids) && (v.goat_ids.includes(currentGoat.id) || v.goat_ids.includes(currentGoat.tag_number)));
-      if (isTargetMatch) {
-        list.push({
-          no: 0,
-          id: v.id,
-          date: formatDateDisplay(v.date),
-          type: 'Vaccination',
-          details: v.vaccine_name || 'Vaccination Event',
-          dose: v.dose || '—',
-          vet: v.administrator || 'Veterinary Officer',
-          nextDue: (v as any).expiry_date ? formatDateDisplay((v as any).expiry_date) : ((v as any).next_due ? formatDateDisplay((v as any).next_due) : '—'),
-        });
+      const explicitIds = Array.isArray(v.goat_ids) ? v.goat_ids : [];
+      const indStatusKeys = v.individual_statuses ? Object.keys(v.individual_statuses) : [];
+      const inExplicitIds = explicitIds.some(gid => normalizeTag(gid) === tag || gid === id);
+      const matchedStatusKey = indStatusKeys.find(k => normalizeTag(k) === tag || k === id);
+
+      let isTargetMatch = false;
+      if (explicitIds.length > 0 || indStatusKeys.length > 0) {
+        // Explicit animal enrollment exists: only match if this animal is actually in the list
+        isTargetMatch = inExplicitIds || Boolean(matchedStatusKey);
+      } else {
+        // Legacy event without explicit animal IDs: match by scope/group
+        const evtGroup = (v.target_group || '').replace(/^GROUP\s*/i, '').trim().toUpperCase();
+        const goatGroup = (currentGoat.group || '').replace(/^GROUP\s*/i, '').trim().toUpperCase();
+        if (v.scope === 'all' || v.target_group === 'All') {
+          isTargetMatch = true;
+        } else if (v.scope === 'group' && evtGroup && goatGroup) {
+          isTargetMatch = evtGroup === goatGroup;
+        } else if (v.scope === 'bucks') {
+          isTargetMatch = currentGoat.gender === 'Male';
+        } else if (v.scope === 'breeding_does') {
+          isTargetMatch = currentGoat.gender === 'Female';
+        } else if (v.scope === 'kids') {
+          isTargetMatch = isYoungKid;
+        }
       }
+
+      if (!isTargetMatch) return;
+
+      const vDateStr = (v.administration_date || v.date || '').split('T')[0];
+
+      // Exclude events dated before the animal was born
+      if (dobDateStr && vDateStr && vDateStr < dobDateStr) return;
+
+      // Stop all scheduled, overdue, or post-exit vaccinations for Sold / Dead animals
+      if (isExited) {
+        if (v.status !== 'Completed') return;
+        if (matchedStatusKey && v.individual_statuses?.[matchedStatusKey] !== 'Administered') return;
+        if (effectiveExitDateStr && vDateStr && vDateStr > effectiveExitDateStr) return;
+        if (!effectiveExitDateStr && explicitIds.length === 0 && indStatusKeys.length === 0) return;
+      }
+
+      list.push({
+        no: 0,
+        id: v.id,
+        date: formatDateDisplay(v.administration_date || v.date),
+        rawDate: vDateStr,
+        type: 'Vaccination',
+        details: v.vaccine_name || 'Vaccination Event',
+        dose: v.dose || '—',
+        vet: v.administrator || 'Veterinary Officer',
+        nextDue: isExited
+          ? '—'
+          : ((v as any).expiry_date ? formatDateDisplay((v as any).expiry_date) : ((v as any).next_due ? formatDateDisplay((v as any).next_due) : '—')),
+      });
     });
 
     // From Quarantine if animal was under quarantine
@@ -544,18 +628,19 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         no: 0,
         id: `quar-${currentGoat.id}`,
         date: formatDateDisplay(currentGoat.quarantine_start_date),
+        rawDate: currentGoat.quarantine_start_date.split('T')[0],
         type: 'Quarantine',
         details: currentGoat.quarantine_reason || 'Biosecurity quarantine protocol',
         dose: 'Daily monitoring',
         vet: 'Farm Health Officer',
-        nextDue: formatDateDisplay(currentGoat.quarantine_end_date),
+        nextDue: isExited ? '—' : formatDateDisplay(currentGoat.quarantine_end_date),
       });
     }
 
     return list
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort((a, b) => new Date(b.rawDate || b.date).getTime() - new Date(a.rawDate || a.date).getTime())
       .map((item, idx) => ({ ...item, no: idx + 1 }));
-  }, [currentGoat, health, vaccinationEvents]);
+  }, [currentGoat, health, vaccinationEvents, isDeadOrDeceased, isSold, effectiveExitDateStr, isYoungKid]);
 
   // Breeding records for this goat
   const goatBreedingRecords = useMemo(() => {
@@ -1104,20 +1189,20 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       <td className="px-3 py-2 border-r border-slate-300">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            currentGoat.status === 'Active'
+                            displayAnimalStatus === 'Active'
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                              : currentGoat.status === 'Quarantine'
+                              : displayAnimalStatus === 'Quarantine'
                               ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                              : currentGoat.status === 'Pregnant'
+                              : displayAnimalStatus === 'Pregnant'
                               ? 'bg-teal-100 text-teal-800 border border-teal-300'
-                              : currentGoat.status === 'Sold'
+                              : displayAnimalStatus === 'Sold'
                               ? 'bg-blue-100 text-blue-800 border border-blue-300'
-                              : currentGoat.status === 'Dead' || currentGoat.status === 'Deceased'
+                              : displayAnimalStatus === 'Dead' || displayAnimalStatus === 'Deceased'
                               ? 'bg-rose-100 text-rose-800 border border-rose-300'
                               : 'bg-slate-100 text-slate-800 border border-slate-300'
                           }`}
                         >
-                          {currentGoat.status || 'Active'}
+                          {displayAnimalStatus}
                         </span>
                       </td>
                       <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">

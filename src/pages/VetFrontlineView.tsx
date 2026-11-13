@@ -45,6 +45,12 @@ import { GoatHeadIcon } from '../components/GoatHeadIcon';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { TopProgressBar, PullToRefresh } from '../components/loaders';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+  normalizeAnimalKey,
+} from '../utils/healthMetricsHelper';
 
 export const VetFrontlineView: React.FC = () => {
   const {
@@ -54,6 +60,8 @@ export const VetFrontlineView: React.FC = () => {
     setActiveRole,
     logout,
     goats,
+    sales,
+    mortalities,
     addGoat,
     addGoatWeightRecord,
     addMedication,
@@ -70,6 +78,16 @@ export const VetFrontlineView: React.FC = () => {
     recordsLoaded,
     refreshFromFirebase,
   } = useFarm();
+
+  const soldOrDeadIds = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
+
+  const isGoatExited = (g: GoatRecord) =>
+    isGoatStatusExited(g.status, g.death_date) ||
+    isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) ||
+    isIdentifierSoldOrDead(g.id, soldOrDeadIds);
 
   const { showToast } = useToast();
   const { loadingState } = useActionLoading();
@@ -192,10 +210,52 @@ export const VetFrontlineView: React.FC = () => {
   // 1. TASKS: Due Activities (Quarantine, Vaccinations, Clinical Cases)
   // -------------------------------------------------------------
 
-  // Quarantine Goats
+  // Quarantine Goats (excluding Sold / Dead / Deceased)
   const quarantineGoats = useMemo(() => {
-    return goats.filter(g => (g.status || '').toLowerCase() === 'quarantine');
-  }, [goats]);
+    return goats.filter(g => !isGoatExited(g) && (g.status || '').toLowerCase() === 'quarantine');
+  }, [goats, soldOrDeadIds]);
+
+  const activeLivingGoats = useMemo(() => {
+    return goats.filter(
+      g => !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation
+    );
+  }, [goats, soldOrDeadIds]);
+
+  const getLiveVaccinationCount = (v: any): number => {
+    if (v.goat_ids && v.goat_ids.length > 0) {
+      return v.goat_ids.filter((rawId: string) => {
+        if (isIdentifierSoldOrDead(rawId, soldOrDeadIds)) return false;
+        const clean = normalizeAnimalKey(rawId);
+        const match = goats.find(g => normalizeAnimalKey(g.tag_number) === clean || g.id === rawId);
+        return !match || (!isGoatExited(match) && match.status !== 'Awaiting Vet' && !match.awaiting_vet_confirmation);
+      }).length;
+    }
+    if (v.target_group && v.scope !== 'all') {
+      if (goats.length === 0) return v.animal_count || 1;
+      return activeLivingGoats.filter(
+        g => (g.group || '').toLowerCase() === v.target_group.toLowerCase()
+      ).length;
+    }
+    if (v.scope === 'all' || (v.target_label || '').toLowerCase().includes('all')) {
+      return goats.length === 0 ? (v.animal_count || 1) : activeLivingGoats.length;
+    }
+    if (v.target_label && isIdentifierSoldOrDead(v.target_label, soldOrDeadIds)) {
+      return 0;
+    }
+    return v.animal_count || 1;
+  };
+
+  const isTaskForExitedGoat = (t: FarmTaskItem): boolean => {
+    if (t.goat_id && isIdentifierSoldOrDead(t.goat_id, soldOrDeadIds)) return true;
+    const text = `${t.title || ''} ${t.description || ''}`.toUpperCase();
+    for (const key of soldOrDeadIds) {
+      if (key && key.length >= 3) {
+        const regex = new RegExp(`(^|[^A-Z0-9])#?${key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^A-Z0-9]|$)`, 'i');
+        if (regex.test(text)) return true;
+      }
+    }
+    return false;
+  };
 
   interface ScheduledVaccineItem {
     id: string;
@@ -213,7 +273,7 @@ export const VetFrontlineView: React.FC = () => {
     tag?: string;
   }
 
-  // Vaccinations Scheduled by Owner / Admin (Strictly exclude quarantine routines as quarantine has its own dedicated protocol)
+  // Vaccinations Scheduled by Owner / Admin (Strictly exclude quarantine routines and sold/dead animals)
   const scheduledVaccinations = useMemo<ScheduledVaccineItem[]>(() => {
     const isQuarantineItem = (title?: string, desc?: string, cat?: string, target?: string) => {
       const combinedStr = `${title || ''} ${desc || ''} ${cat || ''} ${target || ''}`.toLowerCase();
@@ -224,7 +284,8 @@ export const VetFrontlineView: React.FC = () => {
       .filter(
         v =>
           (v.status === 'Scheduled' || v.status === 'Overdue') &&
-          !isQuarantineItem(v.vaccine_name, v.notes, undefined, v.target_label)
+          !isQuarantineItem(v.vaccine_name, v.notes, undefined, v.target_label) &&
+          getLiveVaccinationCount(v) > 0
       )
       .map(v => ({
         id: v.id,
@@ -234,7 +295,7 @@ export const VetFrontlineView: React.FC = () => {
         targetGroup: v.target_group,
         date: v.date,
         status: (v.status === 'Overdue' ? 'Overdue' : 'Scheduled') as 'Scheduled' | 'Overdue',
-        animalCount: v.animal_count || v.goat_ids?.length || 1,
+        animalCount: getLiveVaccinationCount(v),
         notes: v.notes,
         protocol: v.protocol,
         scheduledBy: 'Owner / Admin',
@@ -244,6 +305,7 @@ export const VetFrontlineView: React.FC = () => {
       .filter(
         t =>
           !t.is_completed &&
+          !isTaskForExitedGoat(t) &&
           !isQuarantineItem(t.title, t.description, t.category, t.tag) &&
           ((t.category || '').toLowerCase() === 'vaccination' ||
             (t.title || '').toLowerCase().includes('vaccin') ||
@@ -277,17 +339,17 @@ export const VetFrontlineView: React.FC = () => {
     }
 
     return combined;
-  }, [vaccinationEvents, farmTasks]);
+  }, [vaccinationEvents, farmTasks, goats, activeLivingGoats, soldOrDeadIds]);
 
   // Animals Flagged or Reported by Staff
   const flaggedClinicalGoats = useMemo(() => {
     const list: any[] = [];
     const seenTags = new Set<string>();
 
-    // 1. Goats in herd with clinical / observation status
+    // 1. Goats in herd with clinical / observation status (strictly excluding Sold / Dead)
     goats
       .filter(g => {
-        if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
+        if (isGoatExited(g)) return false;
         const st = (g.status || '').toLowerCase().trim();
         return (
           st === 'critical' ||
@@ -306,11 +368,12 @@ export const VetFrontlineView: React.FC = () => {
         list.push(g);
       });
 
-    // 2. Any goat or kid from active health records reported by staff or unresolved
+    // 2. Any goat or kid from active health records reported by staff or unresolved (exclude Sold / Dead)
     (health || [])
       .filter(h => {
         const st = (h.status || '').toLowerCase().trim();
         if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return false;
+        if (isIdentifierSoldOrDead(h.goat_id, soldOrDeadIds)) return false;
         return (
           st === 'observation' ||
           st === 'under observation' ||
@@ -322,30 +385,34 @@ export const VetFrontlineView: React.FC = () => {
       })
       .forEach(h => {
         const cleanTag = (h.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
-        if (cleanTag && !seenTags.has(cleanTag)) {
+        if (cleanTag && !seenTags.has(cleanTag) && !isIdentifierSoldOrDead(cleanTag, soldOrDeadIds)) {
           seenTags.add(cleanTag);
           const matchedGoat = goats.find(
             g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag || g.id === h.goat_id
           );
           if (matchedGoat) {
-            list.push({
-              ...matchedGoat,
-              notes: h.notes || `Reported: ${h.condition}`,
-            });
+            if (!isGoatExited(matchedGoat)) {
+              list.push({
+                ...matchedGoat,
+                notes: h.notes || `Reported: ${h.condition}`,
+              });
+            }
           } else {
             const matchedKid = (kidGrowthRecords || []).find(
               k => (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag
             );
-            list.push({
-              id: `flagged-kid-${h.id}`,
-              tag_number: cleanTag,
-              name: matchedKid?.kid_name || 'Kid',
-              breed: 'Kid',
-              group: 'Nursery',
-              status: h.status || 'Observation',
-              notes: h.notes || `Reported: ${h.condition}`,
-              isKid: true,
-            });
+            if (!matchedKid || !isGoatStatusExited(matchedKid.status)) {
+              list.push({
+                id: `flagged-kid-${h.id}`,
+                tag_number: cleanTag,
+                name: matchedKid?.kid_name || 'Kid',
+                breed: 'Kid',
+                group: 'Nursery',
+                status: h.status || 'Observation',
+                notes: h.notes || `Reported: ${h.condition}`,
+                isKid: true,
+              });
+            }
           }
         }
       });
@@ -361,7 +428,7 @@ export const VetFrontlineView: React.FC = () => {
       };
       return priority(b.status, b.awaiting_vet_confirmation) - priority(a.status, a.awaiting_vet_confirmation);
     });
-  }, [goats, health, kidGrowthRecords]);
+  }, [goats, health, kidGrowthRecords, soldOrDeadIds]);
 
   const isVetTask = (t: FarmTaskItem): boolean => {
     if (t.assigned_to_role === 'Vet') return true;
@@ -402,7 +469,7 @@ export const VetFrontlineView: React.FC = () => {
     const seenIds = new Set<string>();
 
     (farmTasks || []).forEach(t => {
-      if (!t || t.is_completed) return;
+      if (!t || t.is_completed || isTaskForExitedGoat(t)) return;
       // Due today or overdue
       if (t.due_date && t.due_date > todayStr) return;
 
@@ -421,7 +488,7 @@ export const VetFrontlineView: React.FC = () => {
     });
 
     return list.sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
-  }, [farmTasks, todayStr, vetName, activeStaffUser]);
+  }, [farmTasks, todayStr, vetName, activeStaffUser, soldOrDeadIds]);
 
   // Future scheduled tasks assigned to Vet by the owner or management
   const vetScheduledTasks = useMemo(() => {
@@ -430,7 +497,7 @@ export const VetFrontlineView: React.FC = () => {
 
     // 1. Owner-assigned tasks in farmTasks scheduled for future dates
     (farmTasks || []).forEach(t => {
-      if (!t || t.is_completed) return;
+      if (!t || t.is_completed || isTaskForExitedGoat(t)) return;
       if (!t.due_date || t.due_date <= todayStr) return;
 
       const isDirectedToVet =
@@ -447,9 +514,11 @@ export const VetFrontlineView: React.FC = () => {
       }
     });
 
-    // 2. Scheduled future vaccination events
+    // 2. Scheduled future vaccination events (exclude if all targets sold/dead)
     (vaccinationEvents || []).forEach(v => {
       if (v.status !== 'Scheduled' || !v.date || v.date <= todayStr) return;
+      const liveCount = getLiveVaccinationCount(v);
+      if (liveCount <= 0) return;
       const id = `event-vaccine-${v.id}`;
       if (!seenIds.has(id)) {
         seenIds.add(id);
@@ -459,7 +528,7 @@ export const VetFrontlineView: React.FC = () => {
           category: 'vaccination',
           due_date: v.date,
           urgency: 'upcoming',
-          description: v.notes || `Scheduled ${v.vaccine_name} vaccination for ${v.animal_count || 1} head. Protocol: ${v.protocol || 'Standard dosage'}.`,
+          description: v.notes || `Scheduled ${v.vaccine_name} vaccination for ${liveCount} head. Protocol: ${v.protocol || 'Standard dosage'}.`,
           is_important: true,
           is_completed: false,
           created_at: v.date,
@@ -468,9 +537,12 @@ export const VetFrontlineView: React.FC = () => {
       }
     });
 
-    // 3. Pre-kidding CD/T boosters for pregnant does within 35 days
+    // 3. Pre-kidding CD/T boosters for pregnant does within 35 days (exclude sold/dead does)
     (breeding || []).forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      if (isIdentifierSoldOrDead(b.female_id, soldOrDeadIds)) return;
+      const doeMatch = goats.find(g => normalizeAnimalKey(g.tag_number) === normalizeAnimalKey(b.female_id));
+      if (doeMatch && isGoatExited(doeMatch)) return;
       const cdtDueDate = new Date(new Date(b.expected_birth).getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       if (cdtDueDate > todayStr) {
         const id = `task-cdt-${b.female_id}-${b.id}`;
@@ -495,7 +567,7 @@ export const VetFrontlineView: React.FC = () => {
     });
 
     return list.sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''));
-  }, [farmTasks, vaccinationEvents, breeding, todayStr, vetName, activeStaffUser]);
+  }, [farmTasks, vaccinationEvents, breeding, goats, activeLivingGoats, soldOrDeadIds, todayStr, vetName, activeStaffUser]);
 
   const pendingDueCount = useMemo(() => {
     const qCount = quarantineGoats.length > 0 ? 1 : 0;
@@ -532,9 +604,10 @@ export const VetFrontlineView: React.FC = () => {
 
   const allHerdGoats = useMemo(() => {
     return goats.filter(g => {
+      if (isGoatExited(g)) return false;
       const st = (g.status || 'Active').toLowerCase();
       // Animals with Active, Sold, Dead, Deceased do not appear to the vet goats list
-      if (st === 'active' || st === 'sold' || st === 'dead' || st === 'deceased') {
+      if (st === 'active') {
         if (g.awaiting_vet_confirmation) {
           return true;
         }
@@ -542,7 +615,7 @@ export const VetFrontlineView: React.FC = () => {
       }
       return true;
     });
-  }, [goats]);
+  }, [goats, soldOrDeadIds]);
 
   const filteredHerdGoats = useMemo(() => {
     const q = goatSearchQuery.trim().toLowerCase();
@@ -561,13 +634,20 @@ export const VetFrontlineView: React.FC = () => {
   const medicalKids = useMemo(() => {
     return (kidGrowthRecords || []).filter(kid => {
       const cleanTag = (kid.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
-      if (kid.status === 'Sold') return false;
+      if (
+        isGoatStatusExited(kid.status) ||
+        isIdentifierSoldOrDead(kid.kid_tag, soldOrDeadIds) ||
+        isIdentifierSoldOrDead(kid.id, soldOrDeadIds)
+      ) {
+        return false;
+      }
 
-      // Check if matching goat record in goats has active medical condition
+      // Check if matching goat record in goats has active medical condition (or exited)
       const matchingGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag);
       if (matchingGoat) {
+        if (isGoatExited(matchingGoat)) return false;
         const gst = (matchingGoat.status || '').toLowerCase();
-        if (gst && gst !== 'active' && gst !== 'sold' && gst !== 'dead' && gst !== 'deceased') {
+        if (gst && gst !== 'active') {
           return true;
         }
         if (matchingGoat.awaiting_vet_confirmation) return true;
@@ -602,7 +682,7 @@ export const VetFrontlineView: React.FC = () => {
 
       return false;
     });
-  }, [kidGrowthRecords, goats, health]);
+  }, [kidGrowthRecords, goats, health, soldOrDeadIds]);
 
   const filteredMedicalKids = useMemo(() => {
     const q = kidSearchQuery.trim().toLowerCase();
@@ -619,10 +699,16 @@ export const VetFrontlineView: React.FC = () => {
   // 3. RECORD: 6 Actions Menu (Takes vet to module pages)
   // -------------------------------------------------------------
   const goatsAwaitingVetDeath = useMemo(() => {
-    return goats.filter(g => g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation);
-  }, [goats]);
+    return goats.filter(
+      g => !isGoatExited(g) && (g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation))
+    );
+  }, [goats, soldOrDeadIds]);
 
   const handleVetSaveGoatWeight = async (goat: GoatRecord, weight: number, date?: string) => {
+    if (isGoatExited(goat)) {
+      showToast('No actions can be recorded for sold or deceased animals.', 'error');
+      return;
+    }
     if (weight <= 0) {
       showToast('Please enter a valid weight', 'error');
       return;
@@ -634,6 +720,14 @@ export const VetFrontlineView: React.FC = () => {
   };
 
   const handleVetSaveKidWeight = async (kid: KidGrowthRecord, weight: number, date?: string) => {
+    if (
+      isGoatStatusExited(kid.status) ||
+      isIdentifierSoldOrDead(kid.kid_tag, soldOrDeadIds) ||
+      isIdentifierSoldOrDead(kid.id, soldOrDeadIds)
+    ) {
+      showToast('No actions can be recorded for sold or deceased animals.', 'error');
+      return;
+    }
     if (weight <= 0) {
       showToast('Please enter a valid weight', 'error');
       return;

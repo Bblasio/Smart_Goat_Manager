@@ -421,7 +421,7 @@ export interface KidGrowthRecord {
   weaning_weight_kg?: number;
   target_weaning_weight_kg?: number;
   adg_grams_per_day?: number;
-  status: 'Nursing' | 'Weaned' | 'Sold' | 'Retained';
+  status: 'Nursing' | 'Weaned' | 'Sold' | 'Retained' | 'Dead';
   notes?: string;
   created_at: string;
 }

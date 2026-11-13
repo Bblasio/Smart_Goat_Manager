@@ -38,6 +38,11 @@ import {
 import { AppView, FarmTaskItem, GoatRecord, FarmActivity, WorkerRecord } from '../types';
 import { suggestTaskTagAndCategory, GoatTaskSuggestion, getDailyFarmOperationTasks } from '../utils/taskHelper';
 import { getQuarantineActionForDay } from '../utils/quarantineHelper';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+} from '../utils/healthMetricsHelper';
 
 export type TaskTab = 'today_reports' | 'scheduled' | 'history';
 export type AssigneeFilter = 'all' | 'staff' | 'vet';
@@ -57,6 +62,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     health,
     breeding,
     sales,
+    mortalities,
+    kidGrowthRecords,
     farmName,
     activeRole,
     activeStaffUser,
@@ -171,44 +178,15 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     return !isVetTask(t);
   };
 
-  // Real-time sold goat keys - strictly excluded from all farm task displays
-  const soldGoatKeys = useMemo(() => {
-    const keys = new Set<string>();
-    (sales || []).forEach(s => {
-      const gTag = (s.goat_id || '').toUpperCase().trim();
-      if (gTag) {
-        keys.add(gTag);
-        keys.add(gTag.replace(/^#/, ''));
-      }
-      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
-      if (tagNum) {
-        keys.add(tagNum);
-        keys.add(tagNum.replace(/^#/, ''));
-      }
-    });
-    goats.forEach(g => {
-      const st = (g.status || '').toLowerCase().trim();
-      if (st === 'sold') {
-        const tag = (g.tag_number || '').toUpperCase().trim();
-        const id = (g.id || '').toUpperCase().trim();
-        if (tag) {
-          keys.add(tag);
-          keys.add(tag.replace(/^#/, ''));
-        }
-        if (id) {
-          keys.add(id);
-          keys.add(id.replace(/^#/, ''));
-        }
-      }
-    });
-    return keys;
-  }, [sales, goats]);
+  // Real-time sold & dead goat keys - strictly excluded from all farm task displays
+  const soldGoatKeys = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
 
   const isTaskForSoldGoat = (t: FarmTaskItem): boolean => {
-    if (t.goat_id) {
-      const gid = t.goat_id.toUpperCase().trim();
-      const gidClean = gid.replace(/^#/, '');
-      if (soldGoatKeys.has(gid) || soldGoatKeys.has(gidClean)) return true;
+    if (t.goat_id && isIdentifierSoldOrDead(t.goat_id, soldGoatKeys)) {
+      return true;
     }
     const text = `${t.title || ''} ${t.description || ''}`.toUpperCase();
     for (const key of soldGoatKeys) {
@@ -224,11 +202,20 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
   const systemGeneratedTasks = useMemo(() => {
     const list: FarmTaskItem[] = [];
     const goatMap = new Map<string, typeof goats[0]>();
-    goats.forEach(g => goatMap.set(g.tag_number, g));
+    goats.forEach(g => {
+      goatMap.set(g.tag_number, g);
+      goatMap.set((g.tag_number || '').replace(/^#+/, '').trim().toUpperCase(), g);
+    });
 
     // 0. Staff-Reported Deceased Goats Awaiting Vet Necropsy & Feedback
     goats
-      .filter(g => g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation))
+      .filter(
+        g =>
+          (g.status === 'Awaiting Vet' || Boolean(g.awaiting_vet_confirmation)) &&
+          !isGoatStatusExited(g.status, g.death_date) &&
+          !isIdentifierSoldOrDead(g.tag_number, soldGoatKeys) &&
+          !isIdentifierSoldOrDead(g.id, soldGoatKeys)
+      )
       .forEach(g => {
         const cleanTag = (g.tag_number || '').replace(/^#+/, '');
         list.push({
@@ -252,6 +239,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     // 1. CD/T Booster Vaccine for Expectant Does (only within 35 days of birth)
     breeding.forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      if (isIdentifierSoldOrDead(b.female_id, soldGoatKeys)) return;
+      const doeMatch = goatMap.get(b.female_id) || goatMap.get((b.female_id || '').replace(/^#+/, '').trim().toUpperCase());
+      if (doeMatch && isGoatStatusExited(doeMatch.status, doeMatch.death_date)) return;
       const dueInDays = getDaysDiff(b.expected_birth);
       if (dueInDays > 35 || dueInDays < -10) return;
 
@@ -294,6 +284,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     // 2. Kidding Stall Preparation & Maternity Care (within 7 days of delivery)
     breeding.forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      if (isIdentifierSoldOrDead(b.female_id, soldGoatKeys)) return;
+      const doeMatch = goatMap.get(b.female_id) || goatMap.get((b.female_id || '').replace(/^#+/, '').trim().toUpperCase());
+      if (doeMatch && isGoatStatusExited(doeMatch.status, doeMatch.death_date)) return;
       const dueInDays = getDaysDiff(b.expected_birth);
       if (dueInDays > 7 || dueInDays < -3) return;
 
@@ -326,6 +319,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
     // 3. Clinical follow-ups on Under Treatment or Critical cases logged within 14 days
     health.forEach(h => {
+      if (isIdentifierSoldOrDead(h.goat_id, soldGoatKeys)) return;
+      const matchedG = goatMap.get(h.goat_id) || goatMap.get((h.goat_id || '').replace(/^#+/, '').trim().toUpperCase());
+      if (matchedG && isGoatStatusExited(matchedG.status, matchedG.death_date)) return;
       const cond = (h.condition || '').toLowerCase();
       const isCriticalOrTreating = h.status === 'Critical' || h.status === 'Under Treatment';
       const hasActiveIllness = cond.includes('sick') || cond.includes('mastitis') || cond.includes('foot rot') || cond.includes('fever') || cond.includes('wound');
@@ -362,8 +358,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
     // 4. Active Quarantine Daily Activity (Strictly today's current elapsed day only)
     const activeQuarantined = goats.filter(g => {
-      const st = (g.status || '').toLowerCase().trim();
-      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
+      if (isGoatStatusExited(g.status, g.death_date)) return false;
+      if (isIdentifierSoldOrDead(g.tag_number, soldGoatKeys) || isIdentifierSoldOrDead(g.id, soldGoatKeys)) return false;
       return g.status === 'Quarantine';
     });
 
@@ -412,7 +408,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     }
 
     return list;
-  }, [goats, health, breeding, todayStr]);
+  }, [goats, health, breeding, todayStr, soldGoatKeys]);
 
   // Combine system-generated tasks with farm tasks (strictly deduplicated by ID and normalized signature)
   const allTasks: FarmTaskItem[] = useMemo(() => {
@@ -917,9 +913,24 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
     const taskMap = new Map<string, FarmTaskItem>();
 
-    // 1. Scheduled vaccinations for today (from vaccinationEvents)
+    // 1. Scheduled vaccinations for today (from vaccinationEvents) - exclude if all targets are sold/dead
+    const livingGoats = goats.filter(
+      g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldGoatKeys) && !isIdentifierSoldOrDead(g.id, soldGoatKeys)
+    );
     (vaccinationEvents || [])
-      .filter(v => v.date === todayStr && (v.status === 'Scheduled' || v.status === 'Overdue'))
+      .filter(v => {
+        if (v.date !== todayStr || (v.status !== 'Scheduled' && v.status !== 'Overdue')) return false;
+        if (v.goat_ids && v.goat_ids.length > 0) {
+          return v.goat_ids.some(id => !isIdentifierSoldOrDead(id, soldGoatKeys));
+        }
+        if (v.target_group && v.scope !== 'all') {
+          return goats.length === 0 || livingGoats.some(g => (g.group || '').toLowerCase() === v.target_group!.toLowerCase());
+        }
+        if (v.scope === 'all' || (v.target_label || '').toLowerCase().includes('all')) {
+          return goats.length === 0 || livingGoats.length > 0;
+        }
+        return !isIdentifierSoldOrDead(v.target_label, soldGoatKeys);
+      })
       .forEach(v => {
         const title = `Vaccination: ${v.vaccine_name} (${v.target_label || 'Herd'})`;
         taskMap.set(title.toLowerCase(), {
@@ -938,7 +949,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     // 2. Active clinical cases reported by staff today or awaiting vet examination
     goats
       .filter(g => {
-        if (g.status === 'Sold' || g.status === 'Dead' || g.status === 'Deceased') return false;
+        if (isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(g.tag_number, soldGoatKeys) || isIdentifierSoldOrDead(g.id, soldGoatKeys)) return false;
         const st = (g.status || '').toLowerCase().trim();
         return (
           st === 'sick' ||
@@ -971,6 +982,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
     // Also include any active unresolved health records reported by staff
     (health || [])
       .filter(h => {
+        if (isIdentifierSoldOrDead(h.goat_id, soldGoatKeys)) return false;
         const st = (h.status || '').toLowerCase().trim();
         if (st === 'recovered' || st === 'healthy' || st === 'deceased' || st === 'culled') return false;
         return Boolean(h.reported_by) || st === 'observation' || st === 'under treatment' || h.checkup_type === 'Illness';

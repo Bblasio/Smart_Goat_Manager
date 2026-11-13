@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { formatGoatAge, getGoatAgeInMonths } from '../utils/dateHelper';
 import { isBreedingEligible } from '../utils/breedingHelper';
+import { normalizeAnimalKey } from '../utils/healthMetricsHelper';
 
 export interface UnifiedAnimal {
   id: string;
@@ -91,6 +92,8 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     setActiveRole,
     logout,
     goats,
+    sales,
+    mortalities,
     kidGrowthRecords,
     breeding,
     doeFlushingRecords,
@@ -138,6 +141,24 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     }
   }, [selectedAnimalOverride]);
 
+  const saleKeys = useMemo(() => {
+    const set = new Set<string>();
+    (sales || []).forEach(s => {
+      const k = normalizeAnimalKey(s.goat_id);
+      if (k) set.add(k);
+    });
+    return set;
+  }, [sales]);
+
+  const mortalityKeys = useMemo(() => {
+    const set = new Set<string>();
+    (mortalities || []).forEach(m => {
+      const k = normalizeAnimalKey(m.goat_id);
+      if (k) set.add(k);
+    });
+    return set;
+  }, [mortalities]);
+
   // Build unified registry of all animals (adults + kids)
   const allUnifiedAnimals = useMemo<UnifiedAnimal[]>(() => {
     const list: UnifiedAnimal[] = [];
@@ -146,6 +167,13 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     (goats || []).forEach(g => {
       const cleanTag = (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase();
       if (cleanTag) seenTags.add(cleanTag);
+      const stLower = (g.status || 'Active').trim().toLowerCase();
+      const resolvedStatus =
+        stLower === 'dead' || stLower === 'deceased' || Boolean(g.death_date) || (cleanTag && mortalityKeys.has(cleanTag)) || mortalityKeys.has(normalizeAnimalKey(g.id))
+          ? 'Dead'
+          : stLower === 'sold' || (cleanTag && saleKeys.has(cleanTag)) || saleKeys.has(normalizeAnimalKey(g.id))
+          ? 'Sold'
+          : (g.status || 'Active');
       list.push({
         id: g.id,
         isKid: false,
@@ -156,7 +184,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         gender: g.gender || 'Female',
         dob: g.dob,
         weight_kg: g.weight_kg,
-        status: g.status || 'Active',
+        status: resolvedStatus,
         group: g.group ? `Group ${g.group}` : 'Herd',
         dam_tag: g.dam_tag,
         sire_tag: g.sire_tag,
@@ -170,6 +198,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
       if (cleanTag && seenTags.has(cleanTag)) return;
       if (cleanTag) seenTags.add(cleanTag);
 
+      const stLower = (k.status || 'Nursing').trim().toLowerCase();
+      const resolvedStatus =
+        stLower === 'dead' || stLower === 'deceased' || (cleanTag && mortalityKeys.has(cleanTag)) || mortalityKeys.has(normalizeAnimalKey(k.id))
+          ? 'Dead'
+          : stLower === 'sold' || (cleanTag && saleKeys.has(cleanTag)) || saleKeys.has(normalizeAnimalKey(k.id))
+          ? 'Sold'
+          : (k.status || 'Nursing');
+
       const currentWeight = k.thirty_day_weight_kg || k.weaning_weight_kg || k.birth_weight_kg;
       list.push({
         id: k.id,
@@ -181,7 +217,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         gender: k.gender || 'Female',
         dob: k.dob,
         weight_kg: currentWeight,
-        status: k.status || 'Nursing',
+        status: resolvedStatus,
         group: 'Nursery',
         dam_tag: k.dam_tag,
         sire_tag: k.sire_tag,
@@ -191,7 +227,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     });
 
     return list;
-  }, [goats, kidGrowthRecords]);
+  }, [goats, kidGrowthRecords, saleKeys, mortalityKeys]);
 
   // Keep selectedAnimal fresh when goats or kidGrowthRecords update (e.g., after weigh-in or flushing)
   const currentSelectedAnimal = useMemo<UnifiedAnimal | null>(() => {
@@ -257,16 +293,31 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
   // Lifecycle & status checks
   const rawStatus = (currentSelectedAnimal?.status || 'Active').trim().toLowerCase();
-  const isDeadOrDeceased = rawStatus === 'dead' || rawStatus === 'deceased';
-  const isSold = rawStatus === 'sold';
+  const selectedKey = normalizeAnimalKey(currentSelectedAnimal?.tag_number || currentSelectedAnimal?.tag);
+  const selectedIdKey = normalizeAnimalKey(currentSelectedAnimal?.id);
+  const isDeadOrDeceased = Boolean(
+    currentSelectedAnimal &&
+      (rawStatus === 'dead' ||
+        rawStatus === 'deceased' ||
+        Boolean(currentSelectedAnimal.rawGoat?.death_date) ||
+        mortalityKeys.has(selectedKey) ||
+        mortalityKeys.has(selectedIdKey))
+  );
+  const isSold = Boolean(
+    currentSelectedAnimal &&
+      !isDeadOrDeceased &&
+      (rawStatus === 'sold' || saleKeys.has(selectedKey) || saleKeys.has(selectedIdKey))
+  );
   const isPendingDeathConfirmation = Boolean(
     currentSelectedAnimal &&
+      !isDeadOrDeceased &&
+      !isSold &&
       (rawStatus === 'awaiting vet' || currentSelectedAnimal.rawGoat?.awaiting_vet_confirmation)
   );
   const isAliveOnFarm = Boolean(
     currentSelectedAnimal && !isDeadOrDeceased && !isSold && !isPendingDeathConfirmation
   );
-  const isInQuarantine = rawStatus === 'quarantine';
+  const isInQuarantine = !isDeadOrDeceased && !isSold && rawStatus === 'quarantine';
 
   // Active breeding / pregnancy record for selected doe
   const activePregnancyRecord = useMemo<BreedingRecord | null>(() => {
@@ -415,7 +466,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
   // Action: Save & Calculate inline weight (records exact date + new weight into weight_logs with change & ADG)
   const handleSaveWeight = async () => {
-    if (!currentSelectedAnimal) return;
+    if (!currentSelectedAnimal || !isAliveOnFarm) return;
     const parsedWeight = parseFloat(weightInputStr);
     if (isNaN(parsedWeight) || parsedWeight <= 0) {
       showToast('Please enter a valid weight in kg', 'error');
@@ -448,7 +499,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
   // Action: Enroll Doe in Flushing
   const handleEnrollFlushing = async () => {
-    if (!currentSelectedAnimal || currentSelectedAnimal.gender !== 'Female') return;
+    if (!currentSelectedAnimal || !isAliveOnFarm || currentSelectedAnimal.gender !== 'Female') return;
     try {
       await addDoeFlushingRecord({
         doe_tag: currentSelectedAnimal.tag_number,
@@ -475,7 +526,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
   // Action: Record Buck Conditioning
   const handleEnrollBuckPrep = async () => {
-    if (!currentSelectedAnimal || currentSelectedAnimal.gender !== 'Male') return;
+    if (!currentSelectedAnimal || !isAliveOnFarm || currentSelectedAnimal.gender !== 'Male') return;
     try {
       await addBuckConditioningRecord({
         buck_tag: currentSelectedAnimal.tag_number,
@@ -972,7 +1023,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   Confirm Buck Conditioning
                 </button>
               </div>
-            ) : (
+            ) : (isAliveOnFarm || (role === 'Vet' && isPendingDeathConfirmation)) ? (
               /* Vertical Role-Specific & Strictly Eligibility-Gated Action List */
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 px-1 pb-1">
@@ -1174,13 +1225,6 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                       </button>
                     )}
 
-                    {!isAliveOnFarm && (
-                      <div className="py-4 text-center text-xs text-stone-500 dark:text-stone-400">
-                        {isPendingDeathConfirmation
-                          ? 'Mortality report pending veterinary confirmation.'
-                          : `No active operations available (${currentSelectedAnimal.status}).`}
-                      </div>
-                    )}
                   </div>
                 ) : (
                   /* VET ACTIONS */
@@ -1353,15 +1397,10 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                       </button>
                     )}
 
-                    {!isAliveOnFarm && !isPendingDeathConfirmation && (
-                      <div className="py-4 text-center text-xs text-stone-500 dark:text-stone-400">
-                        No clinical actions available ({currentSelectedAnimal.status}).
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       )}

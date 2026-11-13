@@ -77,7 +77,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [editKid30DayWeight, setEditKid30DayWeight] = useState('');
   const [editKidWeanWeight, setEditKidWeanWeight] = useState('');
   const [editKidTargetWeanWeight, setEditKidTargetWeanWeight] = useState('15.0');
-  const [editKidStatus, setEditKidStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained'>('Nursing');
+  const [editKidStatus, setEditKidStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained' | 'Dead'>('Nursing');
   const [editKidNotes, setEditKidNotes] = useState('');
 
   // Simple Add Kid to Kids Registry State
@@ -300,7 +300,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [weanDate, setWeanDate] = useState(todayStr);
   const [weanWeight, setWeanWeight] = useState('');
   const [thirtyDayWeightInput, setThirtyDayWeightInput] = useState('');
-  const [weanStatus, setWeanStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained'>('Weaned');
+  const [weanStatus, setWeanStatus] = useState<'Nursing' | 'Weaned' | 'Sold' | 'Retained' | 'Dead'>('Weaned');
   const [weanNotes, setWeanNotes] = useState('');
   const [moveToHerdInWeanModal, setMoveToHerdInWeanModal] = useState<boolean>(false);
 
@@ -745,6 +745,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
                           : kid.status === 'Retained'
                           ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300/60'
+                          : kid.status === 'Dead'
+                          ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300/60'
                           : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                       }`}
                     >
@@ -920,6 +922,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                                 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
                                 : kid.status === 'Retained'
                                 ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300/60'
+                                : kid.status === 'Dead'
+                                ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300/60'
                                 : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                             }`}
                           >

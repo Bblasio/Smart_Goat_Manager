@@ -52,6 +52,11 @@ import { FrontlineAnimalSearchPane } from '../components/FrontlineAnimalSearchPa
 import { GoatHeadIcon } from '../components/GoatHeadIcon';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { TopProgressBar, PullToRefresh } from '../components/loaders';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+} from '../utils/healthMetricsHelper';
 
 export const StaffFrontlineView: React.FC = () => {
   const {
@@ -213,44 +218,20 @@ export const StaffFrontlineView: React.FC = () => {
     return false;
   };
 
-  // Real-time set of sold and dead animals - strictly excluded from all frontline daily tasks
-  const soldAndDeadGoatKeys = useMemo(() => {
-    const keys = new Set<string>();
-    (sales || []).forEach(s => {
-      const gTag = (s.goat_id || '').toUpperCase().trim();
-      if (gTag) {
-        keys.add(gTag);
-        keys.add(gTag.replace(/^#/, ''));
-      }
-      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
-      if (tagNum) {
-        keys.add(tagNum);
-        keys.add(tagNum.replace(/^#/, ''));
-      }
-    });
-    goats.forEach(g => {
-      const st = (g.status || '').toLowerCase().trim();
-      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) {
-        const tag = (g.tag_number || '').toUpperCase().trim();
-        const id = (g.id || '').toUpperCase().trim();
-        if (tag) {
-          keys.add(tag);
-          keys.add(tag.replace(/^#/, ''));
-        }
-        if (id) {
-          keys.add(id);
-          keys.add(id.replace(/^#/, ''));
-        }
-      }
-    });
-    return keys;
-  }, [sales, goats]);
+  // Real-time set of sold and dead animals - strictly excluded from all frontline daily tasks & actions
+  const soldAndDeadGoatKeys = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
+
+  const isGoatExited = (g: GoatRecord) =>
+    isGoatStatusExited(g.status, g.death_date) ||
+    isIdentifierSoldOrDead(g.tag_number, soldAndDeadGoatKeys) ||
+    isIdentifierSoldOrDead(g.id, soldAndDeadGoatKeys);
 
   const isTaskForSoldOrDeadGoat = (t: FarmTaskItem): boolean => {
-    if (t.goat_id) {
-      const gid = t.goat_id.toUpperCase().trim();
-      const gidClean = gid.replace(/^#/, '');
-      if (soldAndDeadGoatKeys.has(gid) || soldAndDeadGoatKeys.has(gidClean)) return true;
+    if (t.goat_id && isIdentifierSoldOrDead(t.goat_id, soldAndDeadGoatKeys)) {
+      return true;
     }
     const text = `${t.title || ''} ${t.description || ''}`.toUpperCase();
     for (const key of soldAndDeadGoatKeys) {
@@ -268,8 +249,8 @@ export const StaffFrontlineView: React.FC = () => {
   };
 
   const quarantineGoats = useMemo(() => {
-    return goats.filter(g => (g.status || '').toLowerCase() === 'quarantine');
-  }, [goats]);
+    return goats.filter(g => !isGoatExited(g) && (g.status || '').toLowerCase() === 'quarantine');
+  }, [goats, soldAndDeadGoatKeys]);
 
   const quarantineTasks = useMemo(() => {
     return farmTasks.filter(t => !isTaskForSoldOrDeadGoat(t) && isQuarantineTask(t) && !t.is_completed);
@@ -379,6 +360,7 @@ export const StaffFrontlineView: React.FC = () => {
     // Upcoming Maternity Pen Preparation tasks (within 7 days of delivery)
     breeding.forEach(b => {
       if (b.status === 'Delivered' || b.status === 'Failed' || !b.expected_birth) return;
+      if (isIdentifierSoldOrDead(b.female_id, soldAndDeadGoatKeys)) return;
       const dueInDays = Math.ceil((new Date(b.expected_birth).getTime() - new Date(todayStr).getTime()) / (1000 * 60 * 60 * 24));
       if (dueInDays > 7 || dueInDays <= 0) return;
 
@@ -455,7 +437,7 @@ export const StaffFrontlineView: React.FC = () => {
   // -------------------------------------------------------------
   const filteredGoats = useMemo(() => {
     return goats.filter(g => {
-      if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
+      if (isGoatExited(g)) return false;
       const cleanQ = goatSearchQuery.trim().toLowerCase();
       const matchSearch =
         !cleanQ ||
@@ -465,18 +447,24 @@ export const StaffFrontlineView: React.FC = () => {
       const matchGroup = selectedGroupFilter === 'ALL' || (g.group || '').toUpperCase() === selectedGroupFilter;
       return matchSearch && matchGroup;
     });
-  }, [goats, goatSearchQuery, selectedGroupFilter]);
+  }, [goats, goatSearchQuery, selectedGroupFilter, soldAndDeadGoatKeys]);
 
   const activeHerdGoats = useMemo(() => {
-    return goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased');
-  }, [goats]);
+    return goats.filter(g => !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation);
+  }, [goats, soldAndDeadGoatKeys]);
 
   const availableKids = useMemo(() => {
     return (kidGrowthRecords || []).filter(k => {
-      const st = (k.status || '').toLowerCase();
-      return st !== 'sold';
+      if (
+        isGoatStatusExited(k.status) ||
+        isIdentifierSoldOrDead(k.kid_tag, soldAndDeadGoatKeys) ||
+        isIdentifierSoldOrDead(k.id, soldAndDeadGoatKeys)
+      ) {
+        return false;
+      }
+      return true;
     });
-  }, [kidGrowthRecords]);
+  }, [kidGrowthRecords, soldAndDeadGoatKeys]);
 
   const filteredKids = useMemo(() => {
     const cleanQ = goatSearchQuery.trim().toLowerCase();
@@ -493,14 +481,18 @@ export const StaffFrontlineView: React.FC = () => {
   }, [availableKids, goatSearchQuery, kidGenderTabFilter]);
 
   const doesHerd = useMemo(() => {
-    return goats.filter(g => g.gender === 'Female' && g.status !== 'Sold');
-  }, [goats]);
+    return goats.filter(g => g.gender === 'Female' && !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation);
+  }, [goats, soldAndDeadGoatKeys]);
 
   const bucksHerd = useMemo(() => {
-    return goats.filter(g => g.gender === 'Male' && g.status !== 'Sold');
-  }, [goats]);
+    return goats.filter(g => g.gender === 'Male' && !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation);
+  }, [goats, soldAndDeadGoatKeys]);
 
   const handleSaveGoatWeight = async (goat: GoatRecord, weight: number, date?: string) => {
+    if (isGoatExited(goat)) {
+      showToast('No actions can be recorded for sold or deceased animals.', 'error');
+      return;
+    }
     if (weight <= 0) {
       showToast('Please enter a valid weight', 'error');
       return;
@@ -555,6 +547,15 @@ export const StaffFrontlineView: React.FC = () => {
 
     if (!goat && !kid) {
       showToast(`Animal ${cleanSearch} not found in herd list or kids registry`, 'error');
+      return;
+    }
+
+    if (
+      isIdentifierSoldOrDead(cleanSearch, soldAndDeadGoatKeys) ||
+      (goat && isGoatExited(goat)) ||
+      (kid && isGoatStatusExited(kid.status))
+    ) {
+      showToast(`Cannot report sick: Animal #${cleanSearch} is Sold or Deceased.`, 'error');
       return;
     }
 
@@ -709,8 +710,13 @@ export const StaffFrontlineView: React.FC = () => {
       return;
     }
 
-    if (matchedAnimal.status === 'Dead' || matchedAnimal.status === 'Deceased') {
-      setDeathError(`Animal #${matchedAnimal.tag} is already recorded as deceased.`);
+    if (
+      isGoatStatusExited(matchedAnimal.status) ||
+      isIdentifierSoldOrDead(matchedAnimal.tag, soldAndDeadGoatKeys) ||
+      isIdentifierSoldOrDead(matchedAnimal.id, soldAndDeadGoatKeys) ||
+      (matchedAnimal.goat && isGoatExited(matchedAnimal.goat))
+    ) {
+      setDeathError(`Animal #${matchedAnimal.tag} is already recorded as Sold or Deceased.`);
       return;
     }
 
@@ -900,27 +906,27 @@ export const StaffFrontlineView: React.FC = () => {
     );
   }, [buckConditioningRecords]);
 
-  // Eligible does for mating: strictly from pre-breeding flushing, excluding already mated or pregnant does
+  // Eligible does for mating: strictly from pre-breeding flushing, excluding already mated, pregnant, sold, or dead does
   const matingEligibleDoes = useMemo(() => {
     return goats
       .filter(g => {
-        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold' || g.status === 'Pregnant') return false;
+        if (isGoatExited(g) || g.status === 'Pregnant' || g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation) return false;
         if (g.gender !== 'Female') return false;
         return flushingDoeTags.has(g.tag_number.trim().toUpperCase());
       })
       .sort((a, b) => a.tag_number.localeCompare(b.tag_number));
-  }, [goats, flushingDoeTags]);
+  }, [goats, flushingDoeTags, soldAndDeadGoatKeys]);
 
-  // Eligible bucks for mating: strictly from pre-breeding conditioning
+  // Eligible bucks for mating: strictly from pre-breeding conditioning, excluding sold or dead bucks
   const matingEligibleBucks = useMemo(() => {
     return goats
       .filter(g => {
-        if (g.status === 'Dead' || g.status === 'Deceased' || g.status === 'Sold') return false;
+        if (isGoatExited(g) || g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation) return false;
         if (g.gender !== 'Male') return false;
         return conditionedBuckTags.has(g.tag_number.trim().toUpperCase());
       })
       .sort((a, b) => a.tag_number.localeCompare(b.tag_number));
-  }, [goats, conditionedBuckTags]);
+  }, [goats, conditionedBuckTags, soldAndDeadGoatKeys]);
 
   const selectedMateDoe = useMemo(() => {
     if (!mateDoeTag) return null;
@@ -964,6 +970,10 @@ export const StaffFrontlineView: React.FC = () => {
     const buck = goats.find(g => g.tag_number.toLowerCase() === mateBuckTag.trim().toLowerCase());
     if (!doe || !buck) {
       showToast('Doe or Buck not found', 'error');
+      return;
+    }
+    if (isGoatExited(doe) || isGoatExited(buck)) {
+      showToast('Cannot record mating for Sold or Deceased animals.', 'error');
       return;
     }
 
@@ -2654,7 +2664,7 @@ export const StaffFrontlineView: React.FC = () => {
                             <option value="">-- Choose active animal from herd or nursery --</option>
                             <optgroup label="Adult Herd">
                               {goats
-                                .filter(g => g.status !== 'Dead' && g.status !== 'Deceased' && g.status !== 'Sold')
+                                .filter(g => !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation)
                                 .map(g => {
                                   const cleanTag = g.tag_number.replace(/^#+/, '');
                                   return (

@@ -14,6 +14,12 @@ import {
   UserRole,
   FarmInputRecord,
 } from '../types';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+  normalizeAnimalKey,
+} from './healthMetricsHelper';
 
 export interface RoleFarmAlert {
   id: string;
@@ -585,9 +591,46 @@ export function getFarmNotifications(
   // =========================================================================
   // VACCINATION SCHEDULE NOTIFICATIONS (Due within 7 days, today, or overdue)
   // =========================================================================
+  const isGoatLivingOnFarm = (g: GoatRecord) => {
+    const tag = (g.tag_number || '').toUpperCase().trim();
+    const clean = tag.replace(/^#/, '');
+    const id = (g.id || '').toUpperCase().trim();
+    if (soldGoatKeys.has(tag) || soldGoatKeys.has(clean) || soldGoatKeys.has(id)) return false;
+    if (deadGoatKeys.has(tag) || deadGoatKeys.has(clean) || deadGoatKeys.has(id)) return false;
+    return !isGoatStatusExited(g.status, g.death_date);
+  };
+  const livingGoatsOnFarm = goats.filter(isGoatLivingOnFarm);
+
   vaccinationEvents.forEach(evt => {
     // Only notify for scheduled or overdue events that are not completed
     if (evt.status === 'Completed') return;
+
+    let effectiveCount = evt.animal_count || 0;
+    if (evt.goat_ids && evt.goat_ids.length > 0) {
+      const livingTargeted = evt.goat_ids.filter(rawId => {
+        const clean = normalizeAnimalKey(rawId);
+        if (!clean) return false;
+        if (soldGoatKeys.has(rawId.toUpperCase().trim()) || soldGoatKeys.has(clean)) return false;
+        if (deadGoatKeys.has(rawId.toUpperCase().trim()) || deadGoatKeys.has(clean)) return false;
+        const matched = goatMap.get(rawId) || goatMap.get(rawId.toUpperCase()) || goatMap.get(clean);
+        if (matched && !isGoatLivingOnFarm(matched)) return false;
+        return true;
+      });
+      if (livingTargeted.length === 0) return;
+      effectiveCount = livingTargeted.length;
+    } else if (evt.target_group && evt.scope !== 'all') {
+      const groupLiving = livingGoatsOnFarm.filter(
+        g => (g.group || '').toLowerCase() === evt.target_group!.toLowerCase()
+      );
+      if (goats.length > 0 && groupLiving.length === 0) return;
+      if (groupLiving.length > 0) effectiveCount = groupLiving.length;
+    } else if (evt.scope === 'all' || (evt.target_label || '').toLowerCase().includes('all')) {
+      if (goats.length > 0 && livingGoatsOnFarm.length === 0) return;
+      if (livingGoatsOnFarm.length > 0) effectiveCount = livingGoatsOnFarm.length;
+    } else if (evt.target_label) {
+      const cleanTarget = normalizeAnimalKey(evt.target_label);
+      if (soldGoatKeys.has(cleanTarget) || deadGoatKeys.has(cleanTarget)) return;
+    }
 
     const diff = getDaysDiff(evt.date, todayStr);
 
@@ -603,12 +646,12 @@ export function getFarmNotifications(
           ? `Vaccination Due Today: ${evt.vaccine_name}`
           : `Overdue Vaccination (${Math.abs(diff)}d ago): ${evt.vaccine_name}`,
         message: isDueToday
-          ? `${evt.vaccine_name} is scheduled for today for ${evt.target_label} (${evt.animal_count} animal${evt.animal_count === 1 ? '' : 's'}). Dose: ${evt.dose || '2 ml SQ'}.`
+          ? `${evt.vaccine_name} is scheduled for today for ${evt.target_label} (${effectiveCount} animal${effectiveCount === 1 ? '' : 's'}). Dose: ${evt.dose || '2 ml SQ'}.`
           : `${evt.vaccine_name} scheduled for ${evt.date} was not administered yet. Please review and administer to ${evt.target_label}.`,
         date: evt.date,
         isToday: isDueToday,
         daysDiff: diff,
-        details: `Target: ${evt.target_label} • ${evt.animal_count} animal(s) • Admin: ${evt.administrator || 'Farm Vet'}`,
+        details: `Target: ${evt.target_label} • ${effectiveCount} animal(s) • Admin: ${evt.administrator || 'Farm Vet'}`,
         badge: isDueToday ? 'Vaccination Due Today' : `Overdue ${Math.abs(diff)}d`,
         actionView: 'health_vet',
         actionSubTab: 'vaccinations',
@@ -625,7 +668,7 @@ export function getFarmNotifications(
         title: diff === 1
           ? `Vaccination Due Tomorrow: ${evt.vaccine_name}`
           : `Vaccination Due in ${diff} Days: ${evt.vaccine_name}`,
-        message: `${evt.vaccine_name} for ${evt.target_label} (${evt.animal_count} animal${evt.animal_count === 1 ? '' : 's'}) is scheduled for ${evt.date}. Verify vaccine supplies and cold-chain storage.`,
+        message: `${evt.vaccine_name} for ${evt.target_label} (${effectiveCount} animal${effectiveCount === 1 ? '' : 's'}) is scheduled for ${evt.date}. Verify vaccine supplies and cold-chain storage.`,
         date: evt.date,
         isToday: false,
         daysDiff: diff,
@@ -849,8 +892,15 @@ export function getRoleSpecificAlerts(
   const alerts: RoleFarmAlert[] = [];
   const todayStr = customToday || getSystemDateStr();
 
+  const soldOrDeadKeys = getSoldOrDeadIdentifiers(goats, sales);
+
   // Active goats mapping (exclude deceased or sold)
-  const activeGoats = goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead' && g.status !== 'Deceased');
+  const activeGoats = goats.filter(
+    g =>
+      !isGoatStatusExited(g.status, g.death_date) &&
+      !isIdentifierSoldOrDead(g.tag_number, soldOrDeadKeys) &&
+      !isIdentifierSoldOrDead(g.id, soldOrDeadKeys)
+  );
 
   // =========================================================================
   // Accurate Stock Overview Low-Stock Checks (mirrors StockOverviewTab.tsx)
@@ -876,11 +926,12 @@ export function getRoleSpecificAlerts(
       rawDate: todayStr,
     });
 
-    // 1.2 Sick goat reported: ONLY if reported TODAY
+    // 1.2 Sick goat reported: ONLY if reported TODAY and animal is still on farm
     const sickToday = health.filter(
       h => h.checkup_date === todayStr &&
            (h.status === 'Under Treatment' || h.checkup_type === 'Illness') &&
-           h.status !== 'Recovered' && h.status !== 'Healthy'
+           h.status !== 'Recovered' && h.status !== 'Healthy' && h.status !== 'Deceased' &&
+           !isIdentifierSoldOrDead(h.goat_id, soldOrDeadKeys)
     );
     sickToday.forEach(sickGoat => {
       if (sickGoat.goat_id) {
@@ -917,11 +968,12 @@ export function getRoleSpecificAlerts(
       });
     });
 
-    // 1.4 Pregnancy confirmed: ONLY if confirmed TODAY
+    // 1.4 Pregnancy confirmed: ONLY if confirmed TODAY and doe is still on farm
     const pregConfirmedToday = breeding.filter(
       b => b.status === 'Active' &&
            Boolean(b.expected_birth) &&
-           (b.mating_date === todayStr || b.confirmation_date === todayStr)
+           (b.mating_date === todayStr || b.confirmation_date === todayStr) &&
+           !isIdentifierSoldOrDead(b.female_id, soldOrDeadKeys)
     );
     pregConfirmedToday.forEach(b => {
       if (b.female_id) {
@@ -1016,7 +1068,8 @@ export function getRoleSpecificAlerts(
     const casesToday = health.filter(
       h => h.checkup_date === todayStr &&
            (h.checkup_type === 'Illness' || h.status === 'Under Treatment') &&
-           h.status !== 'Recovered' && h.status !== 'Healthy'
+           h.status !== 'Recovered' && h.status !== 'Healthy' && h.status !== 'Deceased' &&
+           !isIdentifierSoldOrDead(h.goat_id, soldOrDeadKeys)
     );
     casesToday.forEach(h => {
       if (h.goat_id) {
@@ -1035,10 +1088,20 @@ export function getRoleSpecificAlerts(
       }
     });
 
-    // 2.2 Vaccinations scheduled for TODAY
-    const vacsToday = vaccinationEvents.filter(
-      v => v.date === todayStr && v.status === 'Scheduled'
-    );
+    // 2.2 Vaccinations scheduled for TODAY (only if living target animals remain)
+    const vacsToday = vaccinationEvents.filter(v => {
+      if (v.date !== todayStr || v.status !== 'Scheduled') return false;
+      if (v.goat_ids && v.goat_ids.length > 0) {
+        return v.goat_ids.some(id => !isIdentifierSoldOrDead(id, soldOrDeadKeys));
+      }
+      if (v.target_group && v.scope !== 'all') {
+        return goats.length === 0 || activeGoats.some(g => (g.group || '').toLowerCase() === v.target_group!.toLowerCase());
+      }
+      if (v.scope === 'all' || (v.target_label || '').toLowerCase().includes('all')) {
+        return goats.length === 0 || activeGoats.length > 0;
+      }
+      return !isIdentifierSoldOrDead(v.target_label, soldOrDeadKeys);
+    });
     vacsToday.forEach(v => {
       const vacTarget = v.target_label || 'Group B';
       alerts.push({
@@ -1054,7 +1117,9 @@ export function getRoleSpecificAlerts(
 
     // 2.3 Treatments scheduled for TODAY
     const treatmentsToday = health.filter(
-      h => h.checkup_date === todayStr && h.status === 'Under Treatment'
+      h => h.checkup_date === todayStr &&
+           h.status === 'Under Treatment' &&
+           !isIdentifierSoldOrDead(h.goat_id, soldOrDeadKeys)
     );
     treatmentsToday.forEach(h => {
       if (h.goat_id) {

@@ -677,7 +677,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             val.adg_grams_per_day !== undefined && val.adg_grams_per_day !== null && !isNaN(Number(val.adg_grams_per_day))
               ? Number(val.adg_grams_per_day)
               : undefined,
-          status: (['Nursing', 'Weaned', 'Sold', 'Retained'].includes(val.status) ? val.status : 'Nursing') as ('Nursing' | 'Weaned' | 'Sold' | 'Retained'),
+          status: (['Nursing', 'Weaned', 'Sold', 'Retained', 'Dead'].includes(val.status) ? val.status : 'Nursing') as ('Nursing' | 'Weaned' | 'Sold' | 'Retained' | 'Dead'),
           notes: val.notes || '',
           created_at: val.created_at || new Date().toISOString(),
         };
@@ -5079,6 +5079,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (k.kid_tag || '').replace(/^#+/, '').toLowerCase() === goatId.replace(/^#+/, '').toLowerCase()
       );
       if (kidRec) {
+        const kidStatusLower = (kidRec.status || '').trim().toLowerCase();
+        if (kidStatusLower === 'sold' || kidStatusLower === 'dead' || kidStatusLower === 'deceased') {
+          throw new Error(`Cannot log weight: #${kidRec.kid_tag} is ${kidRec.status}.`);
+        }
         const cleanTag = (kidRec.kid_tag || '').replace(/^#+/, '').trim();
         targetGoat = await addGoat({
           tag_number: cleanTag,
@@ -5096,6 +5100,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (!targetGoat) return;
+    const targetStatusLower = (targetGoat.status || 'Active').trim().toLowerCase();
+    if (targetStatusLower === 'sold' || targetStatusLower === 'dead' || targetStatusLower === 'deceased' || Boolean(targetGoat.death_date)) {
+      throw new Error(`Cannot log weight: #${targetGoat.tag_number} is ${targetGoat.status || 'inactive'}.`);
+    }
     const weighDate = date || new Date().toISOString().split('T')[0];
     const existingLogs: GoatWeightLog[] = targetGoat.weight_logs ? [...targetGoat.weight_logs] : [];
 
@@ -5472,6 +5480,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addHealth = async (data: Omit<HealthRecord, 'id'>) => {
+    const cleanHealthTarget = (data.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+    const isMortalityEntry = data.checkup_type === 'Mortality' || data.status === 'Deceased';
+    if (!isMortalityEntry && cleanHealthTarget) {
+      const matchedTargetGoat = goats.find(
+        g =>
+          (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanHealthTarget ||
+          g.id === data.goat_id.trim()
+      );
+      if (matchedTargetGoat) {
+        const st = (matchedTargetGoat.status || '').trim().toLowerCase();
+        if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(matchedTargetGoat.death_date)) {
+          throw new Error(`Cannot record health activity for #${matchedTargetGoat.tag_number}: animal is ${matchedTargetGoat.status}.`);
+        }
+      }
+    }
+
     const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
     let id = 'hlt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
@@ -5680,12 +5704,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let matchedGoatId: string | null = null;
     let newlyCreatedDeceasedGoat: GoatRecord | null = null;
 
-    // Synchronize goat status in herd registry to 'Dead'
+    // Synchronize goat status in herd registry to 'Dead' and clear pending death-confirmation/quarantine flags
     setGoats(prevGoats => {
       let goatFound = false;
       const updatedGoats = prevGoats.map(g => {
         if (
-          (g.tag_number || '').trim().toUpperCase() === cleanTag ||
+          (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTag ||
           g.id === data.goat_id ||
           (targetGoat && g.id === targetGoat.id)
         ) {
@@ -5694,6 +5718,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return {
             ...g,
             status: 'Dead' as const,
+            awaiting_vet_confirmation: false,
+            death_reported_by: undefined,
+            death_sighting_notes: undefined,
             death_date: data.death_date,
             death_cause: data.death_cause,
             death_notes: data.death_notes,
@@ -5721,6 +5748,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           dob: data.death_date,
           created_at: createdAt,
           status: 'Dead',
+          awaiting_vet_confirmation: false,
           death_date: data.death_date,
           death_cause: data.death_cause,
           death_notes: data.death_notes,
@@ -5741,12 +5769,99 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return updatedGoats;
     });
 
+    // Sync deceased status to matching kid growth record if this animal is in the nursery registry
+    setKidGrowthRecords(prevKids => {
+      let changed = false;
+      const updatedKids = prevKids.map(k => {
+        const kClean = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+        if (kClean === cleanTag || k.id === data.goat_id) {
+          changed = true;
+          if (k.id && !k.id.startsWith('temp-')) {
+            syncWriteToRtdb('kid_growth', k.id, { status: 'Dead' }).catch(() => {});
+          }
+          return { ...k, status: 'Dead' as const };
+        }
+        return k;
+      });
+      if (changed) {
+        persistRecordsLocally(activeUid, { kid_growth: updatedKids });
+      }
+      return updatedKids;
+    });
+
+    // Release any active quarantine records for this deceased animal
+    const nowIsoMort = new Date().toISOString();
+    setQuarantineRecords(prev => {
+      const updated = prev.map(q => {
+        const qTagClean = (q.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+        if (
+          q.status === 'Active' &&
+          (qTagClean === cleanTag || (matchedGoatId && q.goat_id === matchedGoatId))
+        ) {
+          if (q.id && !q.id.startsWith('temp-')) {
+            syncWriteToRtdb('quarantine', q.id, {
+              status: 'Released',
+              released_date: nowIsoMort,
+              clearance_notes: 'Animal deceased - excluded from quarantine',
+            }).catch(() => {});
+          }
+          return {
+            ...q,
+            status: 'Released' as const,
+            released_date: nowIsoMort,
+            clearance_notes: 'Animal deceased - excluded from quarantine',
+          };
+        }
+        return q;
+      });
+      try {
+        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    // Auto-complete any pending farm tasks referencing this deceased animal
+    setFarmTasks(prev => {
+      const updated = prev.map(t => {
+        const tGoatClean = (t.goat_id || '').replace(/^#+/, '').trim().toUpperCase();
+        const tTitle = (t.title || '').toUpperCase();
+        const tDesc = (t.description || '').toUpperCase();
+        const matchesDeadGoat =
+          (tGoatClean && (tGoatClean === cleanTag || (matchedGoatId && t.goat_id === matchedGoatId))) ||
+          (cleanTag.length >= 2 && (tTitle.includes(cleanTag) || tDesc.includes(cleanTag)));
+
+        if (matchesDeadGoat && !t.is_completed) {
+          if (t.id) {
+            syncWriteToRtdb('farm_tasks', t.id, {
+              is_completed: true,
+              completed_at: nowIsoMort,
+              completed_by: 'System (Mortality Confirmed)',
+            }).catch(() => {});
+          }
+          return {
+            ...t,
+            is_completed: true,
+            completed_at: nowIsoMort,
+            completed_by: 'System (Mortality Confirmed)',
+          };
+        }
+        return t;
+      });
+      try {
+        localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
     // Write to canonical root nodes in Realtime Database
     await syncWriteToRtdb('mortalities', id, newRecord);
 
     if (matchedGoatId) {
       await syncWriteToRtdb('goats', matchedGoatId, {
         status: 'Dead',
+        awaiting_vet_confirmation: false,
+        death_reported_by: null,
+        death_sighting_notes: null,
         death_date: data.death_date,
         death_cause: data.death_cause,
         death_notes: data.death_notes || null,
@@ -5996,7 +6111,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (g.name && g.name.trim().toUpperCase() === cleanGoatInput)
         ) {
           matchedSaleGoatId = g.id;
-          return { ...g, status: 'Sold' as const };
+          return { ...g, status: 'Sold' as const, awaiting_vet_confirmation: false };
         }
         return g;
       });
@@ -6007,6 +6122,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Automatically deactivate and release any active quarantine records for this sold animal
     const cleanGoatTagClean = cleanGoatInput.replace(/^#/, '');
     const nowIso = new Date().toISOString();
+
+    // Sync sold status to matching kid growth record if in nursery
+    setKidGrowthRecords(prevKids => {
+      let changed = false;
+      const updatedKids = prevKids.map(k => {
+        const kClean = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+        if (kClean === cleanGoatTagClean || k.id === data.goat_id.trim()) {
+          changed = true;
+          if (k.id && !k.id.startsWith('temp-')) {
+            syncWriteToRtdb('kid_growth', k.id, { status: 'Sold' }).catch(() => {});
+          }
+          return { ...k, status: 'Sold' as const };
+        }
+        return k;
+      });
+      if (changed) {
+        persistRecordsLocally(activeUid, { kid_growth: updatedKids });
+      }
+      return updatedKids;
+    });
     setQuarantineRecords(prev => {
       const updated = prev.map(q => {
         const qTag = (q.goat_id || '').toUpperCase().trim();
@@ -6087,7 +6222,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (matchedSaleGoatId) {
-      await syncWriteToRtdb('goats', matchedSaleGoatId, { status: 'Sold' });
+      await syncWriteToRtdb('goats', matchedSaleGoatId, {
+        status: 'Sold',
+        awaiting_vet_confirmation: false,
+      });
     }
 
     await logActivity(

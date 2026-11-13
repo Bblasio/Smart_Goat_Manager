@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
@@ -12,6 +12,11 @@ import {
   formatGoatAgeShort,
   MIN_BREEDING_AGE_MONTHS
 } from '../utils/breedingHelper';
+import {
+  getSoldOrDeadIdentifiers,
+  isIdentifierSoldOrDead,
+  isGoatStatusExited,
+} from '../utils/healthMetricsHelper';
 
 interface AddRecordModalProps {
   isOpen: boolean;
@@ -43,8 +48,14 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     addKidGrowthRecord,
     kidGrowthRecords,
     goats,
+    sales,
+    mortalities,
     activeRole
   } = useFarm();
+  const soldOrDeadIds = useMemo(
+    () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
+    [goats, sales, mortalities, kidGrowthRecords]
+  );
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -298,6 +309,13 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         const femaleGoat = goats.find(
           g => g.tag_number.trim().toUpperCase() === cleanFemale || g.id === cleanFemale
         );
+        if (
+          isIdentifierSoldOrDead(cleanFemale, soldOrDeadIds) ||
+          (femaleGoat && (isGoatStatusExited(femaleGoat.status, femaleGoat.death_date) || isIdentifierSoldOrDead(femaleGoat.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(femaleGoat.id, soldOrDeadIds)))
+        ) {
+          setErrorMsg(`Cannot record breeding: Doe ${cleanFemale} is no longer on the farm (Sold or Deceased).`);
+          return;
+        }
         if (femaleGoat && isGoatKid(femaleGoat, kidGrowthRecords)) {
           const ageLabel = formatGoatAgeShort(femaleGoat.dob);
           setErrorMsg(
@@ -309,6 +327,13 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         const maleGoat = goats.find(
           g => g.tag_number.trim().toUpperCase() === cleanMale || g.id === cleanMale
         );
+        if (
+          isIdentifierSoldOrDead(cleanMale, soldOrDeadIds) ||
+          (maleGoat && (isGoatStatusExited(maleGoat.status, maleGoat.death_date) || isIdentifierSoldOrDead(maleGoat.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(maleGoat.id, soldOrDeadIds)))
+        ) {
+          setErrorMsg(`Cannot record breeding: Buck ${cleanMale} is no longer on the farm (Sold or Deceased).`);
+          return;
+        }
         if (maleGoat && isGoatKid(maleGoat, kidGrowthRecords)) {
           const ageLabel = formatGoatAgeShort(maleGoat.dob);
           setErrorMsg(
@@ -348,12 +373,16 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         }
         const cleanTag = healthGoatId.trim().toUpperCase();
         const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === cleanTag || (g.name && g.name.trim().toUpperCase() === cleanTag));
-        if (matchedGoat && matchedGoat.status === 'Sold') {
+        if (matchedGoat && (matchedGoat.status === 'Sold' || isIdentifierSoldOrDead(matchedGoat.tag_number, soldOrDeadIds) && sales.some(s => (s.goat_id || '').replace(/^#+/, '').trim().toUpperCase() === (matchedGoat.tag_number || '').replace(/^#+/, '').trim().toUpperCase()))) {
           setErrorMsg(`Goat ${matchedGoat.tag_number || cleanTag} has already been sold and is no longer on the farm.`);
           return;
         }
-        if (matchedGoat && matchedGoat.status === 'Dead') {
-          setErrorMsg(`Goat ${matchedGoat.tag_number || cleanTag} is registered as deceased.`);
+        if (
+          (matchedGoat && isGoatStatusExited(matchedGoat.status, matchedGoat.death_date)) ||
+          isIdentifierSoldOrDead(cleanTag, soldOrDeadIds) ||
+          (matchedGoat && (isIdentifierSoldOrDead(matchedGoat.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(matchedGoat.id, soldOrDeadIds)))
+        ) {
+          setErrorMsg(`Goat ${matchedGoat?.tag_number || cleanTag} is no longer active on the farm (Sold or Deceased).`);
           return;
         }
         await addHealth({
@@ -391,8 +420,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is already marked as Sold.`);
           return;
         }
-        if (existingGoat.status === 'Dead') {
-          setErrorMsg(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is recorded as Deceased / Dead.`);
+        if (
+          isGoatStatusExited(existingGoat.status, existingGoat.death_date) ||
+          isIdentifierSoldOrDead(existingGoat.tag_number, soldOrDeadIds) ||
+          isIdentifierSoldOrDead(existingGoat.id, soldOrDeadIds)
+        ) {
+          setErrorMsg(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is recorded as Deceased / Sold.`);
           return;
         }
 
@@ -480,10 +513,21 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Goat Tag ID is required.');
           return;
         }
+        const cleanMilkTag = milkGoatId.trim().toUpperCase();
+        const milkGoat = goats.find(
+          g => (g.tag_number || '').trim().toUpperCase() === cleanMilkTag || g.id === cleanMilkTag
+        );
+        if (
+          isIdentifierSoldOrDead(cleanMilkTag, soldOrDeadIds) ||
+          (milkGoat && (isGoatStatusExited(milkGoat.status, milkGoat.death_date) || isIdentifierSoldOrDead(milkGoat.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(milkGoat.id, soldOrDeadIds)))
+        ) {
+          setErrorMsg(`Cannot log milk yield: Goat ${cleanMilkTag} is marked as Sold or Deceased.`);
+          return;
+        }
         const mYield = parseFloat(morningLiters) || 0;
         const eYield = parseFloat(eveningLiters) || 0;
         await addMilk({
-          goat_id: milkGoatId.trim().toUpperCase(),
+          goat_id: cleanMilkTag,
           date: milkDate,
           morning_liters: mYield,
           evening_liters: eYield,
@@ -1008,7 +1052,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       Goat Tag ID *
                     </label>
                     <span className="text-[11px] text-stone-500 font-medium">
-                      {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length} on farm
+                      {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).length} on farm
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -1019,7 +1063,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
                     >
                       <option value="">-- Choose Goat on Farm or Type Below --</option>
-                      {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').map(g => (
+                      {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).map(g => (
                         <option key={g.id} value={g.tag_number}>
                           {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} ({g.gender})
                         </option>
@@ -1248,7 +1292,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     Select Goat by ID or Name to Sell *
                   </label>
                   <span className="text-[11px] text-stone-500 font-medium">
-                    {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length} available to sell
+                    {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).length} available to sell
                   </span>
                 </div>
 
@@ -1280,15 +1324,18 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                         className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
                       >
                         <option value="">-- Choose Goat from Herd or Type Below --</option>
-                        {goats.map(g => (
-                          <option
-                            key={g.id}
-                            value={g.tag_number}
-                            disabled={g.status === 'Sold' || g.status === 'Dead'}
-                          >
-                            {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Already Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
-                          </option>
-                        ))}
+                        {goats.map(g => {
+                          const exited = isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(g.id, soldOrDeadIds);
+                          return (
+                            <option
+                              key={g.id}
+                              value={g.tag_number}
+                              disabled={exited}
+                            >
+                              {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Already Sold' : exited ? ' — Deceased / Sold' : ''}
+                            </option>
+                          );
+                        })}
                       </select>
 
                       <div className="relative">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
@@ -18,6 +18,7 @@ interface AddRecordModalProps {
   onClose: () => void;
   defaultType?: RecordType;
   defaultGroup?: 'A' | 'B' | 'C' | 'D';
+  prefillGoatTag?: string;
 }
 
 export const AddRecordModal: React.FC<AddRecordModalProps> = ({
@@ -25,6 +26,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   onClose,
   defaultType = 'goat',
   defaultGroup,
+  prefillGoatTag,
 }) => {
   const {
     addGoat,
@@ -138,6 +140,35 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMsg('');
+    setSuccessMsg('');
+    const nextType: RecordType = defaultType === 'kid_growth' ? 'goat' : defaultType;
+    setRecordType(nextType);
+    if (defaultGroup) {
+      setGoatGroup(defaultGroup);
+    }
+    if (prefillGoatTag) {
+      const clean = prefillGoatTag.replace(/^#+/, '').trim();
+      const matched = goats.find(
+        g => g.tag_number.replace(/^#+/, '').trim().toUpperCase() === clean.toUpperCase()
+      );
+      const resolvedTag = matched ? matched.tag_number : clean;
+      if (nextType === 'health') setHealthGoatId(resolvedTag);
+      else if (nextType === 'milk') setMilkGoatId(resolvedTag);
+      else if (nextType === 'sale') {
+        setSaleGoatId(resolvedTag);
+        if (matched?.purchase_price != null && matched.purchase_price > 0) {
+          setSaleBuyingPrice(String(matched.purchase_price));
+        }
+      } else if (nextType === 'breeding') {
+        if (matched?.gender === 'Male') setBreedMale(resolvedTag);
+        else setBreedFemale(resolvedTag);
+      }
+    }
+  }, [isOpen, defaultType, defaultGroup, prefillGoatTag]);
 
   if (!isOpen) return null;
 

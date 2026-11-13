@@ -1,8 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
+import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
-import { GoatRecord, RecordType } from '../types';
+import { AppView, GoatRecord, RecordType } from '../types';
 import { exportGoatInformationPDF } from '../utils/pdfExport';
+import { getGoatAgeInMonths } from '../utils/dateHelper';
+import { isBreedingEligible } from '../utils/breedingHelper';
 import {
   ResponsiveContainer,
   LineChart,
@@ -24,10 +27,14 @@ import {
   Scale,
   Check,
   TrendingUp,
-  Activity,
-  Calendar,
+  Stethoscope,
   Sparkles,
-  Info
+  Shield,
+  GitMerge,
+  Baby,
+  Milk,
+  DollarSign,
+  Skull,
 } from 'lucide-react';
 
 interface AnimalRecordDetailModalProps {
@@ -38,6 +45,7 @@ interface AnimalRecordDetailModalProps {
   onViewPedigree?: (goat: GoatRecord) => void;
   onOpenAddRecord?: (type: RecordType, prefillGoatTag?: string) => void;
   onSelectGoatByTag?: (tagNumber: string) => void;
+  onNavigate?: (view: AppView, subTab?: string) => void;
 }
 
 export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = ({
@@ -48,6 +56,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   onViewPedigree,
   onOpenAddRecord,
   onSelectGoatByTag,
+  onNavigate,
 }) => {
   const {
     goats,
@@ -58,14 +67,19 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     mortalities,
     kidGrowthRecords,
     vaccinationEvents,
-    activities,
+    doeFlushingRecords,
+    buckConditioningRecords,
     user,
     addGoatWeightRecord,
+    addDoeFlushingRecord,
+    addBuckConditioningRecord,
+    logActivity,
   } = useFarm();
-  const { formatWeight, formatMilk, formatCurrency } = useUnits();
+  const { showToast } = useToast();
+  const { formatCurrency } = useUnits();
 
-  // Inline weight logging state for adults and kids
-  const [showAddWeightInput, setShowAddWeightInput] = useState(true);
+  // Inline weight logging state for adults and kids (empty by default, opened on click)
+  const [showAddWeightInput, setShowAddWeightInput] = useState(false);
   const [newWeightVal, setNewWeightVal] = useState<string>('');
   const [newWeightDate, setNewWeightDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [isSavingWeight, setIsSavingWeight] = useState(false);
@@ -84,6 +98,12 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
   }, [goat, goats]);
 
   const currentGoat = activeGoat || goat;
+
+  useEffect(() => {
+    setShowAddWeightInput(false);
+    setNewWeightVal('');
+    setNewWeightDate(new Date().toISOString().split('T')[0]);
+  }, [currentGoat?.id, isOpen]);
 
   // Format date helper
   const formatDateDisplay = (dateString?: string) => {
@@ -132,40 +152,108 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     return `${years} yr${years > 1 ? 's' : ''}${remainingMonths > 0 ? ` ${remainingMonths}m` : ''}`;
   };
 
-  // Check if animal is young kid
+  // Biological age and kid check
+  const ageMonths = useMemo(() => {
+    if (!currentGoat?.dob) return null;
+    return getGoatAgeInMonths(currentGoat.dob);
+  }, [currentGoat?.dob]);
+
   const isYoungKid = useMemo(() => {
     if (!currentGoat) return false;
+    if (ageMonths !== null) return ageMonths < 12;
     const tagUpper = (currentGoat.tag_number || '').toUpperCase();
-    const cleanAge = calculateAge(currentGoat.dob).toLowerCase();
     return (
       tagUpper.startsWith('K-') ||
       tagUpper.startsWith('YG-') ||
       (currentGoat.status as string) === 'Nursery' ||
-      cleanAge.includes('day') ||
-      cleanAge.includes('mo') ||
+      String(currentGoat.group || '').toLowerCase() === 'nursery' ||
       (currentGoat.weight_kg !== undefined && currentGoat.weight_kg < 16) ||
       (kidGrowthRecords || []).some(k => normalizeTag(k.kid_tag) === normalizeTag(currentGoat.tag_number))
     );
-  }, [currentGoat, kidGrowthRecords]);
+  }, [currentGoat, ageMonths, kidGrowthRecords]);
 
-  // Default Photo Resolver for Galla breed (female doe, male buck, kid)
-  const animalPhoto = useMemo(() => {
-    if (!currentGoat) return '/images/nav/doe.jpg';
-    if (currentGoat.photo_url) return currentGoat.photo_url;
+  // Status & Eligibility checks
+  const rawStatus = (currentGoat?.status || 'Active').trim().toLowerCase();
+  const isDeadOrDeceased = rawStatus === 'dead' || rawStatus === 'deceased';
+  const isSold = rawStatus === 'sold';
+  const isPendingDeathConfirmation = Boolean(
+    currentGoat && (rawStatus === 'awaiting vet' || currentGoat.awaiting_vet_confirmation)
+  );
+  const isInQuarantine = rawStatus === 'quarantine';
+  const isAliveOnFarm = Boolean(
+    currentGoat && !isDeadOrDeceased && !isSold && !isPendingDeathConfirmation
+  );
 
-    if (isYoungKid) {
-      // Galla kid photo
-      return '/images/nav/breeding.jpg';
-    }
+  const activePregnancyRecord = useMemo(() => {
+    if (!currentGoat || isYoungKid || currentGoat.gender !== 'Female') return null;
+    const cleanTag = normalizeTag(currentGoat.tag_number);
+    return (
+      (breeding || []).find(b => {
+        const fTag = normalizeTag(b.female_id);
+        const st = (b.status || '').toLowerCase();
+        const cs = (b.conception_status || '').toLowerCase();
+        return fTag === cleanTag && st !== 'delivered' && st !== 'failed' && cs !== 'failed';
+      }) || null
+    );
+  }, [currentGoat, isYoungKid, breeding]);
 
+  const isConfirmedPregnantDoe = useMemo(() => {
+    if (!currentGoat || isYoungKid || currentGoat.gender !== 'Female') return false;
+    if (rawStatus === 'pregnant') return true;
+    return (
+      activePregnancyRecord?.conception_status === 'Confirmed' ||
+      (activePregnancyRecord as any)?.pregnancy_status === 'Confirmed'
+    );
+  }, [currentGoat, isYoungKid, rawStatus, activePregnancyRecord]);
+
+  const hasPendingUltrasoundRecord = Boolean(activePregnancyRecord && !isConfirmedPregnantDoe);
+
+  const isAlreadyInFlushing = useMemo(() => {
+    if (!currentGoat || isYoungKid || currentGoat.gender !== 'Female') return false;
+    const cleanTag = normalizeTag(currentGoat.tag_number);
+    return (doeFlushingRecords || []).some(r => normalizeTag(r.doe_tag) === cleanTag);
+  }, [currentGoat, isYoungKid, doeFlushingRecords]);
+
+  const isAlreadyInConditioning = useMemo(() => {
+    if (!currentGoat || isYoungKid || currentGoat.gender !== 'Male') return false;
+    const cleanTag = normalizeTag(currentGoat.tag_number);
+    return (buckConditioningRecords || []).some(
+      r => normalizeTag(r.buck_tag) === cleanTag && r.health_status !== 'Flagged'
+    );
+  }, [currentGoat, isYoungKid, buckConditioningRecords]);
+
+  const isFlushingEligible = useMemo(() => {
+    if (!currentGoat || isYoungKid || rawStatus !== 'active' || currentGoat.gender !== 'Female') return false;
+    if (isConfirmedPregnantDoe || hasPendingUltrasoundRecord || isAlreadyInFlushing) return false;
+    if (ageMonths !== null && ageMonths < 12) return false;
+    const wt = currentGoat.weight_kg;
+    if (wt !== undefined && wt !== null && wt > 0 && wt < 25) return false;
+    return isBreedingEligible(currentGoat, 'Female');
+  }, [currentGoat, isYoungKid, rawStatus, isConfirmedPregnantDoe, hasPendingUltrasoundRecord, isAlreadyInFlushing, ageMonths]);
+
+  const isBuckConditioningEligible = useMemo(() => {
+    if (!currentGoat || isYoungKid || rawStatus !== 'active' || currentGoat.gender !== 'Male') return false;
+    if (isAlreadyInConditioning) return false;
+    if (ageMonths !== null && ageMonths < 12) return false;
+    const wt = currentGoat.weight_kg;
+    if (wt !== undefined && wt !== null && wt > 0 && wt < 35) return false;
+    return isBreedingEligible(currentGoat, 'Male');
+  }, [currentGoat, isYoungKid, rawStatus, isAlreadyInConditioning, ageMonths]);
+
+  const isMatingEligible = useMemo(() => {
+    if (!currentGoat || isYoungKid || !isAliveOnFarm || isInQuarantine) return false;
     if (currentGoat.gender === 'Female') {
-      // Galla Doe photo
-      return '/images/nav/doe.jpg';
+      return isAlreadyInFlushing && !isConfirmedPregnantDoe && !hasPendingUltrasoundRecord;
     }
+    if (currentGoat.gender === 'Male') {
+      return isAlreadyInConditioning;
+    }
+    return false;
+  }, [currentGoat, isYoungKid, isAliveOnFarm, isInQuarantine, isAlreadyInFlushing, isConfirmedPregnantDoe, hasPendingUltrasoundRecord, isAlreadyInConditioning]);
 
-    // Galla Buck photo
-    return '/images/landing_hero_goat.jpg';
-  }, [currentGoat, isYoungKid]);
+  const isBirthEligible = isAliveOnFarm && !isYoungKid && currentGoat?.gender === 'Female' && isConfirmedPregnantDoe;
+  const isMilkEligible = isAliveOnFarm && !isInQuarantine && !isYoungKid && currentGoat?.gender === 'Female';
+  const isSaleEligible = isAliveOnFarm && !isInQuarantine && !isConfirmedPregnantDoe;
 
   // Sale record for this goat
   const goatSaleRecord = useMemo(() => {
@@ -685,11 +773,48 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         userEmail: user?.email || 'farmlula7@gmail.com',
         farmLocation: user?.location || 'Sidindi, Kenya',
         farmLogo: user?.logo_url || '/images/nav/profile.jpg',
-        goatPhoto: currentGoat.photo_url || animalPhoto,
         exportDateStr: todayFormatted,
       });
     } finally {
       setIsExportingPDF(false);
+    }
+  };
+
+  const handleQuickFlushingEnroll = async () => {
+    if (!currentGoat || !isFlushingEligible) return;
+    try {
+      await addDoeFlushingRecord({
+        doe_tag: currentGoat.tag_number,
+        start_date: todayStr,
+        end_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        feeding_program: 'High-protein alfalfa + 300g concentrate/day',
+        body_condition: 'Good',
+        status: 'Ongoing',
+        notes: 'Enrolled by Owner from dossier',
+      });
+      await logActivity(`Enrolled Doe #${currentGoat.tag_number.replace(/^#+/, '')} into Flushing`, 'Breeding', 'Owner quick enrollment');
+      showToast(`Doe #${currentGoat.tag_number.replace(/^#+/, '')} enrolled into flushing`, 'success');
+    } catch {
+      showToast('Failed to enroll doe into flushing', 'error');
+    }
+  };
+
+  const handleQuickBuckPrepEnroll = async () => {
+    if (!currentGoat || !isBuckConditioningEligible) return;
+    try {
+      await addBuckConditioningRecord({
+        buck_tag: currentGoat.tag_number,
+        start_date: todayStr,
+        end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        body_condition: 'Good',
+        health_status: 'Healthy',
+        breeding_readiness: 'Conditioning',
+        notes: 'Enrolled by Owner from dossier',
+      });
+      await logActivity(`Enrolled Buck #${currentGoat.tag_number.replace(/^#+/, '')} into Conditioning`, 'Breeding', 'Owner quick enrollment');
+      showToast(`Buck #${currentGoat.tag_number.replace(/^#+/, '')} enrolled into conditioning`, 'success');
+    } catch {
+      showToast('Failed to enroll buck into conditioning', 'error');
     }
   };
 
@@ -781,11 +906,6 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     }
   };
 
-  const weightRowsCount = Math.max(4, weightRecordHistory.length);
-  const healthRowsCount = Math.max(5, goatHealthRecords.length);
-  const breedingRowsCount = Math.max(3, goatBreedingRecords.length);
-  const kidsRowsCount = Math.max(3, allOffspringList.length);
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
@@ -824,7 +944,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </button>
             )}
 
-            {onEditGoat && (
+            {onEditGoat && isAliveOnFarm && (
               <button
                 type="button"
                 onClick={() => onEditGoat(currentGoat)}
@@ -910,31 +1030,15 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             <div className="h-[2px] bg-[#0e382c] w-full mt-3.5 mb-5" />
           </div>
 
-          {/* SECTION 1: IDENTITY */}
+          {/* SECTION 1: IDENTITY (No Photo ID Box) */}
           <div className="space-y-2">
             <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
               <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
               IDENTITY
             </div>
 
-            <div className="flex flex-col md:flex-row gap-3 sm:gap-4 items-stretch">
-              {/* Photo Box (Left) - Uses custom photo or default breed photo (Galla Doe / Buck / Kid) */}
-              <div className="w-32 h-44 sm:w-36 sm:h-48 rounded-sm border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden relative shadow-2xs group">
-                <img
-                  src={animalPhoto}
-                  alt={currentGoat.tag_number}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute bottom-0 inset-x-0 bg-slate-900/60 backdrop-blur-2xs py-0.5 text-center">
-                  <span className="text-[10px] font-semibold text-white tracking-wide">
-                    {currentGoat.breed || 'Galla'} {isYoungKid ? 'Kid' : currentGoat.gender === 'Female' ? 'Doe' : 'Buck'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Key-Value Grid (Right) */}
-              <div className="flex-1 overflow-x-auto">
-                <table className="w-full text-xs border-collapse border border-slate-300">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-xs border-collapse border border-slate-300">
                   <tbody>
                     {/* Row 1 */}
                     <tr className="border-b border-slate-300">
@@ -1064,7 +1168,6 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   </tbody>
                 </table>
               </div>
-            </div>
           </div>
 
           {/* CONDITIONAL SECTION: SALE RECORD (if goat was sold) */}
@@ -1184,7 +1287,8 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             </div>
           )}
 
-          {/* SECTION 2: WEIGHT RECORD WITH ACTIVE WEIGHT GAIN POPULATION & WEIGHT-FOR-AGE GRAPH */}
+          {/* SECTION 2: WEIGHT RECORD & AGE PERFORMANCE */}
+          {(weightRecordHistory.length > 0 || isAliveOnFarm) && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
@@ -1192,18 +1296,20 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 WEIGHT RECORD &amp; AGE PERFORMANCE
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddWeightInput(!showAddWeightInput)}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{showAddWeightInput ? 'Cancel' : 'Log New Weight'}</span>
-              </button>
+              {isAliveOnFarm && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddWeightInput(!showAddWeightInput)}
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{showAddWeightInput ? 'Cancel' : 'Log New Weight'}</span>
+                </button>
+              )}
             </div>
 
             {/* Quick Inline Weight Log Form: recording adds to list, expands it, and appears LAST */}
-            {showAddWeightInput && (
+            {isAliveOnFarm && showAddWeightInput && (
               <form
                 onSubmit={handleSaveInlineWeight}
                 className="p-3 bg-emerald-50/70 border border-emerald-300 rounded-xl flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1 duration-150"
@@ -1252,232 +1358,203 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </form>
             )}
 
-            {/* Weight-for-Age Growth Trajectory Line Graph */}
-            <div className="bg-emerald-50/35 border border-emerald-200 rounded-xl p-3 sm:p-4 space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/80 pb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-bold text-[#0F241D] leading-tight">
-                      Weight-for-Age Distribution &amp; Growth Curve
-                    </h3>
-                    <p className="text-[11px] text-emerald-800/75">
-                      Performance curve based on {weightRecordHistory.length} factual weigh-in{weightRecordHistory.length !== 1 ? 's' : ''} ({currentGoat.breed || 'Galla'})
-                    </p>
-                  </div>
-                </div>
+            {/* Weight-for-Age Growth Trajectory Line Graph & Table (Only when logs exist) */}
+            {weightRecordHistory.length > 0 && (
+              <>
+                <div className="bg-emerald-50/35 border border-emerald-200 rounded-xl p-3 sm:p-4 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/80 pb-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-[#0F241D] leading-tight">
+                        Weight-for-Age Growth Curve ({currentGoat.breed || 'Galla'})
+                      </h3>
+                    </div>
 
-                {/* Performance Summary Badges */}
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
-                  <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-semibold text-slate-800 shadow-2xs">
-                    Current: <strong className="text-emerald-800 font-mono">{weightMetrics.latestWeight} kg</strong>
-                  </span>
-                  {weightRecordHistory.length > 1 && (
-                    <>
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800 shadow-2xs">
-                        Gain: <strong>{weightMetrics.totalGainKg >= 0 ? `+${weightMetrics.totalGainKg}` : weightMetrics.totalGainKg} kg</strong>
+                    {/* Performance Summary Badges */}
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-semibold text-slate-800 shadow-2xs">
+                        Current: <strong className="text-emerald-800 font-mono">{weightMetrics.latestWeight} kg</strong>
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 font-semibold text-teal-800 shadow-2xs">
-                        ADG: <strong>{weightMetrics.overallADG >= 0 ? `+${weightMetrics.overallADG}` : weightMetrics.overallADG} g/d</strong>
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Recharts Line Graph */}
-              <div className="h-48 sm:h-52 w-full pt-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={weightAgeChartData}
-                    margin={{ top: 8, right: 16, left: -14, bottom: 4 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#d1fae5" vertical={false} />
-                    <XAxis
-                      dataKey="shortLabel"
-                      tick={{ fontSize: 10, fill: '#4b6358' }}
-                      tickLine={false}
-                      axisLine={{ stroke: '#a7f3d0' }}
-                    />
-                    <YAxis
-                      unit="kg"
-                      tick={{ fontSize: 10, fill: '#4b6358' }}
-                      tickLine={false}
-                      axisLine={{ stroke: '#a7f3d0' }}
-                      domain={['auto', 'auto']}
-                    />
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (!active || !payload || !payload.length) return null;
-                        const d = payload[0].payload;
-                        return (
-                          <div className="bg-[#03261E] text-white rounded-lg p-2.5 shadow-xl text-xs space-y-1 z-50 border border-[#0B6B50]">
-                            <div className="font-bold text-emerald-50 border-b border-emerald-800/80 pb-1 flex items-center justify-between gap-3">
-                              <span>{d.label}</span>
-                              <span className="text-[10px] text-emerald-300 font-mono">{d.rawDate}</span>
-                            </div>
-                            <div className="pt-1 space-y-0.5">
-                              <p className="text-emerald-300 font-bold flex items-center justify-between gap-4">
-                                <span>Measured Weight:</span>
-                                <span>{d.weight} kg</span>
-                              </p>
-                              {d.change !== '—' && (
-                                <p className="text-emerald-100/90 flex items-center justify-between gap-4">
-                                  <span>Gain / Change:</span>
-                                  <span className="font-semibold text-white">{d.change}</span>
-                                </p>
-                              )}
-                              {d.dailyGain !== '—' && (
-                                <p className="text-emerald-100/90 flex items-center justify-between gap-4">
-                                  <span>Daily Gain (ADG):</span>
-                                  <span className="font-semibold text-teal-300">{d.dailyGain}</span>
-                                </p>
-                              )}
-                              <p className="text-emerald-300/80 text-[10px] flex items-center justify-between gap-4 pt-1 border-t border-emerald-800/80">
-                                <span>Breed Target:</span>
-                                <span>{d.targetWeight} kg</span>
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                    <Legend
-                      verticalAlign="top"
-                      height={24}
-                      formatter={(val) => (
-                        <span className="text-[11px] font-medium text-slate-600 mr-2">
-                          {val}
-                        </span>
+                      {weightRecordHistory.length > 1 && (
+                        <>
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800 shadow-2xs">
+                            Gain: <strong>{weightMetrics.totalGainKg >= 0 ? `+${weightMetrics.totalGainKg}` : weightMetrics.totalGainKg} kg</strong>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 font-semibold text-teal-800 shadow-2xs">
+                            ADG: <strong>{weightMetrics.overallADG >= 0 ? `+${weightMetrics.overallADG}` : weightMetrics.overallADG} g/d</strong>
+                          </span>
+                        </>
                       )}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="weight"
-                      name="Measured Weight (kg)"
-                      stroke="#059669"
-                      strokeWidth={2.5}
-                      dot={{ r: 4.5, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
-                      activeDot={{ r: 6.5, fill: '#047857', stroke: '#ffffff', strokeWidth: 2 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="targetWeight"
-                      name="Standard Breed Target (kg)"
-                      stroke="#94a3b8"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 4"
-                      dot={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Factual Weight Record Table: ordered chronologically with current record appearing LAST */}
-            <div className="md:hidden print:hidden space-y-2">
-              {weightRecordHistory.length === 0 ? (
-                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No weight logs</div>
-              ) : (
-                weightRecordHistory.map(rec => (
-                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
-                      <span className="font-bold text-slate-900">{rec.weight}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                      <span className="text-slate-700">Change: <strong>{rec.change || '—'}</strong></span>
-                      <span className="font-semibold text-emerald-700">{rec.dailyGain || '—'}</span>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-            <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
-              <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
-                  <tr>
-                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] font-bold text-white">NO</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                    <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">WEIGHT (KG)</th>
-                    <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">CHANGE (KG)</th>
-                    <th className="px-3 py-2 text-left font-bold text-white">DAILY GAIN (G)</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white">
-                  {Array.from({ length: weightRowsCount }).map((_, idx) => {
-                    const rec = weightRecordHistory[idx];
-                    return (
-                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
-                        <td className="px-3 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
-                          {rec ? rec.no : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
-                          {rec ? rec.date : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-bold text-slate-900">
-                          {rec ? rec.weight : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-semibold text-slate-800">
-                          {rec ? rec.change : ''}
-                        </td>
-                        <td className="px-3 py-2 font-semibold text-emerald-700">
-                          {rec ? rec.dailyGain : ''}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
 
-          {/* SECTION 3: HEALTH RECORDS */}
+                  {/* Recharts Line Graph */}
+                  <div className="h-48 sm:h-52 w-full pt-1">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={weightAgeChartData}
+                        margin={{ top: 8, right: 16, left: -14, bottom: 4 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#d1fae5" vertical={false} />
+                        <XAxis
+                          dataKey="shortLabel"
+                          tick={{ fontSize: 10, fill: '#4b6358' }}
+                          tickLine={false}
+                          axisLine={{ stroke: '#a7f3d0' }}
+                        />
+                        <YAxis
+                          unit="kg"
+                          tick={{ fontSize: 10, fill: '#4b6358' }}
+                          tickLine={false}
+                          axisLine={{ stroke: '#a7f3d0' }}
+                          domain={['auto', 'auto']}
+                        />
+                        <Tooltip
+                          content={({ active, payload }) => {
+                            if (!active || !payload || !payload.length) return null;
+                            const d = payload[0].payload;
+                            return (
+                              <div className="bg-[#03261E] text-white rounded-lg p-2.5 shadow-xl text-xs space-y-1 z-50 border border-[#0B6B50]">
+                                <div className="font-bold text-emerald-50 border-b border-emerald-800/80 pb-1 flex items-center justify-between gap-3">
+                                  <span>{d.label}</span>
+                                  <span className="text-[10px] text-emerald-300 font-mono">{d.rawDate}</span>
+                                </div>
+                                <div className="pt-1 space-y-0.5">
+                                  <p className="text-emerald-300 font-bold flex items-center justify-between gap-4">
+                                    <span>Measured Weight:</span>
+                                    <span>{d.weight} kg</span>
+                                  </p>
+                                  {d.change !== '—' && (
+                                    <p className="text-emerald-100/90 flex items-center justify-between gap-4">
+                                      <span>Gain / Change:</span>
+                                      <span className="font-semibold text-white">{d.change}</span>
+                                    </p>
+                                  )}
+                                  {d.dailyGain !== '—' && (
+                                    <p className="text-emerald-100/90 flex items-center justify-between gap-4">
+                                      <span>Daily Gain (ADG):</span>
+                                      <span className="font-semibold text-teal-300">{d.dailyGain}</span>
+                                    </p>
+                                  )}
+                                  <p className="text-emerald-300/80 text-[10px] flex items-center justify-between gap-4 pt-1 border-t border-emerald-800/80">
+                                    <span>Breed Target:</span>
+                                    <span>{d.targetWeight} kg</span>
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          }}
+                        />
+                        <Legend
+                          verticalAlign="top"
+                          height={24}
+                          formatter={(val) => (
+                            <span className="text-[11px] font-medium text-slate-600 mr-2">
+                              {val}
+                            </span>
+                          )}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="weight"
+                          name="Measured Weight (kg)"
+                          stroke="#059669"
+                          strokeWidth={2.5}
+                          dot={{ r: 4.5, fill: '#059669', stroke: '#ffffff', strokeWidth: 2 }}
+                          activeDot={{ r: 6.5, fill: '#047857', stroke: '#ffffff', strokeWidth: 2 }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="targetWeight"
+                          name="Standard Breed Target (kg)"
+                          stroke="#94a3b8"
+                          strokeWidth={1.5}
+                          strokeDasharray="4 4"
+                          dot={false}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                {/* Factual Weight Record Table: ordered chronologically with actual entries only */}
+                <div className="md:hidden print:hidden space-y-2">
+                  {weightRecordHistory.map(rec => (
+                    <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                        <span className="font-bold text-slate-900">{rec.weight}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+                        <span className="text-slate-700">Change: <strong>{rec.change || '—'}</strong></span>
+                        <span className="font-semibold text-emerald-700">{rec.dailyGain || '—'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
+                      <tr>
+                        <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">WEIGHT (KG)</th>
+                        <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">CHANGE (KG)</th>
+                        <th className="px-3 py-2 text-left font-bold text-white">DAILY GAIN (G)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white">
+                      {weightRecordHistory.map((rec, idx) => (
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                          <td className="px-3 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                            {rec.no}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                            {rec.date}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 font-bold text-slate-900">
+                            {rec.weight}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 font-semibold text-slate-800">
+                            {rec.change}
+                          </td>
+                          <td className="px-3 py-2 font-semibold text-emerald-700">
+                            {rec.dailyGain}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+          )}
+
+          {/* SECTION 3: HEALTH RECORDS (Only shown when health records exist) */}
+          {goatHealthRecords.length > 0 && (
           <div className="space-y-2">
             <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
               <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
               HEALTH RECORDS
             </div>
 
-            {/* Status Legend Pills */}
-            <div className="flex items-center gap-2 flex-wrap pb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fef3c7] text-[#92400e] border border-[#fde68a]">
-                Quarantine
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
-                Vaccination
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-[#065f46] border border-[#a7f3d0]">
-                Health check
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
-                Treatment
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f3e8ff] text-[#6b21a8] border border-[#e9d5ff]">
-                Deworming
-              </span>
-            </div>
-
             <div className="md:hidden print:hidden space-y-2">
-              {goatHealthRecords.length === 0 ? (
-                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No health records</div>
-              ) : (
-                goatHealthRecords.map(rec => (
-                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
-                      {renderHealthTypeBadge(rec.type)}
-                    </div>
-                    <div className="font-medium text-slate-800">{rec.details}</div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                      <span>Dose: {rec.dose || '—'} · Vet: {rec.vet || '—'}</span>
-                      <span className="font-mono">{rec.nextDue || '—'}</span>
-                    </div>
+              {goatHealthRecords.map(rec => (
+                <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                    {renderHealthTypeBadge(rec.type)}
                   </div>
-                ))
-              )}
+                  <div className="font-medium text-slate-800">{rec.details}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <span>Dose: {rec.dose || '—'} · Vet: {rec.vet || '—'}</span>
+                    <span className="font-mono">{rec.nextDue || '—'}</span>
+                  </div>
+                </div>
+              ))}
             </div>
             <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
               <table className="w-full text-xs border-collapse">
@@ -1493,123 +1570,98 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {Array.from({ length: healthRowsCount }).map((_, idx) => {
-                    const rec = goatHealthRecords[idx];
-                    return (
-                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
-                        <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
-                          {rec ? rec.no : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
-                          {rec ? rec.date : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300">
-                          {rec ? renderHealthTypeBadge(rec.type) : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
-                          {rec ? rec.details : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 text-slate-600">
-                          {rec ? rec.dose : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 text-slate-700 font-medium">
-                          {rec ? rec.vet : ''}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-slate-600">
-                          {rec ? rec.nextDue : ''}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {goatHealthRecords.map((rec, idx) => (
+                    <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                      <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                        {rec.no}
+                      </td>
+                      <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                        {rec.date}
+                      </td>
+                      <td className="px-3 py-2 border-r border-slate-300">
+                        {renderHealthTypeBadge(rec.type)}
+                      </td>
+                      <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
+                        {rec.details}
+                      </td>
+                      <td className="px-3 py-2 border-r border-slate-300 text-slate-600">
+                        {rec.dose}
+                      </td>
+                      <td className="px-3 py-2 border-r border-slate-300 text-slate-700 font-medium">
+                        {rec.vet}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-slate-600">
+                        {rec.nextDue}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
+          )}
 
-          {/* SECTION 4: BREEDING RECORDS */}
-          <div className="space-y-2">
+          {/* SECTION 4: BREEDING RECORDS & KIDS BORN (Non-kids with records only) */}
+          {!isYoungKid && (goatBreedingRecords.length > 0 || allOffspringList.length > 0) && (
+          <div className="space-y-3">
             <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
               <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
               BREEDING RECORDS
             </div>
 
-            {/* Status Legend Pills */}
-            <div className="flex items-center gap-2 flex-wrap pb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ede9fe] text-[#5b21b6] border border-[#ddd6fe]">
-                Pre-breeding
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
-                Mated
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-[#115e59] border border-[#99f6e4]">
-                Pregnant
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-[#166534] border border-[#bbf7d0]">
-                Kidded
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
-                Failed
-              </span>
-            </div>
-
-            <div className="md:hidden print:hidden space-y-2">
-              {goatBreedingRecords.length === 0 ? (
-                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No breeding records</div>
-              ) : (
-                goatBreedingRecords.map(rec => (
-                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
-                      {renderBreedingStageBadge(rec.stage)}
+            {goatBreedingRecords.length > 0 && (
+              <>
+                <div className="md:hidden print:hidden space-y-2">
+                  {goatBreedingRecords.map(rec => (
+                    <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                        {renderBreedingStageBadge(rec.stage)}
+                      </div>
+                      <div className="text-slate-800 font-medium">
+                        Partner:{' '}
+                        {rec.partnerTag !== '—' && onSelectGoatByTag ? (
+                          <button type="button" onClick={() => onSelectGoatByTag(rec.partnerTag)} className="font-mono font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                            <span>{rec.partnerTag}</span>
+                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                          </button>
+                        ) : (
+                          <span className="font-mono">{rec.partnerTag}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                        <span>{rec.details || '—'}</span>
+                        <span className="font-mono">Due: {rec.expectedKidding || '—'}</span>
+                      </div>
                     </div>
-                    <div className="text-slate-800 font-medium">
-                      Partner:{' '}
-                      {rec.partnerTag !== '—' && onSelectGoatByTag ? (
-                        <button type="button" onClick={() => onSelectGoatByTag(rec.partnerTag)} className="font-mono font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
-                          <span>{rec.partnerTag}</span>
-                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                        </button>
-                      ) : (
-                        <span className="font-mono">{rec.partnerTag}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                      <span>{rec.details || '—'}</span>
-                      <span className="font-mono">Due: {rec.expectedKidding || '—'}</span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-            <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
-              <table className="w-full text-xs border-collapse">
-                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
-                  <tr>
-                    <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                    <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">STAGE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">PARTNER TAG</th>
-                    <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / RESULT</th>
-                    <th className="px-3 py-2 text-left w-40 font-bold text-white">EXPECTED KIDDING</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white">
-                  {Array.from({ length: breedingRowsCount }).map((_, idx) => {
-                    const rec = goatBreedingRecords[idx];
-                    return (
-                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
-                        <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
-                          {rec ? rec.no : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
-                          {rec ? rec.date : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300">
-                          {rec ? renderBreedingStageBadge(rec.stage) : ''}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-slate-800">
-                          {rec ? (
-                            rec.partnerTag !== '—' && onSelectGoatByTag ? (
+                  ))}
+                </div>
+                <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
+                      <tr>
+                        <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">STAGE</th>
+                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">PARTNER TAG</th>
+                        <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / RESULT</th>
+                        <th className="px-3 py-2 text-left w-40 font-bold text-white">EXPECTED KIDDING</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white">
+                      {goatBreedingRecords.map((rec, idx) => (
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                          <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                            {rec.no}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                            {rec.date}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300">
+                            {renderBreedingStageBadge(rec.stage)}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-slate-800">
+                            {rec.partnerTag !== '—' && onSelectGoatByTag ? (
                               <button
                                 type="button"
                                 onClick={() => onSelectGoatByTag(rec.partnerTag)}
@@ -1620,34 +1672,30 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                               </button>
                             ) : (
                               rec.partnerTag
-                            )
-                          ) : (
-                            ''
-                          )}
-                        </td>
-                        <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
-                          {rec ? rec.details : ''}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-slate-700">
-                          {rec ? rec.expectedKidding : ''}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
+                            {rec.details}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-slate-700">
+                            {rec.expectedKidding}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
 
-            {/* Sub-Table: Kids born */}
-            <div className="pt-2">
-              <h4 className="text-xs font-semibold text-slate-700 mb-1.5">
-                Kids born
-              </h4>
-              <div className="md:hidden print:hidden space-y-2">
-                {allOffspringList.length === 0 ? (
-                  <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No offspring recorded</div>
-                ) : (
-                  allOffspringList.map(rec => (
+            {/* Sub-Table: Kids born (only when adult has recorded offspring) */}
+            {allOffspringList.length > 0 && (
+              <div className="pt-1">
+                <h4 className="text-xs font-semibold text-slate-700 mb-1.5">
+                  Kids born
+                </h4>
+                <div className="md:hidden print:hidden space-y-2">
+                  {allOffspringList.map(rec => (
                     <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
                       <div className="flex items-center justify-between">
                         {onSelectGoatByTag ? (
@@ -1665,90 +1713,76 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         <span className="font-mono">{rec.date}</span>
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
-              <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
-                <table className="w-full text-xs border-collapse">
-                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
-                    <tr>
-                      <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                      <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                      <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">KID TAG</th>
-                      <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">SEX</th>
-                      <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">BIRTH WEIGHT</th>
-                      <th className="px-3 py-2 text-left font-bold text-white">STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white">
-                    {Array.from({ length: kidsRowsCount }).map((_, idx) => {
-                      const rec = allOffspringList[idx];
-                      return (
-                        <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                  ))}
+                </div>
+                <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
+                      <tr>
+                        <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">KID TAG</th>
+                        <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">SEX</th>
+                        <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">BIRTH WEIGHT</th>
+                        <th className="px-3 py-2 text-left font-bold text-white">STATUS</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white">
+                      {allOffspringList.map((rec, idx) => (
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                           <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
-                            {rec ? rec.no : ''}
+                            {rec.no}
                           </td>
                           <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
-                            {rec ? rec.date : ''}
+                            {rec.date}
                           </td>
                           <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-emerald-800">
-                            {rec ? (
-                              onSelectGoatByTag ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectGoatByTag(rec.kidTag)}
-                                  className="hover:underline inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  <span>#{rec.kidTag}</span>
-                                  <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                                </button>
-                              ) : (
-                                `#${rec.kidTag}`
-                              )
+                            {onSelectGoatByTag ? (
+                              <button
+                                type="button"
+                                onClick={() => onSelectGoatByTag(rec.kidTag)}
+                                className="hover:underline inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <span>#{rec.kidTag}</span>
+                                <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                              </button>
                             ) : (
-                              ''
+                              `#${rec.kidTag}`
                             )}
                           </td>
                           <td className="px-3 py-2 border-r border-slate-300 font-medium">
-                            {rec ? (
-                              <span
-                                className={
-                                  rec.sex === 'Female'
-                                    ? 'text-rose-600'
-                                    : rec.sex === 'Male'
-                                    ? 'text-blue-600'
-                                    : 'text-slate-700'
-                                }
-                              >
-                                {rec.sex}
-                              </span>
-                            ) : (
-                              ''
-                            )}
+                            <span
+                              className={
+                                rec.sex === 'Female'
+                                  ? 'text-rose-600'
+                                  : rec.sex === 'Male'
+                                  ? 'text-blue-600'
+                                  : 'text-slate-700'
+                              }
+                            >
+                              {rec.sex}
+                            </span>
                           </td>
                           <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
-                            {rec ? rec.birthWeight : ''}
+                            {rec.birthWeight}
                           </td>
                           <td className="px-3 py-2">
-                            {rec ? (
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                {rec.status}
-                              </span>
-                            ) : (
-                              ''
-                            )}
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              {rec.status}
+                            </span>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
+            )}
           </div>
+          )}
 
-          {/* SECTION 5: MILK PRODUCTION RECORD (if doe has milk records) */}
-          {goatMilkRecords.length > 0 && (
+          {/* SECTION 5: MILK PRODUCTION RECORD (if adult doe has milk records) */}
+          {!isYoungKid && currentGoat.gender === 'Female' && goatMilkRecords.length > 0 && (
             <div className="space-y-2">
               <div className="text-xs sm:text-sm font-bold text-[#0e382c] tracking-wider flex items-center gap-1.5">
                 <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
@@ -1810,10 +1844,9 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-6 py-3 bg-emerald-50/75 border-t border-emerald-200 flex items-center justify-between text-xs text-emerald-900/80 shrink-0">
+        {/* Modal Footer with Strictly Eligibility-Gated Actions */}
+        <div className="px-4 sm:px-6 py-3 bg-emerald-50/75 border-t border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900/80 shrink-0">
           <div className="flex items-center gap-2">
-            <span>Animal Dossier:</span>
             <strong className="font-mono font-bold text-emerald-950">
               #{currentGoat.tag_number}
             </strong>
@@ -1821,18 +1854,110 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             <span>{currentGoat.breed}</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {onOpenAddRecord && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {isAliveOnFarm && onOpenAddRecord && (
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onOpenAddRecord('health', currentGoat.tag_number);
                 }}
-                className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Stethoscope className="w-3.5 h-3.5" />
                 <span>Log Health Check</span>
+              </button>
+            )}
+
+            {isFlushingEligible && (
+              <button
+                type="button"
+                onClick={handleQuickFlushingEnroll}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Doe Flushing</span>
+              </button>
+            )}
+
+            {isBuckConditioningEligible && (
+              <button
+                type="button"
+                onClick={handleQuickBuckPrepEnroll}
+                className="px-2.5 py-1.5 rounded-xl border border-blue-300 bg-white hover:bg-blue-50 text-blue-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Buck Conditioning</span>
+              </button>
+            )}
+
+            {isMatingEligible && onOpenAddRecord && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAddRecord('breeding', currentGoat.tag_number);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <GitMerge className="w-3.5 h-3.5" />
+                <span>Log Mating</span>
+              </button>
+            )}
+
+            {isBirthEligible && onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigate('breeding_estimator', 'pregnancy_kidding');
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <Baby className="w-3.5 h-3.5" />
+                <span>Record Birth</span>
+              </button>
+            )}
+
+            {isMilkEligible && onOpenAddRecord && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAddRecord('milk', currentGoat.tag_number);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <Milk className="w-3.5 h-3.5" />
+                <span>Log Milk</span>
+              </button>
+            )}
+
+            {isSaleEligible && onOpenAddRecord && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAddRecord('sale', currentGoat.tag_number);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <DollarSign className="w-3.5 h-3.5" />
+                <span>Record Sale</span>
+              </button>
+            )}
+
+            {isPendingDeathConfirmation && onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigate('health_vet', 'mortality');
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+              >
+                <Skull className="w-3.5 h-3.5" />
+                <span>Confirm Death</span>
               </button>
             )}
 

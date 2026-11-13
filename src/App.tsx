@@ -62,6 +62,7 @@ const MainLayout: React.FC = () => {
     setActiveStaffUser,
     recordsLoaded,
     vaccinationEvents,
+    kidGrowthRecords,
     sales,
     expenses,
     quarantineRecords,
@@ -76,6 +77,7 @@ const MainLayout: React.FC = () => {
   const [navigatingMessage, setNavigatingMessage] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [modalDefaultType, setModalDefaultType] = useState<RecordType>('goat');
+  const [modalPrefillGoatTag, setModalPrefillGoatTag] = useState<string | undefined>(undefined);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [minLaunchTimePassed, setMinLaunchTimePassed] = useState(false);
   const [profilePromptDismissed, setProfilePromptDismissed] = useState(false);
@@ -519,8 +521,9 @@ const MainLayout: React.FC = () => {
     );
   }
 
-  const handleOpenAddModal = (type: RecordType = 'goat') => {
+  const handleOpenAddModal = (type: RecordType = 'goat', prefillTag?: string) => {
     setModalDefaultType(type);
+    setModalPrefillGoatTag(prefillTag);
     setIsAddModalOpen(true);
   };
 
@@ -710,8 +713,12 @@ const MainLayout: React.FC = () => {
       {/* Global Add Record Modal */}
       <AddRecordModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setModalPrefillGoatTag(undefined);
+        }}
         defaultType={modalDefaultType}
+        prefillGoatTag={modalPrefillGoatTag}
       />
 
       {/* Global Command Palette Modal */}
@@ -737,14 +744,36 @@ const MainLayout: React.FC = () => {
         onViewPedigree={(goat) => {
           setPedigreeSubjectForModal(goat);
         }}
-        onOpenAddRecord={(type) => {
+        onOpenAddRecord={(type, prefillTag) => {
           setIsAnimalRecordModalOpen(false);
-          handleOpenAddModal(type);
+          handleOpenAddModal(type, prefillTag);
         }}
+        onNavigate={handleNavigate}
         onSelectGoatByTag={(tagNumber) => {
-          const target = goats.find(g => g.tag_number.toLowerCase() === tagNumber.toLowerCase());
+          const clean = tagNumber.replace(/^#+/, '').trim().toLowerCase();
+          const target = goats.find(g => g.tag_number.replace(/^#+/, '').trim().toLowerCase() === clean);
           if (target) {
             setSelectedGoatForRecord(target);
+            return;
+          }
+          const matchedKid = (kidGrowthRecords || []).find(
+            k => k.kid_tag.replace(/^#+/, '').trim().toLowerCase() === clean
+          );
+          if (matchedKid) {
+            setSelectedGoatForRecord({
+              id: matchedKid.id,
+              tag_number: matchedKid.kid_tag,
+              name: matchedKid.kid_name || `Kid ${matchedKid.kid_tag.replace(/^#+/, '')}`,
+              breed: matchedKid.breed,
+              gender: matchedKid.gender,
+              dob: matchedKid.dob,
+              weight_kg: matchedKid.weaning_weight_kg || matchedKid.thirty_day_weight_kg || matchedKid.birth_weight_kg,
+              status: (matchedKid.status === 'Retained' ? 'Active' : (matchedKid.status || 'Nursing')) as any,
+              dam_tag: matchedKid.dam_tag,
+              sire_tag: matchedKid.sire_tag,
+              group: 'Nursery',
+              created_at: matchedKid.created_at,
+            });
           }
         }}
       />

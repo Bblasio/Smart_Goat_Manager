@@ -181,7 +181,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           gender: k.gender,
           dob: k.dob,
           weight_kg: k.weaning_weight_kg || k.thirty_day_weight_kg || k.birth_weight_kg,
-          status: 'Active',
+          status: (k.status === 'Retained' ? 'Active' : (k.status || 'Nursing')) as any,
           dam_tag: k.dam_tag,
           sire_tag: k.sire_tag,
           group: 'Nursery',
@@ -445,12 +445,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 shrink-0">
-                          <img
-                            src={goat.photo_url || (goat.gender === 'Male' ? '/jamunapari-goats.png' : '/images/nav/doe.jpg')}
-                            alt={goat.tag_number}
-                            className="w-full h-full object-cover"
-                          />
+                        <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center font-mono text-[11px] font-bold shrink-0">
+                          #
                         </div>
                         <div>
                           <div className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-2">

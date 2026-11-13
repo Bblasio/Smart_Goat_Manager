@@ -629,17 +629,12 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
       logoDataUrl = await loadImageAsDataUrl('/lula-goat.png');
     }
 
-    // 2. Resolve and preload Goat/Breed Photo
-    const isKid = Boolean(goat.dob && (Date.now() - new Date(goat.dob).getTime()) < 180 * 24 * 60 * 60 * 1000);
-    const defaultPhoto = isKid
-      ? '/images/nav/breeding.jpg'
-      : goat.gender === 'Female'
-      ? '/images/nav/doe.jpg'
-      : '/images/landing_hero_goat.jpg';
-    let photoDataUrl = await loadImageAsDataUrl(goatPhoto || goat.photo_url);
-    if (!photoDataUrl) {
-      photoDataUrl = await loadImageAsDataUrl(defaultPhoto);
-    }
+    const isKid = Boolean(
+      (goat.dob && (Date.now() - new Date(goat.dob).getTime()) < 365 * 24 * 60 * 60 * 1000) ||
+      (goat.tag_number || '').toUpperCase().startsWith('K-') ||
+      (goat.tag_number || '').toUpperCase().startsWith('YG-') ||
+      String(goat.group || '').toLowerCase() === 'nursery'
+    );
 
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -651,7 +646,6 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
     const pageHeight = doc.internal.pageSize.getHeight();
     const leftMargin = 12;
     const rightMargin = 12;
-    const contentWidth = pageWidth - leftMargin - rightMargin;
 
     const now = new Date();
     const formattedDate =
@@ -733,42 +727,10 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
       doc.text(`| ${title}`, leftMargin, y);
     };
 
-    // 2. IDENTITY Section
+    // 2. IDENTITY Section (Full width, no photo ID box)
     drawSectionTitle('IDENTITY', currentY);
     currentY += 3;
 
-    // Photo Box (Left)
-    const photoBoxW = 28;
-    const photoBoxH = 34;
-    doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(248, 250, 252);
-
-    if (photoDataUrl) {
-      try {
-        doc.roundedRect(leftMargin, currentY, photoBoxW, photoBoxH, 1.5, 1.5, 'FD');
-        const photoFormat = photoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
-        doc.addImage(photoDataUrl, photoFormat, leftMargin + 0.6, currentY + 0.6, photoBoxW - 1.2, photoBoxH - 1.2);
-      } catch {
-        doc.setLineDashPattern([1.5, 1], 0);
-        doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
-        doc.setLineDashPattern([], 0);
-        doc.setTextColor(148, 163, 184);
-        doc.setFontSize(8.5);
-        doc.setFont('helvetica', 'bold');
-        doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
-      }
-    } else {
-      doc.setLineDashPattern([1.5, 1], 0);
-      doc.rect(leftMargin, currentY, photoBoxW, photoBoxH, 'FD');
-      doc.setLineDashPattern([], 0);
-      doc.setTextColor(148, 163, 184);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Photo', leftMargin + photoBoxW / 2, currentY + photoBoxH / 2, { align: 'center' });
-    }
-
-    // Key-Value Grid (Right)
-    const gridX = leftMargin + photoBoxW + 3;
     const identityBody = [
       ['Ear tag', goat.tag_number || '—', 'Group', String(goat.group || '—')],
       ['Breed', goat.breed || '—', 'Gender', goat.gender || '—'],
@@ -779,21 +741,21 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
 
     autoTable(doc, {
       startY: currentY,
-      margin: { left: gridX, right: rightMargin },
+      margin: { left: leftMargin, right: rightMargin },
       body: identityBody,
       theme: 'grid',
       styles: {
         font: 'helvetica',
         fontSize: 7.5,
-        cellPadding: 1.6,
+        cellPadding: 1.8,
         lineColor: [203, 213, 225],
         lineWidth: 0.15,
         valign: 'middle',
       },
       columnStyles: {
-        0: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 24, fillColor: [248, 250, 252] },
-        1: { textColor: [15, 23, 42], cellWidth: 52 },
-        2: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 24, fillColor: [248, 250, 252] },
+        0: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 28, fillColor: [248, 250, 252] },
+        1: { textColor: [15, 23, 42], cellWidth: 65 },
+        2: { fontStyle: 'bold', textColor: [51, 65, 85], cellWidth: 28, fillColor: [248, 250, 252] },
         3: { textColor: [15, 23, 42] },
       },
     });
@@ -817,7 +779,7 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
         ]],
         theme: 'grid',
         styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.15 },
-        headStyles: { fillColor: [14, 56, 44], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+        headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
       });
       currentY = (doc as any).lastAutoTable.finalY + 5;
     }
@@ -840,215 +802,216 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
         ]],
         theme: 'grid',
         styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.15 },
-        headStyles: { fillColor: [14, 56, 44], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+        headStyles: { fillColor: [15, 110, 86], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
       });
       currentY = (doc as any).lastAutoTable.finalY + 5;
     }
 
-    // 3. WEIGHT RECORD Section
-    drawSectionTitle('WEIGHT RECORD', currentY);
-    currentY += 2.5;
+    // 3. WEIGHT RECORD Section (only when weight records exist, no empty padded rows)
+    if (weightRecords.length > 0) {
+      drawSectionTitle('WEIGHT RECORD', currentY);
+      currentY += 2.5;
 
-    const weightRows = weightRecords.map(w => [
-      String(w.no),
-      w.date,
-      w.weight,
-      w.change,
-      w.dailyGain,
-    ]);
-    while (weightRows.length < 4) {
-      weightRows.push(['', '', '', '', '']);
+      const weightRows = weightRecords.map(w => [
+        String(w.no),
+        w.date,
+        w.weight,
+        w.change,
+        w.dailyGain,
+      ]);
+
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: leftMargin, right: rightMargin },
+        head: [['NO', 'DATE', 'WEIGHT (KG)', 'CHANGE (KG)', 'DAILY GAIN (G)']],
+        body: weightRows,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 7,
+          cellPadding: 1.5,
+          lineColor: [203, 213, 225],
+          lineWidth: 0.15,
+          textColor: [30, 41, 59],
+        },
+        headStyles: {
+          fillColor: [15, 110, 86],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 7.2,
+        },
+        columnStyles: {
+          0: { cellWidth: 12, halign: 'center' },
+          1: { cellWidth: 32 },
+          2: { cellWidth: 42 },
+          3: { cellWidth: 42 },
+          4: { halign: 'left' },
+        },
+      });
+
+      currentY = (doc as any).lastAutoTable.finalY + 5;
     }
 
-    autoTable(doc, {
-      startY: currentY,
-      margin: { left: leftMargin, right: rightMargin },
-      head: [['NO', 'DATE', 'WEIGHT (KG)', 'CHANGE (KG)', 'DAILY GAIN (G)']],
-      body: weightRows,
-      theme: 'grid',
-      styles: {
-        font: 'helvetica',
-        fontSize: 7,
-        cellPadding: 1.5,
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        textColor: [30, 41, 59],
-      },
-      headStyles: {
-        fillColor: [14, 56, 44],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        fontSize: 7.2,
-      },
-      columnStyles: {
-        0: { cellWidth: 12, halign: 'center' },
-        1: { cellWidth: 32 },
-        2: { cellWidth: 42 },
-        3: { cellWidth: 42 },
-        4: { halign: 'left' },
-      },
-    });
+    // 4. HEALTH RECORDS Section (only when health records exist)
+    if (healthRecords.length > 0) {
+      if (currentY > pageHeight - 55) {
+        doc.addPage();
+        drawHeader(10);
+        currentY = 29;
+      }
+      drawSectionTitle('HEALTH RECORDS', currentY);
+      currentY += 2.5;
 
-    currentY = (doc as any).lastAutoTable.finalY + 5;
+      const healthRows = healthRecords.map(h => [
+        String(h.no),
+        h.date,
+        h.type,
+        h.details,
+        h.dose,
+        h.vet,
+        h.nextDue,
+      ]);
 
-    // 4. HEALTH RECORDS Section
-    drawSectionTitle('HEALTH RECORDS', currentY);
-    currentY += 2.5;
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: leftMargin, right: rightMargin },
+        head: [['NO', 'DATE', 'TYPE', 'DETAILS / MEDICINE', 'DOSE', 'VET', 'NEXT DUE / END']],
+        body: healthRows,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 6.8,
+          cellPadding: 1.5,
+          lineColor: [203, 213, 225],
+          lineWidth: 0.15,
+          textColor: [30, 41, 59],
+        },
+        headStyles: {
+          fillColor: [15, 110, 86],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 7,
+        },
+        columnStyles: {
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 26 },
+          3: { cellWidth: 54 },
+          4: { cellWidth: 20 },
+          5: { cellWidth: 24 },
+          6: { halign: 'left' },
+        },
+      });
 
-    const healthRows = healthRecords.map(h => [
-      String(h.no),
-      h.date,
-      h.type,
-      h.details,
-      h.dose,
-      h.vet,
-      h.nextDue,
-    ]);
-    while (healthRows.length < 5) {
-      healthRows.push(['', '', '', '', '', '', '']);
+      currentY = (doc as any).lastAutoTable.finalY + 5;
     }
 
-    autoTable(doc, {
-      startY: currentY,
-      margin: { left: leftMargin, right: rightMargin },
-      head: [['NO', 'DATE', 'TYPE', 'DETAILS / MEDICINE', 'DOSE', 'VET', 'NEXT DUE / END']],
-      body: healthRows,
-      theme: 'grid',
-      styles: {
-        font: 'helvetica',
-        fontSize: 6.8,
-        cellPadding: 1.5,
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        textColor: [30, 41, 59],
-      },
-      headStyles: {
-        fillColor: [14, 56, 44],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        fontSize: 7,
-      },
-      columnStyles: {
-        0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 24 },
-        2: { cellWidth: 26 },
-        3: { cellWidth: 54 },
-        4: { cellWidth: 20 },
-        5: { cellWidth: 24 },
-        6: { halign: 'left' },
-      },
-    });
+    // 5. BREEDING RECORDS & KIDS BORN Sections (only for non-kids when factual records exist)
+    if (!isKid && (breedingRecords.length > 0 || kidsBorn.length > 0)) {
+      if (currentY > pageHeight - 60) {
+        doc.addPage();
+        drawHeader(10);
+        currentY = 29;
+      }
 
-    currentY = (doc as any).lastAutoTable.finalY + 5;
+      drawSectionTitle('BREEDING RECORDS', currentY);
+      currentY += 2.5;
 
-    // Page break check for BREEDING RECORDS
-    if (currentY > pageHeight - 75) {
-      doc.addPage();
-      drawHeader(10);
-      currentY = 29;
+      if (breedingRecords.length > 0) {
+        const breedingRows = breedingRecords.map(b => [
+          String(b.no),
+          b.date,
+          b.stage,
+          b.partnerTag,
+          b.details,
+          b.expectedKidding,
+        ]);
+
+        autoTable(doc, {
+          startY: currentY,
+          margin: { left: leftMargin, right: rightMargin },
+          head: [['NO', 'DATE', 'STAGE', 'PARTNER TAG', 'DETAILS / RESULT', 'EXPECTED KIDDING']],
+          body: breedingRows,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 6.8,
+            cellPadding: 1.5,
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [30, 41, 59],
+          },
+          headStyles: {
+            fillColor: [15, 110, 86],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 7,
+          },
+          columnStyles: {
+            0: { cellWidth: 10, halign: 'center' },
+            1: { cellWidth: 24 },
+            2: { cellWidth: 26 },
+            3: { cellWidth: 28 },
+            4: { cellWidth: 56 },
+            5: { halign: 'left' },
+          },
+        });
+
+        currentY = (doc as any).lastAutoTable.finalY + 4;
+      }
+
+      if (kidsBorn.length > 0) {
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Kids born', leftMargin, currentY);
+        currentY += 2;
+
+        const kidsRows = kidsBorn.map(k => [
+          String(k.no),
+          k.date,
+          k.kidTag,
+          k.sex,
+          k.birthWeight,
+          k.status,
+        ]);
+
+        autoTable(doc, {
+          startY: currentY,
+          margin: { left: leftMargin, right: rightMargin },
+          head: [['NO', 'DATE', 'KID TAG', 'SEX', 'BIRTH WEIGHT', 'STATUS']],
+          body: kidsRows,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 6.8,
+            cellPadding: 1.5,
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [30, 41, 59],
+          },
+          headStyles: {
+            fillColor: [15, 110, 86],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 7,
+          },
+          columnStyles: {
+            0: { cellWidth: 10, halign: 'center' },
+            1: { cellWidth: 32 },
+            2: { cellWidth: 36 },
+            3: { cellWidth: 26 },
+            4: { cellWidth: 36 },
+            5: { halign: 'left' },
+          },
+        });
+
+        currentY = (doc as any).lastAutoTable.finalY + 5;
+      }
     }
 
-    // 5. BREEDING RECORDS Section
-    drawSectionTitle('BREEDING RECORDS', currentY);
-    currentY += 2.5;
-
-    const breedingRows = breedingRecords.map(b => [
-      String(b.no),
-      b.date,
-      b.stage,
-      b.partnerTag,
-      b.details,
-      b.expectedKidding,
-    ]);
-    while (breedingRows.length < 3) {
-      breedingRows.push(['', '', '', '', '', '']);
-    }
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: { left: leftMargin, right: rightMargin },
-      head: [['NO', 'DATE', 'STAGE', 'PARTNER TAG', 'DETAILS / RESULT', 'EXPECTED KIDDING']],
-      body: breedingRows,
-      theme: 'grid',
-      styles: {
-        font: 'helvetica',
-        fontSize: 6.8,
-        cellPadding: 1.5,
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        textColor: [30, 41, 59],
-      },
-      headStyles: {
-        fillColor: [14, 56, 44],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        fontSize: 7,
-      },
-      columnStyles: {
-        0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 24 },
-        2: { cellWidth: 26 },
-        3: { cellWidth: 28 },
-        4: { cellWidth: 56 },
-        5: { halign: 'left' },
-      },
-    });
-
-    currentY = (doc as any).lastAutoTable.finalY + 3.5;
-
-    // Sub-title: Kids born
-    doc.setTextColor(30, 41, 59);
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Kids born', leftMargin, currentY);
-    currentY += 2;
-
-    const kidsRows = kidsBorn.map(k => [
-      String(k.no),
-      k.date,
-      k.kidTag,
-      k.sex,
-      k.birthWeight,
-      k.status,
-    ]);
-    while (kidsRows.length < 3) {
-      kidsRows.push(['', '', '', '', '', '']);
-    }
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: { left: leftMargin, right: rightMargin },
-      head: [['NO', 'DATE', 'KID TAG', 'SEX', 'BIRTH WEIGHT', 'STATUS']],
-      body: kidsRows,
-      theme: 'grid',
-      styles: {
-        font: 'helvetica',
-        fontSize: 6.8,
-        cellPadding: 1.5,
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        textColor: [30, 41, 59],
-      },
-      headStyles: {
-        fillColor: [14, 56, 44],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        fontSize: 7,
-      },
-      columnStyles: {
-        0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 32 },
-        2: { cellWidth: 36 },
-        3: { cellWidth: 26 },
-        4: { cellWidth: 36 },
-        5: { halign: 'left' },
-      },
-    });
-
-    currentY = (doc as any).lastAutoTable.finalY + 5;
-
-    // 6. Optional MILK PRODUCTION RECORD Section
-    if (milkRecords && milkRecords.length > 0) {
+    // 6. Optional MILK PRODUCTION RECORD Section (adult female with logs only)
+    if (!isKid && goat.gender === 'Female' && milkRecords && milkRecords.length > 0) {
       if (currentY > pageHeight - 50) {
         doc.addPage();
         drawHeader(10);
@@ -1081,7 +1044,7 @@ export const exportGoatInformationPDF = async (options: GoatInformationPDFOption
           textColor: [30, 41, 59],
         },
         headStyles: {
-          fillColor: [14, 56, 44],
+          fillColor: [15, 110, 86],
           textColor: [255, 255, 255],
           fontStyle: 'bold',
           fontSize: 7,

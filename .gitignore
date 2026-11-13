@@ -8,3 +8,4 @@ serviceAccountKey.json
 *.tsbuildinfo
 public/assets/
 tmp/
+.aistudio/

@@ -138,7 +138,7 @@ interface FarmContextType {
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   enterDemoMode: () => void;
-  addGoat: (goat: Omit<GoatRecord, 'id' | 'created_at'>) => Promise<void>;
+  addGoat: (goat: Omit<GoatRecord, 'id' | 'created_at'>) => Promise<GoatRecord>;
   addMultipleGoats: (goats: Omit<GoatRecord, 'id' | 'created_at'>[]) => Promise<GoatRecord[]>;
   updateGoat: (id: string, updates: Partial<GoatRecord>) => Promise<void>;
   addGoatWeightRecord: (goatId: string, weightKg: number, date?: string, notes?: string) => Promise<void>;
@@ -243,9 +243,27 @@ interface FarmContextType {
     notes?: string
   ) => Promise<void>;
   releaseGoatFromQuarantine: (quarantineId: string, goatTag: string, targetGroup?: string) => Promise<void>;
+  bulkReleaseFromQuarantine: (
+    items: {
+      quarantineId?: string;
+      goatId: string;
+      goatTag: string;
+      targetGroup?: string;
+      examiner?: string;
+      targetPen?: string;
+      notes?: string;
+    }[]
+  ) => Promise<void>;
   updateQuarantineRoutine: (
     goatTagOrId: string,
     routineId: string,
+    completed: boolean,
+    administeredBy?: string,
+    notes?: string
+  ) => Promise<void>;
+  bulkUpdateQuarantineRoutines: (
+    goatTagsOrIds: string[],
+    routineIds: string[],
     completed: boolean,
     administeredBy?: string,
     notes?: string
@@ -399,6 +417,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const [goats, setGoats] = useState<GoatRecord[]>(() => initialFarmData.goats);
+  const goatsRef = useRef<GoatRecord[]>(goats);
+  goatsRef.current = goats;
   const [breeding, setBreeding] = useState<BreedingRecord[]>(() => initialFarmData.breeding);
   const [health, setHealth] = useState<HealthRecord[]>(() => initialFarmData.health);
   const [sales, setSales] = useState<SaleRecord[]>(() => initialFarmData.sales);
@@ -567,6 +587,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [];
     }
   });
+  const quarantineRecordsRef = useRef<QuarantineRecord[]>(quarantineRecords);
+  quarantineRecordsRef.current = quarantineRecords;
 
   const [farmTasks, setFarmTasks] = useState<FarmTaskItem[]>(() => {
     try {
@@ -1413,8 +1435,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           seenGoatIds.add(g.id);
           return true;
         });
+      goatsRef.current = parsedGoats;
       setGoats(parsedGoats);
     } else {
+      goatsRef.current = [];
       setGoats([]);
     }
 
@@ -2422,7 +2446,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: val.created_at || val.createdAt || new Date().toISOString(),
         routines: val.routines ? ensureArray<QuarantineRoutineItem>(val.routines) : undefined,
       }));
+      quarantineRecordsRef.current = parsedQuar;
       setQuarantineRecords(parsedQuar);
+      safeSetItem('sgm_farm_quarantine', JSON.stringify(parsedQuar));
     }
 
     // Daily Reports
@@ -3858,39 +3884,471 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const releaseGoatFromQuarantine = async (quarantineId: string, goatTag: string, targetGroup?: string) => {
+    const cleanTarget = (goatTag || '').trim().toUpperCase().replace(/^#+/, '');
+    const matched = goatsRef.current.find(
+      g =>
+        (g.tag_number || '').trim().toUpperCase().replace(/^#+/, '') === cleanTarget ||
+        g.id === goatTag
+    );
+    await bulkReleaseFromQuarantine([
+      {
+        quarantineId,
+        goatId: matched?.id || goatTag,
+        goatTag: matched?.tag_number || goatTag,
+        targetGroup: targetGroup || matched?.group || 'A',
+      },
+    ]);
+  };
+
+  const bulkReleaseFromQuarantine = async (
+    items: {
+      quarantineId?: string;
+      goatId: string;
+      goatTag: string;
+      targetGroup?: string;
+      examiner?: string;
+      targetPen?: string;
+      notes?: string;
+    }[]
+  ) => {
+    if (!items || items.length === 0) return;
     const now = new Date().toISOString();
-    setQuarantineRecords(prev => {
-      const updated = prev.map(q => {
-        if (q.id === quarantineId || (q.status === 'Active' && ((q.goat_id || '').toLowerCase() === (goatTag || '').toLowerCase()))) {
-          return { ...q, status: 'Released' as const, released_date: now };
-        }
-        return q;
-      });
-      try {
-        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
-      } catch {}
-      return updated;
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
+
+    const targetIdSet = new Set(items.map(i => i.goatId).filter(Boolean));
+    const targetTagSet = new Set(
+      items.map(i => (i.goatTag || '').trim().toUpperCase().replace(/^#+/, '')).filter(Boolean)
+    );
+    const targetQuarIdSet = new Set(
+      items.map(i => i.quarantineId).filter((id): id is string => Boolean(id && !id.startsWith('temp-')))
+    );
+
+    const groupByGoatId = new Map<string, string>();
+    items.forEach(item => {
+      if (item.goatId && item.targetGroup) {
+        groupByGoatId.set(item.goatId, item.targetGroup);
+      }
     });
 
-    if (quarantineId && !quarantineId.startsWith('temp-')) {
-      await syncWriteToRtdb('quarantine', quarantineId, { status: 'Released', released_date: now }).catch(() => {});
+    const qIdsToRelease: string[] = [];
+    const nextQuarRecords = quarantineRecordsRef.current.map(q => {
+      const qClean = (q.goat_id || '').trim().toUpperCase().replace(/^#+/, '');
+      const matchesQ =
+        targetQuarIdSet.has(q.id) ||
+        (q.status === 'Active' && (targetTagSet.has(qClean) || targetIdSet.has(q.goat_id)));
+      if (matchesQ) {
+        qIdsToRelease.push(q.id);
+        return { ...q, status: 'Released' as const, released_date: now };
+      }
+      return q;
+    });
+    quarantineRecordsRef.current = nextQuarRecords;
+    setQuarantineRecords(nextQuarRecords);
+    try {
+      localStorage.setItem('sgm_farm_quarantine', JSON.stringify(nextQuarRecords));
+    } catch {}
+
+    const goatsToRelease: GoatRecord[] = [];
+    const nextGoats = goatsRef.current.map(g => {
+      const gClean = (g.tag_number || '').trim().toUpperCase().replace(/^#+/, '');
+      if (targetIdSet.has(g.id) || targetTagSet.has(gClean)) {
+        const resolvedGroup = groupByGoatId.get(g.id) || g.group || 'A';
+        const updatedGoat: GoatRecord = {
+          ...g,
+          status: 'Active',
+          quarantine_start_date: undefined,
+          group: resolvedGroup,
+        };
+        goatsToRelease.push(updatedGoat);
+        return updatedGoat;
+      }
+      return g;
+    });
+    goatsRef.current = nextGoats;
+    setGoats(nextGoats);
+    persistRecordsLocally(activeUid, { goats: nextGoats });
+
+    // Persist atomically across all canonical RTDB paths
+    const multiUpdate: Record<string, any> = {};
+    const goatPaths = (id: string) => [
+      `goats/${id}`,
+      `records/goats/${id}`,
+      `farm/records/goats/${id}`,
+      ...(activeUid ? [`users/${activeUid}/records/goats/${id}`] : []),
+      `users/${canonicalOwnerUid}/records/goats/${id}`,
+      `users/one_farm/records/goats/${id}`,
+    ];
+    const quarPaths = (qId: string) => [
+      `quarantine/${qId}`,
+      `records/quarantine/${qId}`,
+      `farm/records/quarantine/${qId}`,
+      ...(activeUid ? [`users/${activeUid}/records/quarantine/${qId}`] : []),
+      `users/${canonicalOwnerUid}/records/quarantine/${qId}`,
+      `users/one_farm/records/quarantine/${qId}`,
+    ];
+
+    goatsToRelease.forEach(g => {
+      goatPaths(g.id).forEach(p => {
+        multiUpdate[`${p}/status`] = 'Active';
+        multiUpdate[`${p}/quarantine_start_date`] = null;
+        multiUpdate[`${p}/group`] = g.group || 'A';
+      });
+    });
+
+    qIdsToRelease.forEach(qId => {
+      if (!qId.startsWith('temp-')) {
+        quarPaths(qId).forEach(p => {
+          multiUpdate[`${p}/status`] = 'Released';
+          multiUpdate[`${p}/released_date`] = now;
+        });
+      }
+    });
+
+    if (Object.keys(multiUpdate).length > 0) {
+      await update(ref(rtdb), multiUpdate).catch(async () => {
+        await Promise.allSettled([
+          ...goatsToRelease.map(g =>
+            syncWriteToRtdb('goats', g.id, {
+              status: 'Active',
+              quarantine_start_date: null,
+              group: g.group || 'A',
+            })
+          ),
+          ...qIdsToRelease
+            .filter(qId => !qId.startsWith('temp-'))
+            .map(qId => syncWriteToRtdb('quarantine', qId, { status: 'Released', released_date: now })),
+        ]);
+      });
     }
 
-    const matched = goats.find(g => (g.tag_number || '').toLowerCase() === (goatTag || '').toLowerCase() || g.id === goatTag);
-    if (matched) {
-      await updateGoat(matched.id, {
-        status: 'Active',
-        quarantine_start_date: undefined,
-        group: targetGroup || matched.group || 'A',
-        is_quarantine_release: true,
-      } as any);
+    const firstTag = items[0].goatTag.replace(/^#+/, '');
+    if (items.length === 1) {
+      const targetGroup = items[0].targetGroup || goatsToRelease[0]?.group || 'A';
+      await logActivity(
+        `Released Goat #${firstTag} from Quarantine to main herd (Group ${targetGroup})`,
+        'Quarantine',
+        `Completed all biosecurity routines & clinical clearance; assigned to general herd`
+      );
+    } else {
+      const tagsPreview = items.slice(0, 5).map(i => `#${i.goatTag.replace(/^#+/, '')}`).join(', ');
+      const suffix = items.length > 5 ? ` +${items.length - 5} more` : '';
+      await logActivity(
+        `Bulk Released ${items.length} animals from Quarantine to main herd (${tagsPreview}${suffix})`,
+        'Quarantine',
+        `Completed 30-day biosecurity protocol & clinical clearance`
+      );
+    }
+  };
+
+  const bulkUpdateQuarantineRoutines = async (
+    goatTagsOrIds: string[],
+    routineIds: string[],
+    completed: boolean,
+    administeredBy?: string,
+    notes?: string
+  ) => {
+    if (!goatTagsOrIds || goatTagsOrIds.length === 0 || !routineIds || routineIds.length === 0) return;
+
+    const cleanTargetInputs = goatTagsOrIds.map(v => (v || '').trim()).filter(Boolean);
+    const cleanTargetSet = new Set(cleanTargetInputs.map(v => v.toUpperCase().replace(/^#+/, '')));
+    const rawTargetSet = new Set(cleanTargetInputs.map(v => v.toUpperCase()));
+    const routineIdSet = new Set(routineIds);
+
+    const nowIso = new Date().toISOString();
+    const todayStr = nowIso.split('T')[0];
+    const currentUserName =
+      administeredBy ||
+      user?.owner_name ||
+      activeStaffUser?.full_name ||
+      (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
+
+    const currentGoats = goatsRef.current;
+    const currentQuarRecords = quarantineRecordsRef.current;
+
+    const updatedGoatsMap = new Map<string, { goat: GoatRecord; routines: QuarantineRoutineItem[]; changedNames: { name: string; category: string }[] }>();
+    const updatedQuarMap = new Map<string, { qId: string; routines: QuarantineRoutineItem[] }>();
+    const matchedTagCleanSet = new Set<string>();
+    const matchedGoatIdSet = new Set<string>();
+
+    // 1. Synchronously compute updated goats from live ref (zero React 18 deferred closure bugs)
+    const nextGoats = currentGoats.map(g => {
+      const gTagClean = (g.tag_number || '').trim().toUpperCase().replace(/^#+/, '');
+      const gIdUpper = (g.id || '').trim().toUpperCase();
+      const isMatch =
+        cleanTargetSet.has(gTagClean) ||
+        rawTargetSet.has(gIdUpper) ||
+        cleanTargetInputs.includes(g.id);
+
+      if (!isMatch) return g;
+
+      matchedGoatIdSet.add(g.id);
+      if (gTagClean) matchedTagCleanSet.add(gTagClean);
+
+      // Pull fallback routines from matching active quarantine record if goat lacks routines
+      const matchingQ = currentQuarRecords.find(q => {
+        if (q.status !== 'Active') return false;
+        const qClean = (q.goat_id || '').trim().toUpperCase().replace(/^#+/, '');
+        return qClean === gTagClean || q.goat_id === g.id || qClean === gIdUpper;
+      });
+
+      const currentGoatR = ensureArray<QuarantineRoutineItem>(g.quarantine_routines);
+      const currentQuarR = ensureArray<QuarantineRoutineItem>(matchingQ?.routines);
+      const baseRoutines =
+        currentGoatR.length > 0
+          ? currentGoatR
+          : currentQuarR.length > 0
+          ? currentQuarR
+          : createInitialQuarantineRoutines(g.quarantine_start_date?.split('T')[0] || matchingQ?.start_date || todayStr);
+
+      const changedNames: { name: string; category: string }[] = [];
+      const updatedRoutines = baseRoutines.map(r => {
+        if (routineIdSet.has(r.id)) {
+          changedNames.push({ name: r.name, category: r.category });
+          return cleanRTDB({
+            ...r,
+            completed,
+            completed_date: completed ? todayStr : undefined,
+            administered_by: completed ? currentUserName : undefined,
+            notes: notes !== undefined ? notes : r.notes,
+          });
+        }
+        return cleanRTDB(r);
+      });
+
+      const updatedGoat: GoatRecord = {
+        ...g,
+        status: 'Quarantine' as const,
+        quarantine_start_date: g.quarantine_start_date || nowIso,
+        quarantine_routines: updatedRoutines,
+      };
+      updatedGoatsMap.set(g.id, { goat: updatedGoat, routines: updatedRoutines, changedNames });
+      return updatedGoat;
+    });
+
+    // 2. Synchronously compute updated quarantineRecords
+    const nextQuarRecords = currentQuarRecords.map(q => {
+      if (q.status !== 'Active') return q;
+      const qGoatClean = (q.goat_id || '').trim().toUpperCase().replace(/^#+/, '');
+      const qGoatUpper = (q.goat_id || '').trim().toUpperCase();
+      const isMatch =
+        cleanTargetSet.has(qGoatClean) ||
+        matchedTagCleanSet.has(qGoatClean) ||
+        matchedGoatIdSet.has(q.goat_id) ||
+        rawTargetSet.has(qGoatUpper);
+
+      if (!isMatch) return q;
+
+      // Prefer the authoritative goat routines if this goat was matched above
+      const matchedGoatEntry = Array.from(updatedGoatsMap.values()).find(
+        entry =>
+          (entry.goat.tag_number || '').trim().toUpperCase().replace(/^#+/, '') === qGoatClean ||
+          entry.goat.id === q.goat_id
+      );
+
+      let updatedR: QuarantineRoutineItem[];
+      if (matchedGoatEntry) {
+        updatedR = matchedGoatEntry.routines;
+      } else {
+        const currentR = ensureArray<QuarantineRoutineItem>(q.routines);
+        const baseR =
+          currentR.length > 0
+            ? currentR
+            : createInitialQuarantineRoutines(q.start_date || todayStr);
+        updatedR = baseR.map(r => {
+          if (routineIdSet.has(r.id)) {
+            return cleanRTDB({
+              ...r,
+              completed,
+              completed_date: completed ? todayStr : undefined,
+              administered_by: completed ? currentUserName : undefined,
+              notes: notes !== undefined ? notes : r.notes,
+            });
+          }
+          return cleanRTDB(r);
+        });
+      }
+
+      updatedQuarMap.set(q.id, { qId: q.id, routines: updatedR });
+      return { ...q, routines: updatedR };
+    });
+
+    // 3. Apply immediate optimistic state & localStorage updates synchronously
+    goatsRef.current = nextGoats;
+    quarantineRecordsRef.current = nextQuarRecords;
+    setGoats(nextGoats);
+    setQuarantineRecords(nextQuarRecords);
+    persistRecordsLocally(activeUid, { goats: nextGoats });
+    safeSetItem('sgm_farm_quarantine', JSON.stringify(nextQuarRecords));
+
+    // 4. Prepare atomic Firebase RTDB multi-path update across ALL canonical paths
+    // (must run across all canonical paths BEFORE any health/task writes trigger onValue snapshots!)
+    const multiUpdate: Record<string, any> = {};
+    const buildEntityPaths = (entity: string, id: string) => [
+      `${entity}/${id}`,
+      `records/${entity}/${id}`,
+      `farm/records/${entity}/${id}`,
+      ...(activeUid ? [`users/${activeUid}/records/${entity}/${id}`] : []),
+      `users/${canonicalOwnerUid}/records/${entity}/${id}`,
+      `users/one_farm/records/${entity}/${id}`,
+    ];
+
+    updatedGoatsMap.forEach(({ goat, routines }) => {
+      const sanitizedRoutines = cleanRTDB(routines);
+      const startIso = goat.quarantine_start_date || nowIso;
+      buildEntityPaths('goats', goat.id).forEach(p => {
+        multiUpdate[`${p}/status`] = 'Quarantine';
+        multiUpdate[`${p}/quarantine_start_date`] = startIso;
+        multiUpdate[`${p}/quarantine_routines`] = sanitizedRoutines;
+      });
+    });
+
+    updatedQuarMap.forEach(({ qId, routines }) => {
+      const sanitizedRoutines = cleanRTDB(routines);
+      buildEntityPaths('quarantine', qId).forEach(p => {
+        multiUpdate[`${p}/routines`] = sanitizedRoutines;
+      });
+    });
+
+    // 5. Batch health records & task completions when marked complete
+    const newHealthRecords: HealthRecord[] = [];
+    const tasksToComplete: FarmTaskItem[] = [];
+
+    if (completed) {
+      let idx = 0;
+      updatedGoatsMap.forEach(({ goat, changedNames }) => {
+        if (changedNames.length === 0) return;
+        const cleanTag = (goat.tag_number || '').trim().toUpperCase().replace(/^#+/, '');
+
+        if (changedNames.length === 1) {
+          const item = changedNames[0];
+          const checkupType =
+            item.category === 'deworming' ? 'Deworming' : item.category === 'vaccine' ? 'Vaccination' : 'Routine';
+          newHealthRecords.push({
+            id: `hlt-${Date.now().toString(36)}-${idx++}-${Math.random().toString(36).slice(2, 6)}`,
+            goat_id: cleanTag,
+            condition: `Quarantine: ${item.name}`,
+            treatment: `Administered ${item.name} under quarantine SOP protocol. ${notes || ''}`.trim(),
+            checkup_date: todayStr,
+            checkup_type: checkupType,
+            status: 'Healthy',
+            vet_name: currentUserName,
+          });
+        } else {
+          newHealthRecords.push({
+            id: `hlt-${Date.now().toString(36)}-${idx++}-${Math.random().toString(36).slice(2, 6)}`,
+            goat_id: cleanTag,
+            condition: `Quarantine Bulk Protocol (${changedNames.length} routines)`,
+            treatment: `Completed: ${changedNames.map(c => c.name).join('; ')}. ${notes || ''}`.trim(),
+            checkup_date: todayStr,
+            checkup_type: 'Routine',
+            status: 'Healthy',
+            vet_name: currentUserName,
+          });
+        }
+
+        routineIds.forEach(rId => {
+          const taskMatch = farmTasks.find(
+            t =>
+              (t.goat_id || '').trim().toUpperCase().replace(/^#+/, '') === cleanTag &&
+              t.title.includes(rId) &&
+              !t.is_completed
+          );
+          if (taskMatch && !tasksToComplete.some(existing => existing.id === taskMatch.id)) {
+            tasksToComplete.push(taskMatch);
+          }
+        });
+      });
+
+      if (newHealthRecords.length > 0) {
+        setHealth(prev => {
+          const updated = [...newHealthRecords, ...prev];
+          persistRecordsLocally(activeUid, { health: updated });
+          return updated;
+        });
+
+        newHealthRecords.forEach(rec => {
+          const sanitizedRec = cleanRTDB(rec);
+          buildEntityPaths('health', rec.id).forEach(p => {
+            if (sanitizedRec && typeof sanitizedRec === 'object') {
+              for (const [k, v] of Object.entries(sanitizedRec)) {
+                multiUpdate[`${p}/${k}`] = v;
+              }
+            }
+          });
+        });
+      }
+
+      if (tasksToComplete.length > 0) {
+        const taskIdSet = new Set(tasksToComplete.map(t => t.id));
+        setFarmTasks(prev => {
+          const updated = prev.map(t =>
+            taskIdSet.has(t.id)
+              ? { ...t, is_completed: true, completed_at: nowIso, completed_by: currentUserName }
+              : t
+          );
+          try {
+            localStorage.setItem('sgm_farm_tasks_list', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+
+        tasksToComplete.forEach(t => {
+          buildEntityPaths('farm_tasks', t.id).forEach(p => {
+            multiUpdate[`${p}/is_completed`] = true;
+            multiUpdate[`${p}/completed_at`] = nowIso;
+            multiUpdate[`${p}/completed_by`] = currentUserName;
+          });
+        });
+      }
     }
 
-    await logActivity(
-      `Released Goat #${goatTag} from Quarantine to main herd (Group ${targetGroup || matched?.group || 'A'})`,
-      'Quarantine',
-      `Completed all biosecurity routines & clinical clearance; assigned to general herd`
-    );
+    // 6. Execute single atomic multi-path RTDB write (with fallback)
+    if (Object.keys(multiUpdate).length > 0) {
+      await update(ref(rtdb), multiUpdate).catch(async () => {
+        await Promise.allSettled([
+          ...Array.from(updatedGoatsMap.values()).map(({ goat, routines }) =>
+            syncWriteToRtdb('goats', goat.id, {
+              status: 'Quarantine',
+              quarantine_start_date: goat.quarantine_start_date || nowIso,
+              quarantine_routines: cleanRTDB(routines),
+            })
+          ),
+          ...Array.from(updatedQuarMap.values()).map(({ qId, routines }) =>
+            syncWriteToRtdb('quarantine', qId, { routines: cleanRTDB(routines) })
+          ),
+          ...newHealthRecords.map(rec => syncWriteToRtdb('health', rec.id, rec)),
+        ]);
+      });
+      setSyncStatus('connected');
+      setSyncError(null);
+    }
+
+    // 7. Log activity cleanly
+    if (completed) {
+      const entries = Array.from(updatedGoatsMap.values());
+      if (entries.length === 1 && entries[0].changedNames.length === 1) {
+        const cleanTag = (entries[0].goat.tag_number || '').trim().toUpperCase().replace(/^#+/, '');
+        await logActivity(
+          `Completed Quarantine Routine for #${cleanTag}: ${entries[0].changedNames[0].name}`,
+          'Quarantine',
+          `Administered by ${currentUserName} • Date: ${todayStr}`
+        );
+      } else if (entries.length > 0) {
+        const tagPreview = entries
+          .slice(0, 5)
+          .map(e => `#${(e.goat.tag_number || '').trim().toUpperCase().replace(/^#+/, '')}`)
+          .join(', ');
+        const suffix = entries.length > 5 ? ` +${entries.length - 5} more` : '';
+        await logActivity(
+          `Bulk Completed ${routineIds.length} Quarantine ${routineIds.length === 1 ? 'Routine' : 'Routines'} for ${entries.length} ${entries.length === 1 ? 'animal' : 'animals'} (${tagPreview}${suffix})`,
+          'Quarantine',
+          `Administered by ${currentUserName} • Date: ${todayStr}`
+        );
+      }
+    }
   };
 
   const updateQuarantineRoutine = async (
@@ -3900,143 +4358,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     administeredBy?: string,
     notes?: string
   ) => {
-    const rawInput = (goatTagOrId || '').trim();
-    const cleanTag = rawInput.toUpperCase().replace(/^#/, '');
-    const nowIso = new Date().toISOString();
-    const todayStr = nowIso.split('T')[0];
-    const currentUserName = administeredBy || user?.owner_name || activeStaffUser?.full_name || 'Farm Staff';
-
-    let matchedGoatId: string | null = null;
-    let routineItemName = '';
-    let routineCategory: any = 'checkup';
-    let freshlyUpdatedRoutines: QuarantineRoutineItem[] | null = null;
-
-    // 1. Update goat's quarantine_routines (strictly preserve Quarantine status)
-    setGoats(prev => {
-      const updated = prev.map(g => {
-        const gTagClean = (g.tag_number || '').trim().toUpperCase().replace(/^#/, '');
-        const isMatch =
-          gTagClean === cleanTag ||
-          g.id === goatTagOrId ||
-          g.id === rawInput ||
-          (g.tag_number || '').trim().toUpperCase() === rawInput.toUpperCase();
-
-        if (isMatch) {
-          matchedGoatId = g.id;
-          const currentRoutines = ensureArray<QuarantineRoutineItem>(g.quarantine_routines);
-          const baseRoutines = currentRoutines.length > 0
-            ? currentRoutines
-            : createInitialQuarantineRoutines(g.quarantine_start_date?.split('T')[0] || todayStr);
-
-          const updatedRoutines = baseRoutines.map(r => {
-            if (r.id === routineId) {
-              routineItemName = r.name;
-              routineCategory = r.category;
-              return {
-                ...r,
-                completed,
-                completed_date: completed ? todayStr : undefined,
-                administered_by: completed ? currentUserName : undefined,
-                notes: notes !== undefined ? notes : r.notes,
-              };
-            }
-            return r;
-          });
-          freshlyUpdatedRoutines = updatedRoutines;
-          return {
-            ...g,
-            status: 'Quarantine' as const, // CRITICAL: strictly maintain Quarantine status
-            quarantine_routines: updatedRoutines,
-          };
-        }
-        return g;
-      });
-      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
-      persistRecordsLocally(activeUid, { goats: updated });
-      return updated;
-    });
-
-    // 2. Update quarantineRecord
-    setQuarantineRecords(prev => {
-      const updated = prev.map(q => {
-        const qGoatClean = (q.goat_id || '').trim().toUpperCase().replace(/^#/, '');
-        const isMatch =
-          (qGoatClean === cleanTag ||
-            (matchedGoatId && q.goat_id === matchedGoatId) ||
-            (q.goat_id || '').trim().toUpperCase() === rawInput.toUpperCase()) &&
-          q.status === 'Active';
-
-        if (isMatch) {
-          const currentR = ensureArray<QuarantineRoutineItem>(q.routines);
-          const baseR = currentR.length > 0
-            ? currentR
-            : createInitialQuarantineRoutines(q.start_date || todayStr);
-
-          const updatedR = baseR.map(r => {
-            if (r.id === routineId) {
-              return {
-                ...r,
-                completed,
-                completed_date: completed ? todayStr : undefined,
-                administered_by: completed ? currentUserName : undefined,
-                notes: notes !== undefined ? notes : r.notes,
-              };
-            }
-            return r;
-          });
-          return { ...q, routines: updatedR };
-        }
-        return q;
-      });
-      try {
-        localStorage.setItem('sgm_farm_quarantine', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-
-    // Write routines update safely to RTDB using updateGoat so other goat fields are never lost
-    if (matchedGoatId && freshlyUpdatedRoutines) {
-      await updateGoat(matchedGoatId, {
-        status: 'Quarantine',
-        quarantine_routines: freshlyUpdatedRoutines,
-      }).catch(() => {});
-    }
-
-    // Also update quarantine record in RTDB
-    const matchingQ = quarantineRecords.find(
-      q => (q.goat_id || '').toUpperCase() === cleanTag && q.status === 'Active'
-    );
-    if (matchingQ && freshlyUpdatedRoutines) {
-      await syncWriteToRtdb('quarantine', matchingQ.id, {
-        routines: freshlyUpdatedRoutines,
-      }).catch(() => {});
-    }
-
-    // 3. If marked complete, automatically register a corresponding health record
-    if (completed && routineItemName) {
-      const checkupType = routineCategory === 'deworming' ? 'Deworming' : routineCategory === 'vaccine' ? 'Vaccination' : 'Routine';
-      await addHealth({
-        goat_id: cleanTag,
-        condition: `Quarantine: ${routineItemName}`,
-        treatment: `Administered ${routineItemName} under quarantine SOP protocol. ${notes || ''}`.trim(),
-        checkup_date: todayStr,
-        checkup_type: checkupType,
-        status: 'Healthy',
-        vet_name: currentUserName,
-      }).catch(() => {});
-
-      // Also toggle matching farm task if present
-      const taskMatch = farmTasks.find(t => (t.goat_id || '').toUpperCase() === cleanTag && t.title.includes(routineId));
-      if (taskMatch && !taskMatch.is_completed) {
-        await toggleTaskDone(taskMatch.id, true).catch(() => {});
-      }
-
-      await logActivity(
-        `Completed Quarantine Routine for #${cleanTag}: ${routineItemName}`,
-        'Quarantine',
-        `Administered by ${currentUserName} • Date: ${todayStr}`
-      );
-    }
+    await bulkUpdateQuarantineRoutines([goatTagOrId], [routineId], completed, administeredBy, notes);
   };
 
   // FARM TASK ACTIONS: Owner, Manager, and Staff can schedule and manage farm tasks
@@ -4483,6 +4805,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       newGoat.status === 'Quarantine' ? 'Quarantine' : 'General',
       `Seller: ${newGoat.seller_name || 'Vendor'} • Price: $${newGoat.purchase_price || 0} • Status: ${newGoat.status}`
     );
+    return newGoat;
   };
 
   const addMultipleGoats = async (goatsData: Omit<GoatRecord, 'id' | 'created_at'>[]): Promise<GoatRecord[]> => {
@@ -4508,6 +4831,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const assignedGrp = (data as any).group || 'A';
       const cleanMultipleTag = String(data.tag_number || '').trim().replace(/^#+/, '');
+      const isQuar = data.status === 'Quarantine';
+      const startIso = isQuar ? (data.quarantine_start_date || createdAt) : undefined;
+      const startDateOnly = startIso ? startIso.split('T')[0] : createdAt.split('T')[0];
+      const routines = isQuar
+        ? (data.quarantine_routines && data.quarantine_routines.length > 0
+            ? data.quarantine_routines
+            : createInitialQuarantineRoutines(startDateOnly))
+        : data.quarantine_routines;
       const newGoat: GoatRecord = {
         ...data,
         tag_number: cleanMultipleTag,
@@ -4517,7 +4848,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         group: assignedGrp,
         seller_name: data.seller_name || '',
         purchase_price: data.purchase_price != null ? Number(data.purchase_price) : undefined,
-        quarantine_start_date: data.status === 'Quarantine' ? (data.quarantine_start_date || createdAt) : undefined,
+        quarantine_start_date: startIso,
+        quarantine_routines: routines,
       };
       createdGoats.push(newGoat);
 
@@ -4536,25 +4868,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (newGoat.seller_name) payload.seller_name = newGoat.seller_name;
       if (newGoat.purchase_price != null) payload.purchase_price = newGoat.purchase_price;
       if (newGoat.quarantine_start_date) payload.quarantine_start_date = newGoat.quarantine_start_date;
-      if (newGoat.photo_url) payload.photo_url = newGoat.photo_url;
-      if (newGoat.dam_tag) payload.dam_tag = newGoat.dam_tag;
-      if (newGoat.sire_tag) payload.sire_tag = newGoat.sire_tag;
-      if (newGoat.quarantine_start_date) payload.quarantine_start_date = newGoat.quarantine_start_date;
+      if (newGoat.quarantine_routines) payload.quarantine_routines = cleanRTDB(newGoat.quarantine_routines);
       if (newGoat.photo_url) payload.photo_url = newGoat.photo_url;
       if (newGoat.dam_tag) payload.dam_tag = newGoat.dam_tag;
       if (newGoat.sire_tag) payload.sire_tag = newGoat.sire_tag;
 
+      const canonicalOwnerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
       firebasePayload[`goats/${id}`] = payload;
       firebasePayload[`records/goats/${id}`] = payload;
       firebasePayload[`farm/records/goats/${id}`] = payload;
       if (activeUid) {
         firebasePayload[`users/${activeUid}/records/goats/${id}`] = payload;
       }
+      firebasePayload[`users/${canonicalOwnerUid}/records/goats/${id}`] = payload;
+      firebasePayload[`users/one_farm/records/goats/${id}`] = payload;
     }
 
     const newIds = new Set(createdGoats.map(g => g.id));
     const newTags = new Set(createdGoats.map(g => g.tag_number.toUpperCase()));
-    const nextGoats = [...createdGoats, ...goats.filter(g => !newIds.has(g.id) && !newTags.has(g.tag_number.toUpperCase()))];
+    const nextGoats = [...createdGoats, ...goatsRef.current.filter(g => !newIds.has(g.id) && !newTags.has(g.tag_number.toUpperCase()))];
+    goatsRef.current = nextGoats;
     setGoats(nextGoats);
     persistRecordsLocally(activeUid, { goats: nextGoats });
 
@@ -4685,14 +5018,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return next;
       });
+      goatsRef.current = nextGoats;
       persistRecordsLocally(activeUid, { goats: nextGoats });
       return nextGoats;
     });
 
     if (activeUid) {
       try {
-        const itemRef = ref(rtdb, `users/${activeUid}/records/goats/${id}`);
-        const targetGoat = goats.find(g => g.id === id);
+        const targetGoat = goatsRef.current.find(g => g.id === id);
         let finalStatus = updates.status;
         if (targetGoat?.status === 'Quarantine' && updates.status && updates.status !== 'Quarantine') {
           if (updates.status !== 'Dead' && updates.status !== 'Sold' && !(updates as any).is_quarantine_release) {
@@ -4707,20 +5040,21 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else if (k === 'is_quarantine_release') {
             // omit internal flag from RTDB
           } else if (v !== undefined) {
-            sanitizedUpdates[k] = v;
+            sanitizedUpdates[k] = cleanRTDB(v);
           } else if (k === 'photo_url' || k === 'quarantine_start_date') {
             sanitizedUpdates[k] = null;
           }
         });
         if (calculatedWeightLogs) {
-          sanitizedUpdates.weight_logs = calculatedWeightLogs;
+          sanitizedUpdates.weight_logs = cleanRTDB(calculatedWeightLogs);
         }
         if (finalStatus === 'Quarantine') {
           sanitizedUpdates.quarantine_start_date = targetGoat?.quarantine_start_date || updates.quarantine_start_date || nowIso;
         } else if (finalStatus) {
           sanitizedUpdates.quarantine_start_date = null;
         }
-        await update(itemRef, sanitizedUpdates);
+
+        await syncWriteToRtdb('goats', id, sanitizedUpdates);
         setSyncStatus('connected');
         setSyncError(null);
       } catch (err: any) {
@@ -4746,29 +5080,18 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
       if (kidRec) {
         const cleanTag = (kidRec.kid_tag || '').replace(/^#+/, '').trim();
-        await addGoat({
+        targetGoat = await addGoat({
           tag_number: cleanTag,
           name: kidRec.kid_name || `Kid #${cleanTag}`,
           breed: kidRec.breed || 'Galla',
           gender: kidRec.gender,
           dob: kidRec.dob,
-          weight_kg: Number(weightKg),
+          weight_kg: Number(kidRec.thirty_day_weight_kg || kidRec.birth_weight_kg || weightKg),
           dam_tag: kidRec.dam_tag,
           sire_tag: kidRec.sire_tag,
           status: 'Active',
           group: 'Nursery',
         });
-        targetGoat = goats.find(g => (g.tag_number || '').replace(/^#+/, '').toLowerCase() === cleanTag.toLowerCase()) || {
-          id: kidRec.id,
-          tag_number: cleanTag,
-          name: kidRec.kid_name,
-          breed: kidRec.breed || 'Galla',
-          gender: kidRec.gender,
-          dob: kidRec.dob,
-          weight_kg: Number(weightKg),
-          status: 'Active',
-          group: 'Nursery',
-        } as GoatRecord;
       }
     }
 
@@ -8400,7 +8723,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteActivity,
         isolateGoatToQuarantine,
         releaseGoatFromQuarantine,
+        bulkReleaseFromQuarantine,
         updateQuarantineRoutine,
+        bulkUpdateQuarantineRoutines,
         farmTasks,
         addFarmTask,
         toggleTaskDone,

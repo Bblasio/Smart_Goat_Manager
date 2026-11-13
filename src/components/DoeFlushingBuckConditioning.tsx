@@ -49,6 +49,7 @@ interface DoeFlushingBuckConditioningProps {
   setBuckRecords?: React.Dispatch<React.SetStateAction<BuckConditioningRecord[]>>;
   matedDoeTags?: Set<string>;
   matedBuckTags?: Set<string>;
+  initialGoatTag?: string;
 }
 
 export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningProps> = ({
@@ -60,6 +61,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
   setBuckRecords: propSetBuckRecords,
   matedDoeTags,
   matedBuckTags,
+  initialGoatTag,
 }) => {
   const { showToast } = useToast();
   const { confirmDelete } = useConfirmDialog();
@@ -227,6 +229,55 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     });
   }, [buckRecords, buckSearchQuery, buckStatusFilter]);
 
+
+  // Preselect matching doe or buck modal when navigated with initialGoatTag
+  useEffect(() => {
+    if (!initialGoatTag) return;
+    const clean = initialGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    const matched = goatMap.get(clean);
+    if (!matched) return;
+
+    const today = new Date();
+    const todayIso = today.toISOString().split('T')[0];
+
+    if (matched.gender === 'Male') {
+      const existingBuck = (buckRecords || []).find(
+        r => (r.buck_tag || '').replace(/^#+/, '').trim().toUpperCase() === clean
+      );
+      if (existingBuck) {
+        handleOpenEditBuck(existingBuck);
+      } else {
+        const end = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
+        setEditingBuckRecord(null);
+        setBuckFormTag(matched.tag_number);
+        setBuckFormStartDate(todayIso);
+        setBuckFormEndDate(end.toISOString().split('T')[0]);
+        setBuckFormCondition('Good');
+        setBuckFormHealth('Healthy');
+        setBuckFormReadiness('Conditioning');
+        setBuckFormNotes('');
+        setIsBuckModalOpen(true);
+      }
+    } else if (matched.gender === 'Female') {
+      const existingDoe = (doeRecords || []).find(
+        r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() === clean
+      );
+      if (existingDoe) {
+        handleOpenEditDoe(existingDoe);
+      } else {
+        const end = new Date(today.getTime() + 21 * 24 * 60 * 60 * 1000);
+        setEditingDoeRecord(null);
+        setDoeFormTag(matched.tag_number);
+        setDoeFormStartDate(todayIso);
+        setDoeFormEndDate(end.toISOString().split('T')[0]);
+        setDoeFormFeeding('');
+        setDoeFormCondition('Moderate');
+        setDoeFormStatus('Ongoing');
+        setDoeFormNotes('');
+        setIsDoeModalOpen(true);
+      }
+    }
+  }, [initialGoatTag, goatMap, buckRecords, doeRecords]);
 
   // Open Doe Add (Clean - No Prepopulation)
   const handleOpenAddDoe = () => {

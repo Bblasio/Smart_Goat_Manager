@@ -277,17 +277,17 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:16px 0 8px;border-bottom:2px solid #0f172a;padding-bottom:4px;color:#0f172a;font-weight:800;letter-spacing:0.3px;">
           Executive Operations & Financial Performance Overview
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#f1f5f9;text-align:left;">
-              <th style="padding:6px 10px;">Operational Ledger Department</th>
-              <th style="padding:6px 10px;text-align:center;">Activity Volume</th>
-              <th style="padding:6px 10px;text-align:right;">Cash Flow Inflow / Outflow</th>
-              <th style="padding:6px 10px;">Operational Status / Context</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;">
+              <th style="padding:7px 10px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Operational Ledger Department</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;text-align:center;font-weight:700;color:#ffffff;">Activity Volume</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">Cash Flow Inflow / Outflow</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Operational Status / Context</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr style="background:#ffffff;">
               <td style="padding:6px 10px;font-weight:bold;">Gross Goat Sales Receipts</td>
               <td style="padding:6px 10px;text-align:center;">${filteredSales.length} Goats Sold</td>
               <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#15803d;">+KES ${grossSalesReceipts.toLocaleString()}</td>
@@ -349,16 +349,16 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #064e3b;padding-bottom:4px;color:#064e3b;font-weight:800;letter-spacing:0.3px;">
           SALES REPORT (${filteredSales.length} Transactions)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;border:1px solid #cbd5e1;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;border:1px solid #cbd5e1;background:#ffffff;">
           <thead>
-            <tr style="background:#064e3b;color:#ffffff;text-align:left;">
-              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:center;width:40px;">NO</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;">DATE</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;">GOAT TAG</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;">BUYER NAME</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">BUYING PRICE (KES)</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">SALE PRICE (KES)</th>
-              <th style="padding:7px 8px;border:1px solid #064e3b;text-align:right;">PROFIT / LOSS (KES)</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:center;width:40px;font-weight:700;color:#ffffff;">NO</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">DATE</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">GOAT TAG</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">BUYER NAME</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">BUYING PRICE (KES)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">SALE PRICE (KES)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">PROFIT / LOSS (KES)</th>
             </tr>
           </thead>
           <tbody>
@@ -378,7 +378,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 })();
                 const isProfitable = pLoss >= 0;
                 return `
-                  <tr style="border-bottom:1px solid #cbd5e1;">
+                  <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                     <td style="padding:7px 8px;text-align:center;color:#475569;border:1px solid #cbd5e1;">${idx + 1}</td>
                     <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:500;">${formattedSaleDate}</td>
                     <td style="padding:7px 8px;font-weight:bold;border:1px solid #cbd5e1;">${s.goat_id}</td>
@@ -426,20 +426,20 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #b91c1c;padding-bottom:4px;color:#b91c1c;font-weight:800;letter-spacing:0.3px;">
           Farm Expenditures & Operating Outflows (${filteredExpenses.length} Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#fef2f2;text-align:left;border-bottom:1.5px solid #fecaca;">
-              <th style="padding:6px 8px;">Date</th>
-              <th style="padding:6px 8px;">Category</th>
-              <th style="padding:6px 8px;">Description / Title</th>
-              <th style="padding:6px 8px;">Receipt # / Ref</th>
-              <th style="padding:6px 8px;text-align:right;">Cost (KES)</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;border-bottom:1.5px solid #0B5643;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Date</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Category</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Description / Title</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Receipt # / Ref</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">Cost (KES)</th>
             </tr>
           </thead>
           <tbody>
             ${filteredExpenses.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No expenditures recorded in this duration.</td></tr>` :
-              filteredExpenses.map(e => `
-                <tr style="border-bottom:1px solid #cbd5e1;">
+              filteredExpenses.map((e, idx) => `
+                <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                   <td style="padding:6px 8px;font-family:monospace;">${e.date}</td>
                   <td style="padding:6px 8px;font-weight:bold;">${e.category}</td>
                   <td style="padding:6px 8px;">${e.title}${e.notes ? ` <span style="color:#64748b;font-size:10px;">(${e.notes})</span>` : ''}</td>
@@ -464,25 +464,25 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #b91c1c;padding-bottom:4px;color:#b91c1c;font-weight:800;letter-spacing:0.3px;">
           Livestock Mortality & Asset Losses (${filteredMortalities.length} Deceased Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#fef2f2;text-align:left;border-bottom:1.5px solid #fecaca;">
-              <th style="padding:6px 8px;">Death Date</th>
-              <th style="padding:6px 8px;">Goat Tag ID</th>
-              <th style="padding:6px 8px;">Goat Details</th>
-              <th style="padding:6px 8px;">Cause of Death</th>
-              <th style="padding:6px 8px;text-align:right;">Buying Price (KES)</th>
-              <th style="padding:6px 8px;text-align:right;">Recorded Financial Loss (KES)</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;border-bottom:1.5px solid #0B5643;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Death Date</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Goat Tag ID</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Goat Details</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Cause of Death</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">Buying Price (KES)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">Recorded Financial Loss (KES)</th>
             </tr>
           </thead>
           <tbody>
             ${filteredMortalities.length === 0 ? `<tr><td colspan="6" style="padding:10px;text-align:center;color:#64748b;">No livestock mortality recorded in this duration.</td></tr>` :
-              filteredMortalities.map(m => {
+              filteredMortalities.map((m, idx) => {
                 const g = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
                 const bPrice = Number(m.purchase_price ?? g?.purchase_price ?? 0);
                 const recordedLoss = Number(m.financial_loss ?? bPrice);
                 return `
-                  <tr style="border-bottom:1px solid #cbd5e1;">
+                  <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                     <td style="padding:6px 8px;font-family:monospace;">${m.death_date || '—'}</td>
                     <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${m.goat_id || '—'}</td>
                     <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || 'Herd Stock')}</td>
@@ -510,20 +510,20 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #0f766e;padding-bottom:4px;color:#0f766e;font-weight:800;letter-spacing:0.3px;">
           Milk Production & Dairy Yields (${filteredMilk.length} Sessions)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#f0fdfa;text-align:left;border-bottom:1.5px solid #99f6e4;">
-              <th style="padding:6px 8px;">Date</th>
-              <th style="padding:6px 8px;">Goat Tag ID</th>
-              <th style="padding:6px 8px;">Morning (L)</th>
-              <th style="padding:6px 8px;">Evening (L)</th>
-              <th style="padding:6px 8px;text-align:right;">Daily Total (L)</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;border-bottom:1.5px solid #0B5643;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Date</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Goat Tag ID</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Morning (L)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Evening (L)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;text-align:right;font-weight:700;color:#ffffff;">Daily Total (L)</th>
             </tr>
           </thead>
           <tbody>
             ${filteredMilk.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No milk harvest logged in this duration.</td></tr>` :
-              filteredMilk.map(m => `
-                <tr style="border-bottom:1px solid #cbd5e1;">
+              filteredMilk.map((m, idx) => `
+                <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                   <td style="padding:6px 8px;font-family:monospace;">${m.date}</td>
                   <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${m.goat_id}</td>
                   <td style="padding:6px 8px;">${m.morning_liters} L</td>
@@ -553,21 +553,21 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #1d4ed8;padding-bottom:4px;color:#1d4ed8;font-weight:800;letter-spacing:0.3px;">
           Veterinary & Health Interventions (${filteredHealth.length} Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#eff6ff;text-align:left;border-bottom:1.5px solid #bfdbfe;">
-              <th style="padding:6px 8px;">Date</th>
-              <th style="padding:6px 8px;">Goat Tag ID</th>
-              <th style="padding:6px 8px;">Condition Diagnosed</th>
-              <th style="padding:6px 8px;">Treatment Given</th>
-              <th style="padding:6px 8px;">Attending Vet</th>
-              <th style="padding:6px 8px;">Clinical Status</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;border-bottom:1.5px solid #0B5643;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Date</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Goat Tag ID</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Condition Diagnosed</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Treatment Given</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Attending Vet</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Clinical Status</th>
             </tr>
           </thead>
           <tbody>
             ${filteredHealth.length === 0 ? `<tr><td colspan="6" style="padding:10px;text-align:center;color:#64748b;">No medical records in this duration.</td></tr>` :
-              filteredHealth.map(h => `
-                <tr style="border-bottom:1px solid #cbd5e1;">
+              filteredHealth.map((h, idx) => `
+                <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                   <td style="padding:6px 8px;font-family:monospace;">${h.checkup_date}</td>
                   <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${h.goat_id}</td>
                   <td style="padding:6px 8px;">${h.condition}</td>
@@ -594,20 +594,20 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #7e22ce;padding-bottom:4px;color:#7e22ce;font-weight:800;letter-spacing:0.3px;">
           Breeding & Gestation Schedules (${filteredBreeding.length} Records)
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#faf5ff;text-align:left;border-bottom:1.5px solid #e9d5ff;">
-              <th style="padding:6px 8px;">Mating Date</th>
-              <th style="padding:6px 8px;">Dam (Female)</th>
-              <th style="padding:6px 8px;">Sire (Male)</th>
-              <th style="padding:6px 8px;">Expected Kidding</th>
-              <th style="padding:6px 8px;">Status</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;border-bottom:1.5px solid #0B5643;">
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Mating Date</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Dam (Female)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Sire (Male)</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Expected Kidding</th>
+              <th style="padding:7px 8px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Status</th>
             </tr>
           </thead>
           <tbody>
             ${filteredBreeding.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No breeding events in this duration.</td></tr>` :
-              filteredBreeding.map(b => `
-                <tr style="border-bottom:1px solid #cbd5e1;">
+              filteredBreeding.map((b, idx) => `
+                <tr style="border-bottom:1px solid #cbd5e1;background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                   <td style="padding:6px 8px;font-family:monospace;">${b.mating_date}</td>
                   <td style="padding:6px 8px;font-weight:bold;font-family:monospace;color:#7e22ce;">${b.female_id}</td>
                   <td style="padding:6px 8px;font-family:monospace;">${b.male_id}</td>
@@ -633,17 +633,17 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         <h3 style="font-size:12px;text-transform:uppercase;margin:20px 0 8px;border-bottom:2px solid #0f172a;padding-bottom:4px;color:#0f172a;font-weight:800;letter-spacing:0.3px;">
           Herd Census & Biological Classification Breakdown
         </h3>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:11px;background:#ffffff;">
           <thead>
-            <tr style="background:#f1f5f9;text-align:left;">
-              <th style="padding:6px 10px;">Classification Category</th>
-              <th style="padding:6px 10px;text-align:center;">Head Count</th>
-              <th style="padding:6px 10px;text-align:center;">% of Total Registered</th>
-              <th style="padding:6px 10px;">Management Protocol Status</th>
+            <tr style="background:#0F6E56;color:#ffffff;text-align:left;font-weight:700;">
+              <th style="padding:7px 10px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Classification Category</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;text-align:center;font-weight:700;color:#ffffff;">Head Count</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;text-align:center;font-weight:700;color:#ffffff;">% of Total Registered</th>
+              <th style="padding:7px 10px;border:1px solid #0B5643;font-weight:700;color:#ffffff;">Management Protocol Status</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr style="background:#ffffff;">
               <td style="padding:6px 10px;font-weight:bold;color:#15803d;">Active Herd (On-Farm)</td>
               <td style="padding:6px 10px;text-align:center;font-weight:bold;">${statusCounts.active}</td>
               <td style="padding:6px 10px;text-align:center;">${statusCounts.total > 0 ? Math.round((statusCounts.active / statusCounts.total) * 100) : 0}%</td>
@@ -1773,103 +1773,129 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredSales.length > 0 || reportCategory === 'sales' ? (
-                <div className="overflow-x-auto border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden shadow-2xs">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-[#064e3b] text-white font-bold uppercase tracking-wider text-[11px]">
-                      <tr>
-                        <th className="px-3 py-2.5 text-center w-12 border-r border-[#085a44]">NO</th>
-                        <th className="px-3 py-2.5 border-r border-[#085a44]">DATE</th>
-                        <th className="px-3 py-2.5 border-r border-[#085a44]">GOAT TAG</th>
-                        <th className="px-3 py-2.5 border-r border-[#085a44]">BUYER NAME</th>
-                        <th className="px-3 py-2.5 text-right border-r border-[#085a44]">BUYING PRICE (KES)</th>
-                        <th className="px-3 py-2.5 text-right border-r border-[#085a44]">SALE PRICE (KES)</th>
-                        <th className="px-3 py-2.5 text-right">PROFIT / LOSS (KES)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900">
-                      {filteredSales.map((s, idx) => {
-                        const goat = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
-                        const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
-                        const sPrice = Number(s.price || 0);
-                        const pLoss = sPrice - bPrice;
-                        const formattedSaleDate = (() => {
-                          try {
-                            const d = new Date(s.sale_date);
-                            return isNaN(d.getTime()) ? s.sale_date : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-                          } catch {
-                            return s.sale_date;
-                          }
-                        })();
-                        const isProfitable = pLoss >= 0;
-                        return (
-                          <tr key={s.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/50">
-                            <td className="px-3 py-2.5 text-center text-stone-600 dark:text-stone-400 font-mono border-r border-stone-200 dark:border-stone-800">
-                              {idx + 1}
-                            </td>
-                            <td className="px-3 py-2.5 font-medium text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800 whitespace-nowrap">
-                              {formattedSaleDate}
-                            </td>
-                            <td className="px-3 py-2.5 font-bold font-mono text-stone-900 dark:text-stone-100 border-r border-stone-200 dark:border-stone-800">
-                              {s.goat_id}
-                            </td>
-                            <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800">
-                              {s.buyer_name || 'Buyer'}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono text-stone-700 dark:text-stone-300 text-right border-r border-stone-200 dark:border-stone-800">
-                              {bPrice.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-stone-900 dark:text-stone-100 text-right border-r border-stone-200 dark:border-stone-800">
-                              {sPrice.toLocaleString()}
-                            </td>
-                            <td
-                              className={`px-3 py-2.5 font-mono font-bold text-right ${
-                                isProfitable
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                                  : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
-                              }`}
-                            >
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredSales.map((s) => {
+                      const goat = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+                      const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
+                      const sPrice = Number(s.price || 0);
+                      const pLoss = sPrice - bPrice;
+                      const isProfitable = pLoss >= 0;
+                      return (
+                        <div key={s.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#131F1A] space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{s.goat_id}</span>
+                            <span className="font-mono text-[11px] text-stone-500">{s.sale_date}</span>
+                          </div>
+                          <div className="text-stone-700 dark:text-stone-300">Buyer: <strong>{s.buyer_name || 'Buyer'}</strong></div>
+                          <div className="flex items-center justify-between pt-1 border-t border-stone-100 dark:border-stone-800 text-[11px]">
+                            <span>Buy: <strong className="font-mono">KES {bPrice.toLocaleString()}</strong> · Sale: <strong className="font-mono">KES {sPrice.toLocaleString()}</strong></span>
+                            <span className={`font-mono font-bold ${isProfitable ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                               {isProfitable ? '+' : ''}{pLoss.toLocaleString()}
-                            </td>
-                          </tr>
-                        );
-                      })}
-
-                      {/* Padding up to at least 4 rows if fewer rows exist */}
-                      {Array.from({ length: Math.max(0, 4 - filteredSales.length) }).map((_, pIdx) => (
-                        <tr key={`blank-sales-row-${pIdx}`} className="h-9">
-                          <td className="px-3 py-2 text-center text-stone-300 dark:text-stone-600 font-mono border-r border-stone-200 dark:border-stone-800">
-                            {filteredSales.length + pIdx + 1}
-                          </td>
-                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
-                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
-                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
-                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
-                          <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
-                          <td className="px-3 py-2">&nbsp;</td>
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible border border-stone-200 dark:border-stone-700 rounded-xl shadow-2xs">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider text-[11px]">
+                        <tr>
+                          <th className="px-3 py-2.5 text-center w-12 border-r border-[#0B5643] text-white font-bold">NO</th>
+                          <th className="px-3 py-2.5 border-r border-[#0B5643] text-white font-bold">DATE</th>
+                          <th className="px-3 py-2.5 border-r border-[#0B5643] text-white font-bold">GOAT TAG</th>
+                          <th className="px-3 py-2.5 border-r border-[#0B5643] text-white font-bold">BUYER NAME</th>
+                          <th className="px-3 py-2.5 text-right border-r border-[#0B5643] text-white font-bold">BUYING PRICE (KES)</th>
+                          <th className="px-3 py-2.5 text-right border-r border-[#0B5643] text-white font-bold">SALE PRICE (KES)</th>
+                          <th className="px-3 py-2.5 text-right text-white font-bold">PROFIT / LOSS (KES)</th>
                         </tr>
-                      ))}
-                    </tbody>
-                    <tfoot className="bg-[#ecfdf5] dark:bg-emerald-950/40 font-bold border-t-2 border-[#064e3b]">
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 uppercase tracking-wider font-black text-xs border-r border-emerald-200 dark:border-emerald-800"
-                        >
-                          TOTALS
-                        </td>
-                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
-                          {totalSalesBuyingCost.toLocaleString()}
-                        </td>
-                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
-                          {grossSalesReceipts.toLocaleString()}
-                        </td>
-                        <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-black text-xs">
-                          {totalRevenue >= 0 ? '+' : ''}{totalRevenue.toLocaleString()}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-[#131F1A]">
+                        {filteredSales.map((s, idx) => {
+                          const goat = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+                          const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
+                          const sPrice = Number(s.price || 0);
+                          const pLoss = sPrice - bPrice;
+                          const formattedSaleDate = (() => {
+                            try {
+                              const d = new Date(s.sale_date);
+                              return isNaN(d.getTime()) ? s.sale_date : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                            } catch {
+                              return s.sale_date;
+                            }
+                          })();
+                          const isProfitable = pLoss >= 0;
+                          return (
+                            <tr key={s.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/50`}>
+                              <td className="px-3 py-2.5 text-center text-stone-600 dark:text-stone-400 font-mono border-r border-stone-200 dark:border-stone-800">
+                                {idx + 1}
+                              </td>
+                              <td className="px-3 py-2.5 font-medium text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800 whitespace-nowrap">
+                                {formattedSaleDate}
+                              </td>
+                              <td className="px-3 py-2.5 font-bold font-mono text-stone-900 dark:text-stone-100 border-r border-stone-200 dark:border-stone-800">
+                                {s.goat_id}
+                              </td>
+                              <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200 border-r border-stone-200 dark:border-stone-800">
+                                {s.buyer_name || 'Buyer'}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono text-stone-700 dark:text-stone-300 text-right border-r border-stone-200 dark:border-stone-800">
+                                {bPrice.toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono font-semibold text-stone-900 dark:text-stone-100 text-right border-r border-stone-200 dark:border-stone-800">
+                                {sPrice.toLocaleString()}
+                              </td>
+                              <td
+                                className={`px-3 py-2.5 font-mono font-bold text-right ${
+                                  isProfitable
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
+                                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
+                                }`}
+                              >
+                                {isProfitable ? '+' : ''}{pLoss.toLocaleString()}
+                              </td>
+                            </tr>
+                          );
+                        })}
+
+                        {/* Padding up to at least 4 rows if fewer rows exist */}
+                        {Array.from({ length: Math.max(0, 4 - filteredSales.length) }).map((_, pIdx) => (
+                          <tr key={`blank-sales-row-${pIdx}`} className="h-9">
+                            <td className="px-3 py-2 text-center text-stone-300 dark:text-stone-600 font-mono border-r border-stone-200 dark:border-stone-800">
+                              {filteredSales.length + pIdx + 1}
+                            </td>
+                            <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                            <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                            <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                            <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                            <td className="px-3 py-2 border-r border-stone-200 dark:border-stone-800">&nbsp;</td>
+                            <td className="px-3 py-2">&nbsp;</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-[#ecfdf5] dark:bg-emerald-950/40 font-bold border-t-2 border-[#064e3b]">
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 uppercase tracking-wider font-black text-xs border-r border-emerald-200 dark:border-emerald-800"
+                          >
+                            TOTALS
+                          </td>
+                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                            {totalSalesBuyingCost.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                            {grossSalesReceipts.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-black text-xs">
+                            {totalRevenue >= 0 ? '+' : ''}{totalRevenue.toLocaleString()}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No goat sales recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -1892,51 +1918,67 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredExpenses.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold uppercase tracking-wider border-b border-emerald-200 dark:border-emerald-800">
-                      <tr>
-                        <th className="px-3 py-2.5">Date</th>
-                        <th className="px-3 py-2.5">Category</th>
-                        <th className="px-3 py-2.5">Description / Title</th>
-                        <th className="px-3 py-2.5">Receipt #</th>
-                        <th className="px-3 py-2.5 font-bold text-right">Cost (KES)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredExpenses.map(e => (
-                        <tr key={e.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
-                          <td className="px-3 py-2.5 font-mono">{e.date}</td>
-                          <td className="px-3 py-2.5">
-                            <span className="px-2 py-0.5 rounded-md font-semibold text-[11px] bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                              {e.category}
-                            </span>
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredExpenses.map(e => (
+                      <div key={e.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-stone-900 dark:text-stone-100">{e.title}</span>
+                          <span className="font-mono font-bold text-rose-600 dark:text-rose-400">KES {Number(e.amount).toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500">
+                          <span>{e.category}{e.receipt_number ? ` · #${e.receipt_number}` : ''}</span>
+                          <span className="font-mono">{e.date}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible">
+                    <table className="w-full text-left text-xs record-table-grid">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider border-b border-[#0B5643]">
+                        <tr>
+                          <th className="px-3 py-2.5 text-white font-bold">Date</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Category</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Description / Title</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Receipt #</th>
+                          <th className="px-3 py-2.5 font-bold text-right text-white">Cost (KES)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+                        {filteredExpenses.map((e, idx) => (
+                          <tr key={e.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50/50 dark:hover:bg-stone-800/50`}>
+                            <td className="px-3 py-2.5 font-mono">{e.date}</td>
+                            <td className="px-3 py-2.5">
+                              <span className="px-2 py-0.5 rounded-md font-semibold text-[11px] bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                {e.category}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200">
+                              <strong>{e.title}</strong>
+                              {e.notes && <div className="text-[11px] text-stone-500 mt-0.5">{e.notes}</div>}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">
+                              {e.receipt_number || '—'}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400 text-right">
+                              KES {Number(e.amount).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-stone-50 dark:bg-stone-800/60 font-bold border-t border-stone-200 dark:border-stone-700">
+                        <tr>
+                          <td colSpan={4} className="px-3 py-2 text-right text-stone-600 dark:text-stone-300">
+                            Total Period Expenditures:
                           </td>
-                          <td className="px-3 py-2.5 text-stone-800 dark:text-stone-200">
-                            <strong>{e.title}</strong>
-                            {e.notes && <div className="text-[11px] text-stone-500 mt-0.5">{e.notes}</div>}
-                          </td>
-                          <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">
-                            {e.receipt_number || '—'}
-                          </td>
-                          <td className="px-3 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400 text-right">
-                            KES {Number(e.amount).toLocaleString()}
+                          <td className="px-3 py-2 text-right text-rose-600 dark:text-rose-400 font-mono text-sm">
+                            KES {totalExpenditure.toLocaleString()}
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                    <tfoot className="bg-stone-50 dark:bg-stone-800/60 font-bold border-t border-stone-200 dark:border-stone-700">
-                      <tr>
-                        <td colSpan={4} className="px-3 py-2 text-right text-stone-600 dark:text-stone-300">
-                          Total Period Expenditures:
-                        </td>
-                        <td className="px-3 py-2 text-right text-rose-600 dark:text-rose-400 font-mono text-sm">
-                          KES {totalExpenditure.toLocaleString()}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                      </tfoot>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No operating expenditures recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -1959,62 +2001,84 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredMortalities.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-rose-50/50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 font-bold uppercase tracking-wider">
-                      <tr>
-                        <th className="px-3 py-2.5">Death Date</th>
-                        <th className="px-3 py-2.5">Goat Tag</th>
-                        <th className="px-3 py-2.5">Goat Details</th>
-                        <th className="px-3 py-2.5">Cause of Death</th>
-                        <th className="px-3 py-2.5 text-right">Buying Price (KES)</th>
-                        <th className="px-3 py-2.5 font-bold text-right">Recorded Loss (KES)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredMortalities.map(m => {
-                        const goat = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
-                        const bPrice = Number(m.purchase_price ?? goat?.purchase_price ?? 0);
-                        const recordedLoss = Number(m.financial_loss ?? bPrice);
-                        return (
-                          <tr key={m.id} className="hover:bg-rose-50/20 dark:hover:bg-rose-950/20">
-                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">
-                              {m.death_date || '—'}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
-                              <span className="bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                                {m.goat_id || '—'}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
-                              {goat?.name ? <strong>{goat.name}</strong> : 'Herd Stock'}
-                              {goat?.breed && <span className="text-stone-500 text-[11px] ml-1">({goat.breed})</span>}
-                            </td>
-                            <td className="px-3 py-2.5 text-rose-700 dark:text-rose-400 font-medium">
-                              {m.death_cause || 'Deceased'}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400 text-right">
-                              KES {bPrice.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400 text-right">
-                              -KES {recordedLoss.toLocaleString()}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                    <tfoot className="bg-rose-50/50 dark:bg-rose-950/40 font-bold border-t border-rose-200 dark:border-rose-800">
-                      <tr>
-                        <td colSpan={5} className="px-3 py-2 text-right text-rose-950 dark:text-rose-200 uppercase text-[11px]">
-                          Total Mortality Asset Loss:
-                        </td>
-                        <td className="px-3 py-2 text-right text-rose-700 dark:text-rose-300 font-mono text-sm font-black">
-                          -KES {totalMortalityLosses.toLocaleString()}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredMortalities.map(m => {
+                      const goat = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
+                      const bPrice = Number(m.purchase_price ?? goat?.purchase_price ?? 0);
+                      const recordedLoss = Number(m.financial_loss ?? bPrice);
+                      return (
+                        <div key={m.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] space-y-1 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono font-bold text-rose-800 dark:text-rose-300">{m.goat_id || '—'}</span>
+                            <span className="font-mono font-bold text-rose-600 dark:text-rose-400">-KES {recordedLoss.toLocaleString()}</span>
+                          </div>
+                          <div className="text-stone-700 dark:text-stone-300 font-medium">{m.death_cause || 'Deceased'}</div>
+                          <div className="flex items-center justify-between text-[11px] text-stone-500">
+                            <span>{goat?.name || 'Herd Stock'}{goat?.breed ? ` (${goat.breed})` : ''}</span>
+                            <span className="font-mono">{m.death_date || '—'}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible">
+                    <table className="w-full text-left text-xs record-table-grid">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider border-b border-[#0B5643]">
+                        <tr>
+                          <th className="px-3 py-2.5 text-white font-bold">Death Date</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Goat Tag</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Goat Details</th>
+                          <th className="px-3 py-2.5 text-white font-bold">Cause of Death</th>
+                          <th className="px-3 py-2.5 text-right text-white font-bold">Buying Price (KES)</th>
+                          <th className="px-3 py-2.5 font-bold text-right text-white">Recorded Loss (KES)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+                        {filteredMortalities.map((m, idx) => {
+                          const goat = goatMap.get((m.goat_id || '').toUpperCase()) || goats.find(item => item.id === m.goat_id);
+                          const bPrice = Number(m.purchase_price ?? goat?.purchase_price ?? 0);
+                          const recordedLoss = Number(m.financial_loss ?? bPrice);
+                          return (
+                            <tr key={m.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-rose-50/20 dark:hover:bg-rose-950/20`}>
+                              <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">
+                                {m.death_date || '—'}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono font-bold text-stone-900 dark:text-stone-100">
+                                <span className="bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                  {m.goat_id || '—'}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
+                                {goat?.name ? <strong>{goat.name}</strong> : 'Herd Stock'}
+                                {goat?.breed && <span className="text-stone-500 text-[11px] ml-1">({goat.breed})</span>}
+                              </td>
+                              <td className="px-3 py-2.5 text-rose-700 dark:text-rose-400 font-medium">
+                                {m.death_cause || 'Deceased'}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400 text-right">
+                                KES {bPrice.toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400 text-right">
+                                -KES {recordedLoss.toLocaleString()}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot className="bg-rose-50/50 dark:bg-rose-950/40 font-bold border-t border-rose-200 dark:border-rose-800">
+                        <tr>
+                          <td colSpan={5} className="px-3 py-2 text-right text-rose-950 dark:text-rose-200 uppercase text-[11px]">
+                            Total Mortality Asset Loss:
+                          </td>
+                          <td className="px-3 py-2 text-right text-rose-700 dark:text-rose-300 font-mono text-sm font-black">
+                            -KES {totalMortalityLosses.toLocaleString()}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No livestock mortality recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -2037,37 +2101,56 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredMilk.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold uppercase tracking-wider border-b border-emerald-200 dark:border-emerald-800">
-                      <tr>
-                        <th className="px-3 py-2">Date</th>
-                        <th className="px-3 py-2">Goat Tag</th>
-                        <th className="px-3 py-2">Goat Name</th>
-                        <th className="px-3 py-2">Morning (L)</th>
-                        <th className="px-3 py-2">Evening (L)</th>
-                        <th className="px-3 py-2 font-bold text-right">Daily Total (L)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredMilk.map(m => {
-                        const goat = goatMap.get(m.goat_id.toUpperCase());
-                        return (
-                          <tr key={m.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
-                            <td className="px-3 py-2 font-mono">{m.date}</td>
-                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
-                            <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{goat?.name || '—'}</td>
-                            <td className="px-3 py-2 font-mono">{m.morning_liters} L</td>
-                            <td className="px-3 py-2 font-mono">{m.evening_liters} L</td>
-                            <td className="px-3 py-2 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-right">
-                              {m.total_liters} L
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredMilk.map(m => {
+                      const goat = goatMap.get(m.goat_id.toUpperCase());
+                      return (
+                        <div key={m.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] space-y-1 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{m.goat_id} {goat?.name ? `(${goat.name})` : ''}</span>
+                            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">{m.total_liters} L</span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-stone-500">
+                            <span>AM: {m.morning_liters} L · PM: {m.evening_liters} L</span>
+                            <span className="font-mono">{m.date}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible">
+                    <table className="w-full text-left text-xs record-table-grid">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider border-b border-[#0B5643]">
+                        <tr>
+                          <th className="px-3 py-2 text-white font-bold">Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Goat Tag</th>
+                          <th className="px-3 py-2 text-white font-bold">Goat Name</th>
+                          <th className="px-3 py-2 text-white font-bold">Morning (L)</th>
+                          <th className="px-3 py-2 text-white font-bold">Evening (L)</th>
+                          <th className="px-3 py-2 font-bold text-right text-white">Daily Total (L)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+                        {filteredMilk.map((m, idx) => {
+                          const goat = goatMap.get(m.goat_id.toUpperCase());
+                          return (
+                            <tr key={m.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50/50 dark:hover:bg-stone-800/50`}>
+                              <td className="px-3 py-2 font-mono">{m.date}</td>
+                              <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
+                              <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{goat?.name || '—'}</td>
+                              <td className="px-3 py-2 font-mono">{m.morning_liters} L</td>
+                              <td className="px-3 py-2 font-mono">{m.evening_liters} L</td>
+                              <td className="px-3 py-2 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-right">
+                                {m.total_liters} L
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No milk production logged during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -2087,36 +2170,55 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredHealth.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold uppercase tracking-wider border-b border-emerald-200 dark:border-emerald-800">
-                      <tr>
-                        <th className="px-3 py-2">Date</th>
-                        <th className="px-3 py-2">Goat Tag</th>
-                        <th className="px-3 py-2">Condition Diagnosed</th>
-                        <th className="px-3 py-2">Treatment Administered</th>
-                        <th className="px-3 py-2">Attending Vet</th>
-                        <th className="px-3 py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredHealth.map(h => (
-                        <tr key={h.id} className="hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20">
-                          <td className="px-3 py-2 font-mono">{h.checkup_date}</td>
-                          <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
-                          <td className="px-3 py-2 font-medium text-stone-800 dark:text-stone-200">{h.condition}</td>
-                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.treatment}</td>
-                          <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || 'Dr. Gitau (DVM)'}</td>
-                          <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                              {h.status || 'Treated'}
-                            </span>
-                          </td>
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredHealth.map(h => (
+                      <div key={h.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id} · {h.condition}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            {h.status || 'Treated'}
+                          </span>
+                        </div>
+                        <div className="text-stone-600 dark:text-stone-400">{h.treatment}</div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500">
+                          <span>{h.vet_name || 'Dr. Gitau (DVM)'}</span>
+                          <span className="font-mono">{h.checkup_date}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible">
+                    <table className="w-full text-left text-xs record-table-grid">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider border-b border-[#0B5643]">
+                        <tr>
+                          <th className="px-3 py-2 text-white font-bold">Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Goat Tag</th>
+                          <th className="px-3 py-2 text-white font-bold">Condition Diagnosed</th>
+                          <th className="px-3 py-2 text-white font-bold">Treatment Administered</th>
+                          <th className="px-3 py-2 text-white font-bold">Attending Vet</th>
+                          <th className="px-3 py-2 text-white font-bold">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+                        {filteredHealth.map((h, idx) => (
+                          <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20`}>
+                            <td className="px-3 py-2 font-mono">{h.checkup_date}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
+                            <td className="px-3 py-2 font-medium text-stone-800 dark:text-stone-200">{h.condition}</td>
+                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.treatment}</td>
+                            <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || 'Dr. Gitau (DVM)'}</td>
+                            <td className="px-3 py-2">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                {h.status || 'Treated'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No medical interventions recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -2136,34 +2238,52 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               </div>
 
               {filteredBreeding.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs record-table-grid">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold uppercase tracking-wider border-b border-emerald-200 dark:border-emerald-800">
-                      <tr>
-                        <th className="px-3 py-2">Mating Date</th>
-                        <th className="px-3 py-2">Dam (Female)</th>
-                        <th className="px-3 py-2">Sire (Male)</th>
-                        <th className="px-3 py-2">Expected Kidding</th>
-                        <th className="px-3 py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                      {filteredBreeding.map(b => (
-                        <tr key={b.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/50">
-                          <td className="px-3 py-2 font-mono">{b.mating_date}</td>
-                          <td className="px-3 py-2 font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id}</td>
-                          <td className="px-3 py-2 font-mono text-stone-700 dark:text-stone-300">{b.male_id}</td>
-                          <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">{b.expected_birth || '—'}</td>
-                          <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
-                              {b.status || 'Active'}
-                            </span>
-                          </td>
+                <>
+                  <div className="md:hidden print:hidden space-y-2">
+                    {filteredBreeding.map(b => (
+                      <div key={b.id} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id} × {b.male_id}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+                            {b.status || 'Active'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500 font-mono">
+                          <span>Mated: {b.mating_date}</span>
+                          <span>Due: {b.expected_birth || '—'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block print:block overflow-x-auto max-h-80 overflow-y-auto print:max-h-none print:overflow-visible">
+                    <table className="w-full text-left text-xs record-table-grid">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase tracking-wider border-b border-[#0B5643]">
+                        <tr>
+                          <th className="px-3 py-2 text-white font-bold">Mating Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Dam (Female)</th>
+                          <th className="px-3 py-2 text-white font-bold">Sire (Male)</th>
+                          <th className="px-3 py-2 text-white font-bold">Expected Kidding</th>
+                          <th className="px-3 py-2 text-white font-bold">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+                        {filteredBreeding.map((b, idx) => (
+                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50/50 dark:hover:bg-stone-800/50`}>
+                            <td className="px-3 py-2 font-mono">{b.mating_date}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id}</td>
+                            <td className="px-3 py-2 font-mono text-stone-700 dark:text-stone-300">{b.male_id}</td>
+                            <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">{b.expected_birth || '—'}</td>
+                            <td className="px-3 py-2">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+                                {b.status || 'Active'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-xs text-stone-500 italic py-2">
                   No breeding cycles recorded during this {durationLabel.toLowerCase()} period ({startDate} to {endDate}).
@@ -2205,15 +2325,15 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
               {/* Print: Formal Census Table with visible grid lines */}
               <div className="hidden print:block overflow-x-auto">
                 <table className="w-full text-left text-xs record-table-grid">
-                  <thead className="bg-emerald-50 text-emerald-950 font-bold uppercase border-b border-emerald-200">
+                  <thead className="bg-[#0F6E56] text-white font-bold uppercase border-b border-[#0B5643]">
                     <tr>
-                      <th className="px-3 py-2">Classification</th>
-                      <th className="px-3 py-2 text-center">Headcount</th>
-                      <th className="px-3 py-2">Inventory Status</th>
-                      <th className="px-3 py-2 text-right">Percentage of Total</th>
+                      <th className="px-3 py-2 text-white font-bold">Classification</th>
+                      <th className="px-3 py-2 text-center text-white font-bold">Headcount</th>
+                      <th className="px-3 py-2 text-white font-bold">Inventory Status</th>
+                      <th className="px-3 py-2 text-right text-white font-bold">Percentage of Total</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="bg-white">
                     <tr>
                       <td className="px-3 py-2 font-semibold text-emerald-800">Active Goats</td>
                       <td className="px-3 py-2 text-center font-bold font-mono">{statusCounts.active}</td>

@@ -728,6 +728,55 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
     }
   };
 
+  // Preselect animal for clinical health checkup when navigated with initialGoatTag
+  useEffect(() => {
+    if (!initialGoatTag) return;
+    if (normalizeTab(initialTab) !== 'health_records') return;
+    const cleanTarget = initialGoatTag.trim().toUpperCase().replace(/^#+/, '');
+    if (!cleanTarget) return;
+
+    const matchedKid = kidGoatsList.find(
+      k => (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase() === cleanTarget
+    );
+    const matchedStaffReported = staffReportedGoatsList.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTarget
+    );
+    const matchedGoat = goats.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanTarget
+    );
+
+    if (matchedStaffReported) {
+      setHealthTargetScope('staff_reported');
+      setHealthStaffReportedTag(matchedStaffReported.tag_number.replace(/^#+/, ''));
+    } else if (matchedKid && !matchedGoat) {
+      setHealthTargetScope('kids');
+      setHealthKidTag(matchedKid.kid_tag.replace(/^#+/, ''));
+    } else {
+      setHealthTargetScope('specific_goat');
+      setHealthGoatTag(matchedGoat ? matchedGoat.tag_number.replace(/^#+/, '') : cleanTarget);
+    }
+
+    setHealthTreatmentType('');
+    setHealthCondition('');
+    setHealthMedSource('store');
+    setHealthManualMedName('');
+    setHealthStatus('Healthy');
+    setHealthNotes('');
+    const defaultVet = activeStaffUser?.full_name || (activeRole === 'Vet' ? 'Dr. Wekesa (Veterinary Officer)' : 'Veterinary Officer');
+    setHealthVetName(defaultVet);
+    setHealthCheckupDate(new Date().toISOString().split('T')[0]);
+    if (medications && medications.length > 0) {
+      setHealthMedId(medications[0].id);
+      const unit = medications[0].unit || 'ml';
+      setHealthMedDosePerAnimal(`2 ${unit}`);
+    } else {
+      setHealthMedId('');
+      setHealthMedDosePerAnimal('2 ml');
+    }
+    setHealthRoute('Intramuscular (IM)');
+    setIsHealthLogModalOpen(true);
+  }, [initialTab, initialGoatTag]);
+
   // -------------------------------------------------------------
   // MORTALITY REGISTRY & HERD SURVIVAL CALCULATIONS (<8% ANNUAL TARGET)
   // -------------------------------------------------------------
@@ -2003,25 +2052,25 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
 
                 {/* Desktop & Tablet Table View */}
-                <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-emerald-50/95 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
-                        <th className="py-3 px-3.5">Tag / Name</th>
-                        <th className="py-3 px-3.5">Breed &amp; Gender</th>
-                        <th className="py-3 px-3.5">Date of Death</th>
-                        <th className="py-3 px-3.5">Cause of Mortality</th>
-                        <th className="py-3 px-3.5">Age at Death</th>
-                        <th className="py-3 px-3.5">Weight (kg)</th>
-                        <th className="py-3 px-3.5">Attending Examiner / Vet</th>
-                        <th className="py-3 px-3.5">Post-Mortem Notes</th>
-                        <th className="py-3 px-3.5 text-right">Actions</th>
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
+                      <tr className="bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                        <th className="py-3 px-3.5 text-white font-bold">Tag / Name</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Breed &amp; Gender</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Date of Death</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Cause of Mortality</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Age at Death</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Weight (kg)</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Attending Examiner / Vet</th>
+                        <th className="py-3 px-3.5 text-white font-bold">Post-Mortem Notes</th>
+                        <th className="py-3 px-3.5 text-right text-white font-bold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/40">
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100 dark:divide-emerald-900/40">
                       {paginatedMortalityList.map((item, idx) => {
                         return (
-                          <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-emerald-50/25 dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
+                          <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
                             <td className="py-3 px-3.5 font-mono font-bold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
                               <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 mr-1.5">
                                 {item.goat_id}
@@ -2159,6 +2208,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             onNavigateToHealth={() => setActiveSubTab('health_records')}
             onNavigateToRecords={() => onNavigate('records')}
             onBack={onBack}
+            initialGoatTag={initialGoatTag}
           />
         </div>
       )}
@@ -2171,6 +2221,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           onNavigateToTasks={() => onNavigate('tasks')}
           onNavigateToRecords={() => onNavigate('records')}
           onBack={onBack}
+          initialGoatTag={initialGoatTag}
         />
       )}
 
@@ -2386,24 +2437,24 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </div>
 
               {/* Desktop & Tablet Table View */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60">
+              <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-emerald-50/95 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
-                      <th className="py-3 px-4">Goat Tag</th>
-                      <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4">Checkup Type</th>
-                      <th className="py-3 px-4">Condition / Diagnosis</th>
-                      <th className="py-3 px-4">Symptoms / Notes</th>
-                      <th className="py-3 px-4">Treatment / Medication</th>
-                      <th className="py-3 px-4">Clinical Status</th>
-                      <th className="py-3 px-4">Attending Vet</th>
-                      <th className="py-3 px-4 text-right">Action</th>
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
+                    <tr className="bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                      <th className="py-3 px-4 text-white font-bold">Goat Tag</th>
+                      <th className="py-3 px-4 text-white font-bold">Date</th>
+                      <th className="py-3 px-4 text-white font-bold">Checkup Type</th>
+                      <th className="py-3 px-4 text-white font-bold">Condition / Diagnosis</th>
+                      <th className="py-3 px-4 text-white font-bold">Symptoms / Notes</th>
+                      <th className="py-3 px-4 text-white font-bold">Treatment / Medication</th>
+                      <th className="py-3 px-4 text-white font-bold">Clinical Status</th>
+                      <th className="py-3 px-4 text-white font-bold">Attending Vet</th>
+                      <th className="py-3 px-4 text-right text-white font-bold">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/40">
+                  <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100 dark:divide-emerald-900/40">
                     {paginatedHealthRecords.map((record, idx) => (
-                      <tr key={record.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-emerald-50/25 dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
+                      <tr key={record.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
                         <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
                           {record.goat_id?.replace(/^#+/, '')}
                         </td>

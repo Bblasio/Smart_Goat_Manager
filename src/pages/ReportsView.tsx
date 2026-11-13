@@ -1154,20 +1154,61 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   </div>
                 </div>
 
-                {/* Health Records Table */}
-                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
+                {/* Mobile Health Cards (< 768px) */}
+                <div className="md:hidden space-y-2.5">
+                  {paginatedHealthRecords.length === 0 ? (
+                    <div className="p-8 text-center border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-stone-400 text-xs italic">
+                      No clinical records found matching filter.
+                    </div>
+                  ) : (
+                    paginatedHealthRecords.map((h: HealthRecord) => {
+                      const goat = goatMap.get((h.goat_id || '').toUpperCase());
+                      return (
+                        <div
+                          key={`mob-rep-h-${h.id}`}
+                          className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{h.goat_id}</span>
+                              {goat && <span className="ml-1.5 text-[11px] text-stone-500">({goat.breed} · {goat.gender})</span>}
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                              h.status === 'Healthy'
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                : h.status === 'Under Treatment' || h.status === 'Critical'
+                                ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
+                                : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300'
+                            }`}>
+                              {h.status || 'Routine'}
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">{h.condition}</div>
+                          <div className="text-xs text-stone-600 dark:text-stone-400">{h.treatment}</div>
+                          <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1.5 border-t border-stone-100 dark:border-stone-800">
+                            <span className="font-mono">{h.checkup_date}</span>
+                            <span>{h.vet_name || '—'}</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Health Records Desktop Table */}
+                <div className="hidden md:block border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white border-b border-[#0B5643] uppercase font-bold text-[10px] tracking-wider">
                       <tr>
-                        <th className="px-3 py-2.5">Goat Tag</th>
-                        <th className="px-3 py-2.5">Date</th>
-                        <th className="px-3 py-2.5">Condition / Purpose</th>
-                        <th className="px-3 py-2.5">Treatment / Drug</th>
-                        <th className="px-3 py-2.5">Vet / Examiner</th>
-                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Goat Tag</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Date</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Condition / Purpose</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Treatment / Drug</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Vet / Examiner</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {paginatedHealthRecords.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1175,10 +1216,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                           </td>
                         </tr>
                       ) : (
-                        paginatedHealthRecords.map((h: HealthRecord) => {
+                        paginatedHealthRecords.map((h: HealthRecord, idx: number) => {
                           const goat = goatMap.get((h.goat_id || '').toUpperCase());
                           return (
-                            <tr key={h.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
+                            <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
                               <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
                                 <div className="flex items-center gap-1.5">
                                   <span>{h.goat_id}</span>
@@ -1328,20 +1369,58 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   </div>
                 </div>
 
-                {/* Breeding summary table */}
-                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
+                {/* Mobile Breeding Cards (< 768px) */}
+                <div className="md:hidden space-y-2.5">
+                  {breeding.length === 0 ? (
+                    <div className="p-8 text-center border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-stone-400 text-xs italic">
+                      No breeding logs recorded yet.
+                    </div>
+                  ) : (
+                    breeding.slice(0, 10).map(b => (
+                      <div
+                        key={`mob-rep-b-${b.id}`}
+                        className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-xs text-stone-900 dark:text-stone-100">
+                            ♀ {b.female_id} × ♂ {b.male_id}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            b.conception_status === 'Confirmed'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              : b.conception_status === 'Failed'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          }`}>
+                            {b.conception_status || b.status || 'Pending'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1.5 border-t border-stone-100 dark:border-stone-800">
+                          <span className="font-mono">Mated: {b.mating_date}</span>
+                          <span className="font-mono">Due: {b.expected_birth || '—'}</span>
+                        </div>
+                        <div className="text-[11px] text-stone-600 dark:text-stone-300">
+                          Kids Born: <strong className="font-mono">{b.kids_born != null ? b.kids_born : '—'}</strong>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Breeding summary desktop table */}
+                <div className="hidden md:block border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white border-b border-[#0B5643] uppercase font-bold text-[10px] tracking-wider">
                       <tr>
-                        <th className="px-3 py-2.5">Female Doe</th>
-                        <th className="px-3 py-2.5">Sire Buck</th>
-                        <th className="px-3 py-2.5">Mating Date</th>
-                        <th className="px-3 py-2.5">Expected Kidding</th>
-                        <th className="px-3 py-2.5">Conception</th>
-                        <th className="px-3 py-2.5">Kids Born</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Female Doe</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Sire Buck</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Mating Date</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Expected Kidding</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Conception</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Kids Born</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {breeding.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1349,8 +1428,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                           </td>
                         </tr>
                       ) : (
-                        breeding.slice(0, 10).map(b => (
-                          <tr key={b.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
+                        breeding.slice(0, 10).map((b, idx) => (
+                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.female_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.male_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.mating_date}</td>
@@ -1421,18 +1500,54 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   </div>
                 )}
 
-                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
+                {/* Mobile Predicted Parturition Cards (< 768px) */}
+                <div className="md:hidden space-y-2.5">
+                  {predictedBirthsList.length === 0 ? (
+                    <div className="p-8 text-center border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-stone-400 text-xs italic">
+                      No active gestating does scheduled for parturition.
+                    </div>
+                  ) : (
+                    predictedBirthsList.slice(0, 8).map((b, i) => (
+                      <div
+                        key={`mob-rep-p-${i}`}
+                        className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-xs text-stone-900 dark:text-stone-100">
+                            ♀ {b.femaleId} × ♂ {b.maleId}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            b.isOverdue
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                              : b.isDueSoon
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          }`}>
+                            {b.daysLeft < 0 ? `${Math.abs(b.daysLeft)}d overdue` : b.daysLeft === 0 ? 'Due Today' : `in ${b.daysLeft} days`}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1.5 border-t border-stone-100 dark:border-stone-800">
+                          <span className="font-mono">Mated: {b.matingDate}</span>
+                          <span className="font-mono font-semibold text-stone-800 dark:text-stone-200">Due: {b.expectedBirthFormatted}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white border-b border-[#0B5643] uppercase font-bold text-[10px] tracking-wider">
                       <tr>
-                        <th className="px-3 py-2.5">Female Doe</th>
-                        <th className="px-3 py-2.5">Sire Buck</th>
-                        <th className="px-3 py-2.5">Mating Date</th>
-                        <th className="px-3 py-2.5">Expected Kidding</th>
-                        <th className="px-3 py-2.5">Window / Countdown</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Female Doe</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Sire Buck</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Mating Date</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Expected Kidding</th>
+                        <th className="px-3 py-2.5 text-white font-bold">Window / Countdown</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {predictedBirthsList.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1441,7 +1556,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         </tr>
                       ) : (
                         predictedBirthsList.slice(0, 8).map((b, i) => (
-                          <tr key={i} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
+                          <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.femaleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.maleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.matingDate}</td>

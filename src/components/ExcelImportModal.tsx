@@ -1226,22 +1226,44 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               {/* TAB 1: Herd Ledger Preview with Accurate Statuses */}
               {previewTab === 'goats' && (
                 <div className="border border-emerald-200/85 dark:border-emerald-800/60 rounded-xl overflow-hidden bg-white dark:bg-[#131F1A] shadow-xs">
-                  <div className="overflow-x-auto max-h-64">
+                  <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
+                    {parsedData.goats.slice(0, 10).map((g, i) => (
+                      <div key={i} className="p-3 space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                            {g.tag_number} {g.name ? `· ${g.name}` : ''}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                            {g.status || 'Active'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-stone-600 dark:text-stone-400">
+                          {g.breed} · {g.gender} · {g.weight_kg} kg · DOB: {g.dob}
+                        </div>
+                        <div className="text-[10px] text-stone-500">
+                          Original: &ldquo;{g.rawStatusText}&rdquo;
+                          {g.breedingPayload && ` · Breeding (Due: ${g.breedingPayload.expected_birth})`}
+                          {g.healthPayload && ' · Health Log'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#0B5643]">
                         <tr>
-                          <th className="px-3 py-2">Tag No</th>
-                          <th className="px-3 py-2">Name</th>
-                          <th className="px-3 py-2">Breed</th>
-                          <th className="px-3 py-2">Gender</th>
-                          <th className="px-3 py-2">DOB</th>
-                          <th className="px-3 py-2">Weight</th>
-                          <th className="px-3 py-2">System Status</th>
-                          <th className="px-3 py-2">Original Record Status</th>
-                          <th className="px-3 py-2">Auto-Routing Action</th>
+                          <th className="px-3 py-2 text-white font-bold">Tag No</th>
+                          <th className="px-3 py-2 text-white font-bold">Name</th>
+                          <th className="px-3 py-2 text-white font-bold">Breed</th>
+                          <th className="px-3 py-2 text-white font-bold">Gender</th>
+                          <th className="px-3 py-2 text-white font-bold">DOB</th>
+                          <th className="px-3 py-2 text-white font-bold">Weight</th>
+                          <th className="px-3 py-2 text-white font-bold">System Status</th>
+                          <th className="px-3 py-2 text-white font-bold">Original Record Status</th>
+                          <th className="px-3 py-2 text-white font-bold">Auto-Routing Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.goats.slice(0, 10).map((g, i) => {
                           let statusBadge = (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
@@ -1269,7 +1291,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                           }
 
                           return (
-                            <tr key={i} className="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+                            <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50 dark:hover:bg-stone-800/50`}>
                               <td className="px-3 py-2 font-mono font-medium text-emerald-700 dark:text-emerald-400">
                                 {g.tag_number}
                               </td>
@@ -1327,21 +1349,34 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       The following does were detected as Pregnant from your spreadsheet and will be automatically registered in your <strong>Breeding & Kidding Predictor</strong> with active countdowns!
                     </span>
                   </div>
-                  <div className="overflow-x-auto max-h-64">
+                  <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
+                    {parsedData.breeding.slice(0, 10).map((b, i) => (
+                      <div key={i} className="p-3 space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id} × {b.male_id}</span>
+                          <span className="font-bold text-amber-600 dark:text-amber-400 font-mono">Due: {b.expected_birth}</span>
+                        </div>
+                        <div className="text-[11px] text-stone-500">
+                          Mated: {b.mating_date} · {b.gestation_days}d · {b.notes}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#0B5643]">
                         <tr>
-                          <th className="px-3 py-2">Female Doe Tag</th>
-                          <th className="px-3 py-2">Sire / Buck</th>
-                          <th className="px-3 py-2">Mating / Service Date</th>
-                          <th className="px-3 py-2">Gestation Period</th>
-                          <th className="px-3 py-2">Expected Kidding Date</th>
-                          <th className="px-3 py-2">Registry Notes</th>
+                          <th className="px-3 py-2 text-white font-bold">Female Doe Tag</th>
+                          <th className="px-3 py-2 text-white font-bold">Sire / Buck</th>
+                          <th className="px-3 py-2 text-white font-bold">Mating / Service Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Gestation Period</th>
+                          <th className="px-3 py-2 text-white font-bold">Expected Kidding Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Registry Notes</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.breeding.slice(0, 10).map((b, i) => (
-                          <tr key={i} className="hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/40">
+                          <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-[#E7F4EE]/40 dark:hover:bg-[#04342C]/40`}>
                             <td className="px-3 py-2 font-mono font-medium text-[#0F6E56] dark:text-[#5DCAA5]">
                               {b.female_id}
                             </td>
@@ -1371,21 +1406,36 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       The following health treatments and vaccinations were detected and will be automatically registered in your <strong>Health & Veterinary Ledger</strong>!
                     </span>
                   </div>
-                  <div className="overflow-x-auto max-h-64">
+                  <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
+                    {parsedData.health.slice(0, 10).map((h, i) => (
+                      <div key={i} className="p-3 space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{h.goat_id} · {h.condition}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[10px] font-bold">{h.checkup_type}</span>
+                        </div>
+                        <div className="font-semibold text-stone-900 dark:text-white">{h.treatment}</div>
+                        <div className="flex items-center justify-between text-[11px] text-stone-500">
+                          <span>{h.vet_name || 'Farm Care'}</span>
+                          <span className="font-mono">{h.checkup_date}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#0B5643]">
                         <tr>
-                          <th className="px-3 py-2">Goat Tag</th>
-                          <th className="px-3 py-2">Condition</th>
-                          <th className="px-3 py-2">Treatment / Drug</th>
-                          <th className="px-3 py-2">Checkup Date</th>
-                          <th className="px-3 py-2">Checkup Type</th>
-                          <th className="px-3 py-2">Veterinarian</th>
+                          <th className="px-3 py-2 text-white font-bold">Goat Tag</th>
+                          <th className="px-3 py-2 text-white font-bold">Condition</th>
+                          <th className="px-3 py-2 text-white font-bold">Treatment / Drug</th>
+                          <th className="px-3 py-2 text-white font-bold">Checkup Date</th>
+                          <th className="px-3 py-2 text-white font-bold">Checkup Type</th>
+                          <th className="px-3 py-2 text-white font-bold">Veterinarian</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.health.slice(0, 10).map((h, i) => (
-                          <tr key={i} className="hover:bg-amber-50/30 dark:hover:bg-amber-950/30">
+                          <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-amber-50/30 dark:hover:bg-amber-950/30`}>
                             <td className="px-3 py-2 font-mono font-bold text-amber-700 dark:text-amber-300">
                               {h.goat_id}
                             </td>
@@ -1460,22 +1510,39 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               {/* TAB 5: Raw File Columns View */}
               {previewTab === 'raw' && (
                 <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden bg-white dark:bg-stone-850 shadow-xs">
-                  <div className="overflow-x-auto max-h-64">
+                  <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
+                    {rawRows.slice(0, 10).map((row, rowIdx) => (
+                      <div key={rowIdx} className="p-3 space-y-1 text-xs">
+                        <div className="font-bold text-stone-500 text-[11px]">Row #{rowIdx + 1}</div>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                          {allDetectedColumns.slice(0, 6).map((col, colIdx) => (
+                            <div key={colIdx} className="truncate">
+                              <span className="text-[10px] text-stone-400">{col}: </span>
+                              <span className="font-mono text-stone-800 dark:text-stone-200">
+                                {row[col] !== undefined && row[col] !== null && String(row[col]).trim() !== '' ? String(row[col]) : '—'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs whitespace-nowrap record-table-grid">
-                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#0B5643]">
                         <tr>
-                          <th className="px-3 py-2 text-stone-500 w-10 text-center">#</th>
+                          <th className="px-3 py-2 text-white font-bold w-10 text-center">#</th>
                           {allDetectedColumns.map((col, idx) => (
-                            <th key={idx} className="px-3 py-2 font-bold border-r border-stone-200/60 dark:border-stone-800 last:border-0">
+                            <th key={idx} className="px-3 py-2 font-bold text-white border-r border-[#0B5643] last:border-0">
                               {col}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-xs">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-xs">
                         {rawRows.slice(0, 10).map((row, rowIdx) => (
-                          <tr key={rowIdx} className="hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors">
-                            <td className="px-3 py-2 text-stone-500 text-center font-sans text-[11px] bg-stone-50/50 dark:bg-stone-900/40">
+                          <tr key={rowIdx} className={`${rowIdx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors`}>
+                            <td className="px-3 py-2 text-stone-500 text-center font-sans text-[11px]">
                               {rowIdx + 1}
                             </td>
                             {allDetectedColumns.map((col, colIdx) => (

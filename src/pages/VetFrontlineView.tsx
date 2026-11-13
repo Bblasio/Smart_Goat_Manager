@@ -103,6 +103,7 @@ export const VetFrontlineView: React.FC = () => {
   type VetRecordAction = 'health' | 'quarantine' | 'ultrasound' | 'death' | 'vaccination' | 'buck_check';
   const [activeRecordAction, setActiveRecordAction] = useState<VetRecordAction | null>(null);
   const [selectedMortalityTag, setSelectedMortalityTag] = useState<string | null>(null);
+  const [selectedActionTag, setSelectedActionTag] = useState<string | null>(null);
 
   // Kidding Modal for Vet Record Birth
   const [isKiddingModalOpen, setIsKiddingModalOpen] = useState(false);
@@ -132,14 +133,20 @@ export const VetFrontlineView: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeRecordAction, selectedGoatProfile, selectedKidProfile]);
 
-  const handleOpenRecordAction = (action: VetRecordAction) => {
+  const handleOpenRecordAction = (action: VetRecordAction, animalTag?: string | null) => {
     try {
       window.history.pushState({ vetAction: action }, '');
     } catch {}
+    setSelectedActionTag(animalTag ?? null);
+    if (action !== 'death') {
+      setSelectedMortalityTag(null);
+    }
     setActiveRecordAction(action);
   };
 
   const handleBackAction = () => {
+    setSelectedActionTag(null);
+    setSelectedMortalityTag(null);
     if (window.history.state?.vetAction) {
       window.history.back();
     } else {
@@ -622,6 +629,7 @@ export const VetFrontlineView: React.FC = () => {
     }
     const weighDate = date || todayStr;
     await addGoatWeightRecord(goat.id, weight, weighDate);
+    setNewVetWeightVal(0);
     showToast(`Weight recorded: ${weight} kg for #${goat.tag_number.replace(/^#+/, '')} (${weighDate})`, 'success');
   };
 
@@ -631,26 +639,10 @@ export const VetFrontlineView: React.FC = () => {
       return;
     }
     const weighDate = date || todayStr;
-    const cleanTag = kid.kid_tag.trim().toUpperCase();
-    let matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === cleanTag);
-    if (!matchingGoat) {
-      await addGoat({
-        tag_number: kid.kid_tag,
-        name: kid.kid_name || `Kid ${kid.kid_tag.replace(/^#+/, '')}`,
-        breed: kid.breed || 'Galla',
-        gender: kid.gender,
-        dob: kid.dob,
-        weight_kg: weight,
-        dam_tag: kid.dam_tag,
-        sire_tag: kid.sire_tag,
-        status: 'Active',
-        group: 'Nursery',
-      });
-      matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === cleanTag);
-    }
-    if (matchingGoat) {
-      await addGoatWeightRecord(matchingGoat.id, weight, weighDate);
-    }
+    const cleanTag = kid.kid_tag.replace(/^#+/, '').trim().toUpperCase();
+    const matchingGoat = goats.find(g => g.tag_number.replace(/^#+/, '').trim().toUpperCase() === cleanTag);
+    await addGoatWeightRecord(matchingGoat ? matchingGoat.id : kid.kid_tag, weight, weighDate);
+    setNewVetWeightVal(0);
     showToast(`Weight recorded: ${weight} kg for #${kid.kid_tag.replace(/^#+/, '')} (${weighDate})`, 'success');
   };
 
@@ -821,45 +813,40 @@ export const VetFrontlineView: React.FC = () => {
           setSelectedGoatProfile(null);
           setSelectedKidProfile(null);
           setActiveRecordAction(null);
+          setSelectedActionTag(null);
+          setSelectedMortalityTag(null);
         }}
         onMenuClick={() => {
           setActiveTab('tasks');
           setSelectedGoatProfile(null);
           setSelectedKidProfile(null);
           setActiveRecordAction(null);
+          setSelectedActionTag(null);
+          setSelectedMortalityTag(null);
         }}
-        onSelectGoatRecord={(goat) => {
-          setFullDetailGoat(goat);
+        onNavigateToHealth={(animalTag) => {
+          handleOpenRecordAction('health', animalTag);
+          setActiveTab('record');
         }}
-        onNavigateToHealth={(animalTag, animal) => {
-          if (animal.rawGoat) {
-            handleSelectGoatProfile(animal.rawGoat);
-            setActiveTab('goats');
-          } else if (animal.rawKid) {
-            handleSelectKidProfile(animal.rawKid);
-            setGoatPageTab('kids');
-            setActiveTab('goats');
-          } else {
-            handleOpenRecordAction('health');
-            setActiveTab('record');
-          }
+        onNavigateToQuarantine={(animalTag) => {
+          handleOpenRecordAction('quarantine', animalTag);
+          setActiveTab('record');
+        }}
+        onNavigateToVaccinate={(animalTag) => {
+          handleOpenRecordAction('vaccination', animalTag);
+          setActiveTab('record');
+        }}
+        onNavigateToUltrasound={(animalTag) => {
+          handleOpenRecordAction('ultrasound', animalTag);
+          setActiveTab('record');
         }}
         onNavigateToMortality={(animalTag) => {
           setSelectedMortalityTag(animalTag);
-          handleOpenRecordAction('death');
+          handleOpenRecordAction('death', animalTag);
           setActiveTab('record');
         }}
-        onNavigateToFlushing={(doeTag) => {
-          const g = goats.find(
-            x => x.tag_number.replace(/^#+/, '').trim().toUpperCase() === doeTag.replace(/^#+/, '').trim().toUpperCase()
-          );
-          if (g) {
-            handleSelectGoatProfile(g);
-            setActiveTab('goats');
-          }
-        }}
-        onNavigateToBuckPrep={() => {
-          handleOpenRecordAction('buck_check');
+        onNavigateToBuckPrep={(buckTag) => {
+          handleOpenRecordAction('buck_check', buckTag);
           setActiveTab('record');
         }}
         onRecordBirth={(doeTag, breedingRec) => {
@@ -1441,45 +1428,70 @@ export const VetFrontlineView: React.FC = () => {
                         <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
                         <span>WEIGHT RECORD</span>
                       </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-stone-700">
-                          <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
-                            <tr>
-                              <th className="px-3 py-2 text-center w-12 border-r border-emerald-900">NO</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">WEIGHT (KG)</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">CHANGE (KG)</th>
-                              <th className="px-3 py-2 text-left">DAILY GAIN (G)</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200 dark:divide-stone-800">
-                            {(selectedGoatProfile.weight_logs && selectedGoatProfile.weight_logs.length > 0
-                              ? selectedGoatProfile.weight_logs
-                              : selectedGoatProfile.weight_kg
-                              ? [{ id: 'b', date: selectedGoatProfile.created_at ? selectedGoatProfile.created_at.split('T')[0] : '2026-10-31', weight_kg: selectedGoatProfile.weight_kg }]
-                              : []
-                            ).map((log, idx) => (
-                              <tr key={log.id || idx} className="hover:bg-slate-50 dark:hover:bg-stone-800/40">
-                                <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
-                                  {log.date}
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
-                                  {log.weight_kg} kg
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
-                                  {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
-                                </td>
-                                <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
-                                  {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      {(() => {
+                        const weightLogs =
+                          selectedGoatProfile.weight_logs && selectedGoatProfile.weight_logs.length > 0
+                            ? selectedGoatProfile.weight_logs
+                            : selectedGoatProfile.weight_kg
+                            ? [{ id: 'b', date: selectedGoatProfile.created_at ? selectedGoatProfile.created_at.split('T')[0] : '2026-10-31', weight_kg: selectedGoatProfile.weight_kg }]
+                            : [];
+                        return (
+                          <>
+                            <div className="md:hidden space-y-2">
+                              {weightLogs.map((log: any, idx: number) => (
+                                <div key={log.id || idx} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1.5 text-xs">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-mono text-stone-500">#{idx + 1} · {log.date}</span>
+                                    <span className="font-bold text-stone-900 dark:text-stone-100">{log.weight_kg} kg</span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100 dark:border-stone-800">
+                                    <span className="text-stone-600 dark:text-stone-300">
+                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
+                                    </span>
+                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                      {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="hidden md:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
+                              <table className="w-full text-xs border-collapse">
+                                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
+                                  <tr>
+                                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] text-white font-bold">NO</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">DATE</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">CHANGE (KG)</th>
+                                    <th className="px-3 py-2 text-left text-white font-bold">DAILY GAIN (G)</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
+                                  {weightLogs.map((log: any, idx: number) => (
+                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                      <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
+                                        {idx + 1}
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
+                                        {log.date}
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
+                                        {log.weight_kg} kg
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
+                                        {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
+                                      </td>
+                                      <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
+                                        {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 ) : (
@@ -1851,6 +1863,7 @@ export const VetFrontlineView: React.FC = () => {
                       onNavigate={() => {}}
                       onOpenAddModal={() => {}}
                       initialTab="health_records"
+                      initialGoatTag={selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}
@@ -1860,6 +1873,7 @@ export const VetFrontlineView: React.FC = () => {
                       onNavigate={() => {}}
                       onOpenAddModal={() => {}}
                       initialTab="quarantine"
+                      initialGoatTag={selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}
@@ -1867,6 +1881,7 @@ export const VetFrontlineView: React.FC = () => {
                   {activeRecordAction === 'ultrasound' && (
                     <BreedingEstimatorView
                       initialTab="mating_breeding"
+                      initialGoatTag={selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}
@@ -1876,7 +1891,7 @@ export const VetFrontlineView: React.FC = () => {
                       onNavigate={() => {}}
                       onOpenAddModal={() => {}}
                       initialTab="mortality"
-                      initialGoatTag={selectedMortalityTag || undefined}
+                      initialGoatTag={selectedMortalityTag || selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}
@@ -1886,6 +1901,7 @@ export const VetFrontlineView: React.FC = () => {
                       onNavigate={() => {}}
                       onOpenAddModal={() => {}}
                       initialTab="vaccinations"
+                      initialGoatTag={selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}
@@ -1893,6 +1909,7 @@ export const VetFrontlineView: React.FC = () => {
                   {activeRecordAction === 'buck_check' && (
                     <BreedingEstimatorView
                       initialTab="pre_breeding"
+                      initialGoatTag={selectedActionTag || undefined}
                       onBack={handleBackAction}
                     />
                   )}

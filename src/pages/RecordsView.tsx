@@ -1502,21 +1502,126 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
       {/* TAB 2: BREEDING */}
       {activeTab === 'breeding' && (
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+        <>
+          {/* Mobile Cards (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredBreeding.length > 0 ? (
+              filteredBreeding.map(item => {
+                const todayMidnight = new Date();
+                todayMidnight.setHours(0, 0, 0, 0);
+                const exp = new Date(item.expected_birth);
+                const expMidnight = new Date(exp);
+                expMidnight.setHours(0, 0, 0, 0);
+                const diffDays = Math.ceil((expMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
+                const isDue = diffDays <= 0;
+                const isDueSoon = diffDays > 0 && diffDays <= 7;
+
+                return (
+                  <div
+                    key={`mob-breed-${item.id}`}
+                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                          ♀ {item.female_id || '—'} <span className="text-stone-400 font-sans">×</span> ♂ {item.male_id || '—'}
+                        </div>
+                        <div className="text-xs text-stone-500 font-mono mt-0.5">
+                          Mated: {item.mating_date || '—'} • {item.gestation_days || 150}d
+                        </div>
+                      </div>
+                      {item.status === 'Delivered' ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300">
+                          Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)})
+                        </span>
+                      ) : isDue ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300">
+                          Due
+                        </span>
+                      ) : isDueSoon ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300">
+                          Due in {diffDays}d
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200">
+                          {diffDays}d left
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                      <span className="text-stone-500">Expected: <strong className="font-mono text-stone-800 dark:text-stone-200">{item.expected_birth || '—'}</strong></span>
+                      <div className="flex items-center gap-1.5">
+                        {item.status === 'Delivered' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenKiddingModal(item)}
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold cursor-pointer"
+                          >
+                            Manage Kids
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenKiddingModal(item)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isDue ? 'Goat Gave Birth' : 'Record Birth'}
+                          </button>
+                        )}
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              confirmDelete({
+                                title: 'Delete Record?',
+                                itemName: `Breeding Record: Sire ${item.male_id} x Dam ${item.female_id}`,
+                                message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                confirmText: 'Delete',
+                                cancelText: 'Cancel',
+                                onConfirm: async () => {
+                                  try {
+                                    await runWithLoading(() => deleteBreeding(item.id), 'Deleting breeding record...', 'Removing mating entry from farm ledger');
+                                    showToast('Breeding record deleted', 'info');
+                                  } catch (err: any) {
+                                    showToast(err?.message || 'Failed to delete breeding record', 'error');
+                                  }
+                                },
+                              });
+                            }}
+                            className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                            title="Delete record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+                No breeding records found.
+              </div>
+            )}
+          </div>
+
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Female Tag (Dam)</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Male Tag (Sire)</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Mating Date</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Gestation Period</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Expected Delivery</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Status</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Female Tag (Dam)</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Male Tag (Sire)</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Mating Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Gestation Period</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Expected Delivery</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Status</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                 {filteredBreeding.length > 0 ? (
                   filteredBreeding.map((item, index) => {
                     const todayMidnight = new Date();
@@ -1535,7 +1640,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <tr
                         key={item.id}
                         className={`transition-colors ${
-                          isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                          isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                         } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">
@@ -1728,26 +1833,112 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* TAB 3: HEALTH */}
       {activeTab === 'health' && (
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+        <>
+          {/* Mobile Cards (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredHealth.length > 0 ? (
+              filteredHealth.map(item => {
+                const matchedGoat = goatMap.get(item.goat_id.toUpperCase());
+                const isUnderTreatment =
+                  item.status === 'Under Treatment' ||
+                  item.condition.toLowerCase().includes('sick') ||
+                  item.condition.toLowerCase().includes('weak') ||
+                  item.condition.toLowerCase().includes('fever');
+                const isCritical = item.status === 'Critical' || item.condition.toLowerCase().includes('critical');
+                return (
+                  <div
+                    key={`mob-health-${item.id}`}
+                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">
+                          {item.goat_id}
+                        </span>
+                        {matchedGoat?.name && (
+                          <span className="ml-1.5 text-xs text-stone-500">({matchedGoat.name})</span>
+                        )}
+                        <div className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
+                          {item.condition || '—'}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                          isCritical
+                            ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200'
+                            : isUnderTreatment
+                            ? 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200'
+                            : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-200'
+                        }`}
+                      >
+                        {item.status || (isCritical ? 'Critical' : isUnderTreatment ? 'Under Treatment' : 'Healthy')}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-stone-600 dark:text-stone-400">
+                      Treatment: <strong className="text-stone-800 dark:text-stone-200">{item.treatment || '—'}</strong>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                      <span className="font-mono text-stone-500">{item.checkup_date || '—'} • {item.vet_name || 'Staff Attendant'}</span>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            confirmDelete({
+                              title: 'Delete Record?',
+                              itemName: `Health Record: Goat ${item.goat_id} (${item.condition || item.treatment || 'Treatment'})`,
+                              message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                              confirmText: 'Delete',
+                              cancelText: 'Cancel',
+                              onConfirm: async () => {
+                                try {
+                                  await runWithLoading(() => deleteHealth(item.id), 'Deleting health record...', 'Removing clinical treatment from veterinary ledger');
+                                  showToast('Health record deleted', 'info');
+                                } catch (err: any) {
+                                  showToast(err?.message || 'Failed to delete health record', 'error');
+                                }
+                              },
+                            });
+                          }}
+                          className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                          title="Delete record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+                No health records found.
+              </div>
+            )}
+          </div>
+
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Goat Tag & Name</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Health Status</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Checkup Date</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Condition & Type</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Treatment / Medication</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Gestation / Ultrasound</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Attending Vet</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Goat Tag & Name</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Health Status</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Checkup Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Condition & Type</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Treatment / Medication</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Gestation / Ultrasound</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Attending Vet</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                 {filteredHealth.length > 0 ? (
                   filteredHealth.map((item, index) => {
                     const matchedGoat = goatMap.get(item.goat_id.toUpperCase());
@@ -1765,7 +1956,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <tr
                         key={item.id}
                         className={`transition-colors ${
-                          isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                          isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                         } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
                       >
                         <td className="px-6 py-[15px]">
@@ -1906,24 +2097,81 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* TAB 4: MILK YIELD */}
       {activeTab === 'milk' && (
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+        <>
+          {/* Mobile Cards (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredMilk.length > 0 ? (
+              filteredMilk.map(m => (
+                <div
+                  key={`mob-milk-${m.id}`}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{m.goat_id}</span>
+                      <span className="block font-mono text-xs text-stone-500">{m.date}</span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-mono">
+                      {formatMilk(m.total_liters)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-100 dark:border-stone-800 text-stone-600 dark:text-stone-300">
+                    <span>Morning: <strong className="font-mono">{formatMilk(m.morning_liters)}</strong> • Evening: <strong className="font-mono">{formatMilk(m.evening_liters)}</strong></span>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          confirmDelete({
+                            title: 'Delete Record?',
+                            itemName: `Milk Log: Doe ${m.goat_id} (${m.date})`,
+                            message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                            confirmText: 'Delete',
+                            cancelText: 'Cancel',
+                            onConfirm: async () => {
+                              try {
+                                await runWithLoading(() => deleteMilk(m.id), 'Deleting milk log record...', 'Updating milk production ledger');
+                                showToast('Milk log deleted', 'info');
+                              } catch (err: any) {
+                                showToast(err?.message || 'Failed to delete milk log', 'error');
+                              }
+                            },
+                          });
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                        title="Delete record"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+                No milk yield logs found.
+              </div>
+            )}
+          </div>
+
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Doe Tag</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Log Date</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Morning Yield</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Evening Yield</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Total Daily Yield ({milkUnit})</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Doe Tag</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Log Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Morning Yield</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Evening Yield</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Total Daily Yield ({milkUnit})</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                 {filteredMilk.length > 0 ? (
                   filteredMilk.map((m, index) => {
                     const isEven = index % 2 === 1;
@@ -1931,7 +2179,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <tr
                         key={m.id}
                         className={`transition-colors ${
-                          isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                          isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                         } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
@@ -2014,23 +2262,88 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* TAB 5: SALES */}
       {activeTab === 'sales' && (
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+        <>
+          {/* Mobile Cards (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredSales.length > 0 ? (
+              filteredSales.map(item => (
+                <div
+                  key={`mob-sale-${item.id}`}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{item.goat_id}</span>
+                      <span className="block text-xs text-stone-500 mt-0.5">{item.buyer_name || 'Buyer —'}</span>
+                    </div>
+                    <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(item.price)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                    <span className="font-mono text-stone-500">{item.sale_date || '—'}</span>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          confirmDelete({
+                            title: 'Delete Sale Record?',
+                            itemName: `Sale Record: Goat ${item.goat_id} (${formatCurrency(item.price)})`,
+                            message: 'Do you want to return this animal back to the farm herd, or delete only the transaction record?',
+                            confirmText: 'Delete Record',
+                            cancelText: 'Back to the farm',
+                            onCancel: async () => {
+                              try {
+                                await runWithLoading(() => deleteSale(item.id, true), `Returning Goat ${item.goat_id} back to the farm herd...`, 'Reintegrating animal into active herd records and removing sale entry');
+                                showToast(`Goat ${item.goat_id} returned back to the farm herd.`, 'success');
+                              } catch (err: any) {
+                                showToast(err?.message || 'Failed to return animal to herd', 'error');
+                              }
+                            },
+                            onConfirm: async () => {
+                              try {
+                                await runWithLoading(() => deleteSale(item.id, false), 'Deleting sale record...', 'Updating revenue and transaction records');
+                                showToast('Sale record deleted', 'info');
+                              } catch (err: any) {
+                                showToast(err?.message || 'Failed to delete sale record', 'error');
+                              }
+                            },
+                          });
+                        }}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                        title="Delete record"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+                No sales records found.
+              </div>
+            )}
+          </div>
+
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Goat Tag</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Buyer Name</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800">Sale Date</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-right">Price ({currency})</th>
-                  <th className="px-6 py-3.5 bg-emerald-50/95 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Goat Tag</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Buyer Name</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Sale Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Price ({currency})</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                 {filteredSales.length > 0 ? (
                   filteredSales.map((item, index) => {
                     const isEven = index % 2 === 1;
@@ -2038,7 +2351,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <tr
                         key={item.id}
                         className={`transition-colors ${
-                          isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                          isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                         } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">{item.goat_id}</td>
@@ -2111,6 +2424,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
             </table>
           </div>
         </div>
+        </>
       )}
 
 

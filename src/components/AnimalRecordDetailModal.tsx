@@ -1074,19 +1074,34 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
                 SALE RECORD
               </div>
-              <div className="overflow-x-auto">
+              <div className="md:hidden print:hidden p-3 rounded-xl border border-slate-300 bg-white text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">{goatSaleRecord?.buyer_name || '—'}</span>
+                  <span className="font-bold text-emerald-700">{goatSaleRecord ? formatCurrency(goatSaleRecord.price) : '—'}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                  <span>{goatSaleRecord ? formatDateDisplay(goatSaleRecord.sale_date) : '—'}</span>
+                  <span>{currentGoat.weight_kg ? `${currentGoat.weight_kg} kg` : '—'}</span>
+                </div>
+                <div className="text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                  {goatSaleRecord?.profit_loss !== undefined
+                    ? `Profit/Loss: ${goatSaleRecord.profit_loss >= 0 ? '+' : ''}${formatCurrency(goatSaleRecord.profit_loss)}`
+                    : 'Completed farm sale'}
+                </div>
+              </div>
+              <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible">
                 <table className="w-full text-xs border-collapse border border-slate-300">
-                  <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">SALE DATE</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">BUYER NAME</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">SALE PRICE</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">SALE WEIGHT</th>
-                      <th className="px-3 py-2 text-left">NOTES / RECEIPT</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE DATE</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">BUYER NAME</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE PRICE</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE WEIGHT</th>
+                      <th className="px-3 py-2 text-left font-bold text-white">NOTES / RECEIPT</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr className="border-b border-slate-300">
+                  <tbody className="bg-white">
+                    <tr className="border-b border-slate-300 bg-white">
                       <td className="px-3 py-2 border-r border-slate-300 font-mono">
                         {goatSaleRecord ? formatDateDisplay(goatSaleRecord.sale_date) : '—'}
                       </td>
@@ -1118,20 +1133,32 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
                 MORTALITY RECORD
               </div>
-              <div className="overflow-x-auto">
+              <div className="md:hidden print:hidden p-3 rounded-xl border border-slate-300 bg-white text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-rose-700">{goatMortalityRecord?.death_cause || currentGoat.death_cause || 'Bloat / Acidosis'}</span>
+                  <span className="font-mono text-[11px] text-slate-500">{formatDateDisplay(goatMortalityRecord?.death_date || currentGoat.death_date)}</span>
+                </div>
+                <div className="text-[11px] text-slate-600">
+                  Age: {goatMortalityRecord?.death_age || calculateAge(currentGoat.dob)} · Wt: {goatMortalityRecord?.death_weight_kg ? `${goatMortalityRecord.death_weight_kg} kg` : '—'} · Vet: {goatMortalityRecord?.death_examiner || goatMortalityRecord?.attended_by || 'Norbert'}
+                </div>
+                <div className="text-slate-700 pt-1 border-t border-slate-100">
+                  {goatMortalityRecord?.post_mortem_notes || goatMortalityRecord?.death_notes || currentGoat.death_sighting_notes || 'Confirmed post-mortem inspection completed.'}
+                </div>
+              </div>
+              <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible">
                 <table className="w-full text-xs border-collapse border border-slate-300">
-                  <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">DEATH DATE</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">CAUSE OF DEATH</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">AGE AT DEATH</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">DEATH WEIGHT</th>
-                      <th className="px-3 py-2 text-left border-r border-emerald-900">ATTENDING VET</th>
-                      <th className="px-3 py-2 text-left">POST-MORTEM NOTES</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DEATH DATE</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">CAUSE OF DEATH</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">AGE AT DEATH</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DEATH WEIGHT</th>
+                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">ATTENDING VET</th>
+                      <th className="px-3 py-2 text-left font-bold text-white">POST-MORTEM NOTES</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr className="border-b border-slate-300 bg-rose-50/30">
+                  <tbody className="bg-white">
+                    <tr className="border-b border-slate-300 bg-white">
                       <td className="px-3 py-2 border-r border-slate-300 font-mono">
                         {formatDateDisplay(goatMortalityRecord?.death_date || currentGoat.death_date)}
                       </td>
@@ -1350,22 +1377,40 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             </div>
 
             {/* Factual Weight Record Table: ordered chronologically with current record appearing LAST */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse border border-slate-300">
-                <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+            <div className="md:hidden print:hidden space-y-2">
+              {weightRecordHistory.length === 0 ? (
+                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No weight logs</div>
+              ) : (
+                weightRecordHistory.map(rec => (
+                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                      <span className="font-bold text-slate-900">{rec.weight}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+                      <span className="text-slate-700">Change: <strong>{rec.change || '—'}</strong></span>
+                      <span className="font-semibold text-emerald-700">{rec.dailyGain || '—'}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+              <table className="w-full text-xs border-collapse">
+                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-3 py-2 text-center w-12 border-r border-emerald-900">NO</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
-                    <th className="px-3 py-2 text-left w-48 border-r border-emerald-900">WEIGHT (KG)</th>
-                    <th className="px-3 py-2 text-left w-48 border-r border-emerald-900">CHANGE (KG)</th>
-                    <th className="px-3 py-2 text-left">DAILY GAIN (G)</th>
+                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] font-bold text-white">NO</th>
+                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                    <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">WEIGHT (KG)</th>
+                    <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">CHANGE (KG)</th>
+                    <th className="px-3 py-2 text-left font-bold text-white">DAILY GAIN (G)</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="bg-white">
                   {Array.from({ length: weightRowsCount }).map((_, idx) => {
                     const rec = weightRecordHistory[idx];
                     return (
-                      <tr key={idx} className="border-b border-slate-300 hover:bg-slate-50/60">
+                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                         <td className="px-3 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                           {rec ? rec.no : ''}
                         </td>
@@ -1415,24 +1460,43 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse border border-slate-300">
-                <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+            <div className="md:hidden print:hidden space-y-2">
+              {goatHealthRecords.length === 0 ? (
+                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No health records</div>
+              ) : (
+                goatHealthRecords.map(rec => (
+                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                      {renderHealthTypeBadge(rec.type)}
+                    </div>
+                    <div className="font-medium text-slate-800">{rec.details}</div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                      <span>Dose: {rec.dose || '—'} · Vet: {rec.vet || '—'}</span>
+                      <span className="font-mono">{rec.nextDue || '—'}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+              <table className="w-full text-xs border-collapse">
+                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-2.5 py-2 text-center w-10 border-r border-emerald-900">NO</th>
-                    <th className="px-3 py-2 text-left w-32 border-r border-emerald-900">DATE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">TYPE</th>
-                    <th className="px-3 py-2 text-left border-r border-emerald-900">DETAILS / MEDICINE</th>
-                    <th className="px-3 py-2 text-left w-24 border-r border-emerald-900">DOSE</th>
-                    <th className="px-3 py-2 text-left w-28 border-r border-emerald-900">VET</th>
-                    <th className="px-3 py-2 text-left w-32">NEXT DUE / END</th>
+                    <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                    <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">TYPE</th>
+                    <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / MEDICINE</th>
+                    <th className="px-3 py-2 text-left w-24 border-r border-[#0B5643] font-bold text-white">DOSE</th>
+                    <th className="px-3 py-2 text-left w-28 border-r border-[#0B5643] font-bold text-white">VET</th>
+                    <th className="px-3 py-2 text-left w-32 font-bold text-white">NEXT DUE / END</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="bg-white">
                   {Array.from({ length: healthRowsCount }).map((_, idx) => {
                     const rec = goatHealthRecords[idx];
                     return (
-                      <tr key={idx} className="border-b border-slate-300 hover:bg-slate-50/60">
+                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                         <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                           {rec ? rec.no : ''}
                         </td>
@@ -1488,23 +1552,52 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse border border-slate-300">
-                <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+            <div className="md:hidden print:hidden space-y-2">
+              {goatBreedingRecords.length === 0 ? (
+                <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No breeding records</div>
+              ) : (
+                goatBreedingRecords.map(rec => (
+                  <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-slate-600">#{rec.no} · {rec.date}</span>
+                      {renderBreedingStageBadge(rec.stage)}
+                    </div>
+                    <div className="text-slate-800 font-medium">
+                      Partner:{' '}
+                      {rec.partnerTag !== '—' && onSelectGoatByTag ? (
+                        <button type="button" onClick={() => onSelectGoatByTag(rec.partnerTag)} className="font-mono font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                          <span>{rec.partnerTag}</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                        </button>
+                      ) : (
+                        <span className="font-mono">{rec.partnerTag}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                      <span>{rec.details || '—'}</span>
+                      <span className="font-mono">Due: {rec.expectedKidding || '—'}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+              <table className="w-full text-xs border-collapse">
+                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-2.5 py-2 text-center w-10 border-r border-emerald-900">NO</th>
-                    <th className="px-3 py-2 text-left w-32 border-r border-emerald-900">DATE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">STAGE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">PARTNER TAG</th>
-                    <th className="px-3 py-2 text-left border-r border-emerald-900">DETAILS / RESULT</th>
-                    <th className="px-3 py-2 text-left w-40">EXPECTED KIDDING</th>
+                    <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                    <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">STAGE</th>
+                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">PARTNER TAG</th>
+                    <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / RESULT</th>
+                    <th className="px-3 py-2 text-left w-40 font-bold text-white">EXPECTED KIDDING</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="bg-white">
                   {Array.from({ length: breedingRowsCount }).map((_, idx) => {
                     const rec = goatBreedingRecords[idx];
                     return (
-                      <tr key={idx} className="border-b border-slate-300 hover:bg-slate-50/60">
+                      <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                         <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                           {rec ? rec.no : ''}
                         </td>
@@ -1550,23 +1643,48 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <h4 className="text-xs font-semibold text-slate-700 mb-1.5">
                 Kids born
               </h4>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse border border-slate-300">
-                  <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+              <div className="md:hidden print:hidden space-y-2">
+                {allOffspringList.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-400 text-center">No offspring recorded</div>
+                ) : (
+                  allOffspringList.map(rec => (
+                    <div key={rec.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        {onSelectGoatByTag ? (
+                          <button type="button" onClick={() => onSelectGoatByTag(rec.kidTag)} className="font-mono font-bold text-emerald-800 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                            <span>#{rec.kidTag}</span>
+                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                          </button>
+                        ) : (
+                          <span className="font-mono font-bold text-emerald-800">#{rec.kidTag}</span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">{rec.status}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>{rec.sex} · {rec.birthWeight}</span>
+                        <span className="font-mono">{rec.date}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-2.5 py-2 text-center w-10 border-r border-emerald-900">NO</th>
-                      <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
-                      <th className="px-3 py-2 text-left w-44 border-r border-emerald-900">KID TAG</th>
-                      <th className="px-3 py-2 text-left w-32 border-r border-emerald-900">SEX</th>
-                      <th className="px-3 py-2 text-left w-44 border-r border-emerald-900">BIRTH WEIGHT</th>
-                      <th className="px-3 py-2 text-left">STATUS</th>
+                      <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                      <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                      <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">KID TAG</th>
+                      <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">SEX</th>
+                      <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">BIRTH WEIGHT</th>
+                      <th className="px-3 py-2 text-left font-bold text-white">STATUS</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="bg-white">
                     {Array.from({ length: kidsRowsCount }).map((_, idx) => {
                       const rec = allOffspringList[idx];
                       return (
-                        <tr key={idx} className="border-b border-slate-300 hover:bg-slate-50/60">
+                        <tr key={idx} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                           <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                             {rec ? rec.no : ''}
                           </td>
@@ -1636,21 +1754,35 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
                 MILK PRODUCTION RECORD
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse border border-slate-300">
-                  <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
+              <div className="md:hidden print:hidden space-y-2">
+                {goatMilkRecords.map(m => (
+                  <div key={m.no} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-slate-600">#{m.no} · {m.date}</span>
+                      <span className="font-bold text-emerald-700">{m.total}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>AM: {m.morning} · PM: {m.evening}</span>
+                      <span>{m.recordedBy}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible border border-slate-300">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-2.5 py-2 text-center w-10 border-r border-emerald-900">NO</th>
-                      <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-emerald-900">MORNING (L)</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-emerald-900">EVENING (L)</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-emerald-900">TOTAL (L)</th>
-                      <th className="px-3 py-2 text-left">RECORDED BY</th>
+                      <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
+                      <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
+                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">MORNING (L)</th>
+                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">EVENING (L)</th>
+                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">TOTAL (L)</th>
+                      <th className="px-3 py-2 text-left font-bold text-white">RECORDED BY</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {goatMilkRecords.map((m) => (
-                      <tr key={m.no} className="border-b border-slate-300 hover:bg-slate-50/60">
+                  <tbody className="bg-white">
+                    {goatMilkRecords.map((m, idx) => (
+                      <tr key={m.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
                         <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                           {m.no}
                         </td>

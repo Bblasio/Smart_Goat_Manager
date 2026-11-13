@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
@@ -39,6 +39,7 @@ interface QuarantineMonitorWidgetProps {
   onNavigateToHealth?: () => void;
   onNavigateToRecords?: () => void;
   onBack?: () => void;
+  initialGoatTag?: string;
 }
 
 export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = ({
@@ -46,13 +47,16 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   onNavigateToHealth,
   onNavigateToRecords,
   onBack,
+  initialGoatTag,
 }) => {
   const {
     goats,
     sales,
     quarantineRecords,
     releaseGoatFromQuarantine,
+    bulkReleaseFromQuarantine,
     updateQuarantineRoutine,
+    bulkUpdateQuarantineRoutines,
     updateGoat,
     user,
     activeStaffUser,
@@ -60,6 +64,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   } = useFarm();
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
+
+  const canPerformBulkAction = activeRole === 'Vet' || activeRole === 'Owner';
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,8 +75,22 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
   // Modals State
   const [isIsolateModalOpen, setIsIsolateModalOpen] = useState(false);
-  const [selectedGoatForTasks, setSelectedGoatForTasks] = useState<GoatRecord | null>(null);
+  const [selectedTaskGoatId, setSelectedTaskGoatId] = useState<string | null>(null);
   const [selectedGoatForClearance, setSelectedGoatForClearance] = useState<GoatRecord | null>(null);
+
+  // Bulk Action Selection & Modals State (Owner & Vet)
+  const [selectedGoatIds, setSelectedGoatIds] = useState<string[]>([]);
+  const [isBulkRoutineModalOpen, setIsBulkRoutineModalOpen] = useState(false);
+  const [bulkRoutineIds, setBulkRoutineIds] = useState<string[]>([]);
+  const [bulkActionCompleted, setBulkActionCompleted] = useState<boolean>(true);
+  const [bulkRoutineNotes, setBulkRoutineNotes] = useState<string>('');
+  const [isSubmittingBulkRoutine, setIsSubmittingBulkRoutine] = useState(false);
+
+  const [isBulkClearanceModalOpen, setIsBulkClearanceModalOpen] = useState(false);
+  const [bulkClearancePen, setBulkClearancePen] = useState<string>('Main General Herd Pen');
+  const [bulkClearanceExaminer, setBulkClearanceExaminer] = useState<string>('');
+  const [bulkClearanceNotes, setBulkClearanceNotes] = useState<string>('');
+  const [isSubmittingBulkClearance, setIsSubmittingBulkClearance] = useState(false);
 
   // Clearance confirmation form state
   const [clearanceTargetGroup, setClearanceTargetGroup] = useState<string>('A');
@@ -84,47 +104,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     user?.owner_name ||
     activeStaffUser?.full_name ||
     (activeRole === 'Owner' ? 'Farm Owner' : activeRole === 'Vet' ? 'Veterinary Officer' : 'Farm Staff');
-
-  // Keep selectedGoatForTasks in sync with live goats updates from context (dismiss if sold/deceased)
-  React.useEffect(() => {
-    if (selectedGoatForTasks) {
-      const selClean = (selectedGoatForTasks.tag_number || '').toUpperCase().trim().replace(/^#/, '');
-      const refreshed = goats.find(
-        g =>
-          g.id === selectedGoatForTasks.id ||
-          (g.tag_number || '').toUpperCase().trim().replace(/^#/, '') === selClean
-      );
-      if (refreshed) {
-        const isSoldOrDead =
-          refreshed.status === 'Sold' ||
-          refreshed.status === 'Dead' ||
-          refreshed.status === 'Deceased' ||
-          Boolean(refreshed.death_date) ||
-          sales.some(s => {
-            const sid = (s.goat_id || '').toUpperCase().trim().replace(/^#/, '');
-            const stid = ((s as any).tag_number || '').toUpperCase().trim().replace(/^#/, '');
-            return sid === selClean || sid === (refreshed.id || '').toUpperCase().trim() || stid === selClean;
-          });
-
-        if (isSoldOrDead) {
-          setSelectedGoatForTasks(null);
-          return;
-        }
-
-        setSelectedGoatForTasks(prev => {
-          if (!prev) return refreshed;
-          return {
-            ...refreshed,
-            status: 'Quarantine',
-            quarantine_routines:
-              ensureArray(refreshed.quarantine_routines).length > 0
-                ? refreshed.quarantine_routines
-                : prev.quarantine_routines,
-          };
-        });
-      }
-    }
-  }, [goats, sales]);
 
   // Strictly real quarantined goats from farm database (NO PREPOPULATED DUMMY DATA)
   // Any animal sold: they are NOT supposed to be on the quarantine list even if they haven't finished activities
@@ -173,6 +152,12 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       return true;
     });
   }, [goats, quarantineRecords, sales]);
+
+  // Live selected goat for individual task modal (always reflects up-to-date goats & quarantineRecords)
+  const selectedGoatForTasks = useMemo(() => {
+    if (!selectedTaskGoatId) return null;
+    return activeQuarantineGoats.find(g => g.id === selectedTaskGoatId) || null;
+  }, [selectedTaskGoatId, activeQuarantineGoats]);
 
   // Helper to extract quarantine details, pen, 30-day timeline, routines and progress for a goat
   const getGoatQuarantineInfo = (goat: GoatRecord) => {
@@ -272,7 +257,161 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
       return true;
     });
-  }, [activeQuarantineGoats, searchQuery, statusFilter, penFilter]);
+  }, [activeQuarantineGoats, quarantineRecords, searchQuery, statusFilter, penFilter]);
+
+  const [isolateDefaultTag, setIsolateDefaultTag] = useState<string>('');
+
+  // Auto-open quarantine management or isolation modal when navigated with initialGoatTag
+  useEffect(() => {
+    if (!initialGoatTag) return;
+    const clean = initialGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    const matchInQuarantine = activeQuarantineGoats.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean
+    );
+    if (matchInQuarantine) {
+      setSearchQuery(clean);
+      setSelectedTaskGoatId(matchInQuarantine.id);
+    } else {
+      setIsolateDefaultTag(clean);
+      setIsIsolateModalOpen(true);
+    }
+  }, [initialGoatTag]);
+
+  // Bulk selection helpers (Owner & Vet)
+  const effectiveSelectedIds = useMemo(() => {
+    const activeSet = new Set(activeQuarantineGoats.map(g => g.id));
+    return selectedGoatIds.filter(id => activeSet.has(id));
+  }, [selectedGoatIds, activeQuarantineGoats]);
+
+  const selectedGoatsList = useMemo(() => {
+    const selSet = new Set(effectiveSelectedIds);
+    return activeQuarantineGoats.filter(g => selSet.has(g.id));
+  }, [activeQuarantineGoats, effectiveSelectedIds]);
+
+  const readySelectedGoats = useMemo(() => {
+    return selectedGoatsList.filter(g => getGoatQuarantineInfo(g).isAllCompleted);
+  }, [selectedGoatsList, quarantineRecords]);
+
+  const allFilteredSelected =
+    filteredGoats.length > 0 && filteredGoats.every(g => effectiveSelectedIds.includes(g.id));
+
+  const toggleSelectGoat = (goatId: string) => {
+    setSelectedGoatIds(prev =>
+      prev.includes(goatId) ? prev.filter(id => id !== goatId) : [...prev, goatId]
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    const visibleIds = filteredGoats.map(g => g.id);
+    if (allFilteredSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedGoatIds(prev => prev.filter(id => !visibleSet.has(id)));
+    } else {
+      setSelectedGoatIds(prev => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const handleOpenBulkRoutineModal = () => {
+    if (effectiveSelectedIds.length === 0) {
+      const targets = filteredGoats.length > 0 ? filteredGoats : activeQuarantineGoats;
+      if (targets.length === 0) return;
+      setSelectedGoatIds(targets.map(g => g.id));
+    }
+    setBulkRoutineIds([]);
+    setBulkActionCompleted(true);
+    setBulkRoutineNotes('');
+    setIsBulkRoutineModalOpen(true);
+  };
+
+  const toggleBulkRoutineId = (routineId: string) => {
+    setBulkRoutineIds(prev =>
+      prev.includes(routineId) ? prev.filter(id => id !== routineId) : [...prev, routineId]
+    );
+  };
+
+  const handleSubmitBulkRoutines = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedGoatsList.length === 0 || bulkRoutineIds.length === 0) {
+      showToast('Select at least one animal and one quarantine routine.', 'warning');
+      return;
+    }
+
+    setIsSubmittingBulkRoutine(true);
+    try {
+      const targetIds = selectedGoatsList.map(g => g.id);
+      await runWithLoading(
+        () =>
+          bulkUpdateQuarantineRoutines(
+            targetIds,
+            bulkRoutineIds,
+            bulkActionCompleted,
+            currentUserName,
+            bulkRoutineNotes.trim() || undefined
+          ),
+        `Updating ${bulkRoutineIds.length} ${bulkRoutineIds.length === 1 ? 'routine' : 'routines'} for ${targetIds.length} ${targetIds.length === 1 ? 'animal' : 'animals'}...`,
+        'Recording 30-day quarantine protocol'
+      );
+
+      showToast(
+        `${bulkActionCompleted ? 'Recorded' : 'Reverted'} ${bulkRoutineIds.length} ${bulkRoutineIds.length === 1 ? 'routine' : 'routines'} for ${targetIds.length} ${targetIds.length === 1 ? 'animal' : 'animals'}.`,
+        'success'
+      );
+      setIsBulkRoutineModalOpen(false);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to apply bulk quarantine update.', 'error');
+    } finally {
+      setIsSubmittingBulkRoutine(false);
+    }
+  };
+
+  const handleOpenBulkClearanceModal = () => {
+    if (readySelectedGoats.length === 0) {
+      showToast('Only animals with all 6 routines completed can be cleared to herd.', 'warning');
+      return;
+    }
+    setBulkClearancePen('Main General Herd Pen');
+    setBulkClearanceExaminer(currentUserName);
+    setBulkClearanceNotes('');
+    setIsBulkClearanceModalOpen(true);
+  };
+
+  const handleConfirmBulkClearance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (readySelectedGoats.length === 0) return;
+
+    setIsSubmittingBulkClearance(true);
+    try {
+      const items = readySelectedGoats.map(goat => {
+        const info = getGoatQuarantineInfo(goat);
+        return {
+          quarantineId: info.matchingRecord?.id,
+          goatId: goat.id,
+          goatTag: goat.tag_number,
+          targetGroup: goat.group || info.matchingRecord?.group || info.group || 'A',
+          examiner: bulkClearanceExaminer.trim() || currentUserName,
+          targetPen: bulkClearancePen.trim() || 'Main General Herd Pen',
+          notes: bulkClearanceNotes.trim() || undefined,
+        };
+      });
+
+      await runWithLoading(
+        () => bulkReleaseFromQuarantine(items),
+        `Clearing ${items.length} ${items.length === 1 ? 'animal' : 'animals'} to General Herd...`,
+        'Biosecurity 30-day isolation completed'
+      );
+
+      showToast(
+        `Cleared ${items.length} ${items.length === 1 ? 'animal' : 'animals'} from quarantine to General Herd.`,
+        'success'
+      );
+      setIsBulkClearanceModalOpen(false);
+      setSelectedGoatIds([]);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to execute bulk herd clearance.', 'error');
+    } finally {
+      setIsSubmittingBulkClearance(false);
+    }
+  };
 
   // Strictly Real Stat Card Counts
   const totalInQuarantine = activeQuarantineGoats.length;
@@ -280,42 +419,18 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
   // Handler: Tap routine checkbox to toggle completion
   // CRITICAL REQUIREMENT: DOES NOT MOVE THE ANIMAL TO HERD!
-  const handleToggleRoutine = async (goatTag: string, routineId: string, currentCompleted: boolean) => {
+  const handleToggleRoutine = async (goatIdOrTag: string, routineId: string, currentCompleted: boolean) => {
     try {
-      const cleanTarget = (goatTag || '').trim().toUpperCase().replace(/^#/, '');
+      const cleanTarget = (goatIdOrTag || '').trim().toUpperCase().replace(/^#/, '');
       await runWithLoading(
-        () => updateQuarantineRoutine(goatTag, routineId, !currentCompleted),
+        () => updateQuarantineRoutine(goatIdOrTag, routineId, !currentCompleted),
         !currentCompleted ? `Recording Routine for #${cleanTarget}...` : `Updating Routine for #${cleanTarget}...`,
         'Updating 30-day quarantine biosecurity ledger'
       );
 
-      // If viewing in modal, update modal state immediately using full routine list
-      if (selectedGoatForTasks) {
-        const selClean = (selectedGoatForTasks.tag_number || '').trim().toUpperCase().replace(/^#/, '');
-        if (selClean === cleanTarget || selectedGoatForTasks.id === goatTag) {
-          const info = getGoatQuarantineInfo(selectedGoatForTasks);
-          const updatedRoutines = info.routines.map(r => {
-            if (r.id === routineId) {
-              return {
-                ...r,
-                completed: !currentCompleted,
-                completed_date: !currentCompleted ? new Date().toISOString().split('T')[0] : undefined,
-                administered_by: !currentCompleted ? currentUserName : undefined,
-              };
-            }
-            return r;
-          });
-          setSelectedGoatForTasks({
-            ...selectedGoatForTasks,
-            status: 'Quarantine', // Strictly maintain Quarantine status
-            quarantine_routines: updatedRoutines,
-          });
-        }
-      }
-
       showToast(
         !currentCompleted
-          ? `Routine marked complete for #${cleanTarget} (Quarantine status maintained)`
+          ? `Routine marked complete for #${cleanTarget}`
           : `Routine marked pending for #${cleanTarget}`,
         'info'
       );
@@ -354,13 +469,6 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           const targetGroup = selectedGoatForClearance.group || clearanceTargetGroup || 'A';
           const recId = info.matchingRecord?.id || 'temp-' + selectedGoatForClearance.id;
           await releaseGoatFromQuarantine(recId, tag, targetGroup);
-
-          // Ensure goat record is updated to Active status in herd registry
-          await updateGoat(selectedGoatForClearance.id, {
-            status: 'Active',
-            quarantine_start_date: undefined,
-            group: targetGroup,
-          });
         },
         `Clearing Goat #${tag} to General Herd...`,
         `Biosecurity 30-day isolation completed; Group ${selectedGoatForClearance.group || clearanceTargetGroup || 'A'}`
@@ -372,8 +480,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       );
 
       setSelectedGoatForClearance(null);
-      if (selectedGoatForTasks?.tag_number.toUpperCase() === tag.toUpperCase()) {
-        setSelectedGoatForTasks(null);
+      if (selectedGoatForTasks?.id === selectedGoatForClearance.id) {
+        setSelectedTaskGoatId(null);
       }
     } catch (err: any) {
       showToast(err?.message || 'Failed to clear goat to herd.', 'error');
@@ -404,9 +512,23 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           </h1>
         </div>
 
-        {/* Quick Action to Isolate Animal (Hidden on Vet side to use WhatsApp-style Floating Action Button) */}
-        {activeRole !== 'Vet' && (
-          <div className="flex items-center gap-2">
+        {/* Quick Actions: Bulk Action (Owner & Vet) + Isolate Animal (Owner) */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {canPerformBulkAction && activeQuarantineGoats.length > 0 && (
+            <button
+              type="button"
+              id="btn-bulk-action-quarantine"
+              onClick={handleOpenBulkRoutineModal}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] dark:border-emerald-500 text-[#0F4C3A] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              <span>
+                Bulk Action{effectiveSelectedIds.length > 0 ? ` (${effectiveSelectedIds.length})` : ''}
+              </span>
+            </button>
+          )}
+
+          {activeRole !== 'Vet' && (
             <button
               type="button"
               id="btn-isolate-animal-hub"
@@ -416,8 +538,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               <ShieldAlert className="w-4 h-4 text-white" />
               <span>+ Isolate Animal</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -573,6 +695,45 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             )}
           </div>
 
+          {/* BULK ACTION BAR (Shown when 1+ animals selected by Owner or Vet) */}
+          {canPerformBulkAction && effectiveSelectedIds.length > 0 && (
+            <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-lg bg-[#0F4C3A] text-white text-xs font-bold font-mono">
+                  {effectiveSelectedIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGoatIds([])}
+                  className="text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer px-2 py-1 rounded-lg hover:bg-white/60 dark:hover:bg-stone-800/60"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Clear</span>
+                </button>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleOpenBulkRoutineModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  <span>Perform Routines</span>
+                </button>
+                {readySelectedGoats.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenBulkClearanceModal}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Clear to Herd ({readySelectedGoats.length})</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* MAIN RECORD DISPLAY: Responsive Mobile Cards (sm:hidden) + Desktop Table (hidden sm:block) */}
           <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-2xs">
             {activeQuarantineGoats.length === 0 ? (
@@ -622,10 +783,27 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               </div>
             ) : (
               <>
-                {/* 1. MOBILE RESPONSIVE CARDS VIEW (Under 640px) */}
-                <div className="sm:hidden divide-y divide-stone-200/80 dark:divide-stone-800">
+                {/* 1. MOBILE RESPONSIVE CARDS VIEW (Under 768px) */}
+                <div className="md:hidden divide-y divide-stone-200/80 dark:divide-stone-800">
+                  {canPerformBulkAction && filteredGoats.length > 0 && (
+                    <div className="px-4 py-2.5 bg-emerald-50/80 dark:bg-emerald-950/50 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={toggleSelectAllFiltered}
+                        className="inline-flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200 cursor-pointer"
+                      >
+                        {allFilteredSelected ? (
+                          <CheckSquare className="w-4 h-4 text-[#0F4C3A] dark:text-emerald-400" />
+                        ) : (
+                          <Square className="w-4 h-4 text-stone-400" />
+                        )}
+                        <span>{allFilteredSelected ? 'Deselect All' : `Select All (${filteredGoats.length})`}</span>
+                      </button>
+                    </div>
+                  )}
                   {filteredGoats.map(goat => {
                     const info = getGoatQuarantineInfo(goat);
+                    const isSelected = effectiveSelectedIds.includes(goat.id);
                     const photoSrc =
                       goat.photo_url ||
                       (goat.gender === 'Male'
@@ -633,9 +811,23 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                         : 'https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=160&q=80');
 
                     return (
-                      <div key={goat.id} className="p-4 space-y-3 bg-white dark:bg-stone-900">
+                      <div key={goat.id} className={`p-4 space-y-3 ${isSelected ? 'bg-emerald-50/40 dark:bg-emerald-950/25' : 'bg-white dark:bg-stone-900'}`}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-3">
+                            {canPerformBulkAction && (
+                              <button
+                                type="button"
+                                onClick={() => toggleSelectGoat(goat.id)}
+                                aria-label={`Select ${goat.tag_number}`}
+                                className="p-0.5 text-stone-500 hover:text-[#0F4C3A] cursor-pointer shrink-0"
+                              >
+                                {isSelected ? (
+                                  <CheckSquare className="w-5 h-5 text-[#0F4C3A] dark:text-emerald-400" />
+                                ) : (
+                                  <Square className="w-5 h-5 text-stone-400" />
+                                )}
+                              </button>
+                            )}
                             <img
                               src={photoSrc}
                               alt={goat.tag_number}
@@ -716,7 +908,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setSelectedGoatForTasks(goat)}
+                              onClick={() => setSelectedTaskGoatId(goat.id)}
                               className="w-full py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                             >
                               <span>Action</span>
@@ -729,22 +921,39 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                   })}
                 </div>
 
-                {/* 2. DESKTOP / TABLET TABLE VIEW (640px and above) */}
-                <div className="hidden sm:block overflow-x-auto">
+                {/* 2. DESKTOP / TABLET TABLE VIEW (768px and above) */}
+                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
                   <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                    <thead>
-                      <tr className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
-                        <th className="py-3.5 px-5">Animal</th>
-                        <th className="py-3.5 px-5">Group</th>
-                        <th className="py-3.5 px-5">Details</th>
-                        <th className="py-3.5 px-5">Routines Progress</th>
-                        <th className="py-3.5 px-5">Status</th>
-                        <th className="py-3.5 px-5 text-right sm:text-left">Actions</th>
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
+                      <tr className="bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                        {canPerformBulkAction && (
+                          <th className="py-3.5 pl-4 pr-2 w-10 text-white font-bold">
+                            <button
+                              type="button"
+                              onClick={toggleSelectAllFiltered}
+                              aria-label="Select all visible animals"
+                              className="p-0.5 flex items-center justify-center cursor-pointer"
+                            >
+                              {allFilteredSelected ? (
+                                <CheckSquare className="w-4 h-4 text-white" />
+                              ) : (
+                                <Square className="w-4 h-4 text-white/85" />
+                              )}
+                            </button>
+                          </th>
+                        )}
+                        <th className="py-3.5 px-5 text-white font-bold">Animal</th>
+                        <th className="py-3.5 px-5 text-white font-bold">Group</th>
+                        <th className="py-3.5 px-5 text-white font-bold">Details</th>
+                        <th className="py-3.5 px-5 text-white font-bold">Routines Progress</th>
+                        <th className="py-3.5 px-5 text-white font-bold">Status</th>
+                        <th className="py-3.5 px-5 text-right sm:text-left text-white font-bold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100/80 dark:divide-emerald-900/40">
-                      {filteredGoats.map(goat => {
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/80 dark:divide-emerald-900/40">
+                      {filteredGoats.map((goat, rowIdx) => {
                         const info = getGoatQuarantineInfo(goat);
+                        const isSelected = effectiveSelectedIds.includes(goat.id);
                         const photoSrc =
                           goat.photo_url ||
                           (goat.gender === 'Male'
@@ -754,8 +963,30 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                         return (
                           <tr
                             key={goat.id}
-                            className="hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors"
+                            className={`transition-colors ${
+                              isSelected
+                                ? 'bg-emerald-50/75 dark:bg-emerald-950/45'
+                                : rowIdx % 2 === 1
+                                ? 'bg-[#F4FBF8] dark:bg-[#101B16] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35'
+                                : 'bg-white dark:bg-[#131F1A] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35'
+                            }`}
                           >
+                            {canPerformBulkAction && (
+                              <td className="py-4 pl-4 pr-2 w-10">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSelectGoat(goat.id)}
+                                  aria-label={`Select ${goat.tag_number}`}
+                                  className="p-0.5 flex items-center justify-center cursor-pointer"
+                                >
+                                  {isSelected ? (
+                                    <CheckSquare className="w-4 h-4 text-[#0F4C3A] dark:text-emerald-400" />
+                                  ) : (
+                                    <Square className="w-4 h-4 text-stone-400 hover:text-stone-600" />
+                                  )}
+                                </button>
+                              </td>
+                            )}
                             {/* Column 1: Animal */}
                             <td className="py-4 px-5">
                               <div className="flex items-center gap-3">
@@ -859,7 +1090,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                                 <button
                                   type="button"
                                   id={`btn-view-tasks-${goat.id}`}
-                                  onClick={() => setSelectedGoatForTasks(goat)}
+                                  onClick={() => setSelectedTaskGoatId(goat.id)}
                                   className="inline-flex items-center gap-1 px-4 py-2 bg-[#0F4C3A] hover:bg-[#0B3A2C] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
                                 >
                                   <span>Action</span>
@@ -926,7 +1157,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedGoatForTasks(null)}
+                onClick={() => setSelectedTaskGoatId(null)}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1007,7 +1238,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             key={routine.id}
                             onClick={() =>
                               handleToggleRoutine(
-                                selectedGoatForTasks.tag_number,
+                                selectedGoatForTasks.id,
                                 routine.id,
                                 routine.completed
                               )
@@ -1066,7 +1297,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             <div className="p-4 bg-stone-50 dark:bg-stone-850/80 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedGoatForTasks(null)}
+                onClick={() => setSelectedTaskGoatId(null)}
                 className="px-4 py-2 text-stone-600 dark:text-stone-400 hover:text-stone-900 font-semibold text-xs cursor-pointer"
               >
                 Close
@@ -1242,11 +1473,295 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       )}
 
       {/* ========================================================================= */}
+      {/* 5B. MODAL: BULK QUARANTINE ROUTINES ACTION (OWNER & VET)                  */}
+      {/* ========================================================================= */}
+      {isBulkRoutineModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in select-none">
+          <div
+            className="w-full max-w-xl bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-5 bg-gradient-to-r from-[#0F4C3A] to-[#146B52] text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center">
+                  <Layers className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">
+                    Bulk Quarantine Actions
+                  </h3>
+                  <p className="text-xs text-white/80">
+                    {selectedGoatsList.length} {selectedGoatsList.length === 1 ? 'animal' : 'animals'} selected
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBulkRoutineModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitBulkRoutines} className="p-5 overflow-y-auto space-y-4 text-xs">
+              {/* Selected Animals Chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {selectedGoatsList.map(g => (
+                  <span
+                    key={g.id}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
+                  >
+                    <span>{g.tag_number.replace(/^#+/, '')}</span>
+                    {selectedGoatsList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSelectGoat(g.id)}
+                        className="text-emerald-700 hover:text-rose-600 cursor-pointer"
+                        aria-label={`Remove ${g.tag_number}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+
+              {/* Action Mode Toggle */}
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-stone-100 dark:bg-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setBulkActionCompleted(true)}
+                  className={`py-2 rounded-lg font-bold transition-colors cursor-pointer ${
+                    bulkActionCompleted
+                      ? 'bg-[#0F4C3A] text-white shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-300'
+                  }`}
+                >
+                  Mark Complete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkActionCompleted(false)}
+                  className={`py-2 rounded-lg font-bold transition-colors cursor-pointer ${
+                    !bulkActionCompleted
+                      ? 'bg-amber-600 text-white shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-300'
+                  }`}
+                >
+                  Mark Pending
+                </button>
+              </div>
+
+              {/* Routines Selection */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-stone-800 dark:text-stone-200">
+                    Select Routines ({bulkRoutineIds.length}/6)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBulkRoutineIds(
+                        bulkRoutineIds.length === DEFAULT_QUARANTINE_ROUTINES.length
+                          ? []
+                          : DEFAULT_QUARANTINE_ROUTINES.map(r => r.id)
+                      )
+                    }
+                    className="text-xs font-bold text-[#0F4C3A] dark:text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    {bulkRoutineIds.length === DEFAULT_QUARANTINE_ROUTINES.length ? 'Clear All' : 'Select All 6'}
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {DEFAULT_QUARANTINE_ROUTINES.map(routine => {
+                    const checked = bulkRoutineIds.includes(routine.id);
+                    return (
+                      <div
+                        key={routine.id}
+                        onClick={() => toggleBulkRoutineId(routine.id)}
+                        className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                          checked
+                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100'
+                            : 'bg-white dark:bg-stone-850 border-stone-200 dark:border-stone-750 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {checked ? (
+                            <CheckSquare className="w-5 h-5 text-[#0F4C3A] dark:text-emerald-400 shrink-0" />
+                          ) : (
+                            <Square className="w-5 h-5 text-stone-400 shrink-0" />
+                          )}
+                          <span className="font-semibold">{routine.name}</span>
+                        </div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 shrink-0">
+                          Day {routine.dayOffset}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Optional Notes */}
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Clinical Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={bulkRoutineNotes}
+                  onChange={e => setBulkRoutineNotes(e.target.value)}
+                  placeholder="Batch ID, dosage, or remarks"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkRoutineModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingBulkRoutine || bulkRoutineIds.length === 0 || selectedGoatsList.length === 0}
+                  className="px-5 py-2.5 rounded-xl bg-[#0F4C3A] hover:bg-[#0B3A2C] disabled:opacity-50 text-white font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-white" />
+                  <span>
+                    {isSubmittingBulkRoutine
+                      ? 'Saving...'
+                      : `Apply to ${selectedGoatsList.length} ${selectedGoatsList.length === 1 ? 'Animal' : 'Animals'}`}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5C. MODAL: BULK HERD CLEARANCE APPROVAL (OWNER & VET)                     */}
+      {/* ========================================================================= */}
+      {isBulkClearanceModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in select-none">
+          <div
+            className="w-full max-w-lg bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-5 bg-gradient-to-r from-emerald-700 to-teal-700 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center">
+                  <ShieldCheck className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">
+                    Bulk Herd Clearance
+                  </h3>
+                  <p className="text-xs text-white/80">
+                    {readySelectedGoats.length} {readySelectedGoats.length === 1 ? 'animal' : 'animals'} ready for release
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBulkClearanceModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmBulkClearance} className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {readySelectedGoats.map(g => (
+                  <span
+                    key={g.id}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
+                  >
+                    {g.tag_number.replace(/^#+/, '')} (Group {g.group || 'A'})
+                  </span>
+                ))}
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Target Barn / General Pen *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={bulkClearancePen}
+                  onChange={e => setBulkClearancePen(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Attending Veterinary Examiner / Staff *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={bulkClearanceExaminer}
+                  onChange={e => setBulkClearanceExaminer(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Clinical Clearance Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={bulkClearanceNotes}
+                  onChange={e => setBulkClearanceNotes(e.target.value)}
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkClearanceModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingBulkClearance}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <UserCheck className="w-4 h-4 text-white" />
+                  <span>
+                    {isSubmittingBulkClearance
+                      ? 'Releasing...'
+                      : `Confirm Clearance (${readySelectedGoats.length})`}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
       {/* 6. MODAL: QUICK QUARANTINE ACTION MODAL (+ ISOLATE ANIMAL)                */}
       {/* ========================================================================= */}
       <QuarantineActionModal
         isOpen={isIsolateModalOpen}
-        onClose={() => setIsIsolateModalOpen(false)}
+        onClose={() => {
+          setIsIsolateModalOpen(false);
+          setIsolateDefaultTag('');
+        }}
+        defaultGoatTag={isolateDefaultTag}
       />
 
       {/* WhatsApp-Style Floating Action Button for Vet Frontline */}
@@ -1254,7 +1769,10 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         <button
           type="button"
           id="btn-isolate-animal-fab"
-          onClick={() => setIsIsolateModalOpen(true)}
+          onClick={() => {
+            setIsolateDefaultTag('');
+            setIsIsolateModalOpen(true);
+          }}
           aria-label="Isolate Animal"
           title="Isolate Animal"
           className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"

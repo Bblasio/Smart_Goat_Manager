@@ -1048,66 +1048,53 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         </div>
 
         {/* Tablet and Desktop Table */}
-        <div className="hidden md:block overflow-x-auto relative">
+        <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto relative">
           <table className="w-full text-left text-sm record-table-grid min-w-[700px]">
-            <thead className={`text-xs font-bold uppercase tracking-wider border-b ${
-              mode === 'sales_only'
-                ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
-                : mode === 'expenses_only'
-                ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800'
-                : 'bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
-            }`}>
+            <thead className="sticky top-0 z-20 select-none text-xs font-bold uppercase tracking-wider border-b bg-[#0F6E56] text-white border-[#0B5643]">
               <tr>
-                <th className={`px-4 py-3 sticky left-0 z-20 min-w-[110px] ${
-                  mode === 'sales_only'
-                    ? 'bg-emerald-50 dark:bg-emerald-950'
-                    : mode === 'expenses_only'
-                    ? 'bg-rose-50 dark:bg-rose-950'
-                    : 'bg-emerald-50 dark:bg-emerald-950'
-                }`}>Date</th>
+                <th className="px-4 py-3 sticky left-0 z-30 min-w-[110px] bg-[#0F6E56] text-white font-bold">Date</th>
                 {mode !== 'sales_only' && (
-                  <th className={`px-4 py-3 sticky left-[110px] z-20 min-w-[140px] ${
-                    mode === 'expenses_only'
-                      ? 'bg-rose-50 dark:bg-rose-950'
-                      : 'bg-emerald-50 dark:bg-emerald-950'
-                  }`}>Category</th>
+                  <th className="px-4 py-3 sticky left-[110px] z-30 min-w-[140px] bg-[#0F6E56] text-white font-bold">Category</th>
                 )}
-                <th className="px-4 py-3 min-w-[180px]">
+                <th className="px-4 py-3 min-w-[180px] text-white font-bold">
                   {mode === 'sales_only' ? 'Goat / Tag' : 'Description / Item'}
                 </th>
-                <th className="px-4 py-3 min-w-[150px]">
+                <th className="px-4 py-3 min-w-[150px] text-white font-bold">
                   {mode === 'sales_only' ? 'Buyer Name' : 'Reference / Notes'}
                 </th>
                 {mode === 'sales_only' ? (
                   <>
-                    <th className="px-4 py-3 text-right min-w-[120px]">Buying Price</th>
-                    <th className="px-4 py-3 text-right min-w-[120px]">Sale Price</th>
-                    <th className="px-4 py-3 text-right min-w-[130px]">Profit / Loss</th>
+                    <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Buying Price</th>
+                    <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Sale Price</th>
+                    <th className="px-4 py-3 text-right min-w-[130px] text-white font-bold">Profit / Loss</th>
                   </>
                 ) : (
                   <>
                     {mode !== 'expenses_only' && (
-                      <th className="px-4 py-3 text-right min-w-[120px]">Inflow (Revenue)</th>
+                      <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Inflow (Revenue)</th>
                     )}
-                    <th className="px-4 py-3 text-right min-w-[120px]">
+                    <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">
                       {mode === 'expenses_only' ? 'Amount' : 'Outflow (Expense)'}
                     </th>
                   </>
                 )}
-                <th className="px-4 py-3 text-center min-w-[70px]">Actions</th>
+                <th className="px-4 py-3 text-center min-w-[70px] text-white font-bold">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-[#131F1A]">
               {filteredLedger.length > 0 ? (
-                paginatedLedger.map(entry => (
-                  <tr key={entry.id} className="group hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors">
+                paginatedLedger.map((entry, idx) => {
+                  const isEven = idx % 2 === 1;
+                  const rowBg = isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]';
+                  return (
+                  <tr key={entry.id} className={`group ${rowBg} hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors`}>
                     {/* Sticky Column 1: Date */}
-                    <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 bg-white dark:bg-[#131F1A] group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors">
+                    <td className={`px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 ${rowBg} group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors`}>
                       {entry.date || '—'}
                     </td>
                     {/* Sticky Column 2: Category (hidden in sales_only) */}
                     {mode !== 'sales_only' && (
-                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white dark:bg-[#131F1A] group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors">
+                      <td className={`px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 ${rowBg} group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors`}>
                         {getCategoryBadge(entry.category, entry.type)}
                       </td>
                     )}
@@ -1181,7 +1168,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       )}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan={mode === 'sales_only' ? 7 : 7} className="px-5 py-8 text-center text-stone-400 text-sm">

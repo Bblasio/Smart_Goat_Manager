@@ -1108,18 +1108,29 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                 Recent Activities
               </h3>
 
-              <div className="overflow-x-auto rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60">
+              <div className="md:hidden space-y-2">
+                {recentActivities.map(item => (
+                  <div key={item.id} className="p-3 rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-stone-900 dark:text-stone-100">{item.activity}</span>
+                      <span className="font-mono text-[11px] text-stone-500">{item.date}</span>
+                    </div>
+                    <p className="text-stone-600 dark:text-stone-400">{item.details}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto max-h-80 overflow-y-auto rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                     <tr>
-                      <th className="px-4 py-2.5">Date</th>
-                      <th className="px-4 py-2.5">Activity</th>
-                      <th className="px-4 py-2.5">Details</th>
+                      <th className="px-4 py-2.5 text-white font-bold">Date</th>
+                      <th className="px-4 py-2.5 text-white font-bold">Activity</th>
+                      <th className="px-4 py-2.5 text-white font-bold">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-emerald-100/80 dark:divide-emerald-900/40 text-stone-800 dark:text-stone-200">
-                    {recentActivities.map(item => (
-                      <tr key={item.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30">
+                  <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/80 dark:divide-emerald-900/40 text-stone-800 dark:text-stone-200">
+                    {recentActivities.map((item, idx) => (
+                      <tr key={item.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30`}>
                         <td className="px-4 py-2.5 font-mono text-[11px] text-stone-500">
                           {item.date}
                         </td>

@@ -2,30 +2,21 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { FarmActivity, AppView } from '../types';
 import { Pagination } from '../components/Pagination';
 import {
   Activity,
   Users,
-  ShieldCheck,
   ShieldAlert,
-  CheckSquare,
-  Stethoscope,
-  Package,
-  HeartPulse,
-  Baby,
   Clock,
   Search,
   RefreshCw,
-  Trash2,
   Download,
   Plus,
   X,
   Send,
-  User,
-  CheckCircle2,
-  FileText
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 interface ActivityLogsViewProps {
@@ -37,55 +28,26 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     farmName,
     activities,
     logActivity,
-    deleteActivity,
     refreshFromFirebase,
-    activeRole,
-    activeStaffUser,
     user,
     workers,
   } = useFarm();
 
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
-  const { confirmDelete } = useConfirmDialog();
 
-  const isAdmin =
-    (activeRole === 'Owner' || (activeRole as string) === 'Admin') &&
-    (!activeStaffUser || activeStaffUser.role === 'Owner' || (activeStaffUser.role as any) === 'Admin');
-
-  // Filters state
+  // Filters state (no category filter pills per audit table spec)
   const [searchQuery, setSearchQuery] = useState('');
-  const [actionTypeFilter, setActionTypeFilter] = useState<'all' | 'completed' | 'reported'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [userFilter, setUserFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 15;
-
-  // Helper to accurately distinguish Completed Actions vs Reported Actions
-  const getActivityActionType = (item: FarmActivity): 'completed' | 'reported' => {
-    if (item.action_type) return item.action_type;
-    const act = (item.action || '').toLowerCase();
-    const det = (item.details || '').toLowerCase();
-    const cat = item.category || '';
-
-    if (
-      act.startsWith('completed') ||
-      act.startsWith('finished') ||
-      act.startsWith('marked done') ||
-      det.includes('completed the task') ||
-      act.includes('completed the task') ||
-      (cat === 'Task' && !act.startsWith('scheduled') && !act.startsWith('reopened') && !act.startsWith('deleted'))
-    ) {
-      return 'completed';
-    }
-    return 'reported';
-  };
+  const [pageSize, setPageSize] = useState<number | 'all'>(25);
+  const [expandedMobileIds, setExpandedMobileIds] = useState<Record<string, boolean>>({});
 
   // New Log Modal
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [logAction, setLogAction] = useState('');
-  const [logCategory, setLogCategory] = useState<FarmActivity['category']>('General');
+  const [logModule, setLogModule] = useState<FarmActivity['category']>('General');
   const [logDetails, setLogDetails] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -93,68 +55,137 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, actionTypeFilter, categoryFilter, userFilter, dateFilter]);
+  }, [searchQuery, userFilter, dateFilter]);
 
-  // Format relative timestamp
-  const formatTime = (isoString?: string): string => {
+  const toggleMobileExpand = (id: string) => {
+    setExpandedMobileIds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // Format date & time cleanly (e.g. "Today, 23:12", "Yesterday, 14:05", "Nov 13, 09:30")
+  const formatDateTime = (isoString?: string): string => {
     if (!isoString) return 'Recent';
     try {
       const date = new Date(isoString);
-      const diffMs = Date.now() - date.getTime();
-      const diffMins = Math.floor(diffMs / (1000 * 60));
-      if (diffMins < 1) return 'Just now';
-      if (diffMins < 60) return `${diffMins}m ago`;
-      const diffHours = Math.floor(diffMins / 60);
-      if (diffHours < 24) return `${diffHours}h ago`;
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      if (isNaN(date.getTime())) return 'Recent';
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
+      const itemStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+      const timePart = date.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+
+      if (itemStart === todayStart) return `Today, ${timePart}`;
+      if (itemStart === yesterdayStart) return `Yesterday, ${timePart}`;
+
+      const datePart = date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      });
+      return `${datePart}, ${timePart}`;
     } catch {
       return 'Recent';
     }
   };
 
-  const getCategoryIcon = (cat: FarmActivity['category']) => {
-    switch (cat) {
-      case 'Quarantine':
-        return <ShieldAlert className="w-4 h-4 text-rose-500" />;
+  // Extract 2-character initials for circular staff avatar
+  const getInitials = (name?: string): string => {
+    const clean = (name || 'SO').trim();
+    if (!clean) return 'SO';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+  };
+
+  // Extract crisp action label & tone matching audit table screenshot
+  const getActionMeta = (item: FarmActivity): { label: string; toneClass: string } => {
+    const raw = `${item.action || ''} ${item.details || ''}`.toLowerCase();
+
+    if (raw.includes('signed in') || raw.includes('logged in') || raw.includes('login')) {
+      return { label: 'Login', toneClass: 'text-stone-500 dark:text-stone-400 italic font-medium' };
+    }
+    if (raw.includes('sold') || raw.includes('sale')) {
+      return { label: 'Sale', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-bold' };
+    }
+    if (raw.includes('quarantin') || raw.includes('isolat')) {
+      return { label: 'Quarantined', toneClass: 'text-amber-700 dark:text-amber-400 italic font-bold' };
+    }
+    if (raw.includes('reported') || raw.includes('flagged') || raw.includes('sick') || raw.includes('mortality') || raw.includes('deceased')) {
+      return { label: 'Reported', toneClass: 'text-rose-700 dark:text-rose-400 italic font-bold' };
+    }
+    if (raw.includes('completed') || raw.includes('finished') || raw.includes('marked done') || raw.includes('cleared') || raw.includes('discharged') || raw.includes('recovered') || item.action_type === 'completed') {
+      return { label: 'Completed', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-bold' };
+    }
+    if (raw.includes('added') || raw.includes('created') || raw.includes('registered') || raw.includes('recorded') || raw.includes('logged')) {
+      return { label: 'Recorded', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-semibold' };
+    }
+    if (raw.includes('updated') || raw.includes('edited') || raw.includes('examined') || raw.includes('treated') || raw.includes('marked')) {
+      return { label: 'Updated', toneClass: 'text-stone-600 dark:text-stone-300 italic font-medium' };
+    }
+    if (raw.includes('vaccinated') || raw.includes('administered')) {
+      return { label: 'Administered', toneClass: 'text-teal-700 dark:text-teal-400 italic font-semibold' };
+    }
+    if (raw.includes('deleted') || raw.includes('removed')) {
+      return { label: 'Removed', toneClass: 'text-rose-600 dark:text-rose-400 italic font-medium' };
+    }
+
+    const firstWord = (item.action || 'Logged').trim().split(/\s+/)[0] || 'Logged';
+    return {
+      label: firstWord.replace(/[^a-zA-Z0-9-]/g, '') || 'Logged',
+      toneClass: 'text-stone-600 dark:text-stone-300 italic font-medium',
+    };
+  };
+
+  // Map internal record to clean Module name
+  const getModuleName = (item: FarmActivity): string => {
+    const raw = `${item.action || ''} ${item.details || ''}`.toLowerCase();
+    if (raw.includes('signed in') || raw.includes('logged in') || raw.includes('login')) {
+      return 'Authentication';
+    }
+    if (raw.includes('sold') || raw.includes('sale')) {
+      return 'Sales & Revenue';
+    }
+    if (raw.includes('expense') || raw.includes('payment') || raw.includes('paid')) {
+      return 'Expenses';
+    }
+    switch (item.category) {
       case 'Task':
-        return <CheckSquare className="w-4 h-4 text-emerald-500" />;
+        return 'Tasks';
       case 'Health':
-        return <Stethoscope className="w-4 h-4 text-teal-600" />;
+        return 'Health Care';
       case 'Feed':
-        return <Package className="w-4 h-4 text-amber-500" />;
-      case 'Mortality':
-        return <HeartPulse className="w-4 h-4 text-rose-600" />;
+        return 'Feed & Inventory';
       case 'Breeding':
-        return <Baby className="w-4 h-4 text-emerald-600" />;
+        return 'Breeding';
+      case 'Quarantine':
+        return 'Quarantine';
+      case 'Mortality':
+        return 'Mortality';
       default:
-        return <Activity className="w-4 h-4 text-stone-500" />;
+        return 'Herd Operations';
     }
   };
 
-  const getCategoryBadgeClass = (cat: FarmActivity['category']) => {
-    switch (cat) {
-      case 'Quarantine':
-        return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900';
-      case 'Task':
-        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900';
-      case 'Health':
-        return 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-900';
-      case 'Feed':
-        return 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900';
-      case 'Mortality':
-        return 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800';
-      case 'Breeding':
-        return 'bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
-      default:
-        return 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700';
+  // Clean concise description text
+  const getDescriptionText = (item: FarmActivity): string => {
+    const act = (item.action || '').trim();
+    const det = (item.details || '').trim();
+    if (!det || det.startsWith('Marked done by') || det.toLowerCase() === act.toLowerCase()) {
+      return act || '—';
     }
+    return `${act} — ${det}`;
   };
 
   // Distinct staff and team members from activities & workers
   const distinctUsers = useMemo(() => {
     const map = new Map<string, { id: string; name: string; role: string }>();
 
-    // Current farm owner
     const ownerName = user?.owner_name || 'Farm Owner / Admin';
     map.set(ownerName.toLowerCase(), {
       id: 'owner',
@@ -162,7 +193,6 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       role: 'Owner',
     });
 
-    // Workers registered
     workers.forEach(w => {
       if (w.full_name) {
         map.set(w.full_name.toLowerCase(), {
@@ -173,7 +203,6 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       }
     });
 
-    // Logged activity users
     activities.forEach(a => {
       const name = (a.user_name || '').trim();
       if (name && !map.has(name.toLowerCase())) {
@@ -214,32 +243,17 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     }
 
     return uniqueList.filter(item => {
-      // Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const matchAction = (item.action || '').toLowerCase().includes(q);
-        const matchDetails = (item.details || '').toLowerCase().includes(q);
-        const matchUser = (item.user_name || '').toLowerCase().includes(q);
-        const matchCategory = (item.category || '').toLowerCase().includes(q);
-        if (!matchAction && !matchDetails && !matchUser && !matchCategory) {
+        const mod = getModuleName(item).toLowerCase();
+        const actMeta = getActionMeta(item).label.toLowerCase();
+        const desc = getDescriptionText(item).toLowerCase();
+        const usr = (item.user_name || '').toLowerCase();
+        if (!mod.includes(q) && !actMeta.includes(q) && !desc.includes(q) && !usr.includes(q)) {
           return false;
         }
       }
 
-      // Action Type Filter (Completed Action vs Reported Action)
-      if (actionTypeFilter !== 'all') {
-        const itemType = getActivityActionType(item);
-        if (itemType !== actionTypeFilter) {
-          return false;
-        }
-      }
-
-      // Category Filter
-      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
-        return false;
-      }
-
-      // User Filter
       if (userFilter !== 'all') {
         const itemUser = (item.user_name || '').trim().toLowerCase();
         if (itemUser !== userFilter.toLowerCase()) {
@@ -247,7 +261,6 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
         }
       }
 
-      // Date Filter
       if (dateFilter !== 'all') {
         const itemTime = new Date(item.timestamp || 0).getTime();
         if (dateFilter === 'today') {
@@ -264,22 +277,14 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
       return true;
     });
-  }, [activities, searchQuery, actionTypeFilter, categoryFilter, userFilter, dateFilter]);
+  }, [activities, searchQuery, userFilter, dateFilter]);
 
   // Pagination calculation
+  const effectivePageSize = pageSize === 'all' ? Math.max(1, filteredActivities.length) : pageSize;
   const totalItems = filteredActivities.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
-  const paginatedActivities = filteredActivities.slice(startIndex, startIndex + pageSize);
-
-  // Statistics
-  const completedActionsCount = useMemo(() => {
-    return activities.filter(a => getActivityActionType(a) === 'completed').length;
-  }, [activities]);
-
-  const reportedActionsCount = useMemo(() => {
-    return activities.filter(a => getActivityActionType(a) === 'reported').length;
-  }, [activities]);
+  const totalPages = Math.max(1, Math.ceil(totalItems / effectivePageSize));
+  const startIndex = (currentPage - 1) * effectivePageSize;
+  const paginatedActivities = filteredActivities.slice(startIndex, startIndex + effectivePageSize);
 
   const todayCount = useMemo(() => {
     const todayStart = new Date().setHours(0, 0, 0, 0);
@@ -315,16 +320,16 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       setIsSubmitting(true);
       await runWithLoading(
         async () => {
-          await logActivity(logAction.trim(), logCategory, logDetails.trim() || undefined);
+          await logActivity(logAction.trim(), logModule, logDetails.trim() || undefined);
         },
         'Saving Activity Entry...',
-        'Recording entry into official system activity ledger'
+        'Recording entry into activity log'
       );
 
-      showToast('Activity logged successfully', 'success');
+      showToast('Activity logged', 'success');
       setLogAction('');
       setLogDetails('');
-      setLogCategory('General');
+      setLogModule('General');
       setIsLogModalOpen(false);
     } catch (err: any) {
       showToast(err.message || 'Failed to save log entry', 'error');
@@ -333,81 +338,26 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     }
   };
 
-  const handleDeleteItem = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!isAdmin) {
-      showToast('Only administrator accounts can remove audit records', 'error');
-      return;
-    }
-
-    confirmDelete({
-      title: 'Delete Activity Record?',
-      itemName: 'System Audit Record',
-      message: 'Are you sure you want to delete this log entry? This action cannot be undone.',
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
-      onConfirm: async () => {
-        try {
-          await runWithLoading(
-            () => deleteActivity(id),
-            'Removing Log Entry...',
-            'Updating system audit ledger'
-          );
-          showToast('Log entry deleted', 'success');
-        } catch (err: any) {
-          showToast(err.message || 'Failed to delete log entry', 'error');
-        }
-      },
-    });
-  };
-
-  const handleClearAll = () => {
-    if (!isAdmin) {
-      showToast('Only administrator accounts can clear audit records', 'error');
-      return;
-    }
-
-    confirmDelete({
-      title: 'Clear All Activity Records?',
-      itemName: 'All Audit Logs',
-      message: 'Are you sure you want to clear the entire activity log history? All recorded actions will be permanently removed.',
-      confirmText: 'Clear All',
-      cancelText: 'Cancel',
-      onConfirm: async () => {
-        try {
-          await runWithLoading(
-            async () => {
-              const ids = activities.map(a => a.id);
-              for (const id of ids) {
-                await deleteActivity(id);
-              }
-            },
-            'Clearing Audit Records...',
-            'Purging system activity history'
-          );
-          showToast('All activity records cleared', 'success');
-        } catch (err: any) {
-          showToast(err.message || 'Failed to clear records', 'error');
-        }
-      },
-    });
-  };
-
   const handleExportCSV = () => {
     if (filteredActivities.length === 0) {
       showToast('No activity records available to export', 'info');
       return;
     }
 
-    const headers = ['Timestamp', 'Category', 'User Name', 'Role', 'Action', 'Details'];
-    const rows = filteredActivities.map(a => [
-      `"${a.timestamp || ''}"`,
-      `"${a.category || 'General'}"`,
-      `"${(a.user_name || '').replace(/"/g, '""')}"`,
-      `"${a.user_role || 'Staff'}"`,
-      `"${(a.action || '').replace(/"/g, '""')}"`,
-      `"${(a.details || '').replace(/"/g, '""')}"`,
-    ]);
+    const headers = ['Date & Time', 'Staff', 'Role', 'Action', 'Module', 'Description'];
+    const rows = filteredActivities.map(a => {
+      const actionMeta = getActionMeta(a);
+      const modName = getModuleName(a);
+      const desc = getDescriptionText(a);
+      return [
+        `"${formatDateTime(a.timestamp)}"`,
+        `"${(a.user_name || 'System Operator').replace(/"/g, '""')}"`,
+        `"${a.user_role || 'Staff'}"`,
+        `"${actionMeta.label}"`,
+        `"${modName}"`,
+        `"${desc.replace(/"/g, '""')}"`,
+      ];
+    });
 
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -423,31 +373,17 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-5">
-      {/* ------------------------------------------------------------- */}
-      {/* 1. TOP HEADER & ADMINISTRATIVE BADGE                          */}
-      {/* ------------------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80 dark:border-emerald-800/60">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#04342C] text-[#E7F4EE] flex items-center justify-center shrink-0 shadow-xs border border-[#085041]">
-            <Activity className="w-6 h-6 text-[#5DCAA5]" />
+      {/* Top Header & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-200/80 dark:border-emerald-800/60">
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-[#04342C] text-[#E7F4EE] flex items-center justify-center shrink-0 shadow-xs border border-[#085041]">
+            <Activity className="w-5 h-5 text-[#5DCAA5]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
-                Activity Logs
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-[#0F6E56] dark:text-[#5DCAA5] border border-emerald-300 dark:border-emerald-800">
-                <ShieldCheck className="w-3 h-3" />
-                <span>Admin Access Only</span>
-              </span>
-            </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              System audit ledger, livestock operations, health updates, and farm chores for {farmName || 'Lula Farm'}.
-            </p>
-          </div>
+          <h1 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
+            All Activity
+          </h1>
         </div>
 
-        {/* Global Action Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
@@ -478,224 +414,272 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
             <Plus className="w-3.5 h-3.5" />
             <span>Log Activity</span>
           </button>
-
-          {isAdmin && activities.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
-              title="Clear all activity logs"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Clear All</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 2. STATS OVERVIEW CARDS                                       */}
-      {/* ------------------------------------------------------------- */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Total Audit Logs</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Total Logs</span>
             <Activity className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white font-mono">
             {activities.length}
           </div>
-          <span className="text-[10px] text-stone-400">Recorded system actions</span>
         </div>
 
         <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Today&apos;s Actions</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Today</span>
             <Clock className="w-4 h-4 text-teal-600" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white font-mono">
             {todayCount}
           </div>
-          <span className="text-[10px] text-stone-400">Events logged today</span>
         </div>
 
         <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Team Members</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Team</span>
             <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white font-mono">
             {distinctUsers.length}
           </div>
-          <span className="text-[10px] text-stone-400">Active personnel tracked</span>
         </div>
 
         <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Health &amp; Security</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Health &amp; Bio</span>
             <ShieldAlert className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white font-mono">
             {healthSecurityCount}
           </div>
-          <span className="text-[10px] text-stone-400">Clinical &amp; quarantine events</span>
         </div>
       </div>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 3. SEARCH & FILTERS BAR                                       */}
-      {/* ------------------------------------------------------------- */}
-      <div className="space-y-4">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search logs by action, animal tag, user name, or keyword..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            {/* Filters */}
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* User filter */}
-              <select
-                value={userFilter}
-                onChange={e => setUserFilter(e.target.value)}
-                className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="all">All Personnel</option>
-                {distinctUsers.map(u => (
-                  <option key={u.id} value={u.name}>
-                    {u.name} ({u.role})
-                  </option>
-                ))}
-              </select>
-
-              {/* Date range filter */}
-              <select
-                value={dateFilter}
-                onChange={e => setDateFilter(e.target.value as any)}
-                className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="all">All Time</option>
-                <option value="today">Today</option>
-                <option value="7days">Last 7 Days</option>
-                <option value="30days">Last 30 Days</option>
-              </select>
-            </div>
+      {/* Search & Filter Toolbar */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search activity by staff, action, module, or description..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
           </div>
 
-          {/* Category Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            {['All', 'Task', 'Health', 'Feed', 'Breeding', 'Quarantine', 'Mortality', 'General'].map(cat => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1 rounded-xl font-semibold transition-colors shrink-0 cursor-pointer ${
-                  categoryFilter === cat
-                    ? 'bg-[#0F6E56] text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
-                }`}
-              >
-                {cat === 'All' ? 'All Categories' : cat}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              value={userFilter}
+              onChange={e => setUserFilter(e.target.value)}
+              className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="all">All Staff</option>
+              {distinctUsers.map(u => (
+                <option key={u.id} value={u.name}>
+                  {u.name} ({u.role})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={dateFilter}
+              onChange={e => setDateFilter(e.target.value as any)}
+              className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="7days">Last 7 Days</option>
+              <option value="30days">Last 30 Days</option>
+            </select>
           </div>
         </div>
+      </div>
 
-        {/* Activity Logs Table / List */}
-        <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs overflow-hidden">
-          {paginatedActivities.length === 0 ? (
-            <div className="p-10 text-center space-y-2">
-              <Activity className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
-              <h4 className="text-sm font-bold text-stone-700 dark:text-stone-300">No activity logs found</h4>
-              <p className="text-xs text-stone-400">
-                {searchQuery || categoryFilter !== 'All' || userFilter !== 'all' || dateFilter !== 'all'
-                  ? 'Try adjusting your search query or filters'
-                  : 'Recorded operations will automatically appear here'}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-stone-100 dark:divide-stone-800">
-              {paginatedActivities.map(item => (
+      {/* Empty State */}
+      {paginatedActivities.length === 0 ? (
+        <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-10 text-center space-y-2 shadow-xs">
+          <Activity className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
+          <h4 className="text-sm font-bold text-stone-700 dark:text-stone-300">No activity logs found</h4>
+        </div>
+      ) : (
+        <>
+          {/* Mobile View (< 768px): Herd-Record Style Cards */}
+          <div className="md:hidden space-y-2.5">
+            {paginatedActivities.map((item, idx) => {
+              const staffName = item.user_name || 'System Operator';
+              const staffRole = item.user_role || 'Staff';
+              const actionMeta = getActionMeta(item);
+              const moduleName = getModuleName(item);
+              const description = getDescriptionText(item);
+              const isExpanded = !!expandedMobileIds[item.id];
+
+              return (
                 <div
-                  key={item.id}
-                  className="p-4 sm:p-5 hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors flex items-start justify-between gap-4"
+                  key={`mobile-act-${item.id || idx}`}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
                 >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="mt-0.5 w-9 h-9 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 flex items-center justify-center shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
-                      {getCategoryIcon(item.category)}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#0A2E25] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {getInitials(staffName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
+                          {staffName}
+                        </div>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                          {staffRole}
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${getCategoryBadgeClass(item.category)}`}>
-                          {item.category || 'General'}
-                        </span>
-                        <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 flex items-center gap-1">
-                          <User className="w-3 h-3 text-stone-400" />
-                          <span>{item.user_name || 'System Operator'}</span>
-                          <span className="text-[10px] text-stone-400">({item.user_role || 'Staff'})</span>
-                        </span>
-                        <span className="text-[11px] text-stone-400 font-mono">
-                          • {formatTime(item.timestamp)}
-                        </span>
-                      </div>
-
-                      <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                        {item.action}
-                      </p>
-
-                      {item.details && (
-                        <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                          {item.details.startsWith('Marked done by')
-                            ? `${item.user_name || 'Staff'} completed the task`
-                            : item.details}
-                        </p>
-                      )}
+                    <div className="text-right shrink-0">
+                      <span className={`text-xs block ${actionMeta.toneClass}`}>
+                        {actionMeta.label}
+                      </span>
+                      <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400 block mt-0.5">
+                        {formatDateTime(item.timestamp)}
+                      </span>
                     </div>
                   </div>
 
-                  {isAdmin && (
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-stone-400 text-[11px] uppercase tracking-wide shrink-0">Module:</span>
+                      <span className="font-semibold text-stone-800 dark:text-stone-200 truncate">
+                        {moduleName}
+                      </span>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={e => handleDeleteItem(item.id, e)}
-                      className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors shrink-0"
-                      title="Delete log entry (Admin)"
+                      onClick={() => toggleMobileExpand(item.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 p-1 rounded-md shrink-0"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <span>{isExpanded ? 'Less' : 'Details'}</span>
+                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="pt-2 border-t border-dashed border-stone-200 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
+                      {description}
+                    </div>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-stone-100 dark:border-stone-800">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalRecords={totalItems}
-                pageSize={pageSize}
-                onPageChange={setCurrentPage}
-                itemName="logs"
-              />
-            </div>
-          )}
-        </div>
-      </div>
+          {/* Desktop & Tablet Table View (Sticky #0F6E56 Header matching Herd Records Table) */}
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white border-b border-[#0B5643]">
+                  <tr className="bg-[#0F6E56] text-xs font-bold text-white uppercase tracking-wider">
+                    <th className="px-4 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                      Date &amp; Time
+                    </th>
+                    <th className="px-4 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                      Staff
+                    </th>
+                    <th className="px-4 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                      Action
+                    </th>
+                    <th className="px-4 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                      Module
+                    </th>
+                    <th className="px-4 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                      Description
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-200/60 dark:divide-stone-800/80">
+                  {paginatedActivities.map((item, idx) => {
+                    const isEven = idx % 2 === 1;
+                    const staffName = item.user_name || 'System Operator';
+                    const staffRole = item.user_role || 'Staff';
+                    const actionMeta = getActionMeta(item);
+                    const moduleName = getModuleName(item);
+                    const description = getDescriptionText(item);
 
-      {/* ------------------------------------------------------------- */}
-      {/* 4. LOG ACTIVITY MODAL                                         */}
-      {/* ------------------------------------------------------------- */}
+                    return (
+                      <tr
+                        key={item.id || idx}
+                        className={`transition-colors ${
+                          isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                        } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
+                      >
+                        {/* 1. Date & Time */}
+                        <td className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap align-middle">
+                          {formatDateTime(item.timestamp)}
+                        </td>
+
+                        {/* 2. Staff */}
+                        <td className="px-4 py-3 whitespace-nowrap align-middle">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-[#0A2E25] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {getInitials(staffName)}
+                            </div>
+                            <div className="leading-tight">
+                              <div className="font-bold text-stone-900 dark:text-stone-100 text-xs sm:text-sm">
+                                {staffName}
+                              </div>
+                              <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                                {staffRole}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 3. Action */}
+                        <td className="px-4 py-3 whitespace-nowrap align-middle">
+                          <span className={`text-xs sm:text-sm ${actionMeta.toneClass}`}>
+                            {actionMeta.label}
+                          </span>
+                        </td>
+
+                        {/* 4. Module */}
+                        <td className="px-4 py-3 whitespace-nowrap text-xs sm:text-sm text-stone-600 dark:text-stone-300 align-middle">
+                          {moduleName}
+                        </td>
+
+                        {/* 5. Description */}
+                        <td className="px-4 py-3 text-xs sm:text-sm text-stone-800 dark:text-stone-200 align-middle">
+                          {description}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Pagination */}
+      {filteredActivities.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalRecords={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={[15, 25, 50, 100, 'all']}
+          itemName="logs"
+        />
+      )}
+
+      {/* Log Activity Modal */}
       {isLogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="relative w-full max-w-lg bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
@@ -704,14 +688,9 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                   <Activity className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                    Log Activity
-                  </h3>
-                  <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Record operational chore or administrative event
-                  </span>
-                </div>
+                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  Log Activity
+                </h3>
               </div>
 
               <button
@@ -726,29 +705,29 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
             <form onSubmit={handleCreateLog} className="space-y-3.5">
               <div>
                 <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
-                  Category
+                  Module
                 </label>
                 <select
-                  value={logCategory}
-                  onChange={e => setLogCategory(e.target.value as any)}
+                  value={logModule}
+                  onChange={e => setLogModule(e.target.value as any)}
                   className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="General">General Operation</option>
-                  <option value="Task">Daily Chore / Task</option>
-                  <option value="Health">Veterinary &amp; Health</option>
+                  <option value="General">Herd Operations</option>
+                  <option value="Task">Tasks</option>
+                  <option value="Health">Health Care</option>
                   <option value="Feed">Feed &amp; Inventory</option>
-                  <option value="Breeding">Breeding &amp; Kidding</option>
-                  <option value="Quarantine">Quarantine &amp; Biosecurity</option>
+                  <option value="Breeding">Breeding</option>
+                  <option value="Quarantine">Quarantine</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
-                  Action Title *
+                  Action *
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Completed evening herd count and pen inspection"
+                  placeholder="e.g. Completed evening herd count"
                   value={logAction}
                   onChange={e => setLogAction(e.target.value)}
                   required
@@ -758,11 +737,11 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
               <div>
                 <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
-                  Details
+                  Description
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Enter details or observations..."
+                  placeholder="Details..."
                   value={logDetails}
                   onChange={e => setLogDetails(e.target.value)}
                   className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -793,3 +772,4 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     </div>
   );
 };
+

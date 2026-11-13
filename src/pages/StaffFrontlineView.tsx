@@ -162,6 +162,7 @@ export const StaffFrontlineView: React.FC = () => {
   const [newGoatWeightDate, setNewGoatWeightDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [newKidWeightDate, setNewKidWeightDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [fullDetailGoat, setFullDetailGoat] = useState<GoatRecord | null>(null);
+  const [selectedSearchActionTag, setSelectedSearchActionTag] = useState<string | null>(null);
 
   const staffName = activeStaffUser?.full_name || 'Staff';
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -1602,41 +1603,52 @@ export const StaffFrontlineView: React.FC = () => {
           setSelectedGoatProfile(null);
           setSelectedKidProfile(null);
           setActiveRecordAction(null);
+          setSelectedSearchActionTag(null);
         }}
         onMenuClick={() => {
           setActiveTab('tasks');
           setSelectedGoatProfile(null);
           setSelectedKidProfile(null);
           setActiveRecordAction(null);
+          setSelectedSearchActionTag(null);
         }}
         onNavigateToHealth={(animalTag) => {
-          setSickTag(animalTag);
+          setSickTag(animalTag.replace(/^#+/, ''));
+          setSelectedSearchActionTag(null);
           setActiveRecordAction('sick');
           setActiveTab('record');
         }}
         onNavigateToMortality={(animalTag) => {
-          setDeathTag(animalTag);
+          setDeathTag(animalTag.replace(/^#+/, ''));
+          setSelectedSearchActionTag(null);
           setActiveRecordAction('death');
           setActiveTab('record');
         }}
         onNavigateToFlushing={(doeTag) => {
           setFlushDoeTag(doeTag);
+          setSelectedSearchActionTag(doeTag);
           setPreBreedingTab('flushing');
           setActiveRecordAction('pre_breeding');
           setActiveTab('record');
         }}
         onNavigateToBuckPrep={(buckTag) => {
           setBuckTag(buckTag);
+          setSelectedSearchActionTag(buckTag);
           setPreBreedingTab('buck_prep');
           setActiveRecordAction('pre_breeding');
           setActiveTab('record');
         }}
+        onNavigateToMating={(animalTag) => {
+          setSelectedSearchActionTag(animalTag);
+          setActiveRecordAction('mating');
+          setActiveTab('record');
+        }}
         onRecordBirth={(doeTag) => {
           setBirthDamTag(doeTag);
+          setSelectedSearchActionTag(doeTag);
           setActiveRecordAction('birth');
           setActiveTab('record');
         }}
-        onSelectGoatRecord={(goat) => setFullDetailGoat(goat)}
       />
 
       {/* Main Content Area */}
@@ -2049,45 +2061,70 @@ export const StaffFrontlineView: React.FC = () => {
                         <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
                         <span>WEIGHT RECORD</span>
                       </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-stone-700">
-                          <thead className="bg-[#0e382c] text-white font-semibold text-[11px] uppercase tracking-wider">
-                            <tr>
-                              <th className="px-3 py-2 text-center w-12 border-r border-emerald-900">NO</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">DATE</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">WEIGHT (KG)</th>
-                              <th className="px-3 py-2 text-left w-36 border-r border-emerald-900">CHANGE (KG)</th>
-                              <th className="px-3 py-2 text-left">DAILY GAIN (G)</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200 dark:divide-stone-800">
-                            {(selectedGoatProfile.weight_logs && selectedGoatProfile.weight_logs.length > 0
-                              ? selectedGoatProfile.weight_logs
-                              : selectedGoatProfile.weight_kg
-                              ? [{ id: 'b', date: selectedGoatProfile.created_at ? selectedGoatProfile.created_at.split('T')[0] : '2026-10-31', weight_kg: selectedGoatProfile.weight_kg }]
-                              : []
-                            ).map((log, idx) => (
-                              <tr key={log.id || idx} className="hover:bg-slate-50 dark:hover:bg-stone-800/40">
-                                <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
-                                  {log.date}
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
-                                  {log.weight_kg} kg
-                                </td>
-                                <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
-                                  {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
-                                </td>
-                                <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
-                                  {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      {(() => {
+                        const weightLogs =
+                          selectedGoatProfile.weight_logs && selectedGoatProfile.weight_logs.length > 0
+                            ? selectedGoatProfile.weight_logs
+                            : selectedGoatProfile.weight_kg
+                            ? [{ id: 'b', date: selectedGoatProfile.created_at ? selectedGoatProfile.created_at.split('T')[0] : '2026-10-31', weight_kg: selectedGoatProfile.weight_kg }]
+                            : [];
+                        return (
+                          <>
+                            <div className="md:hidden space-y-2">
+                              {weightLogs.map((log: any, idx: number) => (
+                                <div key={log.id || idx} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1.5 text-xs">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-mono text-stone-500">#{idx + 1} · {log.date}</span>
+                                    <span className="font-bold text-stone-900 dark:text-stone-100">{log.weight_kg} kg</span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100 dark:border-stone-800">
+                                    <span className="text-stone-600 dark:text-stone-300">
+                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
+                                    </span>
+                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                      {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="hidden md:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
+                              <table className="w-full text-xs border-collapse">
+                                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
+                                  <tr>
+                                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] text-white font-bold">NO</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">DATE</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
+                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">CHANGE (KG)</th>
+                                    <th className="px-3 py-2 text-left text-white font-bold">DAILY GAIN (G)</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
+                                  {weightLogs.map((log: any, idx: number) => (
+                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                      <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
+                                        {idx + 1}
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
+                                        {log.date}
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
+                                        {log.weight_kg} kg
+                                      </td>
+                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
+                                        {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
+                                      </td>
+                                      <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
+                                        {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 ) : (
@@ -2387,7 +2424,10 @@ export const StaffFrontlineView: React.FC = () => {
                         <button
                           key={action.id}
                           type="button"
-                          onClick={() => setActiveRecordAction(action.id)}
+                          onClick={() => {
+                            setSelectedSearchActionTag(null);
+                            setActiveRecordAction(action.id);
+                          }}
                           className="flex flex-col items-center text-center group cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
                         >
                           <div
@@ -2410,7 +2450,10 @@ export const StaffFrontlineView: React.FC = () => {
                 {/* Back button header */}
                 <button
                   type="button"
-                  onClick={() => setActiveRecordAction(null)}
+                  onClick={() => {
+                    setActiveRecordAction(null);
+                    setSelectedSearchActionTag(null);
+                  }}
                   className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 cursor-pointer hover:underline"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -2696,21 +2739,21 @@ export const StaffFrontlineView: React.FC = () => {
                 {/* 3. DOE FLUSHING & BUCK PREP (PRE-BREEDING SUBPAGE) */}
                 {activeRecordAction === 'pre_breeding' && (
                   <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
-                    <BreedingEstimatorView initialTab="pre_breeding" />
+                    <BreedingEstimatorView initialTab="pre_breeding" initialGoatTag={selectedSearchActionTag || undefined} />
                   </div>
                 )}
 
                 {/* 4. MATING & BREEDING SUBPAGE */}
                 {activeRecordAction === 'mating' && (
                   <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
-                    <BreedingEstimatorView initialTab="mating_breeding" />
+                    <BreedingEstimatorView initialTab="mating_breeding" initialGoatTag={selectedSearchActionTag || undefined} />
                   </div>
                 )}
 
                 {/* 5. PREGNANCY & KIDDING SUBPAGE */}
                 {activeRecordAction === 'birth' && (
                   <div className="-mx-5 -my-5 sm:-mx-6 sm:-my-6">
-                    <BreedingEstimatorView initialTab="pregnancy_kidding" />
+                    <BreedingEstimatorView initialTab="pregnancy_kidding" initialGoatTag={selectedSearchActionTag || undefined} />
                   </div>
                 )}
 
@@ -2770,103 +2813,185 @@ export const StaffFrontlineView: React.FC = () => {
                             <p className="font-bold text-stone-600 dark:text-stone-400 text-sm">No Goats Found</p>
                           </div>
                         ) : (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                              <thead>
-                                <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-semibold">
-                                  <th className="py-2 px-3">Tag</th>
-                                  <th className="py-2 px-3">Breed</th>
-                                  <th className="py-2 px-3">Gender</th>
-                                  <th className="py-2 px-3">Group</th>
-                                  <th className="py-2 px-3">Current Wt</th>
-                                  <th className="py-2 px-3 text-right">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                                {filteredWeightGoats.map(goat => {
-                                  const isEditing = editingGoatWeightId === goat.id;
-                                  return (
-                                    <tr key={goat.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/40">
-                                      <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
-                                        {goat.tag_number.replace(/^#+/, '')}
-                                      </td>
-                                      <td className="py-2.5 px-3 text-stone-500">
-                                        {goat.breed || '—'}
-                                      </td>
-                                      <td className="py-2.5 px-3">{goat.gender}</td>
-                                      <td className="py-2.5 px-3">Group {goat.group || 'A'}</td>
-                                      <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                          <>
+                            <div className="md:hidden space-y-2.5">
+                              {filteredWeightGoats.map(goat => {
+                                const isEditing = editingGoatWeightId === goat.id;
+                                return (
+                                  <div key={goat.id} className="p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-2.5 text-xs">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div>
+                                        <div className="font-bold text-sm font-mono text-stone-900 dark:text-stone-100">
+                                          #{goat.tag_number.replace(/^#+/, '')}
+                                        </div>
+                                        <div className="text-[11px] text-stone-500 mt-0.5">
+                                          {goat.breed || '—'} · {goat.gender} · Group {goat.group || 'A'}
+                                        </div>
+                                      </div>
+                                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">
                                         {goat.weight_kg ? `${goat.weight_kg} kg` : '—'}
-                                      </td>
-                                      <td className="py-2.5 px-3 text-right">
-                                        {isEditing ? (
-                                          <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
-                                            <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
-                                              <Scale className="w-3.5 h-3.5" />
-                                              <span>New Weigh-in:</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                              <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
-                                                Date:
-                                                <input
-                                                  type="date"
-                                                  value={newGoatWeightDate}
-                                                  onChange={e => setNewGoatWeightDate(e.target.value)}
-                                                  className="ml-1 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
-                                                  required
-                                                />
-                                              </label>
-                                              <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
-                                                Weight (kg):
-                                                <input
-                                                  type="number"
-                                                  step="0.1"
-                                                  placeholder="e.g. 28.5"
-                                                  value={newGoatWeightVal || ''}
-                                                  onChange={e => setNewGoatWeightVal(parseFloat(e.target.value) || 0)}
-                                                  className="ml-1 w-20 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
-                                                  required
-                                                  autoFocus
-                                                />
-                                              </label>
-                                              <button
-                                                type="button"
-                                                onClick={() => handleSaveGoatWeight(goat, newGoatWeightVal, newGoatWeightDate)}
-                                                className="px-2.5 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                                              >
-                                                <Check className="w-3.5 h-3.5" />
-                                                <span>Save &amp; Calculate</span>
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => setEditingGoatWeightId(null)}
-                                                className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer"
-                                              >
-                                                <X className="w-3.5 h-3.5" />
-                                              </button>
-                                            </div>
-                                          </div>
-                                        ) : (
+                                      </span>
+                                    </div>
+                                    {isEditing ? (
+                                      <div className="flex flex-col gap-2 p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700">
+                                        <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                          <Scale className="w-3.5 h-3.5" />
+                                          <span>New Weigh-in:</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <input
+                                            type="date"
+                                            value={newGoatWeightDate}
+                                            onChange={e => setNewGoatWeightDate(e.target.value)}
+                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                            required
+                                          />
+                                          <input
+                                            type="number"
+                                            step="0.1"
+                                            placeholder="Weight (kg)"
+                                            value={newGoatWeightVal || ''}
+                                            onChange={e => setNewGoatWeightVal(parseFloat(e.target.value) || 0)}
+                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                            required
+                                          />
+                                        </div>
+                                        <div className="flex items-center justify-end gap-2">
                                           <button
                                             type="button"
-                                            onClick={() => {
-                                              setEditingGoatWeightId(goat.id);
-                                              setNewGoatWeightVal(goat.weight_kg || 25.0);
-                                              setNewGoatWeightDate(todayStr);
-                                            }}
-                                            className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                            onClick={() => setEditingGoatWeightId(null)}
+                                            className="px-2.5 py-1 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
                                           >
-                                            <Scale className="w-3.5 h-3.5" />
-                                            <span>Log Weight</span>
+                                            Cancel
                                           </button>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSaveGoatWeight(goat, newGoatWeightVal, newGoatWeightDate)}
+                                            className="px-3 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                          >
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>Save &amp; Calculate</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="flex justify-end pt-1 border-t border-stone-100 dark:border-stone-800">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingGoatWeightId(goat.id);
+                                            setNewGoatWeightVal(0);
+                                            setNewGoatWeightDate(todayStr);
+                                          }}
+                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                        >
+                                          <Scale className="w-3.5 h-3.5" />
+                                          <span>Log Weight</span>
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                              <table className="w-full text-left text-xs">
+                                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
+                                  <tr className="border-b border-[#0B5643]">
+                                    <th className="py-2 px-3 text-white font-bold">Tag</th>
+                                    <th className="py-2 px-3 text-white font-bold">Breed</th>
+                                    <th className="py-2 px-3 text-white font-bold">Gender</th>
+                                    <th className="py-2 px-3 text-white font-bold">Group</th>
+                                    <th className="py-2 px-3 text-white font-bold">Current Wt</th>
+                                    <th className="py-2 px-3 text-right text-white font-bold">Action</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/60">
+                                  {filteredWeightGoats.map((goat, idx) => {
+                                    const isEditing = editingGoatWeightId === goat.id;
+                                    return (
+                                      <tr key={goat.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                        <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
+                                          {goat.tag_number.replace(/^#+/, '')}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-stone-500">
+                                          {goat.breed || '—'}
+                                        </td>
+                                        <td className="py-2.5 px-3">{goat.gender}</td>
+                                        <td className="py-2.5 px-3">Group {goat.group || 'A'}</td>
+                                        <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                                          {goat.weight_kg ? `${goat.weight_kg} kg` : '—'}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-right">
+                                          {isEditing ? (
+                                            <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
+                                              <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                                <Scale className="w-3.5 h-3.5" />
+                                                <span>New Weigh-in:</span>
+                                              </div>
+                                              <div className="flex items-center gap-2 flex-wrap">
+                                                <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
+                                                  Date:
+                                                  <input
+                                                    type="date"
+                                                    value={newGoatWeightDate}
+                                                    onChange={e => setNewGoatWeightDate(e.target.value)}
+                                                    className="ml-1 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                                    required
+                                                  />
+                                                </label>
+                                                <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
+                                                  Weight (kg):
+                                                  <input
+                                                    type="number"
+                                                    step="0.1"
+                                                    placeholder="e.g. 28.5"
+                                                    value={newGoatWeightVal || ''}
+                                                    onChange={e => setNewGoatWeightVal(parseFloat(e.target.value) || 0)}
+                                                    className="ml-1 w-20 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                                    required
+                                                    autoFocus
+                                                  />
+                                                </label>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleSaveGoatWeight(goat, newGoatWeightVal, newGoatWeightDate)}
+                                                  className="px-2.5 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                                                >
+                                                  <Check className="w-3.5 h-3.5" />
+                                                  <span>Save &amp; Calculate</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setEditingGoatWeightId(null)}
+                                                  className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer"
+                                                >
+                                                  <X className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setEditingGoatWeightId(goat.id);
+                                                setNewGoatWeightVal(0);
+                                                setNewGoatWeightDate(todayStr);
+                                              }}
+                                              className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                            >
+                                              <Scale className="w-3.5 h-3.5" />
+                                              <span>Log Weight</span>
+                                            </button>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </>
                         )}
                       </div>
                     )}
@@ -2898,105 +3023,189 @@ export const StaffFrontlineView: React.FC = () => {
                             <p className="font-bold text-stone-600 dark:text-stone-400 text-sm">No Kids in Registry</p>
                           </div>
                         ) : (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                              <thead>
-                                <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-semibold">
-                                  <th className="py-2 px-3">Tag</th>
-                                  <th className="py-2 px-3">Dam</th>
-                                  <th className="py-2 px-3">Gender</th>
-                                  <th className="py-2 px-3">Birth Wt</th>
-                                  <th className="py-2 px-3">Current Wt</th>
-                                  <th className="py-2 px-3 text-right">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                                {nurseryKids.map(kid => {
-                                  const isEditing = editingKidWeightId === kid.id;
-                                  const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
-                                  const currentWeight = matchingGoat?.weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 0;
-                                  return (
-                                    <tr key={kid.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/40">
-                                      <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
-                                        {kid.kid_tag.replace(/^#+/, '')}
-                                      </td>
-                                      <td className="py-2.5 px-3 text-stone-500">
-                                        {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'}
-                                      </td>
-                                      <td className="py-2.5 px-3">{kid.gender}</td>
-                                      <td className="py-2.5 px-3">{kid.birth_weight_kg} kg</td>
-                                      <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                          <>
+                            <div className="md:hidden space-y-2.5">
+                              {nurseryKids.map(kid => {
+                                const isEditing = editingKidWeightId === kid.id;
+                                const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
+                                const currentWeight = matchingGoat?.weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 0;
+                                return (
+                                  <div key={kid.id} className="p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-2.5 text-xs">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div>
+                                        <div className="font-bold text-sm font-mono text-stone-900 dark:text-stone-100">
+                                          #{kid.kid_tag.replace(/^#+/, '')}
+                                        </div>
+                                        <div className="text-[11px] text-stone-500 mt-0.5">
+                                          Dam: {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'} · {kid.gender} · Birth: {kid.birth_weight_kg} kg
+                                        </div>
+                                      </div>
+                                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">
                                         {currentWeight} kg
-                                      </td>
-                                      <td className="py-2.5 px-3 text-right">
-                                        {isEditing ? (
-                                          <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
-                                            <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
-                                              <Scale className="w-3.5 h-3.5" />
-                                              <span>New Weigh-in:</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                              <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
-                                                Date:
-                                                <input
-                                                  type="date"
-                                                  value={newKidWeightDate}
-                                                  onChange={e => setNewKidWeightDate(e.target.value)}
-                                                  className="ml-1 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
-                                                  required
-                                                />
-                                              </label>
-                                              <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
-                                                Weight (kg):
-                                                <input
-                                                  type="number"
-                                                  step="0.1"
-                                                  placeholder="e.g. 5.5"
-                                                  value={newKidWeightVal || ''}
-                                                  onChange={e => setNewKidWeightVal(parseFloat(e.target.value) || 0)}
-                                                  className="ml-1 w-20 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
-                                                  required
-                                                  autoFocus
-                                                />
-                                              </label>
-                                              <button
-                                                type="button"
-                                                onClick={() => handleSaveKidWeight(kid, newKidWeightVal, newKidWeightDate)}
-                                                className="px-2.5 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                                              >
-                                                <Check className="w-3.5 h-3.5" />
-                                                <span>Save &amp; Calculate</span>
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => setEditingKidWeightId(null)}
-                                                className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer"
-                                              >
-                                                <X className="w-3.5 h-3.5" />
-                                              </button>
-                                            </div>
-                                          </div>
-                                        ) : (
+                                      </span>
+                                    </div>
+                                    {isEditing ? (
+                                      <div className="flex flex-col gap-2 p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700">
+                                        <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                          <Scale className="w-3.5 h-3.5" />
+                                          <span>New Weigh-in:</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <input
+                                            type="date"
+                                            value={newKidWeightDate}
+                                            onChange={e => setNewKidWeightDate(e.target.value)}
+                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                            required
+                                          />
+                                          <input
+                                            type="number"
+                                            step="0.1"
+                                            placeholder="Weight (kg)"
+                                            value={newKidWeightVal || ''}
+                                            onChange={e => setNewKidWeightVal(parseFloat(e.target.value) || 0)}
+                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                            required
+                                          />
+                                        </div>
+                                        <div className="flex items-center justify-end gap-2">
                                           <button
                                             type="button"
-                                            onClick={() => {
-                                              setEditingKidWeightId(kid.id);
-                                              setNewKidWeightVal(currentWeight || 5.0);
-                                              setNewKidWeightDate(todayStr);
-                                            }}
-                                            className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                            onClick={() => setEditingKidWeightId(null)}
+                                            className="px-2.5 py-1 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
                                           >
-                                            <Scale className="w-3.5 h-3.5" />
-                                            <span>Log Weight</span>
+                                            Cancel
                                           </button>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSaveKidWeight(kid, newKidWeightVal, newKidWeightDate)}
+                                            className="px-3 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                          >
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>Save &amp; Calculate</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="flex justify-end pt-1 border-t border-stone-100 dark:border-stone-800">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingKidWeightId(kid.id);
+                                            setNewKidWeightVal(0);
+                                            setNewKidWeightDate(todayStr);
+                                          }}
+                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                        >
+                                          <Scale className="w-3.5 h-3.5" />
+                                          <span>Log Weight</span>
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                              <table className="w-full text-left text-xs">
+                                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
+                                  <tr className="border-b border-[#0B5643]">
+                                    <th className="py-2 px-3 text-white font-bold">Tag</th>
+                                    <th className="py-2 px-3 text-white font-bold">Dam</th>
+                                    <th className="py-2 px-3 text-white font-bold">Gender</th>
+                                    <th className="py-2 px-3 text-white font-bold">Birth Wt</th>
+                                    <th className="py-2 px-3 text-white font-bold">Current Wt</th>
+                                    <th className="py-2 px-3 text-right text-white font-bold">Action</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/60">
+                                  {nurseryKids.map((kid, idx) => {
+                                    const isEditing = editingKidWeightId === kid.id;
+                                    const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
+                                    const currentWeight = matchingGoat?.weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 0;
+                                    return (
+                                      <tr key={kid.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                        <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
+                                          {kid.kid_tag.replace(/^#+/, '')}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-stone-500">
+                                          {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'}
+                                        </td>
+                                        <td className="py-2.5 px-3">{kid.gender}</td>
+                                        <td className="py-2.5 px-3">{kid.birth_weight_kg} kg</td>
+                                        <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                                          {currentWeight} kg
+                                        </td>
+                                        <td className="py-2.5 px-3 text-right">
+                                          {isEditing ? (
+                                            <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
+                                              <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                                <Scale className="w-3.5 h-3.5" />
+                                                <span>New Weigh-in:</span>
+                                              </div>
+                                              <div className="flex items-center gap-2 flex-wrap">
+                                                <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
+                                                  Date:
+                                                  <input
+                                                    type="date"
+                                                    value={newKidWeightDate}
+                                                    onChange={e => setNewKidWeightDate(e.target.value)}
+                                                    className="ml-1 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                                    required
+                                                  />
+                                                </label>
+                                                <label className="text-[11px] text-stone-600 dark:text-stone-300 font-medium">
+                                                  Weight (kg):
+                                                  <input
+                                                    type="number"
+                                                    step="0.1"
+                                                    placeholder="e.g. 5.5"
+                                                    value={newKidWeightVal || ''}
+                                                    onChange={e => setNewKidWeightVal(parseFloat(e.target.value) || 0)}
+                                                    className="ml-1 w-20 px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                                    required
+                                                    autoFocus
+                                                  />
+                                                </label>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleSaveKidWeight(kid, newKidWeightVal, newKidWeightDate)}
+                                                  className="px-2.5 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                                                >
+                                                  <Check className="w-3.5 h-3.5" />
+                                                  <span>Save &amp; Calculate</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setEditingKidWeightId(null)}
+                                                  className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer"
+                                                >
+                                                  <X className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setEditingKidWeightId(kid.id);
+                                                setNewKidWeightVal(0);
+                                                setNewKidWeightDate(todayStr);
+                                              }}
+                                              className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                            >
+                                              <Scale className="w-3.5 h-3.5" />
+                                              <span>Log Weight</span>
+                                            </button>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </>
                         )}
                       </div>
                     )}

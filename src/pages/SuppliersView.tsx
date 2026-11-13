@@ -49,7 +49,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
   // Form states
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState<SupplierCategory>('Feeds & Nutrition');
-  const [formContact, setFormContact] = useState('');
   const [formPhone, setFormPhone] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formLocation, setFormLocation] = useState('');
@@ -72,10 +71,9 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesName = s.name.toLowerCase().includes(q);
-        const matchesContact = (s.contact_person || '').toLowerCase().includes(q);
         const matchesPhone = (s.phone || '').toLowerCase().includes(q);
         const matchesLocation = (s.location || '').toLowerCase().includes(q);
-        if (!matchesName && !matchesContact && !matchesPhone && !matchesLocation) return false;
+        if (!matchesName && !matchesPhone && !matchesLocation) return false;
       }
       return true;
     });
@@ -85,7 +83,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
     setEditingSupplier(null);
     setFormName('');
     setFormCategory('Feeds & Nutrition');
-    setFormContact('');
     setFormPhone('');
     setFormEmail('');
     setFormLocation('');
@@ -98,7 +95,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
     setEditingSupplier(supplier);
     setFormName(supplier.name);
     setFormCategory(supplier.category);
-    setFormContact(supplier.contact_person || '');
     setFormPhone(supplier.phone || '');
     setFormEmail(supplier.email || '');
     setFormLocation(supplier.location || '');
@@ -122,7 +118,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             updateSupplier(editingSupplier.id, {
               name: formName.trim(),
               category: formCategory,
-              contact_person: formContact.trim() || undefined,
               phone: formPhone.trim() || undefined,
               email: formEmail.trim() || undefined,
               location: formLocation.trim() || undefined,
@@ -139,7 +134,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             addSupplier({
               name: formName.trim(),
               category: formCategory,
-              contact_person: formContact.trim() || undefined,
               phone: formPhone.trim() || undefined,
               email: formEmail.trim() || undefined,
               location: formLocation.trim() || undefined,
@@ -221,7 +215,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search suppliers by name, contact, phone, location..."
+            placeholder="Search suppliers by name, phone, location..."
             className="w-full pl-9.5 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-emerald-500 transition-colors"
           />
         </div>
@@ -300,46 +294,127 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           </button>
         </div>
       ) : (
-        /* Suppliers Table */
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
-            <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+        <>
+          {/* Mobile View (< 768px): Responsive Cards */}
+          <div className="md:hidden space-y-2.5">
+            {filteredSuppliers.map((supplier, idx) => (
+              <div
+                key={`mobile-sup-${supplier.id || idx}`}
+                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
+                      {supplier.name}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
+                        {supplier.category}
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                      supplier.status === 'Preferred'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : supplier.status === 'Active'
+                        ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                        : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
+                    }`}
+                  >
+                    {supplier.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <div>
+                    <span className="text-[10px] uppercase text-stone-400 block">Phone</span>
+                    {supplier.phone ? (
+                      <a
+                        href={`tel:${supplier.phone}`}
+                        className="font-mono text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
+                      >
+                        {supplier.phone}
+                      </a>
+                    ) : (
+                      <span className="text-stone-400">—</span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase text-stone-400 block">Location</span>
+                    <span className="text-stone-700 dark:text-stone-300 truncate block">
+                      {supplier.location || '—'}
+                    </span>
+                  </div>
+                </div>
+
+                {supplier.email && (
+                  <div className="text-xs text-stone-600 dark:text-stone-400 truncate">
+                    {supplier.email}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal(supplier)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold cursor-pointer"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSupplier(supplier)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Suppliers Desktop Table */}
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
+              <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Supplier
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Category
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
-                    Contact Person
-                  </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Phone
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Email
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Location
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
                     Status
                   </th>
-                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right whitespace-nowrap">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-200/50 dark:divide-stone-800/80">
                 {filteredSuppliers.map((supplier, index) => {
                   const isEven = index % 2 === 1;
                   return (
                     <tr
                       key={supplier.id}
                       className={`transition-colors ${
-                        isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                        isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                       } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
                       <td className="px-3.5 py-3 align-middle">
@@ -357,10 +432,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
                           {supplier.category}
                         </span>
-                      </td>
-
-                      <td className="px-3.5 py-3 align-middle text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap">
-                        {supplier.contact_person || '—'}
                       </td>
 
                       <td className="px-3.5 py-3 align-middle whitespace-nowrap">
@@ -454,6 +525,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* 4. ADD / EDIT SUPPLIER MODAL */}
@@ -532,21 +604,8 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Contact Person & Phone */}
+              {/* Phone & Email */}
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Contact Person
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. David Mwangi"
-                    value={formContact}
-                    onChange={e => setFormContact(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
-                  />
-                </div>
-
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                     Phone Number
@@ -559,10 +618,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                     className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-emerald-500"
                   />
                 </div>
-              </div>
 
-              {/* Email & Location */}
-              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                     Email Address
@@ -575,19 +631,20 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                     className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Location / Town / Depot
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Kisumu Depot / Bondo Outlet"
-                    value={formLocation}
-                    onChange={e => setFormLocation(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
-                  />
-                </div>
+              {/* Location */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Location / Town / Depot
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Kisumu Depot / Bondo Outlet"
+                  value={formLocation}
+                  onChange={e => setFormLocation(e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
+                />
               </div>
 
               {/* Notes */}

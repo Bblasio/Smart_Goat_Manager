@@ -402,33 +402,124 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
         )}
       </div>
 
+      {/* Mobile View (< 768px): Responsive Staff Cards */}
+      <div className="md:hidden space-y-2.5">
+        {paginatedWorkers.length > 0 ? (
+          paginatedWorkers.map((item, idx) => {
+            const role = item.role || 'Staff';
+            return (
+              <div
+                key={`mobile-user-${item.id || idx}`}
+                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
+                      {item.full_name}
+                    </div>
+                    <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                      {item.username || (item.email ? item.email.split('@')[0] : 'user')}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${
+                      role === 'Owner'
+                        ? 'bg-[#0e382c] text-emerald-100 border border-emerald-700'
+                        : role === 'Vet'
+                        ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                        : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                    }`}
+                  >
+                    {role}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5 text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-stone-400 text-[11px]">Phone</span>
+                    <span className="font-mono text-stone-700 dark:text-stone-300">{item.phone || '—'}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-stone-400 text-[11px]">Email</span>
+                    <span className="font-mono text-stone-700 dark:text-stone-300 truncate">{item.email || '—'}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-stone-100 dark:border-stone-800">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditStaff(item)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      confirmDelete({
+                        title: 'Delete User?',
+                        itemName: `${item.full_name} (${item.role})`,
+                        message: 'Are you sure you want to delete this user? This action cannot be undone.',
+                        confirmText: 'Delete',
+                        cancelText: 'Cancel',
+                        onConfirm: async () => {
+                          try {
+                            await runWithLoading(
+                              () => deleteWorker(item.id),
+                              `Deleting ${item.full_name}...`,
+                              'Removing staff account from farm records'
+                            );
+                            showToast(`Staff record for ${item.full_name} deleted`, 'info');
+                          } catch (err: any) {
+                            showToast(err?.message || 'Failed to delete worker', 'error');
+                          }
+                        },
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+            No staff records found matching your search.
+          </div>
+        )}
+      </div>
+
       {/* Farm Staff Roster Table */}
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+      <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
-            <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+            <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
               <tr>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                   Name
                 </th>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                   Phone Number
                 </th>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                   Email
                 </th>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                   Username
                 </th>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
                   Role
                 </th>
-                <th className="px-3.5 py-2.5 bg-emerald-50/90 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">
                   Action
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
+            <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-200/50 dark:divide-stone-800/80">
               {paginatedWorkers.length > 0 ? (
                 paginatedWorkers.map((item, index) => {
                   const isEven = index % 2 === 1;
@@ -438,7 +529,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     <tr
                       key={item.id}
                       className={`transition-colors ${
-                        isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                        isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                       } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
                       {/* 1. Name (Only name, no other info) */}

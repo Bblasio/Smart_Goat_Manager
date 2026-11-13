@@ -58,10 +58,11 @@ export type BreedingTab = 'pre_breeding' | 'mating_breeding' | 'pregnancy_kiddin
 interface BreedingEstimatorViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
   initialTab?: BreedingTab;
+  initialGoatTag?: string;
   onBack?: () => void;
 }
 
-export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab, onBack }) => {
+export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab, initialGoatTag, onBack }) => {
   const {
     goats,
     breeding,
@@ -571,6 +572,44 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     return displayedPregnancyRecords.slice(start, start + pregnancyPageSize);
   }, [displayedPregnancyRecords, pregnancyPage, pregnancyPageSize]);
 
+  // Preselect or filter animal when navigated with initialGoatTag
+  useEffect(() => {
+    if (!initialGoatTag) return;
+    const clean = initialGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    if (!clean) return;
+
+    if (activeBreedingTab === 'mating_breeding') {
+      const pendingMatch = pendingAndSuspectedMated.find(
+        b =>
+          (b.female_id || '').replace(/^#+/, '').trim().toUpperCase() === clean ||
+          (b.male_id || '').replace(/^#+/, '').trim().toUpperCase() === clean
+      );
+      if (pendingMatch) {
+        setMatingTableFilter('awaiting');
+        setMatingSearchQuery(clean);
+      } else {
+        const matchedDoe = availableDoes.find(
+          d => (d.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean
+        );
+        if (matchedDoe) {
+          handleDoeSelect(matchedDoe.tag_number);
+        } else {
+          const matchedBuck = allConditionedBucks.find(
+            b => (b.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean
+          );
+          if (matchedBuck) {
+            handleSireSelect(matchedBuck.tag_number);
+          } else {
+            setMatingSearchQuery(clean);
+          }
+        }
+      }
+    } else if (activeBreedingTab === 'pregnancy_kidding') {
+      setPregnancyTabFilter('active');
+      setPregnancySearchQuery(clean);
+    }
+  }, [initialGoatTag, activeBreedingTab]);
+
   // Modal States
   const [selectedBreedingForDelivery, setSelectedBreedingForDelivery] = useState<BreedingRecord | null>(null);
   const [selectedDeliveredRecord, setSelectedDeliveredRecord] = useState<BreedingRecord | null>(null);
@@ -610,6 +649,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           buckRecords={buckRecords}
           matedDoeTags={matedDoeTags}
           matedBuckTags={matedBuckTags}
+          initialGoatTag={initialGoatTag}
         />
       )}
 
@@ -917,26 +957,26 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 </div>
 
                 {/* Desktop & Tablet Table View */}
-                <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-200 dark:border-emerald-800/60">
+                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-emerald-200 dark:border-emerald-800/60">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 font-bold uppercase text-[10.5px]">
+                    <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white border-b border-[#0B5643] font-bold uppercase text-[10.5px]">
                       <tr>
-                        <th className="py-2.5 px-3">Dam (Doe)</th>
-                        <th className="py-2.5 px-3">Sire (Buck)</th>
-                        <th className="py-2.5 px-3">Groups</th>
-                        <th className="py-2.5 px-3">Mating Date</th>
-                        <th className="py-2.5 px-3">Expected Delivery</th>
-                        <th className="py-2.5 px-3">Conception Status</th>
-                        <th className="py-2.5 px-3 text-right">Actions</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Dam (Doe)</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Sire (Buck)</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Groups</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Mating Date</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Expected Delivery</th>
+                        <th className="py-2.5 px-3 text-white font-bold">Conception Status</th>
+                        <th className="py-2.5 px-3 text-right text-white font-bold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
-                      {paginatedMatedRecords.map(b => {
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+                      {paginatedMatedRecords.map((b, idx) => {
                         const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
                         const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
 
                         return (
-                          <tr key={b.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors">
+                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors`}>
                             <td className="py-2.5 px-3">
                               <div className="font-mono font-bold text-stone-900 dark:text-white">
                                 {b.female_id}

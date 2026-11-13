@@ -301,17 +301,43 @@
 }
 
 .record-table-grid th {
-  border: 1px solid var(--border-hairline) !important;
-  background-color: var(--brand-tint-bg) !important;
-  color: var(--brand-pressed) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background-color: #0F6E56 !important;
+  color: #FFFFFF !important;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700 !important;
   padding-top: 10px;
   padding-bottom: 10px;
 }
 
 .dark .record-table-grid th {
-  color: #6EE7B7 !important;
+  background-color: #0F6E56 !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.record-table-grid tbody {
+  background-color: #FFFFFF;
+}
+
+.record-table-grid tbody tr:nth-child(odd) {
+  background-color: #FFFFFF;
+}
+
+.record-table-grid tbody tr:nth-child(even) {
+  background-color: #F4FBF8;
+}
+
+.dark .record-table-grid tbody {
+  background-color: #131F1A;
+}
+
+.dark .record-table-grid tbody tr:nth-child(odd) {
+  background-color: #131F1A;
+}
+
+.dark .record-table-grid tbody tr:nth-child(even) {
+  background-color: #101B16;
 }
 
 .record-table-grid td {
@@ -324,7 +350,7 @@
 }
 
 .record-table-grid tbody tr:hover td {
-  background-color: rgba(16, 185, 129, 0.06);
+  background-color: rgba(16, 185, 129, 0.08);
 }
 
 /* High contrast badge utilities adhering to Theme Spec */

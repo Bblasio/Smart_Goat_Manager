@@ -715,56 +715,130 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs record-table-grid">
-              <thead>
-                <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+          <>
+            {/* Mobile View (< 768px): Herd-Record Responsive Cards */}
+            <div className="md:hidden divide-y divide-emerald-100/80 dark:divide-emerald-900/40 p-3 space-y-2.5">
+              {paginatedKids.map((kid, idx) => (
+                <div
+                  key={`mobile-kid-${kid.id || idx}`}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-black text-sm text-stone-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                        <span>{kid.kid_tag}</span>
+                        {kid.kid_name && (
+                          <span className="font-sans text-xs font-semibold text-stone-600 dark:text-stone-300">
+                            ({kid.kid_name})
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        {kid.breed} • {kid.gender === 'Male' ? '♂ Buck Kid' : '♀ Doe Kid'} • {formatKidAgeYearsMonths(kid.dob)}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                        kid.status === 'Weaned'
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60'
+                          : kid.status === 'Nursing'
+                          ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
+                          : kid.status === 'Retained'
+                          ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300/60'
+                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                      }`}
+                    >
+                      {kid.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-stone-100 dark:border-stone-800">
+                    <div>
+                      <span className="text-[10px] uppercase text-stone-400 block">Weight</span>
+                      <span className="font-mono font-bold text-stone-900 dark:text-white">
+                        {formatWeight(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg)}
+                      </span>
+                      <span className="text-[11px] text-stone-500 block">
+                        Birth: {formatWeight(kid.birth_weight_kg)}
+                        {kid.adg_grams_per_day && kid.adg_grams_per_day > 0 ? ` • ${kid.adg_grams_per_day}g/d` : ''}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-stone-400 block">Pedigree</span>
+                      <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 block">
+                        Dam: {kid.dam_tag ? `#${kid.dam_tag}` : 'N/A'}
+                      </span>
+                      <span className="font-mono text-[11px] text-sky-700 dark:text-sky-400 block">
+                        Sire: {kid.sire_tag ? `#${kid.sire_tag}` : 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-stone-100 dark:border-stone-800 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenViewEdit(kid)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 cursor-pointer transition-all"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop & Tablet Table View (Sticky #0F6E56 Header) */}
+            <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+              <table className="w-full text-left text-xs record-table-grid">
+                <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
+                  <tr className="border-b border-[#0B5643] bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
                   <th
                     onClick={() => toggleSort('tag')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:bg-[#0B5643] text-white font-bold transition-colors"
                   >
                     <div className="flex items-center gap-1">
                       <span>ID</span>
-                      <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
+                      <span className="text-white font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
                   <th
                     onClick={() => toggleSort('dob')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:bg-[#0B5643] text-white font-bold transition-colors"
                   >
                     <div className="flex items-center gap-1">
                       <span>Age</span>
-                      <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
+                      <span className="text-white font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4">Pedegree</th>
+                  <th className="py-3.5 px-4 text-white font-bold">Pedegree</th>
                   <th
                     onClick={() => toggleSort('birth_weight')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:bg-[#0B5643] text-white font-bold transition-colors"
                   >
                     <div className="flex items-center gap-1">
                       <span>Weight</span>
-                      <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
+                      <span className="text-white font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
                   <th
                     onClick={() => toggleSort('status')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:bg-[#0B5643] text-white font-bold transition-colors"
                   >
                     <div className="flex items-center gap-1">
                       <span>Status</span>
-                      <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
+                      <span className="text-white font-mono text-[10px]">⇅</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4 text-center">Action</th>
+                  <th className="py-3.5 px-4 text-center text-white font-bold">Action</th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-[#131F1A]">
-                {paginatedKids.map(kid => {
+                {paginatedKids.map((kid, idx) => {
                   return (
                     <tr
                       key={kid.id}
-                      className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors border-b border-emerald-100/70 dark:border-emerald-900/40"
+                      className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors border-b border-emerald-100/70 dark:border-emerald-900/40`}
                     >
                       {/* 1. ID */}
                       <td className="py-3.5 px-4">
@@ -878,6 +952,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

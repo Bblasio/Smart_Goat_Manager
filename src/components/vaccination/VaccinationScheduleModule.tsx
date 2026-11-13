@@ -28,12 +28,14 @@ interface VaccinationScheduleModuleProps {
   onNavigateToTasks?: () => void;
   onNavigateToRecords?: () => void;
   onBack?: () => void;
+  initialGoatTag?: string;
 }
 
 export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps> = ({
   onNavigateToTasks,
   onNavigateToRecords,
   onBack,
+  initialGoatTag,
 }) => {
   const {
     goats,
@@ -185,17 +187,33 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   // Real eligible count dynamically calculated based on selected scope and checked goats
   const eligibleCount = scopeCandidateGoats.filter(g => formSelectedGoats.includes(g.tag_number)).length;
 
+  // Preselect specific animal when navigated with initialGoatTag
+  useEffect(() => {
+    if (!initialGoatTag) return;
+    const clean = initialGoatTag.replace(/^#+/, '').trim().toUpperCase();
+    const matched = activeGoatsOnFarm.find(
+      g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean
+    );
+    const resolvedTag = matched ? matched.tag_number : initialGoatTag.replace(/^#+/, '').trim();
+    if (resolvedTag) {
+      setFormScope('individual');
+      setFormSelectedGoats([resolvedTag]);
+      setFormInitialStatus('Completed');
+      setIsScheduleModalOpen(true);
+    }
+  }, [initialGoatTag, activeGoatsOnFarm]);
+
   // Pre-populate / synchronize selected animals when scope or group changes
   useEffect(() => {
     if (!isScheduleModalOpen) return;
     if (formScope === 'individual') {
-      if (formSelectedGoats.length === 0 && scopeCandidateGoats.length > 0) {
+      if (formSelectedGoats.length === 0 && scopeCandidateGoats.length > 0 && !initialGoatTag) {
         setFormSelectedGoats([scopeCandidateGoats[0].tag_number]);
       }
     } else {
       setFormSelectedGoats(scopeCandidateGoats.map(g => g.tag_number));
     }
-  }, [formScope, formTargetGroup, scopeCandidateGoats, isScheduleModalOpen]);
+  }, [formScope, formTargetGroup, scopeCandidateGoats, isScheduleModalOpen, initialGoatTag]);
 
   // Helper to resolve candidate goats for past or current events
   const getCandidateGoatsForEvent = (evt: VaccinationEvent) => {
@@ -1041,19 +1059,19 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         </div>
 
         {/* Desktop & Tablet Table View */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
-                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Date Completed' : 'Scheduled Date'}</th>
-                <th className="py-3 px-4">Vaccine / Protocol</th>
-                <th className="py-3 px-4">Target Scope</th>
-                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Immunized' : 'Eligible Herd'}</th>
-                <th className="py-3 px-4">{vaccinationSubTab === 'history' ? 'Administrator' : 'Status'}</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+            <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
+              <tr className="border-b border-[#0B5643] bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
+                <th className="py-3 px-4 text-white font-bold">{vaccinationSubTab === 'history' ? 'Date Completed' : 'Scheduled Date'}</th>
+                <th className="py-3 px-4 text-white font-bold">Vaccine / Protocol</th>
+                <th className="py-3 px-4 text-white font-bold">Target Scope</th>
+                <th className="py-3 px-4 text-white font-bold">{vaccinationSubTab === 'history' ? 'Immunized' : 'Eligible Herd'}</th>
+                <th className="py-3 px-4 text-white font-bold">{vaccinationSubTab === 'history' ? 'Administrator' : 'Status'}</th>
+                <th className="py-3 px-4 text-right text-white font-bold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+            <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
               {paginatedEvents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-stone-500">
@@ -1069,10 +1087,10 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                   </td>
                 </tr>
               ) : (
-                paginatedEvents.map(evt => (
+                paginatedEvents.map((evt, idx) => (
                   <tr
                     key={evt.id}
-                    className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors"
+                    className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors`}
                   >
                     {/* Date */}
                     <td className="py-3.5 px-4 whitespace-nowrap text-stone-700 dark:text-stone-300 font-mono text-xs">

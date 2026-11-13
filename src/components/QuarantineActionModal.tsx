@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
@@ -34,6 +34,19 @@ export const QuarantineActionModal: React.FC<QuarantineActionModalProps> = ({
   const [durationDays, setDurationDays] = useState<number>(30);
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (defaultGoatTag) {
+      const clean = defaultGoatTag.replace(/^#+/, '').trim().toUpperCase();
+      const matched = goats.find(
+        g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === clean
+      );
+      setSelectedTag(matched ? matched.tag_number : defaultGoatTag);
+    } else {
+      setSelectedTag('');
+    }
+  }, [isOpen, defaultGoatTag, goats]);
 
   if (!isOpen) return null;
 

@@ -215,7 +215,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-8">
       {/* Top Banner & Header */}
       <div className="relative bg-gradient-to-r from-emerald-900 via-emerald-800 to-stone-900 rounded-3xl p-6 sm:p-8 text-white shadow-md overflow-hidden">
         {/* Ambient background decoration */}

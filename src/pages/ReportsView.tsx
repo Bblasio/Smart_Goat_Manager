@@ -806,7 +806,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
       {/* Printable Report Header for Standard A4 Paper (hidden on screen, visible only when printing) */}
       <div className="hidden print:block mb-8 pb-4 border-b-2 border-emerald-800 text-stone-950">
         <div className="flex justify-between items-start">

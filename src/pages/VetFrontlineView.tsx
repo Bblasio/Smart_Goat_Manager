@@ -765,11 +765,7 @@ export const VetFrontlineView: React.FC = () => {
     return alertsList.filter(a => !dismissedAlerts.includes(a.id));
   }, [alertsList, dismissedAlerts]);
 
-  // Dynamic container width: wider when viewing complex page modules (Mortality, Vaccination, Breeding)
-  const isViewingModulePage = activeTab === 'record' && activeRecordAction !== null;
-  const contentWidthClass = isViewingModulePage
-    ? 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'
-    : 'w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6';
+  const contentWidthClass = 'w-full px-3.5 sm:px-5 lg:px-6';
 
   // Dynamic page title reflecting the current active view/sub-page
   const getPageTitle = (): string => {

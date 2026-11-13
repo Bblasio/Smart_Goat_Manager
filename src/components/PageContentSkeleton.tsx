@@ -84,7 +84,7 @@ export const PageContentSkeleton: React.FC<PageContentSkeletonProps> = ({ target
   const IconComponent = meta.icon;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-in fade-in duration-200 select-none pb-16">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200 select-none pb-16">
       {/* Top Velocity Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-stone-200/50 dark:bg-stone-800/50 overflow-hidden z-50 pointer-events-none">
         <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-300 w-full animate-shimmer" />

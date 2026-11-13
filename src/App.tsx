@@ -571,7 +571,7 @@ const MainLayout: React.FC = () => {
           {!recordsLoaded ? (
             <PageContentSkeleton targetTab={activeTab} />
           ) : (
-            <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <div key={activeTab} className="w-full animate-in fade-in slide-in-from-bottom-1 duration-200">
             {activeTab === 'dashboard' && (
               <DashboardView
                 onNavigateToRecords={() => handleNavigate('records')}

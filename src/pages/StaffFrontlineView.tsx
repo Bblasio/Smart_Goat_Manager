@@ -1622,7 +1622,7 @@ export const StaffFrontlineView: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="w-full max-w-4xl lg:max-w-5xl mx-auto px-3.5 sm:px-6 py-5">
+      <main className="w-full px-3.5 sm:px-5 lg:px-6 py-5">
         {/* Owner Daily Report Reminder Banner */}
         {hasOwnerReminder && (
           <div className="mb-4 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl flex items-center justify-between gap-3 text-amber-900 dark:text-amber-200 shadow-2xs animate-in fade-in">

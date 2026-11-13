@@ -600,7 +600,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
       {/* Back to Stock Overview button when viewing a specific module */}
       {activeTab !== 'overview' && (
         <div className="flex items-center justify-between pb-1">

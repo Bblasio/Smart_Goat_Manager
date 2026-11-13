@@ -961,7 +961,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // -------------------------------------------------------------
   if ((activeTab as string) === "kids") {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
+      <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200">
         <HerdRecordsHeaderTemplate
           farmName={farmName}
           userName={user?.owner_name}
@@ -979,7 +979,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   // HERD RECORDS: GOATS REGISTRY (Contains all animals on the farm)
   // -------------------------------------------------------------
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
       {/* Header */}
       <HerdRecordsHeaderTemplate
         farmName={farmName}

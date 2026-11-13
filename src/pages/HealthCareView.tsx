@@ -1571,7 +1571,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Page Header with Tab-Specific Action Button (Hidden on quarantine and vaccination tabs which render their own matching headers) */}
       {activeSubTab !== 'quarantine' && activeSubTab !== 'vaccinations' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

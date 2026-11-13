@@ -310,7 +310,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in duration-200">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200">
       {/* Top Header Card */}
       <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-2.5">

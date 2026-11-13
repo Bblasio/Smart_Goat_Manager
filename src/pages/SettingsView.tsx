@@ -1129,7 +1129,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="hidden lg:block">
         {/* Desktop Sticky Header Bar */}
         <div className="sticky top-0 z-20 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 transition-colors">
-          <div className="max-w-7xl mx-auto px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+          <div className="w-full px-3.5 sm:px-5 lg:px-6 py-3.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <Settings className="w-5 h-5" />
@@ -1170,7 +1170,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Desktop Side-by-Side Body */}
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
+        <div className="w-full px-3.5 sm:px-5 lg:px-6 py-6">
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             {/* Desktop Left Nav Column */}
             <nav

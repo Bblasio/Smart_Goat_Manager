@@ -21,7 +21,7 @@ export const AppFooter: React.FC<AppFooterProps> = () => {
 
   return (
     <footer className="no-print mt-auto mb-16 md:mb-0 transition-colors border-t border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/90 text-stone-600 dark:text-stone-400 py-3.5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-3.5 sm:px-5 lg:px-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-stone-400">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-center sm:text-left">
             <span>© {currentYear} <strong>{user?.farm_name || farmName}</strong>. All rights reserved.</span>

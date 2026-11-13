@@ -523,7 +523,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const quarantinedGoatsCount = goats.filter(g => g.status === 'Quarantine').length;
 
     return (
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
+      <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
         {/* Staff Photographic Hero Banner */}
         <DashboardBanner
           farmName={farmName || 'Lula Farm'}
@@ -952,7 +952,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const quarantinedGoatsCount = goats.filter(g => g.status === 'Quarantine').length;
 
     return (
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
+      <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5 animate-in fade-in duration-200">
         {/* Manager Photographic Hero Banner */}
         <DashboardBanner
           farmName={farmName || 'Lula Farm'}
@@ -1371,7 +1371,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // 3. OWNER / EXECUTIVE DASHBOARD (Default full dashboard)
   // -------------------------------------------------------------
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
+    <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Photographic Hero Banner matching reference */}
       <div className="relative">
         <DashboardBanner

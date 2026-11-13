@@ -3,18 +3,10 @@ import {
   Building2,
   Plus,
   Search,
-  Filter,
-  Phone,
-  Mail,
-  MapPin,
   Edit2,
   Trash2,
   X,
-  CreditCard,
-  FileText,
-  CheckCircle2,
   PhoneCall,
-  ExternalLink,
   Copy,
   Check,
 } from 'lucide-react';
@@ -61,7 +53,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
   const [formPhone, setFormPhone] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formLocation, setFormLocation] = useState('');
-  const [formPaymentTerms, setFormPaymentTerms] = useState('M-Pesa / Cash');
   const [formStatus, setFormStatus] = useState<'Active' | 'Preferred' | 'Inactive'>('Active');
   const [formNotes, setFormNotes] = useState('');
 
@@ -98,7 +89,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
     setFormPhone('');
     setFormEmail('');
     setFormLocation('');
-    setFormPaymentTerms('M-Pesa / Cash');
     setFormStatus('Active');
     setFormNotes('');
     setIsModalOpen(true);
@@ -112,7 +102,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
     setFormPhone(supplier.phone || '');
     setFormEmail(supplier.email || '');
     setFormLocation(supplier.location || '');
-    setFormPaymentTerms(supplier.payment_terms || 'M-Pesa / Cash');
     setFormStatus(supplier.status);
     setFormNotes(supplier.notes || '');
     setIsModalOpen(true);
@@ -137,7 +126,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
               phone: formPhone.trim() || undefined,
               email: formEmail.trim() || undefined,
               location: formLocation.trim() || undefined,
-              payment_terms: formPaymentTerms.trim() || undefined,
               status: formStatus,
               notes: formNotes.trim() || undefined,
             }),
@@ -155,7 +143,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
               phone: formPhone.trim() || undefined,
               email: formEmail.trim() || undefined,
               location: formLocation.trim() || undefined,
-              payment_terms: formPaymentTerms.trim() || undefined,
               status: formStatus,
               notes: formNotes.trim() || undefined,
             }),
@@ -265,7 +252,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* 3. Suppliers Content: Empty State vs Cards Grid */}
+      {/* 3. Suppliers Content: Empty State vs Table */}
       {suppliers.length === 0 ? (
         /* Brand new empty database state */
         <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-4">
@@ -313,145 +300,159 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           </button>
         </div>
       ) : (
-        /* Supplier Cards Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSuppliers.map(supplier => (
-            <div
-              key={supplier.id}
-              className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between"
-            >
-              <div>
-                {/* Header: Category & Status */}
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
-                    {supplier.category}
-                  </span>
-
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      supplier.status === 'Preferred'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : supplier.status === 'Active'
-                        ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
-                        : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
-                    }`}
-                  >
-                    {supplier.status}
-                  </span>
-                </div>
-
-                {/* Supplier Name */}
-                <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
-                  {supplier.name}
-                </h3>
-
-                {/* Details List */}
-                <div className="space-y-2 my-3 text-xs text-stone-600 dark:text-stone-400 border-y border-stone-100 dark:border-stone-800/80 py-3">
-                  {supplier.contact_person && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Contact Person:</span>
-                      <span className="font-semibold text-stone-800 dark:text-stone-200 truncate">
-                        {supplier.contact_person}
-                      </span>
-                    </div>
-                  )}
-
-                  {supplier.phone && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Phone:</span>
-                      <div className="flex items-center gap-1.5">
-                        <a
-                          href={`tel:${supplier.phone}`}
-                          className="font-mono text-emerald-600 dark:text-emerald-400 font-bold hover:underline inline-flex items-center gap-1"
-                        >
-                          <PhoneCall className="w-3 h-3" />
-                          <span>{supplier.phone}</span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyPhone(supplier.id, supplier.phone!)}
-                          className="p-1 rounded text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
-                          title="Copy phone"
-                        >
-                          {copiedId === supplier.id ? (
-                            <Check className="w-3 h-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-3 h-3" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {supplier.email && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Email:</span>
-                      <a
-                        href={`mailto:${supplier.email}`}
-                        className="text-stone-700 dark:text-stone-300 hover:text-emerald-600 truncate max-w-[180px]"
-                      >
-                        {supplier.email}
-                      </a>
-                    </div>
-                  )}
-
-                  {supplier.location && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Location:</span>
-                      <span className="truncate max-w-[180px] text-stone-800 dark:text-stone-200">
-                        {supplier.location}
-                      </span>
-                    </div>
-                  )}
-
-                  {supplier.payment_terms && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-stone-400">Payment Terms:</span>
-                      <span className="font-medium text-stone-800 dark:text-stone-200">
-                        {supplier.payment_terms}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Notes if provided */}
-                {supplier.notes && (
-                  <p className="text-[11px] text-stone-500 italic line-clamp-2 mb-2">
-                    &ldquo;{supplier.notes}&rdquo;
-                  </p>
-                )}
-              </div>
-
-              {/* Bottom Actions: Edit & Delete */}
-              <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                <span className="text-[11px] text-stone-400 font-mono">
-                  ID: {supplier.id.slice(0, 10)}
-                </span>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditModal(supplier)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <Edit2 className="w-3 h-3" />
-                    <span>Edit</span>
-                  </button>
-
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSupplier(supplier)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer"
+        /* Suppliers Table */
+        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
+            <table className="w-full text-left text-sm border-collapse record-table-grid">
+              <thead className="sticky top-0 z-20 select-none bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+                <tr>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Supplier
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Category
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Contact Person
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Phone
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Email
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Location
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    Status
+                  </th>
+                  <th className="px-3.5 py-3 bg-emerald-50/95 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800 text-right whitespace-nowrap">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200/50 dark:divide-stone-800/80">
+                {filteredSuppliers.map((supplier, index) => {
+                  const isEven = index % 2 === 1;
+                  return (
+                    <tr
+                      key={supplier.id}
+                      className={`transition-colors ${
+                        isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
+                      } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Delete</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+                      <td className="px-3.5 py-3 align-middle">
+                        <div className="font-semibold text-stone-900 dark:text-stone-100 whitespace-nowrap">
+                          {supplier.name}
+                        </div>
+                        {supplier.notes && (
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate max-w-[220px]" title={supplier.notes}>
+                            {supplier.notes}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
+                          {supplier.category}
+                        </span>
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap">
+                        {supplier.contact_person || '—'}
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle whitespace-nowrap">
+                        {supplier.phone ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <a
+                              href={`tel:${supplier.phone}`}
+                              className="font-mono tabular-nums text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline inline-flex items-center gap-1"
+                            >
+                              <PhoneCall className="w-3 h-3" />
+                              <span>{supplier.phone}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyPhone(supplier.id, supplier.phone!)}
+                              className="p-1 rounded text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+                              title="Copy phone"
+                            >
+                              {copiedId === supplier.id ? (
+                                <Check className="w-3 h-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-stone-400">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle text-xs whitespace-nowrap">
+                        {supplier.email ? (
+                          <a
+                            href={`mailto:${supplier.email}`}
+                            className="text-stone-700 dark:text-stone-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline truncate max-w-[180px] inline-block align-middle"
+                          >
+                            {supplier.email}
+                          </a>
+                        ) : (
+                          <span className="text-stone-400">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle text-xs text-stone-800 dark:text-stone-200 whitespace-nowrap">
+                        {supplier.location || '—'}
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            supplier.status === 'Preferred'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              : supplier.status === 'Active'
+                              ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                              : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
+                          }`}
+                        >
+                          {supplier.status}
+                        </span>
+                      </td>
+
+                      <td className="px-3.5 py-3 align-middle text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(supplier)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-stone-700 dark:text-stone-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer"
+                            title="Edit supplier"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSupplier(supplier)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer"
+                              title="Delete supplier"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -587,20 +588,6 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                     className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
                   />
                 </div>
-              </div>
-
-              {/* Payment Terms */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Payment Terms
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. M-Pesa on Delivery, Cash, Net 14 Days"
-                  value={formPaymentTerms}
-                  onChange={e => setFormPaymentTerms(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
-                />
               </div>
 
               {/* Notes */}

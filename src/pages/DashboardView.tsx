@@ -2,69 +2,27 @@ import React, { useMemo, useState } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import {
-  PawPrint,
-  Users,
-  Baby,
   Activity,
-  AlertTriangle,
   AlertCircle,
-  TrendingUp,
-  PieChart as PieIcon,
-  BarChart3,
-  Calendar,
   ChevronRight,
-  Droplet,
   Stethoscope,
   ArrowUpRight,
   FileSpreadsheet,
-  Bell,
-  Pin,
-  SlidersHorizontal,
-  LayoutGrid,
   CheckSquare,
   Package,
-  ClipboardList,
-  HeartPulse,
   CheckCircle2,
-  Clock,
   ShieldCheck,
   ShieldAlert
 } from 'lucide-react';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid
-} from 'recharts';
-import { DashboardSummaryCard } from '../components/DashboardSummaryCard';
 import { DashboardBanner } from '../components/DashboardBanner';
 import { DashboardInsightsRow } from '../components/DashboardInsightsRow';
 import { OneWeekWeatherForecast } from '../components/OneWeekWeatherForecast';
 import { WeightTrendsChart } from '../components/WeightTrendsChart';
-import { LocalFarmWeatherWidget } from '../components/LocalFarmWeatherWidget';
-import { RecentSalesFeed } from '../components/RecentSalesFeed';
-import { FeedSupplyAlertWidget } from '../components/FeedSupplyAlertWidget';
 import { InventoryOverviewRow } from '../components/InventoryOverviewRow';
 import { ProgressBar } from '../components/loaders';
-import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { KidNurseryWidget } from '../components/KidNurseryWidget';
 import { FinancialCashFlowWidget } from '../components/FinancialCashFlowWidget';
-import { RecentUsersMonitor } from '../components/RecentUsersMonitor';
-import {
-  DashboardCustomizerModal,
-  DashboardWidgetId,
-  DEFAULT_PINNED_WIDGETS,
-  ALL_DASHBOARD_WIDGETS
-} from '../components/DashboardCustomizerModal';
-import { formatActiveDuration } from '../utils/dateHelper';
 import { calculateLivestockMetrics } from '../utils/livestockMetrics';
 
 interface DashboardViewProps {
@@ -254,269 +212,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [kidGrowthRecords, soldOrDeadIdentifiers]);
 
   // Per user specification: Remaining number is status not sold, dead, or quarantine
-  const totalHerdRemaining = livestock.remainingCount;
   const totalGoats = livestock.remainingCount;
-  const pregnantCount = livestock.pregnantCount;
-  const activeGoats = livestock.activeCount;
-  const males = livestock.malesCount;
-  const females = livestock.femalesCount;
-  const totalWorkers = workers.length;
-
-  const today = new Date();
 
   // Next expected kidding from confirmed pregnancies (strictly excluding sold does)
   const sortedUpcomingBirths = [...confirmedActiveBreeding]
     .filter(b => Boolean(b.expected_birth))
     .sort((a, b) => new Date(a.expected_birth!).getTime() - new Date(b.expected_birth!).getTime());
-  const nextDelivery = sortedUpcomingBirths[0];
-  const nextDeliveryDays = nextDelivery
-    ? Math.ceil((new Date(nextDelivery.expected_birth).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-    : null;
-
-  // Today's milk production
-  const todayStr = today.toISOString().split('T')[0];
-  const todayMilk = milk
-    .filter(m => m.date === todayStr)
-    .reduce((sum, m) => sum + (m.total_liters || 0), 0);
-
-  // Gender Chart Data (reflecting only active, unsold herd including kids)
-  const genderData = [
-    { name: 'Female Goats & Kids', value: females, color: '#10b981' },
-    { name: 'Male Goats & Kids', value: males, color: '#3b82f6' },
-  ].filter(d => d.value > 0);
-
-  // Breeding Activity Trend by Month
-  const monthCounts: Record<string, number> = {};
-  breeding.forEach(b => {
-    const dStr = b.mating_date;
-    if (!dStr) return;
-    try {
-      const date = new Date(dStr);
-      const monthStr = date.toLocaleString('default', { month: 'short' });
-      monthCounts[monthStr] = (monthCounts[monthStr] || 0) + 1;
-    } catch {
-      // ignore
-    }
-  });
-
-  const breedingTrendData = Object.entries(monthCounts).map(([month, count]) => ({
-    month,
-    Matings: count,
-  }));
-
-  // Customizable Dashboard Pinned Widgets State (Graphs & Activity Summaries)
-  const [pinnedWidgetIds, setPinnedWidgetIds] = useState<DashboardWidgetId[]>(() => {
-    try {
-      const saved = localStorage.getItem('smartgoat_pinned_widgets_v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const removed = ['recent_sales', 'demographics', 'breeding_trends', 'weather_advisory'];
-          return parsed.filter(id => !removed.includes(id));
-        }
-      }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_PINNED_WIDGETS;
-  });
-
-  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
-
-  const handleSavePinnedWidgets = (newIds: DashboardWidgetId[]) => {
-    setPinnedWidgetIds(newIds);
-    try {
-      localStorage.setItem('smartgoat_pinned_widgets_v2', JSON.stringify(newIds));
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleTogglePin = (id: DashboardWidgetId) => {
-    const next = pinnedWidgetIds.includes(id)
-      ? pinnedWidgetIds.filter(item => item !== id)
-      : [...pinnedWidgetIds, id];
-    handleSavePinnedWidgets(next);
-  };
-
-  const renderDemographicsCard = () => (
-    <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors flex flex-col justify-between">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
-            <PieIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Herd Demographics</span>
-          </h4>
-          <p className="text-xs text-stone-500 dark:text-stone-400">Gender ratio for reproduction management</p>
-        </div>
-        {!pinnedWidgetIds.includes('demographics') && (
-          <button
-            type="button"
-            onClick={() => handleTogglePin('demographics')}
-            className="text-[11px] text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors flex items-center gap-1"
-            title="Pin to top"
-          >
-            <Pin className="w-3 h-3" />
-            <span>Pin</span>
-          </button>
-        )}
-      </div>
-
-      <div className="h-60 w-full flex items-center justify-center">
-        {genderData.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={genderData}
-                cx="50%"
-                cy="50%"
-                innerRadius={55}
-                outerRadius={80}
-                paddingAngle={4}
-                dataKey="value"
-              >
-                {genderData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#03261E',
-                  color: '#fff',
-                  borderRadius: '8px',
-                  borderColor: '#0B6B50',
-                  fontSize: '12px',
-                }}
-              />
-              <Legend verticalAlign="bottom" height={36} iconType="circle" />
-            </PieChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="text-xs text-stone-400 dark:text-stone-500">No goats recorded yet.</div>
-        )}
-      </div>
-
-      <div className="pt-3 border-t border-emerald-100 dark:border-emerald-900/40 text-xs text-stone-500 dark:text-stone-400 flex justify-between">
-        <span>Females: {females} ({totalGoats > 0 ? Math.round((females / totalGoats) * 100) : 0}%)</span>
-        <span>Males: {males} ({totalGoats > 0 ? Math.round((males / totalGoats) * 100) : 0}%)</span>
-      </div>
-    </div>
-  );
-
-  const renderBreedingActivityCard = () => (
-    <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Monthly Breeding Activity</span>
-          </h4>
-          <p className="text-xs text-stone-500 dark:text-stone-400">Number of logged services / matings</p>
-        </div>
-        {!pinnedWidgetIds.includes('breeding_trends') && (
-          <button
-            type="button"
-            onClick={() => handleTogglePin('breeding_trends')}
-            className="text-[11px] text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors flex items-center gap-1"
-            title="Pin to top"
-          >
-            <Pin className="w-3 h-3" />
-            <span>Pin</span>
-          </button>
-        )}
-      </div>
-
-      <div className="h-60 w-full">
-        {breedingTrendData.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={breedingTrendData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d1fae5" className="dark:opacity-20" />
-              <XAxis dataKey="month" stroke="#059669" fontSize={12} tickLine={false} />
-              <YAxis stroke="#059669" fontSize={12} tickLine={false} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#03261E',
-                  color: '#fff',
-                  borderRadius: '8px',
-                  borderColor: '#0B6B50',
-                  fontSize: '12px',
-                }}
-              />
-              <Bar dataKey="Matings" fill="#059669" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="flex items-center justify-center h-full text-xs text-stone-400 dark:text-stone-500">
-            No monthly breeding history available.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
-  const renderWidgetContent = (id: DashboardWidgetId) => {
-    switch (id) {
-      case 'weight_trends':
-        return <WeightTrendsChart goats={goats} healthRecords={health} />;
-      case 'cash_flow':
-        return (
-          <FinancialCashFlowWidget
-            onNavigateToReports={onNavigateToReports}
-            onNavigateToRecords={onNavigateToRecords}
-            onOpenAddSaleModal={onOpenAddSaleModal}
-            onOpenAddExpenseModal={onOpenAddExpenseModal}
-          />
-        );
-      case 'recent_sales':
-        return (
-          <RecentSalesFeed
-            sales={sales}
-            goats={goats}
-            onNavigateToRecords={onNavigateToRecords}
-            onOpenAddSale={onOpenAddSaleModal}
-          />
-        );
-      case 'demographics':
-        return renderDemographicsCard();
-      case 'breeding_trends':
-        return renderBreedingActivityCard();
-      case 'kid_nursery':
-        return (
-          <KidNurseryWidget
-            onNavigateToRecords={onNavigateToRecords}
-            onNavigateToBreeding={onNavigateToBreedingEstimator}
-          />
-        );
-      case 'feed_alerts':
-        return (
-          <InventoryOverviewRow
-            feeds={feeds}
-            machinery={machinery}
-            farmInputs={farmInputs}
-            stockMovements={stockMovements}
-            fodder={fodder}
-            medications={medications}
-            onNavigateToFeedSupply={onNavigateToFeedSupply || onNavigateToRecords}
-          />
-        );
-      case 'quarantine_monitor':
-        return (
-          <QuarantineMonitorWidget
-            onNavigateToTasks={onNavigateToTasks}
-            onNavigateToHealth={onNavigateToHealth}
-            onNavigateToRecords={onNavigateToRecords}
-          />
-        );
-      case 'weather_advisory':
-        return (
-          <LocalFarmWeatherWidget
-            customLocation={user?.location || farmName || undefined}
-          />
-        );
-      default:
-        return null;
-    }
-  };
 
   // -------------------------------------------------------------
   // 1. STAFF DASHBOARD: Concise, shift-focused, action-oriented
@@ -1376,27 +1077,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
       {/* Photographic Hero Banner matching reference */}
-      <div className="relative">
-        <DashboardBanner
-          farmName={farmName || 'Lula Farm'}
-          userName={user?.owner_name || 'kipchoge'}
-          roleBadgeText="Admin"
-          roleBadgeColorClass="bg-emerald-700"
-          roleDescription="Executive Herd Operations & Strategy"
-        />
-        <div className="absolute top-4 right-4 z-20">
-          <button
-            type="button"
-            id="btn-customize-dashboard"
-            onClick={() => setIsCustomizerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/20 bg-black/40 backdrop-blur-md text-white text-xs font-semibold hover:bg-black/60 shadow-lg transition-colors cursor-pointer"
-            title="Pin, unpin, and reorder dashboard widgets"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-stone-300" />
-            <span>Customize</span>
-          </button>
-        </div>
-      </div>
+      <DashboardBanner
+        farmName={farmName || 'Lula Farm'}
+        userName={user?.owner_name || 'kipchoge'}
+        roleBadgeText="Admin"
+        roleBadgeColorClass="bg-emerald-700"
+        roleDescription="Executive Herd Operations & Strategy"
+      />
 
       {/* Unified Population, Health Alerts & Quick Summary (Replaces Executive Summary) */}
       <DashboardInsightsRow
@@ -1495,156 +1182,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         )}
       </div>
 
-      {/* Customizable Pinned Widgets Section: Allows users to pin specific graphs or recent activity summaries to see first */}
-      <div id="dashboard-customizable-widget-section" className="space-y-3">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3 sm:p-3.5 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center font-bold shrink-0 shadow-2xs">
-              <Pin className="w-3.5 h-3.5 fill-current" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-stone-900 dark:text-white">
-                  Pinned Highlights
-                </h3>
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white shadow-2xs">
-                  {pinnedWidgetIds.length} Pinned First
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                Your prioritized graphs &amp; recent activity summaries displayed first
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <button
-              type="button"
-              id="btn-customize-dashboard-widgets"
-              onClick={() => setIsCustomizerOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0e382c] hover:bg-[#13493a] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors w-full sm:w-auto cursor-pointer"
-            >
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>Customize Widgets</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Pinned Widgets List */}
-        {pinnedWidgetIds.length > 0 ? (
-          <div className="space-y-3.5">
-            {pinnedWidgetIds.map((widgetId, idx) => {
-              const widgetMeta = ALL_DASHBOARD_WIDGETS.find(w => w.id === widgetId);
-              return (
-                <div key={`pinned-${widgetId}`} className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shadow-2xs">
-                        <Pin className="w-2.5 h-2.5 fill-current" />
-                        <span>Pinned #{idx + 1}</span>
-                      </span>
-                      <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                        {widgetMeta?.title}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePin(widgetId)}
-                      className="text-[11px] text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium px-2 py-0.5 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
-                      title="Unpin widget from top section"
-                    >
-                      Unpin
-                    </button>
-                  </div>
-                  {renderWidgetContent(widgetId)}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="p-8 rounded-2xl bg-white dark:bg-[#131F1A] border border-dashed border-emerald-300 dark:border-emerald-800/60 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <Pin className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">No widgets pinned to top</h4>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
-                Customize your dashboard by pinning weight graphs, financial cash flow, or inventory alerts to see them right here first.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsCustomizerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shadow-xs"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Choose Widgets to Pin</span>
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Inventory Overview (Replaces Feed & Veterinary Supply Status, structured with 3 cards taking data from stock overview) */}
-      {!pinnedWidgetIds.includes('feed_alerts') && (
-        <InventoryOverviewRow
-          feeds={feeds}
-          machinery={machinery}
-          farmInputs={farmInputs}
-          stockMovements={stockMovements}
-          fodder={fodder}
-          medications={medications}
-          onNavigateToFeedSupply={onNavigateToFeedSupply || onNavigateToRecords}
-        />
-      )}
-
-
-
-      {/* Active Users: Dedicated Section for Owner displaying active users and assigned places */}
-      {activeRole === 'Owner' && (
-        <RecentUsersMonitor
-          workers={workers}
-          currentUser={user}
-          activeRole={activeRole}
-          activeStaffUser={activeStaffUser}
-          onNavigateToUserManagement={onNavigateToFarmStaff}
-        />
-      )}
+      <InventoryOverviewRow
+        feeds={feeds}
+        machinery={machinery}
+        farmInputs={farmInputs}
+        stockMovements={stockMovements}
+        fodder={fodder}
+        medications={medications}
+        onNavigateToFeedSupply={onNavigateToFeedSupply || onNavigateToRecords}
+      />
 
       {/* Feature: Kid Nursery & Average Daily Gain (ADG) Benchmark */}
-      {!pinnedWidgetIds.includes('kid_nursery') && (
-        <KidNurseryWidget
-          onNavigateToRecords={onNavigateToRecords}
-          onNavigateToBreeding={onNavigateToBreedingEstimator}
-        />
-      )}
+      <KidNurseryWidget
+        onNavigateToRecords={onNavigateToRecords}
+        onNavigateToBreeding={onNavigateToBreedingEstimator}
+      />
 
       {/* Primary Analytical Row: 6-Month Weight Trends Chart */}
-      {!pinnedWidgetIds.includes('weight_trends') && (
-        <WeightTrendsChart goats={goats} healthRecords={health} />
-      )}
+      <WeightTrendsChart goats={goats} healthRecords={health} />
 
       {/* 6-Month Cash Flow Trend & Operating Expense Distribution (As per reference) */}
-      {!pinnedWidgetIds.includes('cash_flow') && (
-        <FinancialCashFlowWidget
-          onNavigateToReports={onNavigateToReports}
-          onNavigateToRecords={onNavigateToRecords}
-          onOpenAddSaleModal={onOpenAddSaleModal}
-          onOpenAddExpenseModal={onOpenAddExpenseModal}
-        />
-      )}
+      <FinancialCashFlowWidget
+        onNavigateToReports={onNavigateToReports}
+        onNavigateToRecords={onNavigateToRecords}
+        onOpenAddSaleModal={onOpenAddSaleModal}
+        onOpenAddExpenseModal={onOpenAddExpenseModal}
+      />
 
       {/* Quarantine Action Modal */}
       <QuarantineActionModal
         isOpen={isQuarantineModalOpen}
         onClose={() => setIsQuarantineModalOpen(false)}
-      />
-
-      {/* Dashboard Customizer Modal for Pinning & Ordering Preferred Widgets */}
-      <DashboardCustomizerModal
-        isOpen={isCustomizerOpen}
-        onClose={() => setIsCustomizerOpen(false)}
-        pinnedWidgetIds={pinnedWidgetIds}
-        onSavePinnedWidgets={handleSavePinnedWidgets}
       />
     </div>
   );

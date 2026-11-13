@@ -465,9 +465,9 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
       aria-labelledby="record-kidding-title"
       className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
     >
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative space-y-5 my-8">
+      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative space-y-5 my-8">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+        <div className="flex items-start justify-between pb-3 border-b border-emerald-200/75 dark:border-emerald-800/50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
               <GoatKidIcon className="w-5 h-5" />
@@ -496,7 +496,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         </div>
 
         {/* Breeding Pair Information (Auto-linked from breeding record) */}
-        <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 space-y-2.5">
+        <div className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/50 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
             <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
               <Dna className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -751,7 +751,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100 dark:border-stone-800">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-emerald-200/75 dark:border-emerald-800/50">
             <button
               type="button"
               onClick={onClose}

@@ -824,9 +824,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-800 overflow-hidden my-8">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl border border-emerald-200/85 dark:border-emerald-800/60 overflow-hidden my-8">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900/80">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-[#0D1A15]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
               <FileSpreadsheet className="w-5 h-5" />
@@ -1225,10 +1225,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
               {/* TAB 1: Herd Ledger Preview with Accurate Statuses */}
               {previewTab === 'goats' && (
-                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden bg-white dark:bg-stone-850 shadow-xs">
+                <div className="border border-emerald-200/85 dark:border-emerald-800/60 rounded-xl overflow-hidden bg-white dark:bg-[#131F1A] shadow-xs">
                   <div className="overflow-x-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 uppercase font-mono text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 sticky top-0">
+                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
                         <tr>
                           <th className="px-3 py-2">Tag No</th>
                           <th className="px-3 py-2">Name</th>
@@ -1329,7 +1329,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="overflow-x-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 uppercase font-mono text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 sticky top-0">
+                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
                         <tr>
                           <th className="px-3 py-2">Female Doe Tag</th>
                           <th className="px-3 py-2">Sire / Buck</th>
@@ -1373,7 +1373,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="overflow-x-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="bg-stone-50 dark:bg-stone-900/60 text-stone-600 dark:text-stone-300 uppercase font-mono text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 sticky top-0">
+                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
                         <tr>
                           <th className="px-3 py-2">Goat Tag</th>
                           <th className="px-3 py-2">Condition</th>
@@ -1462,7 +1462,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden bg-white dark:bg-stone-850 shadow-xs">
                   <div className="overflow-x-auto max-h-64">
                     <table className="w-full text-left text-xs whitespace-nowrap record-table-grid">
-                      <thead className="bg-stone-100 dark:bg-stone-900/60 text-stone-700 dark:text-stone-300 uppercase font-mono text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 sticky top-0">
+                      <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 uppercase font-mono text-[10px] tracking-wider border-b border-emerald-200 dark:border-emerald-800 sticky top-0">
                         <tr>
                           <th className="px-3 py-2 text-stone-500 w-10 text-center">#</th>
                           {allDetectedColumns.map((col, idx) => (
@@ -1502,7 +1502,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900/80 gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-t border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-[#0D1A15] gap-3">
           <div className="text-xs text-stone-500 dark:text-stone-400">
             {totalRecordsToImport > 0 ? (
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">

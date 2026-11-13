@@ -216,7 +216,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       onClick={onClose}
     >
       <div
-        className="relative bg-white dark:bg-[#141413] border border-[#e2e8e4] dark:border-stone-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-fade-in text-gray-900 dark:text-gray-100"
+        className="relative bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-fade-in text-gray-900 dark:text-gray-100"
         onClick={e => e.stopPropagation()}
       >
         {/* Header matching screenshot */}
@@ -327,7 +327,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               let barColorClass = 'bg-amber-500';
               if (alert.color === 'red') barColorClass = 'bg-red-500';
               else if (alert.color === 'green') barColorClass = 'bg-emerald-500';
-              else if (alert.color === 'blue') barColorClass = 'bg-blue-500';
+              else if (alert.color === 'blue') barColorClass = 'bg-teal-500';
 
               return (
                 <div

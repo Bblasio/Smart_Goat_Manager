@@ -123,7 +123,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -473,7 +473,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -820,7 +820,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-6 py-4 flex items-center justify-between text-white">
           <div>
@@ -1005,7 +1005,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -1286,7 +1286,7 @@ export const BatchDeleteConfirmModal: React.FC<BatchDeleteConfirmModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl p-6 animate-in fade-in zoom-in-95 duration-150 text-center">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl p-6 animate-in fade-in zoom-in-95 duration-150 text-center">
         <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
           <Trash2 className="w-6 h-6" />
         </div>

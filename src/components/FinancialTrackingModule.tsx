@@ -822,9 +822,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       )}
 
       {/* Summary Table with Filtering & Search */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
         {/* Table Filter Tabs and Search Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-stone-100 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-850/60 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-emerald-100 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
           {mode === 'expenses_only' && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
               <button
@@ -886,8 +886,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 onClick={() => setActiveFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'all'
-                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
+                    ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
                 All Logs ({unifiedLedger.length})
@@ -1097,17 +1097,17 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 <th className="px-4 py-3 text-center min-w-[70px]">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white dark:bg-stone-900">
+            <tbody className="bg-white dark:bg-[#131F1A]">
               {filteredLedger.length > 0 ? (
                 paginatedLedger.map(entry => (
-                  <tr key={entry.id} className="group hover:bg-stone-50/70 dark:hover:bg-stone-850/60 transition-colors">
+                  <tr key={entry.id} className="group hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors">
                     {/* Sticky Column 1: Date */}
-                    <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 bg-white dark:bg-stone-900 group-hover:bg-stone-50/70 dark:group-hover:bg-stone-850/60 transition-colors">
+                    <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 bg-white dark:bg-[#131F1A] group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors">
                       {entry.date || '—'}
                     </td>
                     {/* Sticky Column 2: Category (hidden in sales_only) */}
                     {mode !== 'sales_only' && (
-                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white dark:bg-stone-900 group-hover:bg-stone-50/70 dark:group-hover:bg-stone-850/60 transition-colors">
+                      <td className="px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 bg-white dark:bg-[#131F1A] group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors">
                         {getCategoryBadge(entry.category, entry.type)}
                       </td>
                     )}
@@ -1192,7 +1192,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             </tbody>
             {/* Table Footer Totals */}
             {filteredLedger.length > 0 && (
-              <tfoot className="bg-stone-50 dark:bg-stone-850 font-semibold text-xs border-t border-stone-200 dark:border-stone-800">
+              <tfoot className="bg-emerald-50/60 dark:bg-emerald-950/50 font-semibold text-xs border-t border-emerald-200/80 dark:border-emerald-800">
                 {mode === 'sales_only' ? (
                   <tr>
                     <td colSpan={3} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
@@ -1263,7 +1263,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           id="modal-log-expense"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-stone-200 animate-scale-in">
+          <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-emerald-200/90 dark:border-emerald-800/60 animate-scale-in">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">

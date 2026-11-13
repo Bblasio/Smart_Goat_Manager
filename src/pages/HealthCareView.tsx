@@ -1581,7 +1581,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 type="button"
                 onClick={onBack}
                 aria-label="Back"
-                className="p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
+                className="p-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -1639,7 +1639,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             {/* Metric 1: Annual Mortality Rate */}
             <div className={`p-4 rounded-2xl border shadow-2xs ${
               annualMortalityRate <= 8.0
-                ? 'bg-white dark:bg-stone-900 border-stone-200/90 dark:border-stone-800'
+                ? 'bg-white dark:bg-[#131F1A] border-emerald-200/85 dark:border-emerald-800/60'
                 : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60'
             }`}>
               <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
@@ -1654,20 +1654,20 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             </div>
 
             {/* Metric 2: Herd Survival Rate */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <div className="p-4 rounded-2xl bg-emerald-50/45 dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+              <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">
                 Herd Survival Rate
               </span>
               <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
                 {herdSurvivalRate}%
               </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
                 {activeGoats.length} active goats
               </p>
             </div>
 
             {/* Metric 3: Adult Mortality */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
               <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
                 Adult Mortality
               </span>
@@ -1680,7 +1680,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             </div>
 
             {/* Metric 4: Kid Pre-Weaning Mortality */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
               <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
                 Kid Pre-Weaning Loss
               </span>
@@ -1712,7 +1712,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               {staffReportedDeaths.map(goat => (
                 <div
                   key={goat.id}
-                  className="p-3 bg-white dark:bg-stone-900 rounded-xl border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="p-3 bg-white dark:bg-[#131F1A] rounded-xl border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -1758,7 +1758,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           if (goat.weight_kg) setMortalityWeight(String(goat.weight_kg));
                           setIsMortalityModalOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-lg bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                         <span>Attend</span>
@@ -1785,7 +1785,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             purchase_price: goat.purchase_price,
                           });
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-stone-200 dark:border-stone-700"
+                        className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800/60"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Details</span>
@@ -1817,13 +1817,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         )}
 
         {/* MORTALITY REGISTRY & DETAILED AUDIT TABLE */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <span>Mortality Registry &amp; Cause of Death Logs</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-mono font-normal">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 font-mono font-normal">
                   {mortalityList.length} recorded
                 </span>
               </h3>
@@ -1833,13 +1833,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Search in Mortality */}
                 <div className="relative min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search tag, cause, vet..."
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-rose-500"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/35 dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-stone-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                   />
                   {searchTerm && (
                     <button
@@ -1865,7 +1865,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#144f3e] text-white shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#0B6B50] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer"
                   title="Export Mortality Registry to Excel"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
@@ -1876,7 +1876,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExportMortalityCSV}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 transition-colors cursor-pointer"
                   title="Export Mortality Audit to CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1922,7 +1922,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   {paginatedMortalityList.map(item => (
                     <div
                       key={item.id}
-                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2.5"
+                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -1976,7 +1976,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenEditMortality(item)}
-                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
+                              className="px-2.5 py-1 rounded-lg bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
                               title="Attend to Clinical Necropsy"
                             >
                               <Edit2 className="w-3 h-3" />
@@ -1989,7 +1989,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setViewingMortalityItem(item)}
-                              className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-stone-200 dark:border-stone-700"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-emerald-200 dark:border-emerald-800/60"
                               title="View Clinical Necropsy Details"
                             >
                               <Eye className="w-3 h-3" />
@@ -2003,10 +2003,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
 
                 {/* Desktop & Tablet Table View */}
-                <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                      <tr className="bg-emerald-50/95 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
                         <th className="py-3 px-3.5">Tag / Name</th>
                         <th className="py-3 px-3.5">Breed &amp; Gender</th>
                         <th className="py-3 px-3.5">Date of Death</th>
@@ -2018,12 +2018,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         <th className="py-3 px-3.5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                      {paginatedMortalityList.map(item => {
+                    <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/40">
+                      {paginatedMortalityList.map((item, idx) => {
                         return (
-                          <tr key={item.id} className="hover:bg-stone-50/80 dark:hover:bg-stone-850/50 transition-colors">
-                            <td className="py-3 px-3.5 font-mono font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 mr-1.5">
+                          <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-emerald-50/25 dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
+                            <td className="py-3 px-3.5 font-mono font-bold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 mr-1.5">
                                 {item.goat_id}
                               </span>
                               {item.name && item.name !== item.goat_id && (
@@ -2076,7 +2076,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditMortality(item)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
                                     title="Attend to Veterinary Clinical Necropsy Findings"
                                   >
                                     <Edit2 className="w-3 h-3" />
@@ -2089,7 +2089,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setViewingMortalityItem(item)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700 shadow-2xs"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60 shadow-2xs"
                                     title="View Post-Mortem Necropsy Details"
                                   >
                                     <Eye className="w-3 h-3" />
@@ -2178,7 +2178,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* SUB-VIEW 3: CONSOLIDATED HEALTH RECORDS (ALL EVENTS & CASES)              */}
       {/* ========================================================================= */}
       {activeSubTab !== 'mortality' && activeSubTab !== 'quarantine' && activeSubTab !== 'vaccinations' && (
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Subtabs Bar: Active Clinical Cases vs Treatment History & Discharged */}
             <div className="flex items-center gap-2">
@@ -2190,8 +2190,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 }}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'active'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                    ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
+                    : 'bg-emerald-50/40 dark:bg-[#101B16] text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
                 }`}
               >
                 <Activity className="w-4 h-4" />
@@ -2200,7 +2200,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                     clinicalViewMode === 'active'
                       ? 'bg-white/20 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                      : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
                   }`}
                 >
                   {activeCasesRecords.length}
@@ -2215,8 +2215,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 }}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'history'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                    ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
+                    : 'bg-emerald-50/40 dark:bg-[#101B16] text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -2225,7 +2225,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                     clinicalViewMode === 'history'
                       ? 'bg-white/20 text-white'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                      : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
                   }`}
                 >
                   {historyRecords.length}
@@ -2238,7 +2238,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               <select
                 value={filterType}
                 onChange={e => setFilterType(e.target.value)}
-                className="px-3 py-2 border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs cursor-pointer"
+                className="px-3 py-2 border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs cursor-pointer"
               >
                 {clinicalViewMode === 'active' ? (
                   <>
@@ -2262,20 +2262,20 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
               {/* Search Input */}
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search tag, condition, drug..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-850 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                  className="w-full pl-9 pr-3 py-2 border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                 />
               </div>
             </div>
           </div>
 
           {filteredRecords.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-stone-50 dark:bg-stone-850 border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
+            <div className="p-8 text-center rounded-xl bg-emerald-50/35 dark:bg-[#0F1B16] border border-dashed border-emerald-200 dark:border-emerald-800/60 space-y-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
               <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
                 {clinicalViewMode === 'active' ? 'No Active Clinical Cases' : 'No History Records Found'}
@@ -2293,14 +2293,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 {paginatedHealthRecords.map(record => (
                   <div
                     key={record.id}
-                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2"
+                    className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                        <span className="font-bold text-sm text-emerald-900 dark:text-emerald-300 font-mono">
                           {record.goat_id?.replace(/^#+/, '')}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/50">
                           {record.checkup_type || 'Routine'}
                         </span>
                       </div>
@@ -2344,7 +2344,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenExamineModal(record)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                       >
                         <Stethoscope className="w-3.5 h-3.5" />
                         <span>Examine</span>
@@ -2386,10 +2386,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </div>
 
               {/* Desktop & Tablet Table View */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-emerald-200/85 dark:border-emerald-800/60">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                   <thead>
-                    <tr className="bg-stone-100/80 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-700">
+                    <tr className="bg-emerald-50/95 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
                       <th className="py-3 px-4">Goat Tag</th>
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4">Checkup Type</th>
@@ -2401,9 +2401,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                    {paginatedHealthRecords.map(record => (
-                      <tr key={record.id} className="hover:bg-stone-50 dark:hover:bg-stone-850/50">
+                  <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/40">
+                    {paginatedHealthRecords.map((record, idx) => (
+                      <tr key={record.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-emerald-50/25 dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
                         <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
                           {record.goat_id?.replace(/^#+/, '')}
                         </td>
@@ -2411,7 +2411,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           {record.checkup_date}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60">
                             {record.checkup_type || 'Routine'}
                           </span>
                         </td>
@@ -2452,7 +2452,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenExamineModal(record)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-bold transition-colors cursor-pointer border border-blue-200 dark:border-blue-800"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/70 dark:hover:bg-teal-900 text-teal-800 dark:text-teal-200 text-xs font-bold transition-colors cursor-pointer border border-teal-200 dark:border-teal-800/60"
                               title="Examine animal and log clinical diagnosis/treatment"
                             >
                               <Stethoscope className="w-3.5 h-3.5" />
@@ -2520,8 +2520,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* ========================================================================= */}
       {isMortalityModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-600" />
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
@@ -2745,7 +2745,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingMortality}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className={`px-5 py-2 rounded-xl text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${editingMortalityItem ? 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-700'}`}
                 >
                   {isSubmittingMortality
                     ? 'Saving...'
@@ -2764,9 +2764,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* ========================================================================= */}
       {isHealthLogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[92vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 shrink-0">
+            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                   <Stethoscope className="w-5 h-5" />
@@ -3004,12 +3004,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </div>
 
               {/* 4. Drug / Medicine Selection */}
-              <div className="p-3.5 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-3">
+              <div className="p-3.5 bg-emerald-50/40 dark:bg-[#0F1B16] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-stone-800 dark:text-stone-200 text-xs">
                     Medicine / Drug Administered *
                   </span>
-                  <div className="flex gap-1 p-0.5 bg-stone-200 dark:bg-stone-700 rounded-lg text-[10px]">
+                  <div className="flex gap-1 p-0.5 bg-emerald-100/80 dark:bg-emerald-950/60 rounded-lg text-[10px]">
                     <button
                       type="button"
                       onClick={() => setHealthMedSource('store')}
@@ -3235,10 +3235,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* Pharmacy Store Inventory Quick View Modal */}
       {isStoreDrawerOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 shrink-0">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/50 flex items-center justify-center">
                   <Store className="w-5 h-5" />
                 </div>
                 <div>
@@ -3262,13 +3262,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             <div className="space-y-3 overflow-y-auto pr-1 text-xs">
               {/* Search Bar */}
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search medications by name or category..."
                   value={storeSearchQuery}
                   onChange={e => setStoreSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-9 pr-3 py-2 bg-emerald-50/35 dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -3332,7 +3332,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   setIsHealthLogModalOpen(false);
                   onNavigate('feed_supply');
                 }}
-                className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <span>Open Full Inventory Page</span>
                 <ExternalLink className="w-3 h-3" />
@@ -3355,13 +3355,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* ========================================================================= */}
       {isExamineModalOpen && examiningRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-[#f3f4f6] dark:bg-stone-900 border border-slate-200/90 dark:border-stone-800 rounded-3xl max-w-sm sm:max-w-md w-full shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="bg-emerald-50/70 dark:bg-[#0D1613] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-sm sm:max-w-md w-full shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden">
             {/* Scrollable Form Body */}
             <div className="overflow-y-auto p-4 sm:p-5 space-y-3">
-              {/* Header: Square Blue Badge, Goat Title & Group info, Amber Status Pill & Close */}
-              <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs flex items-center justify-between">
+              {/* Header: Square Emerald Badge, Goat Title & Group info, Amber Status Pill & Close */}
+              <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-black text-base flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-black text-base flex items-center justify-center shrink-0">
                     {cleanExamGoatTag}
                   </div>
                   <div className="min-w-0">
@@ -3424,7 +3424,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
               <form onSubmit={handleSaveExamination} className="space-y-3">
                 {/* White Card 1: What is wrong? */}
-                <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs">
+                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs">
                   <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                     What is wrong?
                   </label>
@@ -3434,25 +3434,25 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     placeholder="Physical injury"
                     value={examCondition}
                     onChange={e => setExamCondition(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
                 {/* White Card 2: Medicine given */}
-                <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs space-y-2.5">
+                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs space-y-2.5">
                   <label className="block text-sm font-bold text-slate-900 dark:text-white">
                     Medicine given
                   </label>
 
                   {/* 3-segment toggle: Farm Store | Vet Provided | None */}
-                  <div className="bg-[#f1f3f7] dark:bg-stone-800 p-1 rounded-xl flex gap-1">
+                  <div className="bg-emerald-50 dark:bg-[#0F1B16] border border-emerald-200/70 dark:border-emerald-800/50 p-1 rounded-xl flex gap-1">
                     <button
                       type="button"
                       onClick={() => setMedicationSource('store')}
                       className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
                         medicationSource === 'store'
-                          ? 'bg-[#2563eb] text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
                       }`}
                     >
                       Farm Store
@@ -3462,8 +3462,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       onClick={() => setMedicationSource('external')}
                       className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
                         medicationSource === 'external'
-                          ? 'bg-[#2563eb] text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
                       }`}
                     >
                       Vet Provided
@@ -3473,8 +3473,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       onClick={() => setMedicationSource('none')}
                       className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
                         medicationSource === 'none'
-                          ? 'bg-[#2563eb] text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
                       }`}
                     >
                       None
@@ -3487,7 +3487,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         <select
                           value={selectedMedId}
                           onChange={e => setSelectedMedId(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer appearance-none pr-9"
+                          className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer appearance-none pr-9"
                         >
                           {(medications || []).map(m => (
                             <option key={m.id} value={m.id}>
@@ -3503,7 +3503,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         placeholder="Dose, e.g. 3.4 ml"
                         value={medDoseDisplay}
                         onChange={e => setMedDoseDisplay(e.target.value)}
-                        className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   )}
@@ -3515,14 +3515,14 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         placeholder="Medicine name & dose (e.g. Penicillin 5ml)"
                         value={examTreatment}
                         onChange={e => setExamTreatment(e.target.value)}
-                        className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* White Card 3: Treatment Procedure / Clinical Action */}
-                <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs">
+                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs">
                   <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                     Treatment Procedure
                   </label>
@@ -3531,13 +3531,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     placeholder="e.g. Injected 3.4ml IM, wound cleaned & dressed"
                     value={examTreatment}
                     onChange={e => setExamTreatment(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
                 {/* White Card 4: Goat status now & Attending Vet */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs">
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs">
                     <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                       Goat status now
                     </label>
@@ -3545,7 +3545,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       <select
                         value={examStatus}
                         onChange={e => setExamStatus(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer appearance-none pr-9"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer appearance-none pr-9"
                       >
                         <option value="Under Treatment">Under Treatment</option>
                         <option value="Under Observation">Under Observation</option>
@@ -3558,7 +3558,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs">
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs">
                     <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                       Attending Vet
                     </label>
@@ -3568,13 +3568,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                       placeholder="e.g. Vet Wekesa"
                       value={examVetName}
                       onChange={e => setExamVetName(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                   </div>
                 </div>
 
                 {/* White Card 5: Notes (optional) */}
-                <div className="bg-white dark:bg-stone-850 rounded-2xl p-3.5 border border-slate-200/70 dark:border-stone-800 shadow-2xs">
+                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-emerald-200/75 dark:border-emerald-800/60 shadow-2xs">
                   <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                     Notes <span className="font-normal text-xs text-slate-400">(optional)</span>
                   </label>
@@ -3583,7 +3583,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     placeholder="Advice for staff..."
                     value={examNotes}
                     onChange={e => setExamNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-stone-800 border border-slate-200 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 min-h-[64px] resize-none focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 min-h-[64px] resize-none focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -3592,7 +3592,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   <button
                     type="submit"
                     disabled={isSubmittingExam}
-                    className="w-full py-3 bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-blue-800 text-white font-semibold rounded-2xl shadow-md text-base transition-all cursor-pointer disabled:opacity-50 text-center"
+                    className="w-full py-3 bg-[#0F6E56] hover:bg-[#085041] active:bg-[#063E31] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold rounded-2xl shadow-md text-base transition-all cursor-pointer disabled:opacity-50 text-center"
                   >
                     {isSubmittingExam ? 'Saving...' : 'Save'}
                   </button>
@@ -3639,8 +3639,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* Mortality Post-Mortem & Necropsy Details Modal (For Owner / Admin) */}
       {viewingMortalityItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-lg p-5 sm:p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+          <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 w-full max-w-lg p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold shrink-0">
                   <AlertTriangle className="w-5 h-5" />
@@ -3691,25 +3691,25 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
               {/* 2-column info grid */}
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                <div className="p-2.5 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                   <span className="text-[10px] text-stone-400 uppercase font-bold">Attending Examiner / Vet</span>
                   <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
                     {viewingMortalityItem.death_examiner || 'Dr. Wekesa (Veterinary Officer)'}
                   </p>
                 </div>
-                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                <div className="p-2.5 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                   <span className="text-[10px] text-stone-400 uppercase font-bold">Breed &amp; Gender</span>
                   <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
                     {viewingMortalityItem.breed} · {viewingMortalityItem.gender}
                   </p>
                 </div>
-                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                <div className="p-2.5 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                   <span className="text-[10px] text-stone-400 uppercase font-bold">Age at Death</span>
                   <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
                     {viewingMortalityItem.death_age || '—'}
                   </p>
                 </div>
-                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+                <div className="p-2.5 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                   <span className="text-[10px] text-stone-400 uppercase font-bold">Weight at Death</span>
                   <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 mt-0.5">
                     {viewingMortalityItem.death_weight_kg ? `${viewingMortalityItem.death_weight_kg} kg` : '—'}
@@ -3730,7 +3730,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               )}
 
               {/* Clinical Necropsy Notes / Findings */}
-              <div className="p-3 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800">
+              <div className="p-3 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
                 <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
                   Clinical Necropsy Findings &amp; Post-Mortem Notes
                 </span>
@@ -3752,11 +3752,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               )}
             </div>
 
-            <div className="pt-2 border-t border-stone-100 dark:border-stone-800 flex justify-end">
+            <div className="pt-2 border-t border-emerald-100 dark:border-emerald-800/50 flex justify-end">
               <button
                 type="button"
                 onClick={() => setViewingMortalityItem(null)}
-                className="px-4 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Close
               </button>

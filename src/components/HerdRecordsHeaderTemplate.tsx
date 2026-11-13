@@ -23,7 +23,7 @@ export const HerdRecordsHeaderTemplate: React.FC<HerdRecordsHeaderTemplateProps>
   return (
     <div className="space-y-4">
       {/* Top Header Card */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-stone-50 dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
+      <div className="rounded-2xl p-4 sm:p-5 bg-emerald-50/60 dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 flex items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {getTitle()}

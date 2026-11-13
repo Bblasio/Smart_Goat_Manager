@@ -270,7 +270,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-xl bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -297,9 +297,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               }
             }
           }}
-          className="relative flex items-center px-4 py-3.5 border-b border-stone-200 dark:border-stone-800"
+          className="relative flex items-center px-4 py-3.5 border-b border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/35 dark:bg-emerald-950/20"
         >
-          <Search className="w-5 h-5 text-stone-400 shrink-0 mr-3" />
+          <Search className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mr-3" />
           <input
             ref={inputRef}
             type="text"
@@ -335,9 +335,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
         {/* Quick Recent Chips Bar if query is empty and we have recent searches */}
         {!query && recentSearches.length > 0 && (
-          <div className="flex items-center gap-1.5 px-4 py-2 border-b border-stone-100 dark:border-stone-800/80 bg-stone-50/60 dark:bg-stone-900/60 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-stone-400 dark:text-stone-500 shrink-0 flex items-center gap-1">
-              <History className="w-3 h-3 text-stone-400" /> Recent:
+          <div className="flex items-center gap-1.5 px-4 py-2 border-b border-emerald-100 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700 dark:text-emerald-400 shrink-0 flex items-center gap-1">
+              <History className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Recent:
             </span>
             {recentSearches.map(term => (
               <button
@@ -522,7 +522,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Footer Guidance */}
-        <div className="px-4 py-2.5 bg-stone-50 dark:bg-stone-950 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+        <div className="px-4 py-2.5 bg-emerald-50/70 dark:bg-[#0D1A15] border-t border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between text-[11px] text-emerald-900/75 dark:text-emerald-300/80">
           <div className="flex items-center gap-3">
             <span><kbd className="px-1 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[10px]">↑↓</kbd> navigate</span>
             <span><kbd className="px-1 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[10px]">↵</kbd> select</span>

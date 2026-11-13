@@ -119,8 +119,8 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       return [{ name: 'None', value: 1, color: '#94a3b8' }];
     }
     return [
-      { name: 'Female', value: females, color: '#10b981' },
-      { name: 'Male', value: males, color: '#0ea5e9' },
+      { name: 'Female', value: females, color: '#059669' },
+      { name: 'Male', value: males, color: '#0284c7' },
     ];
   }, [females, males, totalLivingGoats]);
 
@@ -210,9 +210,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
       {/* 1. Goat Population Overview Card (Consistent across roles) */}
-      <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
             Goat Population Overview
           </h3>
         </div>
@@ -240,10 +240,10 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             </ResponsiveContainer>
             {/* Center Absolute Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-              <span className="text-2xl font-extrabold font-mono text-stone-900 dark:text-white leading-none">
+              <span className="text-2xl font-extrabold font-mono text-[#0F241D] dark:text-white leading-none">
                 {totalLivingGoats}
               </span>
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
+              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 mt-0.5 font-medium">
                 Total Herds
               </span>
             </div>
@@ -253,7 +253,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           <div className="space-y-3.5 flex-1 pl-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#10b981] inline-block shrink-0" />
+                <span className="w-3 h-3 rounded-full bg-[#059669] inline-block shrink-0" />
                 <span className="text-xs font-medium text-stone-700 dark:text-stone-300">Female</span>
               </div>
               <div className="text-xs font-bold text-stone-900 dark:text-white font-mono">
@@ -263,7 +263,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#0ea5e9] inline-block shrink-0" />
+                <span className="w-3 h-3 rounded-full bg-[#0284c7] inline-block shrink-0" />
                 <span className="text-xs font-medium text-stone-700 dark:text-stone-300">Male</span>
               </div>
               <div className="text-xs font-bold text-stone-900 dark:text-white font-mono">
@@ -273,13 +273,13 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+        <div className="pt-3 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
           <span>Active: {activeFlock.length} &bull; Quarantine: {quarantineCount}</span>
           {onNavigateToRecords && (
             <button
               type="button"
               onClick={onNavigateToRecords}
-              className="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+              className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
             >
               Herd Records <ArrowUpRight className="w-3 h-3" />
             </button>
@@ -290,9 +290,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       {/* 2. Middle Card:
           - If Admin/Owner: Health Alerts 4-quadrant box (Quarantine, Under Treatment, Critical, Observation)
           - If Manager/Staff: Shift Priorities / Operational Status (avoids repeating Recent Activities) */}
-      <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
           </h3>
           {onNavigateToHealth && (
@@ -398,21 +398,21 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
              4. Mortality (replaces Due dates)
              Header "View Reports" takes user DIRECTLY to Reports module!
           - If Managers/Staff: Quick Action card with relevant recording & restocking operations */}
-      <div className="lg:col-span-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-stone-900 dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Quick Summary' : 'Quick Actions'}
           </h3>
           {isAdminOrOwner ? (
             <button
               type="button"
               onClick={onNavigateToReports}
-              className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+              className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
             >
               View Reports
             </button>
           ) : (
-            <span className="text-xs text-stone-400 font-medium">Shift Tools</span>
+            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Shift Tools</span>
           )}
         </div>
 
@@ -422,13 +422,13 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             {/* 1. Pregnant Does (Replaces Feed Stock) */}
             <div
               onClick={() => onNavigateToBreeding?.('pregnancy_kidding')}
-              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
+              className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 border border-emerald-200/75 dark:border-emerald-800/50 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
+                <span className="text-[11px] text-stone-700 dark:text-stone-300 font-semibold">
                   Pregnant Does
                 </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
                   Gestating
                 </span>
               </div>
@@ -544,9 +544,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToBreeding?.('mating_breeding')}
-              className="p-3.5 rounded-xl bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/70 border border-purple-200 dark:border-purple-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
+              className="p-3.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-950/70 border border-teal-200 dark:border-teal-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
-              <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                 <HeartPulse className="w-3.5 h-3.5" />
               </div>
               <div className="mt-2">
@@ -563,9 +563,9 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/70 border border-blue-200 dark:border-blue-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
+              className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
               <div className="mt-2">

@@ -393,8 +393,8 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
             return (
               <div
                 key={`mobile-${goat.id}-${index}`}
-                className={`p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs transition-all ${
-                  isSelected ? 'ring-2 ring-amber-500/60' : ''
+                className={`p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs transition-all ${
+                  isSelected ? 'ring-2 ring-emerald-500/70' : ''
                 }`}
               >
                 {/* Primary Card View: Tag & Name, Health Status, Breed */}
@@ -595,21 +595,21 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
             );
           })
         ) : (
-          <div className="p-8 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl text-stone-500 text-sm">
+          <div className="p-8 text-center bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl text-stone-500 text-sm">
             No goat records found matching your filters.
           </div>
         )}
       </div>
 
       {/* Table Container (visible on md+ with sticky header & 56px zebra rows) */}
-      <div className="hidden md:block bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-3xl overflow-hidden shadow-xs">
+      <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-230px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
-            {/* Sticky Table Header (#f7f6f2 with 1px bottom border) */}
+            {/* Sticky Table Header (emerald-tinted with 1px bottom border) */}
             <thead className="sticky top-0 z-20 select-none">
-              <tr className="border-b border-[#e5e5dc] dark:border-stone-700 bg-[#f7f6f2] dark:bg-stone-800 text-[11px] font-bold text-stone-600 dark:text-stone-300 uppercase tracking-wider">
+              <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/90 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
                 {isBulkMode && (
-                  <th className="px-4 py-3.5 w-12 text-center bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                  <th className="px-4 py-3.5 w-12 text-center bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -617,7 +617,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         if (el) el.indeterminate = isIndeterminate;
                       }}
                       onChange={e => onSelectAllFiltered(e.target.checked)}
-                      className="rounded border-stone-300 dark:border-stone-600 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                      className="rounded border-emerald-300 dark:border-emerald-700 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                       title="Select All Records"
                     />
                   </th>
@@ -625,73 +625,73 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
                 <th
                   onClick={() => toggleSort('tag')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>TAG & NAME</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
-                <th className="px-5 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-5 py-3.5 bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   <div className="flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-stone-400" />
+                    <Layers className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>GROUP</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('status')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>HERD STATUS</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('breed')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>BREED</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
-                <th className="px-5 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-5 py-3.5 bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   <span>ORIGIN &amp; PRICE</span>
                 </th>
 
                 <th
                   onClick={() => toggleSort('gender')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>GENDER</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
                 <th
                   onClick={() => toggleSort('weight')}
-                  className="px-6 py-3.5 cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700"
+                  className="px-6 py-3.5 cursor-pointer hover:text-emerald-700 dark:hover:text-white transition-colors bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>WEIGHT ({weightUnit.toUpperCase()})</span>
-                    <span className="text-stone-400 font-mono text-[10px]">⇅</span>
+                    <span className="text-emerald-500 dark:text-emerald-400 font-mono text-[10px]">⇅</span>
                   </div>
                 </th>
 
-                <th className="px-6 py-3.5 bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-6 py-3.5 bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   DATE OF BIRTH
                 </th>
 
-                <th className="px-6 py-3.5 text-right bg-[#f7f6f2] dark:bg-stone-800 border-b border-[#e5e5dc] dark:border-stone-700">
+                <th className="px-6 py-3.5 text-right bg-emerald-50 dark:bg-emerald-950/90 border-b border-emerald-200 dark:border-emerald-800">
                   <div className="flex items-center justify-end gap-2">
                     <span>ACTIONS</span>
-                    <Settings className="w-3.5 h-3.5 text-stone-400" />
+                    <Settings className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </th>
               </tr>
@@ -706,15 +706,15 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   const salePrice = effectiveStatus === 'Sold' ? getSaleInfo(goat) : null;
                   const isSelected = selectedGoatIds.includes(goat.id);
 
-                  // Zebra striping: Even rows #fbfbf9, odd rows pure white
+                  // Zebra striping: Even rows subtle emerald tint, odd rows pure white
                   const isEvenRow = index % 2 === 1;
-                  const zebraBgClass = isEvenRow ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900';
+                  const zebraBgClass = isEvenRow ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]';
 
                   return (
                     <tr
                       key={`goat-row-${goat.id}-${index}`}
                       className={`transition-colors ${zebraBgClass} hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35 ${
-                        isSelected ? 'ring-2 ring-amber-500/60 ring-inset' : ''
+                        isSelected ? 'ring-2 ring-emerald-500/70 ring-inset' : ''
                       }`}
                     >
                       {/* Column 1: Checkbox */}
@@ -909,7 +909,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
 
                             {/* Dropdown Menu matching the template */}
                             {activeMenuGoatId === goat.id && (
-                              <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl shadow-xl z-30 py-1 text-left animate-in fade-in zoom-in-95 duration-100">
+                              <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-[#131F1A] border border-emerald-200 dark:border-emerald-800/70 rounded-xl shadow-xl z-30 py-1 text-left animate-in fade-in zoom-in-95 duration-100">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1004,7 +1004,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       {/* Quick View Modal */}
       {quickViewGoat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-4">
               <div>
                 <h3 className="text-lg font-bold text-stone-900 dark:text-white font-mono">
@@ -1084,7 +1084,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150"
+            className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
               <div className="flex items-center gap-2">

@@ -97,17 +97,17 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Search, Filter & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               id="search-farm-inputs-input"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search fertilizers, seeds, pesticides, active ingredients..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-emerald-50/30 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
@@ -115,7 +115,7 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
             id="filter-farm-inputs-category"
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none cursor-pointer"
+            className="px-3 py-2 text-xs rounded-xl bg-emerald-50/30 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
           >
             <option value="All">All Categories</option>
             <option value="Fertilizer">Fertilizers</option>
@@ -137,8 +137,8 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
               }}
               className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                 isBatchMode
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-200'
+                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
               }`}
             >
               {isBatchMode ? 'Cancel Selection' : 'Batch Select'}
@@ -149,7 +149,7 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
             type="button"
             id="btn-add-farm-input"
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-500 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>+ Add Farm Input</span>
@@ -159,7 +159,7 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
 
       {/* Batch Actions Bar (when batch mode active) */}
       {isBatchMode && (
-        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -199,8 +199,8 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
 
       {/* Farm Inputs Grid */}
       {filteredInputs.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-          <Sprout className="w-10 h-10 text-stone-300 dark:text-stone-600 mx-auto mb-3" />
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60">
+          <Sprout className="w-10 h-10 text-emerald-300 dark:text-emerald-700 mx-auto mb-3" />
           <h3 className="text-base font-bold text-stone-800 dark:text-stone-200">
             No Farm Inputs Recorded
           </h3>
@@ -212,7 +212,7 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="mt-4 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add First Farm Input</span>
@@ -231,14 +231,14 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
               <div
                 key={item.id}
                 id={`input-card-${item.id}`}
-                className={`bg-white dark:bg-stone-900 rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
+                className={`bg-white dark:bg-[#131F1A] rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
                   isSelected
-                    ? 'border-amber-500 ring-2 ring-amber-500/20'
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/25'
                     : isDepleted
                     ? 'border-rose-300 dark:border-rose-900/60'
                     : isLow
                     ? 'border-amber-300 dark:border-amber-900/60'
-                    : 'border-stone-200/90 dark:border-stone-800'
+                    : 'border-emerald-200/80 dark:border-emerald-800/50'
                 }`}
               >
                 <div>

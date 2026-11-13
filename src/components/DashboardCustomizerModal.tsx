@@ -195,25 +195,25 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="customizer-title"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/70 dark:bg-stone-800/60">
+        <div className="px-6 py-4 border-b border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between bg-emerald-50/75 dark:bg-[#0D1A15]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="customizer-title" className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <h2 id="customizer-title" className="text-base font-bold text-[#0F241D] dark:text-stone-100 flex items-center gap-2">
                 <span>Customize Dashboard Widgets</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-medium">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">
                   {currentPinned.length} Pinned
                 </span>
               </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
+              <p className="text-xs text-emerald-800/75 dark:text-emerald-300/80">
                 Pin graphs or recent activity summaries to display them first at the top
               </p>
             </div>
@@ -221,7 +221,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+            className="p-1.5 text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -229,7 +229,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
         </div>
 
         {/* Presets & Filter Bar */}
-        <div className="px-6 py-3 border-b border-stone-100 dark:border-stone-800/80 bg-stone-50/40 dark:bg-stone-850/40 space-y-2.5">
+        <div className="px-6 py-3 border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/35 dark:bg-emerald-950/20 space-y-2.5">
           {/* Quick Preset Buttons */}
           <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
             <span className="font-medium text-stone-500 dark:text-stone-400 flex items-center gap-1">
@@ -283,8 +283,8 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
               onClick={() => setFilterCategory('all')}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                 filterCategory === 'all'
-                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  : 'bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
               }`}
             >
               All Available ({ALL_DASHBOARD_WIDGETS.length})
@@ -305,7 +305,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
               onClick={() => setFilterCategory('activity')}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                 filterCategory === 'activity'
-                  ? 'bg-blue-700 text-white'
+                  ? 'bg-teal-700 text-white'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
@@ -422,7 +422,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-850 flex items-center justify-between text-xs">
+        <div className="px-6 py-3.5 border-t border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-[#0D1A15] flex items-center justify-between text-xs">
           <div className="text-stone-500 dark:text-stone-400">
             <span>{currentPinned.length} widget{currentPinned.length === 1 ? '' : 's'} will appear at top</span>
           </div>

@@ -290,15 +290,15 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
       {/* Widget Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-100 dark:border-emerald-900/50 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-300/70 text-emerald-800 flex items-center justify-center font-bold">
               <Calendar className="w-4 h-4 text-emerald-700" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F241D] dark:text-white tracking-tight">
               Daily Farm Tasks & Protocols
             </h3>
             <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
@@ -317,7 +317,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               type="button"
               id="btn-tasks-reset"
               onClick={handleResetAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Tasks</span>
@@ -327,7 +327,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               type="button"
               id="btn-tasks-mark-all"
               onClick={handleMarkAllComplete}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
             >
               <Check className="w-3.5 h-3.5 text-emerald-600" />
               <span>Mark All Done</span>
@@ -339,13 +339,13 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               type="button"
               id="btn-add-custom-daily-task"
               onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-all shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>+ Add Task</span>
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold border border-stone-200">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>Staff Execution Mode</span>
             </div>
@@ -354,13 +354,13 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
       </div>
 
       {/* Progress & Quick Metrics Bar */}
-      <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
+      <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
               Today's Execution Progress:
             </span>
-            <span className="text-sm font-extrabold text-stone-900">
+            <span className="text-sm font-extrabold text-[#0F241D] dark:text-white">
               {completedCount} of {totalCount} Completed ({progressPercent}%)
             </span>
           </div>
@@ -384,7 +384,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
         </div>
 
         {/* Visual Progress Bar */}
-        <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+        <div className="w-full h-2.5 bg-emerald-100 dark:bg-emerald-950 rounded-full overflow-hidden">
           <div
             className={`h-full transition-all duration-500 rounded-full ${
               progressPercent === 100
@@ -406,14 +406,14 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
           onClick={() => setActiveCategory('all')}
           className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
             activeCategory === 'all'
-              ? 'bg-stone-900 text-white shadow-xs'
-              : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+              ? 'bg-emerald-600 text-white shadow-xs'
+              : 'bg-emerald-50/70 text-emerald-800 border border-emerald-200/70 hover:bg-emerald-100'
           }`}
         >
           <span>All Tasks</span>
           <span
             className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeCategory === 'all' ? 'bg-white/20 text-white' : 'bg-stone-200 text-stone-700'
+              activeCategory === 'all' ? 'bg-white/20 text-white' : 'bg-emerald-200/80 text-emerald-900'
             }`}
           >
             {allTasks.length}
@@ -658,16 +658,16 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
       {/* Modal: Add Custom Daily Task */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-stone-200 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-emerald-200/80 overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#032D24] to-[#0B6B50] text-white border-b border-emerald-700">
               <div>
-                <h3 className="text-base font-bold text-stone-900">Schedule Today's Farm Task</h3>
-                <p className="text-xs text-stone-500">Add an ad-hoc health check, feeding run, or vaccine dose</p>
+                <h3 className="text-base font-bold text-white">Schedule Today's Farm Task</h3>
+                <p className="text-xs text-emerald-100/80">Add an ad-hoc health check, feeding run, or vaccine dose</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100"
+                className="p-1 text-emerald-100 hover:text-white rounded-lg hover:bg-white/10"
               >
                 <X className="w-5 h-5" />
               </button>

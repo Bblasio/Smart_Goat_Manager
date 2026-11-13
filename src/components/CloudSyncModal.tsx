@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   HardDrive
 } from 'lucide-react';
+import { ButtonLoader, ProgressBar } from './loaders';
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -108,9 +109,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-2xl shadow-2xl border border-emerald-200/85 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 bg-stone-50/70">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200 bg-emerald-50/75">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
               syncStatus === 'connected' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
@@ -193,32 +194,32 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
           )}
 
           {/* Records Summary */}
-          <div className="bg-stone-50 rounded-xl p-4 border border-stone-200">
-            <div className="text-xs font-bold text-stone-700 mb-3 flex items-center justify-between">
+          <div className="bg-emerald-50/45 rounded-xl p-4 border border-emerald-200/80">
+            <div className="text-xs font-bold text-[#0F241D] mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <HardDrive className="w-4 h-4 text-stone-500" />
+                <HardDrive className="w-4 h-4 text-emerald-600" />
                 Active Farm Records in Memory & Local Storage:
               </span>
-              <span className="text-[11px] font-normal text-stone-500">
+              <span className="text-[11px] font-normal text-emerald-800/75">
                 {firebaseUser ? `User: ${firebaseUser.email}` : 'Local Session'}
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-              <div className="p-2.5 bg-white rounded-lg border border-stone-200">
+              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
                 <div className="text-lg font-bold text-emerald-700">{goats.length}</div>
-                <div className="text-[11px] text-stone-500">Goats</div>
+                <div className="text-[11px] text-stone-600">Goats</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-stone-200">
+              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
                 <div className="text-lg font-bold text-emerald-700">{breeding.length}</div>
-                <div className="text-[11px] text-stone-500">Breeding</div>
+                <div className="text-[11px] text-stone-600">Breeding</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-stone-200">
+              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
                 <div className="text-lg font-bold text-emerald-700">{health.length}</div>
-                <div className="text-[11px] text-stone-500">Health</div>
+                <div className="text-[11px] text-stone-600">Health</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-stone-200">
+              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
                 <div className="text-lg font-bold text-emerald-700">{sales.length + expenses.length}</div>
-                <div className="text-[11px] text-stone-500">Finances</div>
+                <div className="text-[11px] text-stone-600">Finances</div>
               </div>
             </div>
           </div>
@@ -271,39 +272,50 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
             </div>
           )}
 
+          {isSyncing && (
+            <ProgressBar
+              value={0}
+              indeterminate
+              label="Synchronizing with Firebase Realtime Database..."
+              size="sm"
+            />
+          )}
+
           {/* Sync actions */}
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-            <button
+            <ButtonLoader
               type="button"
               id="btn-modal-push-sync"
               onClick={handleSyncNow}
-              disabled={isSyncing}
-              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+              isLoading={isSyncing}
+              loadingText="Writing to Firebase..."
+              icon={<Cloud className="w-4 h-4 shrink-0" />}
+              className="w-full sm:w-auto flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer"
             >
-              <Cloud className={`w-4 h-4 ${isSyncing ? 'animate-bounce' : ''}`} />
-              <span>{isSyncing ? 'Writing to Firebase...' : 'Push All Local Records to Database'}</span>
-            </button>
+              Push All Local Records to Database
+            </ButtonLoader>
 
-            <button
+            <ButtonLoader
               type="button"
               id="btn-modal-refresh-sync"
               onClick={handleRefresh}
-              disabled={isSyncing}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 shadow-2xs cursor-pointer"
+              isLoading={isSyncing}
+              loadingText="Fetching..."
+              icon={<RefreshCw className="w-3.5 h-3.5 shrink-0" />}
+              className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 rounded-xl text-xs font-semibold shadow-2xs cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>Fetch & Poll Database</span>
-            </button>
+              Fetch &amp; Poll Database
+            </ButtonLoader>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-stone-200 bg-stone-50/80 text-xs text-stone-500">
-          <span>Target: <span className="font-mono text-stone-700">Root / (/goats, /breeding, /health, /tasks, /activities)</span></span>
+        <div className="flex items-center justify-between px-6 py-3 border-t border-emerald-200 bg-emerald-50/75 text-xs text-emerald-900/80">
+          <span>Target: <span className="font-mono text-emerald-950">Root / (/goats, /breeding, /health, /tasks, /activities)</span></span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-800 rounded-lg font-medium transition-colors"
+            className="px-4 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-lg font-semibold transition-colors cursor-pointer"
           >
             Close
           </button>

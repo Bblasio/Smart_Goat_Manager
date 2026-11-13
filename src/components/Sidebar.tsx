@@ -359,7 +359,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Dark Themed Navigation Pane covering up to the top */}
       <aside
         aria-label="Application Navigation"
-        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-60 h-screen max-w-[85vw] bg-[#04342C] text-[#E7F4EE] flex flex-col justify-between border-r border-[#085041] transition-transform duration-300 ease-in-out select-none shadow-xl ${
+        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-60 h-screen max-w-[85vw] bg-gradient-to-b from-[#032D24] via-[#04382D] to-[#02231C] text-[#ECFDF5] flex flex-col justify-between border-r border-[#0D6951] transition-transform duration-300 ease-in-out select-none shadow-xl ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : isCollapsed
@@ -368,9 +368,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Farm Name and Logo on TOP of Navigation Pane */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#085041] bg-[#02241E] shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#0D6951] bg-[#02231B] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#1D9E75]/40 shadow-xs shrink-0 bg-[#04342C]">
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#34D399]/60 shadow-xs shrink-0 bg-[#04342C]">
               <img
                 src={user?.logo_url || '/app.png'}
                 alt={farmName || 'Farm Logo'}
@@ -385,10 +385,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {farmName || user?.farm_name || 'Smart Goat Farm'}
               </h2>
               <span
-                className="text-[10px] text-[#5DCAA5] flex items-center gap-1 font-medium mt-0.5"
+                className="text-[10px] text-[#6EE7B7] flex items-center gap-1 font-semibold mt-0.5"
                 title={daysActive ? `Farm active for ${formatActiveDuration(daysActive)}` : 'Active Herd'}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#5DCAA5] animate-pulse shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse shrink-0" />
                 <span className="truncate">
                   {daysActive ? `${formatActiveDuration(daysActive)} active` : 'Active Herd'}
                 </span>
@@ -401,7 +401,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden md:flex p-1.5 rounded-lg text-[#C3E6D6] hover:bg-[#085041] hover:text-white transition-colors cursor-pointer"
+                className="hidden md:flex p-1.5 rounded-lg text-[#A7F3D0] hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
                 title="Collapse Navigation ([ or ⌘B)"
                 aria-label="Collapse Navigation"
               >
@@ -411,7 +411,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="flex md:hidden p-1.5 rounded-lg text-[#C3E6D6] hover:bg-[#085041] hover:text-white transition-colors cursor-pointer"
+              className="flex md:hidden p-1.5 rounded-lg text-[#A7F3D0] hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
               aria-label="Close Navigation"
             >
               <X className="w-4 h-4" />
@@ -420,10 +420,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Navigation Items List with Category Groupings */}
-        <div className="flex-1 overflow-y-auto py-2 space-y-3 scrollbar-thin scrollbar-thumb-[#085041]">
+        <div className="flex-1 overflow-y-auto py-2 space-y-3 scrollbar-thin scrollbar-thumb-[#0D6951]">
           {navSections.map(section => (
             <div key={section.title} className="space-y-0.5">
-              <div className="px-4 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#5DCAA5]/70 select-none">
+              <div className="px-4 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6EE7B7]/85 select-none">
                 {section.title}
               </div>
               {section.items.map(item => {
@@ -452,18 +452,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           setMobileOpen(false);
                         }
                       }}
-                      className={`group w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer text-[15px] ${
+                      className={`group w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-all cursor-pointer text-[15px] ${
                         isParentActive
-                          ? 'bg-[#0F6E56] text-white font-semibold shadow-xs'
-                          : 'text-[#E7F4EE]/90 hover:text-white hover:bg-[#085041] active:bg-[#02241E] font-medium'
+                          ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold border-l-4 border-l-[#A7F3D0] shadow-md shadow-emerald-950/30'
+                          : 'text-[#ECFDF5]/95 hover:text-white hover:bg-[#095945] active:bg-[#064536] font-medium'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1.5">
                         <Icon
                           className={`w-4.5 h-4.5 shrink-0 transition-colors ${
-                            isParentActive ? 'text-white' : 'text-[#5DCAA5] group-hover:text-white'
+                            isParentActive ? 'text-white' : 'text-[#6EE7B7] group-hover:text-white'
                           }`}
-                          strokeWidth={1.75}
+                          strokeWidth={isParentActive ? 2.1 : 1.85}
                         />
                         <div className="min-w-0 flex-1">
                           <span className="truncate block">{item.label}</span>
@@ -477,14 +477,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             className={`p-1 rounded transition-colors ${
                               isParentActive
                                 ? 'text-white hover:bg-black/15'
-                                : 'text-[#5DCAA5]/70 group-hover:text-white hover:bg-[#04342C]'
+                                : 'text-[#6EE7B7]/90 group-hover:text-white hover:bg-[#04342C]'
                             }`}
                             title={isExpanded ? 'Collapse' : 'Expand'}
                           >
                             {isExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2} />
+                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.2} />
                             ) : (
-                              <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
+                              <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
                             )}
                           </span>
                         )}
@@ -493,7 +493,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     {/* Sub-Items Tray */}
                     {hasSub && isExpanded && (
-                      <div className="bg-[#02241E] py-0.5 border-y border-[#085041]/60">
+                      <div className="bg-[#02241C] py-0.5 border-y border-[#0D6951]/70">
                         {item.subItems!.map(sub => {
                           const isSubActive =
                             isParentActive &&
@@ -510,14 +510,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 setActiveTab(item.id, sub.id);
                                 setMobileOpen(false);
                               }}
-                              className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-colors cursor-pointer ${
+                              className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-all cursor-pointer ${
                                 isSubActive
-                                  ? 'bg-[#0F6E56] text-white font-semibold border-l-4 border-l-[#5DCAA5] shadow-xs'
-                                  : 'text-white hover:bg-[#085041] hover:text-white font-medium'
+                                  ? 'bg-[#10B981]/95 text-white font-semibold border-l-4 border-l-[#D1FAE5] shadow-xs'
+                                  : 'text-[#D1FAE5] hover:bg-[#095945] hover:text-white font-medium'
                               }`}
                             >
                               <div className="flex items-center justify-between w-full min-w-0 gap-1.5">
-                                <span className="truncate text-white">{sub.label}</span>
+                                <span className="truncate text-current">{sub.label}</span>
                               </div>
                             </button>
                           );
@@ -531,13 +531,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ))}
         </div>
         {/* Bottom Section: Farm Copyright & Developer Contact */}
-        <div className="border-t border-[#085041] bg-[#02241E] p-3 shrink-0 space-y-2">
-          <div className="px-1 text-[11px] text-[#5DCAA5]/70 font-mono truncate">
+        <div className="border-t border-[#0D6951] bg-[#02231B] p-3 shrink-0 space-y-2">
+          <div className="px-1 text-[11px] text-[#6EE7B7]/85 font-mono truncate">
             &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
           </div>
 
-          <div className="px-1 pt-2 border-t border-[#085041]/70 text-[11px] text-[#E7F4EE] space-y-1">
-            <div className="text-stone-300 font-medium">
+          <div className="px-1 pt-2 border-t border-[#0D6951]/70 text-[11px] text-[#ECFDF5] space-y-1">
+            <div className="text-[#A7F3D0]/85 font-medium">
               Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
             </div>
           </div>

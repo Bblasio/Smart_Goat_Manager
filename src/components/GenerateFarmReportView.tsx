@@ -796,7 +796,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
         {/* ========================================================================= */}
         {/* LEFT COLUMN: THE GENERATE REPORT FORM                                    */}
         {/* ========================================================================= */}
-        <div className="no-print lg:col-span-5 bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
+        <div className="no-print lg:col-span-5 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
           {/* 1. Report Category */}
           <div>
             <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center justify-between">
@@ -1013,10 +1013,10 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
           {/* DOCUMENT SHEET (PRINTABLE) */}
           <div
             id="printable-farm-report-sheet"
-            className="bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6 print:border-none print:shadow-none print:p-0"
+            className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6 print:border-none print:shadow-none print:p-0"
           >
             {/* Farm Letterhead matching screenshot */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-stone-100 dark:border-stone-800">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-emerald-200/70 dark:border-emerald-800/50">
               {/* Left Identity: Circular Logo, Farm Name, Contacts */}
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
@@ -1082,7 +1082,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   return (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/50 space-y-1"
+                      className="p-3.5 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1"
                     >
                       <div className="flex items-center gap-1.5 text-[#0F4C3A] dark:text-emerald-400">
                         <Icon className="w-4 h-4" />
@@ -1108,18 +1108,18 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                 Recent Activities
               </h3>
 
-              <div className="overflow-x-auto rounded-2xl border border-stone-200 dark:border-stone-800">
+              <div className="overflow-x-auto rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-stone-50/80 dark:bg-stone-850 text-stone-600 dark:text-stone-300 font-bold border-b border-stone-200 dark:border-stone-800">
+                  <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-bold border-b border-emerald-200 dark:border-emerald-800">
                     <tr>
                       <th className="px-4 py-2.5">Date</th>
                       <th className="px-4 py-2.5">Activity</th>
                       <th className="px-4 py-2.5">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                  <tbody className="divide-y divide-emerald-100/80 dark:divide-emerald-900/40 text-stone-800 dark:text-stone-200">
                     {recentActivities.map(item => (
-                      <tr key={item.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-850/30">
+                      <tr key={item.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30">
                         <td className="px-4 py-2.5 font-mono text-[11px] text-stone-500">
                           {item.date}
                         </td>

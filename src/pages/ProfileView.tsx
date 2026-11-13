@@ -331,7 +331,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Profile Completion Status Meter */}
       {profileCompletionRate < 100 && (
-        <div className="bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2">
@@ -379,7 +379,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Farm Overview & Details Sections */}
       <div className="space-y-6">
         {/* Farm Bio & Overview */}
-          <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs">
+          <div className="bg-white border border-emerald-200/85 rounded-2xl p-6 shadow-xs">
             <h2 className="text-base font-bold text-stone-900 flex items-center gap-2 mb-3">
               <Building2 className="w-4 h-4 text-emerald-700" />
               Farm Overview & Operations
@@ -454,14 +454,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Farm Leadership & Operational Details */}
-          <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs">
+          <div className="bg-white border border-emerald-200/85 rounded-2xl p-6 shadow-xs">
             <h2 className="text-base font-bold text-stone-900 flex items-center gap-2 mb-4">
               <Users className="w-4 h-4 text-emerald-700" />
               Farm Management & Operational Information
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
                 <div className="text-xs text-stone-500 font-medium">Farm Owner / Lead Operator</div>
                 <div className="text-base font-bold text-stone-900 mt-0.5">
                   {user?.owner_name || '—'}
@@ -473,7 +473,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
                 <div className="text-xs text-stone-500 font-medium">Production Focus</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.production_focus || '—'}
@@ -485,7 +485,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
                 <div className="text-xs text-stone-500 font-medium">Direct Telephone</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.phone || '—'}
@@ -497,7 +497,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
                 <div className="text-xs text-stone-500 font-medium">Grazing & Feeding System</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.grazing_system || '—'}
@@ -515,7 +515,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Edit Profile Modal */}
       {isEditing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-stone-200 overflow-hidden flex flex-col max-h-[92vh]">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-emerald-200/90 overflow-hidden flex flex-col max-h-[92vh]">
             <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
               <div>
                 <h3 className="text-lg font-bold text-stone-900">Edit Farm Information</h3>

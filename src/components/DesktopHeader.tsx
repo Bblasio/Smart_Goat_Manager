@@ -76,7 +76,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   return (
     <header
       style={{ position: 'sticky', top: 0, zIndex: 40 }}
-      className="no-print sticky top-0 z-40 h-14 w-full bg-white/95 dark:bg-[#1A1A18]/95 backdrop-blur-md border-b border-[#E3E1D8] dark:border-[#2D2D29] px-3 sm:px-5 flex items-center justify-between shadow-xs transition-colors shrink-0"
+      className="no-print sticky top-0 z-40 h-14 w-full bg-gradient-to-r from-[#032D24] via-[#04382D] to-[#02231C] border-b border-[#0D6951] px-3 sm:px-5 flex items-center justify-between shadow-sm transition-colors shrink-0"
     >
       {/* Left: Navigation Menu Toggle + Current Page Title */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -85,21 +85,21 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             type="button"
             id="btn-header-sidebar-toggle"
             onClick={onToggleSidebar}
-            className="p-2 text-[#5F5E5A] dark:text-[#B4B2A9] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] active:bg-[#0D6951] rounded-lg transition-colors cursor-pointer"
             title="Toggle Navigation Menu"
             aria-label="Toggle Navigation Menu"
           >
-            <Menu className="w-5 h-5 text-current" strokeWidth={2} />
+            <Menu className="w-5 h-5 text-white" strokeWidth={2} />
           </button>
         )}
 
-        <h1 className="text-lg sm:text-[22px] font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] tracking-tight truncate leading-tight">
+        <h1 className="text-lg sm:text-[22px] font-bold text-white tracking-tight truncate leading-tight border-l-[3px] border-[#34D399] pl-2.5">
           {getPageTitle(_activeTab)}
         </h1>
 
         {!recordsLoaded && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 shrink-0 animate-pulse">
-            <Loader2 className="w-3 h-3 animate-spin text-emerald-600 dark:text-emerald-400" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#095C47]/80 text-white border border-[#34D399]/50 shrink-0 animate-pulse">
+            <Loader2 className="w-3 h-3 animate-spin text-[#6EE7B7]" />
             <span>Loading records...</span>
           </span>
         )}
@@ -111,10 +111,10 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSearchModal}
-          className="p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
+          className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] rounded-lg transition-colors cursor-pointer"
           title="Search (Press / or ⌘K)"
         >
-          <Search className="w-5 h-5" />
+          <Search className="w-5 h-5 text-white" />
         </button>
 
         {/* Notification Bell */}
@@ -122,15 +122,15 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           type="button"
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
-          className="relative p-2 text-[#5F5E5A] hover:text-[#0F6E56] dark:text-[#B4B2A9] dark:hover:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] active:bg-[#085041]/15 rounded-lg transition-colors cursor-pointer"
+          className="relative p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] rounded-lg transition-colors cursor-pointer"
           title={todayNotificationCount > 0 ? `Notification Centre (${todayNotificationCount} alert${todayNotificationCount > 1 ? 's' : ''})` : 'Notification Centre'}
           aria-label="Notification Centre"
         >
-          <Bell className="w-5 h-5 text-current" />
+          <Bell className="w-5 h-5 text-white" />
           {todayNotificationCount > 0 && (
             <span
               id="top-notification-badge"
-              className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-xs ring-2 ring-white dark:ring-[#1A1A18] animate-pulse"
+              className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-xs ring-2 ring-[#032D24] animate-pulse"
             >
               {todayNotificationCount > 99 ? '99+' : todayNotificationCount}
             </span>
@@ -143,11 +143,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             type="button"
             id="btn-header-profile-menu"
             onClick={() => setIsProfileMenuOpen(prev => !prev)}
-            className="flex items-center gap-2 py-1 px-1.5 sm:px-2 rounded-lg hover:bg-[#E7F4EE]/60 dark:hover:bg-[#04342C]/50 transition-colors cursor-pointer"
+            className="flex items-center gap-2 py-1 px-1.5 sm:px-2.5 rounded-lg bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] transition-colors cursor-pointer"
             aria-expanded={isProfileMenuOpen}
           >
             {/* Circular Avatar */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-[#1D9E75]/30 dark:border-[#5DCAA5]/30 shrink-0 bg-[#E7F4EE] dark:bg-[#04342C]">
+            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#34D399]/70 shrink-0 bg-[#04342C]">
               <img
                 src={user?.logo_url || '/images/nav/profile.jpg'}
                 alt={displayName}
@@ -160,40 +160,40 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
 
             {/* User Name */}
             <div className="hidden sm:flex flex-col items-start leading-tight">
-              <span className="text-xs font-semibold text-[#1F1F1D] dark:text-[#F1F0EA] truncate max-w-[130px]">
+              <span className="text-xs font-semibold text-white truncate max-w-[130px]">
                 {displayName}
               </span>
             </div>
 
             {/* Chevron Down */}
-            <ChevronDown className={`w-3.5 h-3.5 text-[#8A897F] dark:text-[#7C7A72] transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-3.5 h-3.5 text-[#A7F3D0] transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {/* Profile Dropdown Menu */}
           {isProfileMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1A1A18] border border-[#E3E1D8] dark:border-[#2D2D29] rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
-              <div className="px-4 py-2.5 border-b border-[#E3E1D8] dark:border-[#2D2D29]">
-                <p className="text-sm font-bold text-[#0F6E56] dark:text-[#5DCAA5] truncate">
+            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#13201B] border border-emerald-200 dark:border-emerald-800/80 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
+              <div className="px-4 py-2.5 border-b border-emerald-100 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/40">
+                <p className="text-sm font-bold text-[#065F46] dark:text-[#34D399] truncate">
                   {displayName}
                 </p>
                 {user?.email && (
-                  <p className="text-[11px] text-[#8A897F] dark:text-[#7C7A72] truncate mt-0.5">
+                  <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/70 truncate mt-0.5">
                     {user.email}
                   </p>
                 )}
               </div>
 
               {/* Navigation links */}
-              <div className="py-1 text-xs sm:text-sm font-medium text-[#1F1F1D] dark:text-[#F1F0EA]">
+              <div className="py-1 text-xs sm:text-sm font-medium text-[#111F19] dark:text-[#ECF5F0]">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveTab('profile');
                     setIsProfileMenuOpen(false);
                   }}
-                  className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full px-4 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/70 hover:text-emerald-800 dark:hover:text-emerald-300 active:bg-emerald-100 flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <User className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
+                  <User className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Farm Profile</span>
                 </button>
 
@@ -203,14 +203,14 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                     setActiveTab('settings');
                     setIsProfileMenuOpen(false);
                   }}
-                  className="w-full px-4 py-2 text-left hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] active:bg-[#085041]/15 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full px-4 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/70 hover:text-emerald-800 dark:hover:text-emerald-300 active:bg-emerald-100 flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Settings className="w-4 h-4 text-[#1D9E75] dark:text-[#5DCAA5]" />
+                  <Settings className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Settings &amp; Preferences</span>
                 </button>
               </div>
 
-              <div className="border-t border-[#E3E1D8] dark:border-[#2D2D29] pt-1">
+              <div className="border-t border-emerald-100 dark:border-emerald-800/70 pt-1">
                 <button
                   type="button"
                   onClick={() => {

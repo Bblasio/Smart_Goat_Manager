@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
+import { useActionLoading } from '../context/ActionLoadingContext';
 import {
   GoatRecord,
   KidGrowthRecord,
@@ -42,6 +43,8 @@ import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
 import { FrontlineAnimalSearchPane } from '../components/FrontlineAnimalSearchPane';
 import { GoatHeadIcon } from '../components/GoatHeadIcon';
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { TopProgressBar, PullToRefresh } from '../components/loaders';
 
 export const VetFrontlineView: React.FC = () => {
   const {
@@ -64,9 +67,25 @@ export const VetFrontlineView: React.FC = () => {
     vaccinationEvents,
     kidGrowthRecords,
     health,
+    recordsLoaded,
+    refreshFromFirebase,
   } = useFarm();
 
   const { showToast } = useToast();
+  const { loadingState } = useActionLoading();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handlePullRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await refreshFromFirebase();
+      showToast(res.message, res.success ? 'success' : 'warning');
+    } catch {
+      showToast('Unable to refresh farm records right now.', 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   // 4 Core Main Navigation Pages matching Staff frontline
   type VetTab = 'tasks' | 'goats' | 'record' | 'alerts';
@@ -640,21 +659,21 @@ export const VetFrontlineView: React.FC = () => {
       id: 'health' as const,
       label: 'Health Check',
       icon: Stethoscope,
-      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
       badge: 0,
     },
     {
       id: 'quarantine' as const,
       label: 'Quarantine',
       icon: Shield,
-      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      circleClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60',
       badge: 0,
     },
     {
       id: 'ultrasound' as const,
       label: 'Ultrasound',
       icon: Waves,
-      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/60',
       badge: 0,
     },
     {
@@ -668,14 +687,14 @@ export const VetFrontlineView: React.FC = () => {
       id: 'vaccination' as const,
       label: 'Vaccinate',
       icon: Syringe,
-      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
       badge: scheduledVaccinations.length,
     },
     {
       id: 'buck_check' as const,
       label: 'Buck Check (BSE)',
       icon: Sparkles,
-      circleClass: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40',
+      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
       badge: 0,
     },
   ], [goatsAwaitingVetDeath, scheduledVaccinations]);
@@ -790,6 +809,7 @@ export const VetFrontlineView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 font-sans">
+      <TopProgressBar isActive={!recordsLoaded || isRefreshing || loadingState.isLoading} />
       {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
       <FrontlineAnimalSearchPane
         role="Vet"
@@ -865,7 +885,7 @@ export const VetFrontlineView: React.FC = () => {
         }}
       />
 
-      <header className="bg-white/80 dark:bg-[#181a19]/80 backdrop-blur-md border-b border-stone-200/60 dark:border-stone-800/60">
+      <header className="bg-white/90 dark:bg-[#0D1A15]/90 backdrop-blur-md border-b border-emerald-200/70 dark:border-emerald-800/50">
 
         {/* Desktop / Tablet Nav Switcher (3 Pages: Tasks, Goats, Record) */}
         <div className={`${contentWidthClass} pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto`}>
@@ -874,8 +894,8 @@ export const VetFrontlineView: React.FC = () => {
             onClick={() => setActiveTab('tasks')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'tasks'
-                ? 'bg-blue-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
@@ -890,8 +910,8 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'goats'
-                ? 'bg-blue-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
             }`}
           >
             <Search className="w-4 h-4" />
@@ -905,8 +925,8 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'record'
-                ? 'bg-blue-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
             }`}
           >
             <PlusCircle className="w-4 h-4" />
@@ -917,14 +937,19 @@ export const VetFrontlineView: React.FC = () => {
 
       {/* Main Container */}
       <main className={`${contentWidthClass} py-4 sm:py-6`}>
+        <PullToRefresh onRefresh={handlePullRefresh}>
+        {!recordsLoaded ? (
+          <PageSkeleton />
+        ) : (
+        <>
         {/* ========================================================= */}
         {/* PAGE 1: TASKS (Quarantine, Vaccination Schedule, Flagged Animals) */}
         {/* ========================================================= */}
         {activeTab === 'tasks' && (
           <div className="space-y-4">
-            <div className="pb-1 border-b border-stone-200 dark:border-stone-800">
+            <div className="pb-1 border-b border-emerald-200/80 dark:border-emerald-800/50">
               <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <CalendarCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <CalendarCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <span>Clinical Tasks ({pendingDueCount})</span>
               </h2>
             </div>
@@ -961,7 +986,7 @@ export const VetFrontlineView: React.FC = () => {
             {scheduledVaccinations.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-bold text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-xs uppercase tracking-wider">
                     <Syringe className="w-4 h-4" />
                     <span>Vaccination Schedule ({scheduledVaccinations.length})</span>
                   </div>
@@ -971,7 +996,7 @@ export const VetFrontlineView: React.FC = () => {
                   {scheduledVaccinations.map(v => (
                     <div
                       key={v.id}
-                      className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -982,7 +1007,7 @@ export const VetFrontlineView: React.FC = () => {
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                               v.status === 'Overdue'
                                 ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                             }`}
                           >
                             {v.status}
@@ -1000,7 +1025,7 @@ export const VetFrontlineView: React.FC = () => {
                             handleOpenRecordAction('vaccination');
                             setActiveTab('record');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                         >
                           <Syringe className="w-3.5 h-3.5" />
                           <span>Administer</span>
@@ -1083,7 +1108,7 @@ export const VetFrontlineView: React.FC = () => {
                             }
                             setActiveTab('record');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
                         >
                           {isDeathReport ? 'Attend' : 'Examine'}
                         </button>
@@ -1141,7 +1166,7 @@ export const VetFrontlineView: React.FC = () => {
                               handleOpenRecordAction('health');
                               setActiveTab('record');
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                           >
                             <Stethoscope className="w-3.5 h-3.5" />
                             <span>Examine &amp; Treat</span>
@@ -1179,10 +1204,10 @@ export const VetFrontlineView: React.FC = () => {
             )}
 
             {/* Scheduled Tasks Section (Owner-scheduled veterinary procedures) */}
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+            <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm">
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div>
@@ -1196,7 +1221,7 @@ export const VetFrontlineView: React.FC = () => {
                 </div>
 
                 <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
-                  <span className="font-bold text-sky-600 dark:text-sky-400">
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
                     {vetScheduledTasks.length}
                   </span>{' '}
                   upcoming {vetScheduledTasks.length === 1 ? 'task' : 'tasks'}
@@ -1216,15 +1241,15 @@ export const VetFrontlineView: React.FC = () => {
                     return (
                       <div
                         key={task.id}
-                        className="p-3.5 sm:p-4 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
                               {task.category || 'Clinical'}
                             </span>
-                            <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800 flex items-center gap-1 font-mono">
-                              <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 font-mono">
+                              <Calendar className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                               Due: {task.due_date} ({countdownLabel})
                             </span>
                             {task.is_important && (
@@ -1258,7 +1283,7 @@ export const VetFrontlineView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
-                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-stone-700 dark:text-stone-300 hover:text-sky-700 dark:hover:text-sky-300 text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold border border-emerald-200/80 dark:border-emerald-800/60 transition-colors cursor-pointer flex items-center gap-1"
                             title="Complete task on scheduled date"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -1280,7 +1305,7 @@ export const VetFrontlineView: React.FC = () => {
         {activeTab === 'goats' && (
           <div className="space-y-4">
             {/* Top Switcher: Adult Goats vs Kids */}
-            <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-emerald-200/80 dark:border-emerald-800/50 pb-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1290,8 +1315,8 @@ export const VetFrontlineView: React.FC = () => {
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   goatPageTab === 'goats'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
                 Adult Goats ({allHerdGoats.length})
@@ -1305,8 +1330,8 @@ export const VetFrontlineView: React.FC = () => {
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   goatPageTab === 'kids'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
                 Kids ({medicalKids.length})
@@ -1318,12 +1343,12 @@ export const VetFrontlineView: React.FC = () => {
               <div className="space-y-3">
                 {selectedGoatProfile ? (
                   /* Single Goat Clinical Dossier */
-                  <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-4 sm:p-6 shadow-2xs space-y-4">
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
                         onClick={handleBackFromGoatProfile}
-                        className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer hover:underline"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Herd</span>
@@ -1334,7 +1359,7 @@ export const VetFrontlineView: React.FC = () => {
                           handleOpenRecordAction('health');
                           setActiveTab('record');
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         Treat This Goat
                       </button>
@@ -1355,7 +1380,7 @@ export const VetFrontlineView: React.FC = () => {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <div className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 self-start">
+                        <div className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 self-start">
                           Status: {selectedGoatProfile.status || 'Active'}
                         </div>
                         <button
@@ -1468,12 +1493,12 @@ export const VetFrontlineView: React.FC = () => {
                         placeholder="Search herd by tag #, name, breed, or group..."
                         value={goatSearchQuery}
                         onChange={e => setGoatSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       />
                     </div>
 
                     {filteredHerdGoats.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Animals Requiring Medical Care
@@ -1496,7 +1521,7 @@ export const VetFrontlineView: React.FC = () => {
                             <div
                               key={goat.id}
                               onClick={() => setFullDetailGoat(goat)}
-                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-500/70 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1548,7 +1573,7 @@ export const VetFrontlineView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleBackFromKidProfile}
-                        className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 cursor-pointer hover:underline"
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer hover:underline"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Kids</span>
@@ -1559,7 +1584,7 @@ export const VetFrontlineView: React.FC = () => {
                           handleOpenRecordAction('health');
                           setActiveTab('record');
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         Treat This Kid
                       </button>
@@ -1674,12 +1699,12 @@ export const VetFrontlineView: React.FC = () => {
                         placeholder="Search kids needing care by tag #, name, breed..."
                         value={kidSearchQuery}
                         onChange={e => setKidSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       />
                     </div>
 
                     {filteredMedicalKids.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Kids Requiring Medical Care
@@ -1724,7 +1749,7 @@ export const VetFrontlineView: React.FC = () => {
                                   });
                                 }
                               }}
-                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-blue-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-500/70 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1780,10 +1805,10 @@ export const VetFrontlineView: React.FC = () => {
                   farmName={farmName || 'Lula Farm'}
                   userName={vetName}
                   roleBadgeText="Farm Veterinarian"
-                  theme="blue"
+                  theme="emerald"
                 />
 
-                <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-stone-200/80 dark:border-stone-800">
+                <div className="bg-white dark:bg-[#131F1A] rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-emerald-200/85 dark:border-emerald-800/60">
                   <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 mb-6">
                     Quick Actions
                   </h2>
@@ -1882,10 +1907,10 @@ export const VetFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'alerts' && (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200 dark:border-stone-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-200/80 dark:border-emerald-800/50">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                  <Bell className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <Bell className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <span>Clinical &amp; Pharmacy Alerts ({activeAlerts.length})</span>
                 </h2>
                 <p className="text-xs text-stone-500 mt-0.5">
@@ -1896,7 +1921,7 @@ export const VetFrontlineView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDismissedAlerts(alertsList.map(a => a.id))}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer self-start sm:self-auto"
+                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer self-start sm:self-auto"
                 >
                   Mark All Read
                 </button>
@@ -1977,7 +2002,7 @@ export const VetFrontlineView: React.FC = () => {
                           <button
                             type="button"
                             onClick={alert.onAction}
-                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                           >
                             {alert.actionLabel}
                           </button>
@@ -1997,10 +2022,13 @@ export const VetFrontlineView: React.FC = () => {
             )}
           </div>
         )}
+        </>
+        )}
+        </PullToRefresh>
       </main>
 
       {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-emerald-200/80 dark:border-emerald-800/60 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button
@@ -2011,14 +2039,14 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'tasks'
-                ? 'text-blue-600 dark:text-blue-400 font-bold'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
             }`}
           >
             <div className="relative">
               <CalendarCheck className="w-6 h-6 stroke-[2.2]" />
               {pendingDueCount > 0 && (
-                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-600 text-white leading-none">
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
                   {pendingDueCount}
                 </span>
               )}
@@ -2034,7 +2062,7 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
           >
-            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#181a19] transition-transform active:scale-95 group-hover:scale-105">
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#0D1A15] transition-transform active:scale-95 group-hover:scale-105">
               <Plus className="w-7 h-7 stroke-[2.8]" />
             </div>
             <span
@@ -2059,8 +2087,8 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'goats'
-                ? 'text-blue-600 dark:text-blue-400 font-bold'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
             }`}
           >
             <GoatHeadIcon className="w-6 h-6" />

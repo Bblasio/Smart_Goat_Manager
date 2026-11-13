@@ -172,19 +172,19 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
 
   return (
     <div
-      className={`w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs transition-colors ${className}`}
+      className={`w-full bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 shadow-xs transition-colors ${className}`}
     >
       {/* Heading Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+      <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-900/50">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-600/50 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
             <Calendar className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white tracking-tight leading-none">
+            <h2 className="text-sm sm:text-base font-bold text-[#0F241D] dark:text-white tracking-tight leading-none">
               7-Day Weather Forecast
             </h2>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+            <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5 font-medium">
               {resolvedCounty}, {resolvedCountry}
             </p>
           </div>
@@ -193,7 +193,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white flex items-center gap-1 font-medium transition-colors cursor-pointer"
+          className="text-xs text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
         >
           <span>{isExpanded ? 'Compact' : 'Detailed'}</span>
           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -207,7 +207,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
             {Array.from({ length: 7 }).map((_, i) => (
               <div
                 key={i}
-                className="h-28 rounded-xl bg-stone-100 dark:bg-stone-800/60 animate-pulse"
+                className="h-28 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 animate-pulse"
               />
             ))}
           </div>
@@ -218,8 +218,8 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                 key={item.date}
                 className={`flex flex-col items-center justify-between p-3 rounded-xl border transition-all text-center ${
                   item.isToday
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700/80 shadow-xs'
-                    : 'bg-stone-50/80 dark:bg-stone-850 border-stone-200/80 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-500/80 shadow-xs'
+                    : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-100 dark:border-emerald-900/40 hover:border-emerald-300 dark:hover:border-emerald-700'
                 }`}
               >
                 {/* Day Header */}
@@ -227,7 +227,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                   <span
                     className={`text-xs font-bold block ${
                       item.isToday
-                        ? 'text-emerald-700 dark:text-emerald-400'
+                        ? 'text-emerald-700 dark:text-emerald-300'
                         : 'text-stone-800 dark:text-stone-200'
                     }`}
                   >

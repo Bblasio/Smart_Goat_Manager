@@ -445,20 +445,20 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
   return (
     <>
       {/* Top Header Bar adopting the user's screenshot layout */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-3.5 sm:px-6 py-2.5 shadow-2xs">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-[#032D24] via-[#04382D] to-[#02231C] border-b border-[#0D6951] px-3.5 sm:px-6 py-2.5 shadow-sm">
         <div className="w-full flex items-center justify-between gap-3">
           {/* Left: Home icon + Dynamic Title */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onHomeClick || onMenuClick}
-              className="p-1.5 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer transition-colors"
+              className="p-1.5 text-white bg-[#095C47]/50 border border-[#0D6951] hover:bg-[#095C47] rounded-lg cursor-pointer transition-colors"
               aria-label="Home (Tasks)"
               title="Home (Tasks)"
             >
               <Home className="w-5 h-5 stroke-[2.2]" />
             </button>
-            <h1 className="font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg leading-tight truncate">
+            <h1 className="font-bold text-white text-base sm:text-lg leading-tight truncate border-l-[3px] border-[#34D399] pl-2.5">
               {title || 'Tasks'}
             </h1>
           </div>
@@ -482,10 +482,10 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   return next;
                 });
               }}
-              className={`p-2 rounded-full transition-colors cursor-pointer ${
+              className={`p-2 rounded-full transition-colors cursor-pointer border ${
                 isSearchOpen
-                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                  : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  ? 'bg-[#10B981] text-white border-[#34D399] shadow-xs'
+                  : 'text-white bg-[#095C47]/50 border-[#0D6951] hover:bg-[#095C47]'
               }`}
               title="Search animals"
             >
@@ -496,12 +496,12 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
             <button
               type="button"
               onClick={onNotificationClick}
-              className="relative p-2 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+              className="relative p-2 text-white bg-[#095C47]/50 border border-[#0D6951] rounded-full hover:bg-[#095C47] transition-colors cursor-pointer"
               title="Notifications"
             >
               <Bell className="w-5 h-5 stroke-[2]" />
               {notificationCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs border-2 border-white dark:border-[#181a19] animate-pulse">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs border-2 border-[#032D24] animate-pulse">
                   {notificationCount > 99 ? '99+' : notificationCount}
                 </span>
               )}
@@ -512,9 +512,9 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(prev => !prev)}
-                className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer border border-stone-200 dark:border-stone-700/80"
+                className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-full bg-[#095C47]/50 hover:bg-[#095C47] transition-colors cursor-pointer border border-[#0D6951]"
               >
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border-2 border-[#34D399]/70 bg-[#04342C] shrink-0">
                   <img
                     src={user?.logo_url || '/app.png'}
                     alt={displayUserName}
@@ -524,20 +524,20 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                     }}
                   />
                 </div>
-                <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 hidden xs:inline max-w-[90px] truncate">
+                <span className="text-xs sm:text-sm font-semibold text-white hidden xs:inline max-w-[90px] truncate">
                   {displayUserName}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#A7F3D0]" />
               </button>
 
               {/* User Dropdown Menu */}
               {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs">
-                  <div className="px-3.5 py-2 border-b border-stone-100 dark:border-stone-800">
-                    <p className="font-bold text-stone-900 dark:text-stone-100 truncate">
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-[#13201B] border border-emerald-200 dark:border-emerald-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs">
+                  <div className="px-3.5 py-2 border-b border-emerald-100 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/40">
+                    <p className="font-bold text-emerald-900 dark:text-emerald-300 truncate">
                       {actorName}
                     </p>
-                    <p className="text-[11px] text-stone-500 capitalize">
+                    <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/75 capitalize">
                       {role === 'Vet' ? 'Veterinary Officer' : 'Farm Staff'}
                     </p>
                   </div>
@@ -549,9 +549,9 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         setIsUserMenuOpen(false);
                         setActiveRole('Owner');
                       }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-medium flex items-center gap-2 cursor-pointer"
                     >
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Switch to Owner</span>
                     </button>
                   )}
@@ -577,7 +577,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
         {isSearchOpen && (
           <div ref={searchContainerRef} className="relative mt-2.5 animate-in fade-in slide-in-from-top-1 duration-150">
             <div className="relative">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-white/85 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -588,7 +588,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                 }}
                 onFocus={() => setIsSearchFocused(true)}
                 placeholder="Search animal by tag, name, breed (adult or kid)..."
-                className="w-full pl-10 pr-9 py-2 bg-stone-100/90 dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 focus:bg-white dark:focus:bg-stone-850 shadow-2xs transition-all font-medium"
+                className="w-full pl-10 pr-9 py-2 bg-[#02231B] border border-[#0D6951] rounded-xl text-xs sm:text-sm text-white placeholder-[#A7F3D0]/70 focus:outline-none focus:ring-2 focus:ring-[#34D399] focus:bg-[#02231B] shadow-2xs transition-all font-medium"
               />
               <button
                 type="button"
@@ -600,7 +600,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   }
                   setIsSearchFocused(false);
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white p-0.5 cursor-pointer"
                 title="Close search"
               >
                 <X className="w-4 h-4" />
@@ -609,13 +609,13 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
             {/* Live Search Results Dropdown */}
             {isSearchFocused && searchQuery.trim().length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden max-h-80 overflow-y-auto z-50">
+              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-[#13201B] rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-2xl overflow-hidden max-h-80 overflow-y-auto z-50">
                 {searchResults.length === 0 ? (
                   <div className="p-4 text-center text-xs text-stone-500 dark:text-stone-400">
                     No matching animals found for "{searchQuery}"
                   </div>
                 ) : (
-                  <div className="divide-y divide-stone-100 dark:divide-stone-800/60">
+                  <div className="divide-y divide-emerald-100 dark:divide-emerald-900/60">
                     {searchResults.map(animal => (
                       <div
                         key={`${animal.isKid ? 'kid' : 'goat'}-${animal.id}`}

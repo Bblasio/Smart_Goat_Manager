@@ -65,12 +65,12 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
   return (
     <div
       id="recent-sales-activity-feed"
-      className={`bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
+      className={`bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-stone-100 dark:border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-emerald-100 dark:border-emerald-900/50">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300/70 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
@@ -78,11 +78,11 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 Commercial Velocity
               </span>
-              <span className="inline-flex items-center px-2 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+              <span className="inline-flex items-center px-2 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-600 text-white">
                 Last 5 Transactions
               </span>
             </div>
-            <h3 className="text-lg font-bold text-stone-900 dark:text-white flex items-center gap-1.5 mt-0.5">
+            <h3 className="text-lg font-bold text-[#0F241D] dark:text-white flex items-center gap-1.5 mt-0.5">
               <span>Recent Sales Activity</span>
             </h3>
           </div>
@@ -105,7 +105,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
               type="button"
               id="btn-view-all-sales"
               onClick={onNavigateToRecords}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold transition-colors"
             >
               <span>View All</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -115,8 +115,8 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       </div>
 
       {/* Quick Financial Insights Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-stone-100 dark:border-stone-800">
-        <div className="p-3 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-emerald-100 dark:border-emerald-900/50">
+        <div className="p-3 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
           <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
             Recent Cash Inflow
           </div>
@@ -128,11 +128,11 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800">
-          <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
             Avg Price / Head
           </div>
-          <div className="text-lg font-black text-stone-900 dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
             {formatCurrency(avgSalePrice)}
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -140,11 +140,11 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800">
-          <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
             Highest Valued Sale
           </div>
-          <div className="text-lg font-black text-stone-900 dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
             {formatCurrency(maxSale)}
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -152,11 +152,11 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800">
-          <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
             Total Sold Goats
           </div>
-          <div className="text-lg font-black text-stone-900 dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
             {totalSoldGoats} Head
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -168,7 +168,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       {/* Transaction Feed */}
       <div className="pt-4">
         {recentTransactions.length > 0 ? (
-          <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+          <div className="divide-y divide-emerald-100/80 dark:divide-emerald-900/40">
             {recentTransactions.map((sale, index) => {
               const matchedGoat = goats.find(g => {
                 const target = (sale.goat_id || '').trim().toUpperCase();
@@ -182,10 +182,10 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
               return (
                 <div
                   key={sale.id || index}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-50/60 dark:hover:bg-stone-800/30 px-2 rounded-xl transition-colors"
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 px-2 rounded-xl transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">
                       #{index + 1}
                     </div>
 

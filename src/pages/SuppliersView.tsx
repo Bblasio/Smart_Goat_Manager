@@ -23,6 +23,7 @@ import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { SupplierRecord, SupplierCategory, AppView } from '../types';
+import { ButtonLoader } from '../components/loaders';
 
 interface SuppliersViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
@@ -66,6 +67,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
 
   // Copy phone state
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSubmittingSupplier, setIsSubmittingSupplier] = useState(false);
 
   // Filtered suppliers (strictly from user data / RTDB)
   const filteredSuppliers = useMemo(() => {
@@ -123,6 +125,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       return;
     }
 
+    setIsSubmittingSupplier(true);
     try {
       if (editingSupplier) {
         await runWithLoading(
@@ -164,6 +167,8 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       setIsModalOpen(false);
     } catch (err: any) {
       showToast(err?.message || 'Failed to save supplier.', 'error');
+    } finally {
+      setIsSubmittingSupplier(false);
     }
   };
 
@@ -199,7 +204,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
       {/* 1. Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80 dark:border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80 dark:border-emerald-800/60">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight">
             Suppliers
@@ -221,7 +226,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* 2. Search & Category Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
         {/* Search Input */}
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -263,7 +268,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       {/* 3. Suppliers Content: Empty State vs Cards Grid */}
       {suppliers.length === 0 ? (
         /* Brand new empty database state */
-        <div className="p-12 text-center rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-4">
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
             <Building2 className="w-7 h-7" />
           </div>
@@ -287,7 +292,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
         </div>
       ) : filteredSuppliers.length === 0 ? (
         /* Filter/search yielded no results */
-        <div className="p-10 text-center rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-3">
+        <div className="p-10 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
           <Search className="w-8 h-8 text-stone-400 mx-auto" />
           <h4 className="text-sm font-bold text-stone-900 dark:text-white">
             No suppliers match your search &ldquo;{searchQuery}&rdquo;
@@ -313,12 +318,12 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           {filteredSuppliers.map(supplier => (
             <div
               key={supplier.id}
-              className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+              className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all flex flex-col justify-between"
             >
               <div>
                 {/* Header: Category & Status */}
                 <div className="flex items-start justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
                     {supplier.category}
                   </span>
 
@@ -327,7 +332,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       supplier.status === 'Preferred'
                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                         : supplier.status === 'Active'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                        ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
                         : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                     }`}
                   >
@@ -453,7 +458,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       {/* 4. ADD / EDIT SUPPLIER MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 my-8">
+          <div className="bg-white dark:bg-[#131F1A] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-emerald-200/90 dark:border-emerald-800/60 space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
@@ -616,17 +621,20 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmittingSupplier}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl"
+                  className="px-4 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl disabled:opacity-50"
                 >
                   Cancel
                 </button>
-                <button
+                <ButtonLoader
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+                  isLoading={isSubmittingSupplier}
+                  loadingText={editingSupplier ? 'Updating...' : 'Saving...'}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
                 >
                   {editingSupplier ? 'Update Supplier' : 'Save Supplier'}
-                </button>
+                </ButtonLoader>
               </div>
             </form>
           </div>

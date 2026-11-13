@@ -174,10 +174,10 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   return (
     <div
       id="dashboard-summary-card"
-      className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-all duration-200"
+      className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs transition-all duration-200"
     >
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100 dark:border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100 dark:border-emerald-900/50">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -185,7 +185,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
               Live Herd Vitality Metrics
             </span>
           </div>
-          <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1 tracking-tight">
+          <h3 className="text-xl font-bold text-[#0F241D] dark:text-white mt-1 tracking-tight">
             {role === 'Staff' ? 'Daily Shift & Herd Care' : role === 'Vet' ? 'Clinical Triage & Health Overview' : 'Executive Farm Summary'}
           </h3>
         </div>
@@ -194,10 +194,10 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold transition-colors shadow-2xs"
             >
               <span>View Tasks & Schedules</span>
-              <ChevronRight className="w-3.5 h-3.5 text-stone-500" />
+              <ChevronRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             </button>
           )}
         </div>
@@ -290,7 +290,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             value={`${todayMilkTotal} L`}
             unit="milk recorded today"
             icon={<Droplet className="w-4 h-4" />}
-            iconBgColor="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
+            iconBgColor="bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]"
             footer={
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
@@ -299,7 +299,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
                   <span>Field Operations</span>
-                  <span className="text-blue-600 dark:text-blue-400 font-medium group-hover:underline flex items-center">
+                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
                     Shift Tasks <ArrowUpRight className="w-3 h-3 ml-0.5" />
                   </span>
                 </div>
@@ -315,7 +315,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             value={totalFeedsCount}
             unit="health & drug items"
             icon={<Package className="w-4 h-4" />}
-            iconBgColor="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
+            iconBgColor="bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]"
             footer={
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
@@ -324,7 +324,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
                   <span>Flock Oversight</span>
-                  <span className="text-amber-600 dark:text-amber-400 font-medium group-hover:underline flex items-center">
+                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
                     Feed Supply <ArrowUpRight className="w-3 h-3 ml-0.5" />
                   </span>
                 </div>

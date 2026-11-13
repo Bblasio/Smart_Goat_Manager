@@ -49,8 +49,8 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
   const weanedFemaleCount = femaleKids.filter(k => k.status === 'Weaned').length;
 
   const genderChartData = useMemo(() => [
-    { name: 'Female Kids (Doe)', value: femaleKidsCount, color: '#10b981' },
-    { name: 'Male Kids (Buck)', value: maleKidsCount, color: '#3b82f6' },
+    { name: 'Female Kids (Doe)', value: femaleKidsCount, color: '#059669' },
+    { name: 'Male Kids (Buck)', value: maleKidsCount, color: '#0284c7' },
   ].filter(d => d.value > 0), [femaleKidsCount, maleKidsCount]);
 
   // Calculate Flock Average Daily Gain (ADG)
@@ -114,17 +114,17 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
   return (
     <div
       id="widget-kid-nursery"
-      className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
+      className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399] border border-emerald-300/70 dark:border-emerald-700/60 flex items-center justify-center shrink-0">
             <PawPrint className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-stone-900 dark:text-white">
+              <h4 className="text-base font-bold text-[#0F241D] dark:text-white">
                 Kid Nursery &amp; Gender Demographics
               </h4>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
@@ -142,7 +142,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
             type="button"
             id="btn-nursery-records"
             onClick={onNavigateToRecords}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300/80 dark:border-emerald-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold transition-colors cursor-pointer"
           >
             <span>Full Kids Registry</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -153,10 +153,10 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Flock Average ADG */}
-        <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
-          <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1 flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Mean ADG</span>
-            <Scale className="w-3.5 h-3.5 text-teal-600" />
+            <Scale className="w-3.5 h-3.5 text-emerald-600" />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-stone-900 dark:text-white font-mono">
@@ -234,10 +234,10 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       </div>
 
       {/* KIDS GENDER DISTRIBUTION GRAPH ROW */}
-      <div className="p-4 sm:p-5 rounded-xl bg-stone-50/70 dark:bg-stone-850 border border-stone-200 dark:border-stone-800">
+      <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
-            <h5 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+            <h5 className="text-xs sm:text-sm font-bold text-[#0F241D] dark:text-white flex items-center gap-1.5">
               <PieIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Kids Gender Distribution (Sex Ratio)</span>
             </h5>
@@ -246,7 +246,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold">
               Sex Ratio: {femaleKidsCount > 0 ? (maleKidsCount / femaleKidsCount).toFixed(2) : maleKidsCount} ♂ : 1.0 ♀
             </span>
           </div>
@@ -273,10 +273,11 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#1c1917',
+                      backgroundColor: '#03261E',
                       color: '#fff',
-                      borderRadius: '8px',
+                      borderRadius: '10px',
                       fontSize: '12px',
+                      border: '1px solid #0B6B50',
                     }}
                     formatter={(val: any, name: any) => [`${val} kids (${totalKidsCount > 0 ? Math.round((Number(val) / totalKidsCount) * 100) : 0}%)`, name]}
                   />

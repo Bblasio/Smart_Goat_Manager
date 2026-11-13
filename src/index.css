@@ -6,39 +6,39 @@
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand green palette specified by user */
-  --color-brand-primary: #0F6E56;
-  --color-brand-dark-primary: #5DCAA5;
-  --color-brand-light-tint: #E7F4EE;
-  --color-brand-dark-tint: #04342C;
-  --color-brand-mid-accent: #1D9E75;
-  --color-brand-pressed: #085041;
+  /* Brand green palette */
+  --color-brand-primary: #0B6B50;
+  --color-brand-dark-primary: #34D399;
+  --color-brand-light-tint: #DCF3E7;
+  --color-brand-dark-tint: #032B23;
+  --color-brand-mid-accent: #10B981;
+  --color-brand-pressed: #064E3B;
 
-  --color-brand-50: #E7F4EE;
-  --color-brand-100: #C3E6D6;
-  --color-brand-300: #5DCAA5;
-  --color-brand-400: #1D9E75;
-  --color-brand-600: #0F6E56;
-  --color-brand-800: #085041;
-  --color-brand-900: #04342C;
+  --color-brand-50: #ECFDF5;
+  --color-brand-100: #D1FAE5;
+  --color-brand-300: #6EE7B7;
+  --color-brand-400: #34D399;
+  --color-brand-600: #059669;
+  --color-brand-800: #065F46;
+  --color-brand-900: #064E3B;
 }
 
 :root {
   /* Theme Tokens — Light Mode */
-  --page-bg: #F7F6F2;
+  --page-bg: #F2F7F4;
   --card-surface: #FFFFFF;
-  --border-hairline: #E3E1D8;
-  --text-primary: #1F1F1D;
-  --text-secondary: #5F5E5A;
-  --text-muted: #8A897F;
-  --brand-primary: #0F6E56;
-  --brand-accent: #1D9E75;
-  --brand-pressed: #085041;
-  --brand-tint-bg: #E7F4EE;
+  --border-hairline: #CDE2D6;
+  --text-primary: #111F19;
+  --text-secondary: #43574D;
+  --text-muted: #6C8075;
+  --brand-primary: #0B6B50;
+  --brand-accent: #10B981;
+  --brand-pressed: #064E3B;
+  --brand-tint-bg: #DCF3E7;
 
   /* Semantic Tokens — Light Mode */
-  --status-success-text: #3B6D11;
-  --status-success-bg: #EAF3DE;
+  --status-success-text: #166534;
+  --status-success-bg: #DCFCE7;
   --status-warning-text: #854F0B;
   --status-warning-bg: #FAEEDA;
   --status-danger-text: #A32D2D;
@@ -47,20 +47,20 @@
 
 .dark {
   /* Theme Tokens — Dark Mode */
-  --page-bg: #161615;
-  --card-surface: #1F1F1D;
-  --border-hairline: #33322E;
-  --text-primary: #F1F0EA;
-  --text-secondary: #B4B2A9;
-  --text-muted: #7C7A72;
-  --brand-primary: #5DCAA5;
-  --brand-accent: #1D9E75;
-  --brand-pressed: #085041;
-  --brand-tint-bg: #04342C;
+  --page-bg: #0E1613;
+  --card-surface: #15211C;
+  --border-hairline: #213B30;
+  --text-primary: #ECF5F0;
+  --text-secondary: #A9C2B6;
+  --text-muted: #708B7E;
+  --brand-primary: #34D399;
+  --brand-accent: #10B981;
+  --brand-pressed: #065F46;
+  --brand-tint-bg: #053327;
 
   /* Semantic Tokens — Dark Mode */
-  --status-success-text: #97C459;
-  --status-success-bg: #173404;
+  --status-success-text: #6EE7B7;
+  --status-success-bg: #052E22;
   --status-warning-text: #EF9F27;
   --status-warning-bg: #412402;
   --status-danger-text: #F09595;
@@ -141,6 +141,24 @@
   /* Icon stroke weight discipline (1.5 - 1.75px) */
   svg.lucide {
     stroke-width: 1.75px;
+  }
+
+  /* Brand-aligned interactive controls & selection */
+  ::selection {
+    background-color: #10B981;
+    color: #FFFFFF;
+  }
+
+  input, select, textarea {
+    accent-color: #059669;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #10B981;
+    outline-offset: 0px;
+    border-color: #059669;
   }
 }
 
@@ -284,12 +302,16 @@
 
 .record-table-grid th {
   border: 1px solid var(--border-hairline) !important;
-  background-color: var(--page-bg) !important;
-  color: var(--text-primary) !important;
+  background-color: var(--brand-tint-bg) !important;
+  color: var(--brand-pressed) !important;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   padding-top: 10px;
   padding-bottom: 10px;
+}
+
+.dark .record-table-grid th {
+  color: #6EE7B7 !important;
 }
 
 .record-table-grid td {
@@ -299,6 +321,10 @@
   line-height: 1.6;
   padding-top: 10px;
   padding-bottom: 10px;
+}
+
+.record-table-grid tbody tr:hover td {
+  background-color: rgba(16, 185, 129, 0.06);
 }
 
 /* High contrast badge utilities adhering to Theme Spec */

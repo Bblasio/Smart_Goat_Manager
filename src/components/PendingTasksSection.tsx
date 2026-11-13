@@ -336,9 +336,9 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
   const breedingCount = generatedTasks.filter(t => t.category === 'breeding' && !completedTaskIds[t.id]).length;
 
   return (
-    <section id="section-pending-tasks" className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden transition-colors">
+    <section id="section-pending-tasks" className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs overflow-hidden transition-colors">
       {/* Top Header */}
-      <div className="p-5 sm:p-6 border-b border-stone-200 dark:border-stone-800 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-stone-50/70 dark:bg-stone-900/50">
+      <div className="p-5 sm:p-6 border-b border-emerald-200/75 dark:border-emerald-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-50/50 dark:bg-emerald-950/35">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
@@ -408,7 +408,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       )}
 
       {/* Filter Tabs */}
-      <div className="px-5 sm:px-6 py-3 border-b border-stone-100 dark:border-stone-800/60 flex items-center gap-1.5 overflow-x-auto bg-stone-50/40 dark:bg-stone-900/30">
+      <div className="px-5 sm:px-6 py-3 border-b border-emerald-100 dark:border-emerald-800/50 flex items-center gap-1.5 overflow-x-auto bg-emerald-50/30 dark:bg-emerald-950/20">
         <button
           type="button"
           id="tab-pending-all"
@@ -578,8 +578,8 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                 key={task.id}
                 className={`p-4 rounded-xl border transition-all ${
                   isDone
-                    ? 'bg-stone-50 dark:bg-stone-900/40 border-stone-200 dark:border-stone-800/60 opacity-60'
-                    : 'bg-white dark:bg-stone-850 border-stone-200 dark:border-stone-800 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs'
+                    ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-800/40 opacity-60'
+                    : 'bg-white dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-xs'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -629,7 +629,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                           </span>
                         )}
                         {task.urgency === 'upcoming' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                             📅 Due in {task.days_remaining}d ({task.due_date})
                           </span>
                         )}
@@ -701,7 +701,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       </div>
 
       {/* Footer Info Banner */}
-      <div className="px-5 sm:px-6 py-3 border-t border-stone-100 dark:border-stone-800/80 bg-stone-50/50 dark:bg-stone-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+      <div className="px-5 sm:px-6 py-3 border-t border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
         <div className="flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           <span>

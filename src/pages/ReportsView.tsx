@@ -836,7 +836,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
       {/* Staff Simplified Mode Banner */}
       {activeRole === 'Staff' && (
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
               <span>Operational Ledger</span>
@@ -927,7 +927,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   type="button"
                   id="btn-download-reports-dropdown"
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-850 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Download Report (CSV)</span>
@@ -935,7 +935,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </button>
 
                 {showExportMenu && (
-                  <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl z-30 py-2 animate-in fade-in">
+                  <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl shadow-xl z-30 py-2 animate-in fade-in">
                     <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-stone-400 dark:text-stone-500 tracking-wider">
                       Export Direct Data Sheets
                     </div>
@@ -982,14 +982,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           )}
 
           {/* 1. VETERINARY CARE, CLINICAL HEALTH & BIOSECURITY AUDIT OVERVIEW */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandHealthOverview(!expandHealthOverview)}
                 className="flex items-center gap-3 text-left flex-1 cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-400 shrink-0">
                   <Stethoscope className="w-5 h-5" />
                 </div>
                 <div>
@@ -1005,7 +1005,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => handleDownloadReport('health')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60"
                   title="Download Health Records CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1014,7 +1014,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => openReportModalWithCategory('health')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Generate Health Report</span>
@@ -1033,19 +1033,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
               <div className="p-6 space-y-5">
                 {/* Health & Vet Executive KPI Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-                  <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                  <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/35 border border-teal-200/85 dark:border-teal-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                       Total Clinical Logs
                     </div>
-                    <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-mono mt-1">
+                    <div className="text-2xl font-black text-teal-950 dark:text-teal-100 font-mono mt-1">
                       {health.length}
                     </div>
-                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                    <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
                       {routineCheckupRecords.length} routine checkup(s)
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/85 dark:border-emerald-800/60">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                       Vaccinations Given
                     </div>
@@ -1069,14 +1069,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                  <div className="p-3.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/25 border border-rose-200/75 dark:border-rose-800/50">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
                       Mortality Rate
                     </div>
-                    <div className="text-2xl font-black text-purple-950 dark:text-purple-100 font-mono mt-1">
+                    <div className="text-2xl font-black text-rose-950 dark:text-rose-100 font-mono mt-1">
                       {annualMortalityRate}%
                     </div>
-                    <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+                    <div className="text-[11px] text-rose-700 dark:text-rose-400 mt-0.5">
                       Benchmark &lt; 8.0%
                     </div>
                   </div>
@@ -1109,7 +1109,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 {/* Clinical Table Controls & Search */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
                   {/* Category Tabs */}
-                  <div className="flex flex-wrap items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-xs font-semibold">
+                  <div className="flex flex-wrap items-center gap-1.5 p-1 bg-emerald-50/75 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/50 rounded-xl text-xs font-semibold">
                     {[
                       { id: 'all', label: `All Logs (${health.length})` },
                       { id: 'routine', label: `Routine (${routineCheckupRecords.length})` },
@@ -1123,8 +1123,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         onClick={() => setClinicalTabFilter(tab.id as any)}
                         className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                           clinicalTabFilter === tab.id
-                            ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
-                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                            ? 'bg-emerald-600 text-white shadow-2xs'
+                            : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'
                         }`}
                       >
                         {tab.label}
@@ -1134,13 +1134,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
 
                   {/* Search bar */}
                   <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       placeholder="Search tag, disease, drug..."
                       value={clinicalSearchQuery}
                       onChange={e => setClinicalSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-emerald-50/40 dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                     />
                     {clinicalSearchQuery && (
                       <button
@@ -1155,9 +1155,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
 
                 {/* Health Records Table */}
-                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
                       <tr>
                         <th className="px-3 py-2.5">Goat Tag</th>
                         <th className="px-3 py-2.5">Date</th>
@@ -1167,7 +1167,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         <th className="px-3 py-2.5">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {paginatedHealthRecords.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1178,7 +1178,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         paginatedHealthRecords.map((h: HealthRecord) => {
                           const goat = goatMap.get((h.goat_id || '').toUpperCase());
                           return (
-                            <tr key={h.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                            <tr key={h.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
                               <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
                                 <div className="flex items-center gap-1.5">
                                   <span>{h.goat_id}</span>
@@ -1199,7 +1199,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                                     : h.status === 'Under Treatment' || h.status === 'Critical'
                                     ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
-                                    : 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300'
+                                    : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300'
                                 }`}>
                                   {h.status || 'Routine'}
                                 </span>
@@ -1229,14 +1229,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 2. BREEDING, GESTATION & REPRODUCTIVE PERFORMANCE */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandBreedingOverview(!expandBreedingOverview)}
                 className="flex items-center gap-3 text-left flex-1 cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
                   <PawPrint className="w-5 h-5" />
                 </div>
                 <div>
@@ -1252,7 +1252,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => handleDownloadReport('gestation')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60"
                   title="Download Breeding & Gestation CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1261,7 +1261,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => openReportModalWithCategory('breeding')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Generate Breeding Report</span>
@@ -1279,14 +1279,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
             {expandBreedingOverview && (
               <div className="p-6 space-y-5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                  <div className="p-3.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/85 dark:border-emerald-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                       Doe Utilization
                     </div>
-                    <div className="text-2xl font-black text-purple-950 dark:text-purple-100 font-mono mt-1">
+                    <div className="text-2xl font-black text-emerald-950 dark:text-emerald-100 font-mono mt-1">
                       {Math.round(breedingDoeRatio * 100)}%
                     </div>
-                    <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
                       {activeConfirmedBreedingCount}/{breedingDoesCount} mature females
                     </div>
                   </div>
@@ -1303,14 +1303,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                  <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/35 border border-teal-200/85 dark:border-teal-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                       Total Kids Born
                     </div>
-                    <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-mono mt-1">
+                    <div className="text-2xl font-black text-teal-950 dark:text-teal-100 font-mono mt-1">
                       {totalKidsBornFromBreeding}
                     </div>
-                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                    <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
                       {deliveredBreedingList.length} successful deliveries
                     </div>
                   </div>
@@ -1329,9 +1329,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 </div>
 
                 {/* Breeding summary table */}
-                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
                       <tr>
                         <th className="px-3 py-2.5">Female Doe</th>
                         <th className="px-3 py-2.5">Sire Buck</th>
@@ -1341,7 +1341,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         <th className="px-3 py-2.5">Kids Born</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {breeding.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1350,7 +1350,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         </tr>
                       ) : (
                         breeding.slice(0, 10).map(b => (
-                          <tr key={b.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                          <tr key={b.id} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.female_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.male_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.mating_date}</td>
@@ -1378,8 +1378,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 3. PREDICTED PARTURITION & GESTATION WATCH */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandPredictedBirths(!expandPredictedBirths)}
@@ -1421,9 +1421,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   </div>
                 )}
 
-                <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-x-auto shadow-2xs">
+                <div className="border border-emerald-200 dark:border-emerald-800/60 rounded-xl overflow-x-auto shadow-2xs">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-800 uppercase font-semibold text-[10px] tracking-wider">
                       <tr>
                         <th className="px-3 py-2.5">Female Doe</th>
                         <th className="px-3 py-2.5">Sire Buck</th>
@@ -1432,7 +1432,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         <th className="px-3 py-2.5">Window / Countdown</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                    <tbody className="divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
                       {predictedBirthsList.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="px-4 py-8 text-center text-stone-400 italic">
@@ -1441,7 +1441,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         </tr>
                       ) : (
                         predictedBirthsList.slice(0, 8).map((b, i) => (
-                          <tr key={i} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                          <tr key={i} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35">
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.femaleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.maleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.matingDate}</td>
@@ -1468,8 +1468,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 4. STATISTICAL OUTLIER & ANOMALY DETECTION */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandAnomalyDetection(!expandAnomalyDetection)}
@@ -1528,8 +1528,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 5. REVENUE TREND & LINEAR REGRESSION FORECAST */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandRevenueForecast(!expandRevenueForecast)}
@@ -1568,12 +1568,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         <Tooltip formatter={(value: any) => [`${currency} ${Number(value).toLocaleString()}`, 'Revenue']} />
                         <Legend />
                         <Line type="monotone" dataKey="ActualRevenue" stroke="#0F6E56" strokeWidth={2.5} name="Actual Revenue" />
-                        <Line type="monotone" dataKey="ForecastRevenue" stroke="#2563EB" strokeDasharray="5 5" strokeWidth={2.5} name="Predicted Forecast" />
+                        <Line type="monotone" dataKey="ForecastRevenue" stroke="#10B981" strokeDasharray="5 5" strokeWidth={2.5} name="Predicted Forecast" />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <div className="p-6 text-center text-xs text-stone-500 bg-stone-50 dark:bg-stone-800/40 rounded-xl">
+                  <div className="p-6 text-center text-xs text-stone-500 bg-emerald-50/40 dark:bg-emerald-950/30 rounded-xl">
                     Need at least two months of historical sales transactions to project linear regression forecast.
                   </div>
                 )}
@@ -1581,14 +1581,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 {forecastRows.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
                     {forecastRows.map((f, i) => (
-                      <div key={i} className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                      <div key={i} className="p-3.5 rounded-xl bg-teal-50/65 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                           {f.month}
                         </div>
-                        <div className="text-xl font-black text-blue-950 dark:text-blue-100 font-mono mt-1">
+                        <div className="text-xl font-black text-teal-950 dark:text-teal-100 font-mono mt-1">
                           {formatCurrency(f.predictedRevenue)}
                         </div>
-                        <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                        <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
                           Estimated commercial revenue
                         </div>
                       </div>
@@ -1600,8 +1600,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 6. ENTERPRISE BIOSECURITY & ADVISORIES */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandFarmRecommendations(!expandFarmRecommendations)}
@@ -1638,7 +1638,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
                         : r.type === 'success'
                         ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                        : 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200'
+                        : 'bg-teal-50/80 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200'
                     }`}
                   >
                     {r.text}
@@ -1649,14 +1649,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
           </div>
 
           {/* 7. HERD CENSUS & OVERALL PERFORMANCE SUMMARY */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/35">
               <button
                 type="button"
                 onClick={() => setExpandFarmSummary(!expandFarmSummary)}
                 className="flex items-center gap-3 text-left flex-1 cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 flex items-center justify-center text-stone-700 dark:text-stone-300 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
@@ -1704,26 +1704,26 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
+                  <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                       Gross Sales Inflow
                     </div>
-                    <div className="text-lg font-black text-blue-950 dark:text-blue-100 font-mono mt-1 truncate">
+                    <div className="text-lg font-black text-teal-950 dark:text-teal-100 font-mono mt-1 truncate">
                       {formatCurrency(totalGrossSalesAmount)}
                     </div>
-                    <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">
+                    <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
                       {sales.length} goat sale(s)
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                       Net Cash Flow
                     </div>
-                    <div className="text-lg font-black text-purple-950 dark:text-purple-100 font-mono mt-1 truncate">
+                    <div className="text-lg font-black text-emerald-950 dark:text-emerald-100 font-mono mt-1 truncate">
                       {formatCurrency(netCashFlow)}
                     </div>
-                    <div className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
                       Revenue minus expenses
                     </div>
                   </div>

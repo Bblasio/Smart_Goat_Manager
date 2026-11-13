@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import {
-  Loader2,
   CheckCircle2,
   AlertCircle,
   Eye,
@@ -11,6 +10,7 @@ import {
   Mail,
   ArrowRight,
 } from 'lucide-react';
+import { ButtonLoader } from '../components/loaders';
 
 interface AuthViewProps {
   onLoginSuccess?: () => void;
@@ -158,11 +158,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
           className="w-full h-full object-cover object-center"
         />
         {/* Subtle dark gradient overlay at bottom for maximum legibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/30 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#032D24]/90 via-stone-950/35 to-transparent pointer-events-none" />
 
         {/* Text overlay on photo: SMART GOAT MANAGEMENT SYSTEM & Healthy goats... */}
         <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 lg:p-12 xl:p-16 text-white z-10 space-y-3">
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-stone-200 drop-shadow-sm">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-300 drop-shadow-sm">
             SMART GOAT MANAGEMENT SYSTEM
           </p>
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-white leading-tight tracking-tight drop-shadow-md max-w-xl">
@@ -303,24 +303,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
               {/* Green Sign In Button */}
               <div className="pt-2">
-                <button
+                <ButtonLoader
                   type="submit"
                   id="btn-staff-sign-in"
-                  disabled={isLoading}
-                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] active:bg-[#00402d] text-white font-medium text-sm sm:text-base shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  isLoading={isLoading}
+                  loadingText="Signing in..."
+                  spinnerClassName="w-5 h-5 text-white"
+                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] active:bg-[#00402d] text-white font-medium text-sm sm:text-base shadow-xs hover:shadow cursor-pointer"
                 >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin text-white" />
-                      <span>Signing in...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Sign in</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
+                  <span>Sign in</span>
+                  <ArrowRight className="w-4 h-4" />
+                </ButtonLoader>
               </div>
             </form>
           ) : (
@@ -350,15 +343,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               </div>
 
               <div className="space-y-2.5 pt-1">
-                <button
+                <ButtonLoader
                   type="submit"
                   id="btn-submit-reset"
-                  disabled={isLoading}
-                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] text-white font-medium text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  isLoading={isLoading}
+                  loadingText="Sending instructions..."
+                  spinnerClassName="w-4 h-4 text-white"
+                  className="w-full py-3 px-5 rounded-lg bg-[#00684A] hover:bg-[#00523a] text-white font-medium text-sm shadow-xs cursor-pointer"
                 >
-                  {isLoading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
                   <span>Send Password Reset Instructions</span>
-                </button>
+                </ButtonLoader>
 
                 <button
                   type="button"

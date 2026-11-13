@@ -50,6 +50,8 @@ import { BreedingEstimatorView } from './BreedingEstimatorView';
 import { FrontlineHeroBanner } from '../components/FrontlineHeroBanner';
 import { FrontlineAnimalSearchPane } from '../components/FrontlineAnimalSearchPane';
 import { GoatHeadIcon } from '../components/GoatHeadIcon';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { TopProgressBar, PullToRefresh } from '../components/loaders';
 
 export const StaffFrontlineView: React.FC = () => {
   const {
@@ -103,11 +105,26 @@ export const StaffFrontlineView: React.FC = () => {
     addSale,
     logActivity,
     activities,
+    recordsLoaded,
+    refreshFromFirebase,
   } = useFarm();
 
   const { showToast } = useToast();
-  const { runWithLoading } = useActionLoading();
+  const { loadingState, runWithLoading } = useActionLoading();
   const { currency, formatCurrency } = useUnits();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handlePullRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await refreshFromFirebase();
+      showToast(res.message, res.success ? 'success' : 'warning');
+    } catch {
+      showToast('Unable to refresh farm records right now.', 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   // Main Tabs: Tasks, Goats, Record, Alerts
   type StaffTab = 'tasks' | 'goats' | 'record' | 'alerts';
@@ -1573,6 +1590,7 @@ export const StaffFrontlineView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32 font-sans">
+      <TopProgressBar isActive={!recordsLoaded || isRefreshing || loadingState.isLoading} />
       {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
       <FrontlineAnimalSearchPane
         role="Staff"
@@ -1623,6 +1641,11 @@ export const StaffFrontlineView: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="w-full px-3.5 sm:px-5 lg:px-6 py-5">
+        <PullToRefresh onRefresh={handlePullRefresh}>
+        {!recordsLoaded ? (
+          <PageSkeleton />
+        ) : (
+        <>
         {/* Owner Daily Report Reminder Banner */}
         {hasOwnerReminder && (
           <div className="mb-4 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl flex items-center justify-between gap-3 text-amber-900 dark:text-amber-200 shadow-2xs animate-in fade-in">
@@ -2750,7 +2773,7 @@ export const StaffFrontlineView: React.FC = () => {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead>
-                                <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500 font-semibold">
+                                <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-semibold">
                                   <th className="py-2 px-3">Tag</th>
                                   <th className="py-2 px-3">Breed</th>
                                   <th className="py-2 px-3">Gender</th>
@@ -2878,7 +2901,7 @@ export const StaffFrontlineView: React.FC = () => {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead>
-                                <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500 font-semibold">
+                                <tr className="border-b border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 font-semibold">
                                   <th className="py-2 px-3">Tag</th>
                                   <th className="py-2 px-3">Dam</th>
                                   <th className="py-2 px-3">Gender</th>
@@ -3398,10 +3421,13 @@ export const StaffFrontlineView: React.FC = () => {
             )}
           </div>
         )}
+        </>
+        )}
+        </PullToRefresh>
       </main>
 
       {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#181a19]/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-emerald-200/80 dark:border-emerald-800/60 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button
@@ -3412,14 +3438,14 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'tasks'
-                ? 'text-blue-600 dark:text-blue-400 font-bold'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
             }`}
           >
             <div className="relative">
               <CalendarCheck className="w-6 h-6 stroke-[2.2]" />
               {totalPendingDisplayCount > 0 && (
-                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-600 text-white leading-none">
+                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
                   {totalPendingDisplayCount}
                 </span>
               )}
@@ -3435,7 +3461,7 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
           >
-            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#181a19] transition-transform active:scale-95 group-hover:scale-105">
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#0D1A15] transition-transform active:scale-95 group-hover:scale-105">
               <Plus className="w-7 h-7 stroke-[2.8]" />
             </div>
             <span
@@ -3460,8 +3486,8 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'goats'
-                ? 'text-blue-600 dark:text-blue-400 font-bold'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 font-medium'
+                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
             }`}
           >
             <GoatHeadIcon className="w-6 h-6" />

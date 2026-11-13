@@ -25,6 +25,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { ButtonLoader } from '../components/loaders';
 
 const ALL_PRIVILEGES = [
   { id: 'tasks', label: 'Daily Tasks', desc: 'Execute daily farm tasks & chores' },
@@ -58,6 +59,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
 
   const isOwner = activeRole === 'Owner';
   const isAdmin = activeRole === 'Owner';
+  const [isSubmittingStaff, setIsSubmittingStaff] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
@@ -200,6 +202,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       return;
     }
 
+    setIsSubmittingStaff(true);
     try {
       const sanitizedUsername =
         staffForm.username.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '') ||
@@ -250,6 +253,8 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       }
     } catch (err: any) {
       showToast(err?.message || 'Failed to save staff record', 'error');
+    } finally {
+      setIsSubmittingStaff(false);
     }
   };
 
@@ -312,7 +317,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200">
       {/* Top Header Card */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
+      <div className="rounded-2xl p-4 sm:p-5 bg-emerald-50/45 dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 flex items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             User Management
@@ -325,14 +330,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
 
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Total Farm Personnel</p>
-            <Users className="w-4 h-4 text-stone-400" />
+            <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{workers.length}</p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Active Login Accounts</p>
             <Key className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -341,28 +346,28 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             {workers.filter(w => w.email && w.password).length}
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Veterinary Officers (Vet)</p>
-            <Stethoscope className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Stethoscope className="w-4 h-4 text-teal-600 dark:text-teal-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+          <p className="text-xl sm:text-2xl font-bold text-teal-700 dark:text-teal-400 mt-1">
             {workers.filter(w => w.role === 'Vet').length}
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">General Farm Staff</p>
-            <UserCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+            <UserCheck className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+          <p className="text-xl sm:text-2xl font-bold text-[#0F6E56] dark:text-emerald-400 mt-1">
             {workers.filter(w => w.role === 'Staff' || !w.role).length}
           </p>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-3 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -398,7 +403,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       </div>
 
       {/* Farm Staff Roster Table */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
             <thead className="sticky top-0 z-20 select-none bg-emerald-50/90 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
@@ -433,7 +438,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     <tr
                       key={item.id}
                       className={`transition-colors ${
-                        isEven ? 'bg-[#fbfbf9] dark:bg-stone-900/60' : 'bg-white dark:bg-stone-900'
+                        isEven ? 'bg-emerald-50/25 dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
                       } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                     >
                       {/* 1. Name (Only name, no other info) */}
@@ -461,9 +466,9 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs ${
                             role === 'Owner'
-                              ? 'bg-purple-50 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                              ? 'bg-[#0e382c] text-emerald-100 dark:bg-emerald-950/90 dark:text-emerald-200 border border-emerald-700 dark:border-emerald-700'
                               : role === 'Vet'
-                              ? 'bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                              ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
                               : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                           }`}
                         >
@@ -548,7 +553,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       {/* Add / Edit Staff Modal matching screenshot */}
       {(isAddStaffModalOpen || isEditWorkerModalOpen) && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -735,21 +740,24 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
               <div className="pt-3 flex items-center justify-end gap-3">
                 <button
                   type="button"
+                  disabled={isSubmittingStaff}
                   onClick={() => {
                     setIsAddStaffModalOpen(false);
                     setIsEditWorkerModalOpen(false);
                     setEditingWorkerId(null);
                   }}
-                  className="px-5 py-2.5 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-xl transition-colors cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
-                <button
+                <ButtonLoader
                   type="submit"
-                  className="px-6 py-2.5 bg-[#0e5c3e] hover:bg-[#093d29] text-white rounded-xl text-sm font-bold transition-colors shadow-xs cursor-pointer"
+                  isLoading={isSubmittingStaff}
+                  loadingText={isEditWorkerModalOpen ? 'Saving Changes...' : 'Adding Staff...'}
+                  className="px-6 py-2.5 bg-[#0e5c3e] hover:bg-[#093d29] text-white rounded-xl text-sm font-bold shadow-xs cursor-pointer"
                 >
                   {isEditWorkerModalOpen ? 'Save Changes' : 'Add Staff Member'}
-                </button>
+                </ButtonLoader>
               </div>
             </form>
           </div>

@@ -119,13 +119,13 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       case 'Task':
         return <CheckSquare className="w-4 h-4 text-emerald-500" />;
       case 'Health':
-        return <Stethoscope className="w-4 h-4 text-blue-500" />;
+        return <Stethoscope className="w-4 h-4 text-teal-600" />;
       case 'Feed':
         return <Package className="w-4 h-4 text-amber-500" />;
       case 'Mortality':
         return <HeartPulse className="w-4 h-4 text-rose-600" />;
       case 'Breeding':
-        return <Baby className="w-4 h-4 text-purple-500" />;
+        return <Baby className="w-4 h-4 text-emerald-600" />;
       default:
         return <Activity className="w-4 h-4 text-stone-500" />;
     }
@@ -138,13 +138,13 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       case 'Task':
         return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900';
       case 'Health':
-        return 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900';
+        return 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-900';
       case 'Feed':
         return 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900';
       case 'Mortality':
         return 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800';
       case 'Breeding':
-        return 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900';
+        return 'bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
       default:
         return 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700';
     }
@@ -426,7 +426,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       {/* ------------------------------------------------------------- */}
       {/* 1. TOP HEADER & ADMINISTRATIVE BADGE                          */}
       {/* ------------------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-stone-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80 dark:border-emerald-800/60">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#04342C] text-[#E7F4EE] flex items-center justify-center shrink-0 shadow-xs border border-[#085041]">
             <Activity className="w-6 h-6 text-[#5DCAA5]" />
@@ -497,7 +497,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       {/* 2. STATS OVERVIEW CARDS                                       */}
       {/* ------------------------------------------------------------- */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider">Total Audit Logs</span>
             <Activity className="w-4 h-4 text-emerald-600" />
@@ -508,7 +508,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
           <span className="text-[10px] text-stone-400">Recorded system actions</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider">Today&apos;s Actions</span>
             <Clock className="w-4 h-4 text-teal-600" />
@@ -519,10 +519,10 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
           <span className="text-[10px] text-stone-400">Events logged today</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider">Team Members</span>
-            <Users className="w-4 h-4 text-blue-600" />
+            <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-white font-mono">
             {distinctUsers.length}
@@ -530,7 +530,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
           <span className="text-[10px] text-stone-400">Active personnel tracked</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider">Health &amp; Security</span>
             <ShieldAlert className="w-4 h-4 text-amber-500" />
@@ -546,7 +546,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       {/* 3. SEARCH & FILTERS BAR                                       */}
       {/* ------------------------------------------------------------- */}
       <div className="space-y-4">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-2xs space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Search */}
             <div className="relative flex-1">
@@ -610,7 +610,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
         </div>
 
         {/* Activity Logs Table / List */}
-        <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs overflow-hidden">
+        <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs overflow-hidden">
           {paginatedActivities.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <Activity className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
@@ -626,10 +626,10 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
               {paginatedActivities.map(item => (
                 <div
                   key={item.id}
-                  className="p-4 sm:p-5 hover:bg-stone-50/60 dark:hover:bg-stone-850/50 transition-colors flex items-start justify-between gap-4"
+                  className="p-4 sm:p-5 hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors flex items-start justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="mt-0.5 w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-center shrink-0 border border-stone-200/80 dark:border-stone-700">
+                    <div className="mt-0.5 w-9 h-9 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 flex items-center justify-center shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
                       {getCategoryIcon(item.category)}
                     </div>
 
@@ -698,7 +698,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       {/* ------------------------------------------------------------- */}
       {isLogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-lg bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">

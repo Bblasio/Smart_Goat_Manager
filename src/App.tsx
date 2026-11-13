@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { FarmProvider, useFarm } from './context/FarmContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
-import { ActionLoadingProvider } from './context/ActionLoadingContext';
+import { ActionLoadingProvider, useActionLoading } from './context/ActionLoadingContext';
 import { ConfirmDialogProvider } from './context/ConfirmDialogContext';
 import { Sidebar } from './components/Sidebar';
 import { DesktopHeader } from './components/DesktopHeader';
@@ -37,6 +37,7 @@ import { IncomingNotificationPopup } from './components/IncomingNotificationPopu
 import { UnitsProvider } from './context/UnitsContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PageContentSkeleton } from './components/PageContentSkeleton';
+import { TopProgressBar, PullToRefresh } from './components/loaders';
 import { Menu, X, Bell, Search, WifiOff, Loader2 } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
@@ -65,10 +66,13 @@ const MainLayout: React.FC = () => {
     expenses,
     quarantineRecords,
     farmInputs,
+    refreshFromFirebase,
   } = useFarm();
   const { showToast } = useToast();
+  const { loadingState } = useActionLoading();
   const [activeTab, setActiveTab] = useState<AppView>('dashboard');
   const [isNavigating, setIsNavigating] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [navigatingMessage, setNavigatingMessage] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [modalDefaultType, setModalDefaultType] = useState<RecordType>('goat');
@@ -468,6 +472,18 @@ const MainLayout: React.FC = () => {
     }, 160);
   };
 
+  const handlePullRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await refreshFromFirebase();
+      showToast(res.message, res.success ? 'success' : 'warning');
+    } catch {
+      showToast('Unable to refresh farm records right now.', 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refreshFromFirebase, showToast]);
+
   if (authLoading || !minLaunchTimePassed) {
     return (
       <AppLaunchLoader
@@ -514,6 +530,7 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex transition-colors duration-200">
+      <TopProgressBar isActive={!recordsLoaded || isNavigating || isRefreshing || loadingState.isLoading} />
       {/* Navigation Loading Animation Overlay */}
       {isNavigating && (
         <AppLaunchLoader
@@ -568,6 +585,7 @@ const MainLayout: React.FC = () => {
 
         {/* Dynamic Main Views */}
         <main className="flex-1 w-full max-w-full overflow-x-clip pb-24 md:pb-12">
+          <PullToRefresh onRefresh={handlePullRefresh}>
           {!recordsLoaded ? (
             <PageContentSkeleton targetTab={activeTab} />
           ) : (
@@ -672,6 +690,7 @@ const MainLayout: React.FC = () => {
             )}
           </div>
           )}
+          </PullToRefresh>
         </main>
 
         {/* Mobile Bottom Navigation Bar (Hidden when drawer is open or when settings is drilled into a sub-page) */}

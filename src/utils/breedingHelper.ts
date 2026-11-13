@@ -318,19 +318,19 @@ export function getGroupBadgeStyle(group?: string | null): {
   switch (g) {
     case 'A':
       return {
-        badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
-        pill: 'bg-indigo-600 text-white',
-        border: 'border-indigo-300 dark:border-indigo-700',
-        text: 'text-indigo-700 dark:text-indigo-300',
-        bgLight: 'bg-indigo-50/70 dark:bg-indigo-950/40',
+        badge: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        pill: 'bg-[#0F6E56] text-white',
+        border: 'border-emerald-300 dark:border-emerald-700',
+        text: 'text-emerald-800 dark:text-emerald-300',
+        bgLight: 'bg-emerald-50/70 dark:bg-emerald-950/40',
       };
     case 'B':
       return {
-        badge: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200 dark:border-sky-800',
-        pill: 'bg-sky-600 text-white',
-        border: 'border-sky-300 dark:border-sky-700',
-        text: 'text-sky-700 dark:text-sky-300',
-        bgLight: 'bg-sky-50/70 dark:bg-sky-950/40',
+        badge: 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+        pill: 'bg-teal-600 text-white',
+        border: 'border-teal-300 dark:border-teal-700',
+        text: 'text-teal-800 dark:text-teal-300',
+        bgLight: 'bg-teal-50/70 dark:bg-teal-950/40',
       };
     case 'C':
       return {
@@ -342,11 +342,11 @@ export function getGroupBadgeStyle(group?: string | null): {
       };
     case 'D':
       return {
-        badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-        pill: 'bg-emerald-600 text-white',
-        border: 'border-emerald-300 dark:border-emerald-700',
-        text: 'text-emerald-700 dark:text-emerald-300',
-        bgLight: 'bg-emerald-50/70 dark:bg-emerald-950/40',
+        badge: 'bg-emerald-100/80 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700',
+        pill: 'bg-[#0e382c] text-white',
+        border: 'border-emerald-400 dark:border-emerald-700',
+        text: 'text-emerald-900 dark:text-emerald-200',
+        bgLight: 'bg-emerald-100/60 dark:bg-emerald-950/50',
       };
   }
 }

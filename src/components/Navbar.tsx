@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-200/85">
       <div className="w-full px-3.5 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Farm Identity */}
@@ -134,8 +134,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all border ${
                     isActive
-                      ? 'font-bold text-stone-900 dark:text-white bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700 shadow-2xs'
-                      : 'font-medium border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                      ? 'font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 shadow-2xs'
+                      : 'font-medium border-transparent text-stone-500 dark:text-stone-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
                   }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`} />

@@ -113,17 +113,17 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
   });
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden border border-emerald-950/40 dark:border-emerald-900/40 shadow-2xl bg-stone-900 min-h-[220px] sm:min-h-[260px] md:min-h-[290px] flex items-center">
+    <div className="relative w-full rounded-3xl overflow-hidden border border-emerald-700/60 dark:border-emerald-600/40 shadow-2xl bg-[#03261E] min-h-[220px] sm:min-h-[260px] md:min-h-[290px] flex items-center">
       {/* Background Hero Isle of Man / Pasture Goats Panorama */}
       <img
         src="/images/goat_farm_panorama.jpg"
         alt="Lula Farm Goats"
         className="absolute inset-0 w-full h-full object-cover object-[center_35%] scale-[1.02]"
       />
-      {/* Dark vignette & readability gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-r from-stone-950/95 via-stone-950/75 to-transparent sm:w-3/5 pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-transparent to-stone-950/30 pointer-events-none" />
-      <div className="absolute inset-0 bg-emerald-950/15 mix-blend-multiply pointer-events-none" />
+      {/* Dark green vignette & readability gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#02231B]/95 via-[#04362B]/80 to-transparent sm:w-3/5 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#02231B]/90 via-transparent to-[#032D24]/35 pointer-events-none" />
+      <div className="absolute inset-0 bg-emerald-950/25 mix-blend-multiply pointer-events-none" />
 
       {/* Content Container */}
       <div className="relative z-10 w-full px-6 sm:px-10 py-7 sm:py-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -132,7 +132,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
           {/* Farm Brand Tag */}
           <div className="flex items-center gap-2">
             <span className="w-6 h-1 bg-emerald-400 rounded-full inline-block" />
-            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-400">
+            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">
               {farmName}
             </span>
           </div>
@@ -143,21 +143,21 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
           </h1>
 
           {/* Subtitle slogan */}
-          <p className="text-sm sm:text-base text-stone-200/90 font-medium max-w-lg">
+          <p className="text-sm sm:text-base text-emerald-100/90 font-medium max-w-lg">
             Healthy goats, higher productivity, a sustainable future.
           </p>
 
           {/* Metadata pill row */}
-          <div className="flex items-center gap-3 pt-3 text-xs sm:text-sm text-stone-300 font-medium flex-wrap">
+          <div className="flex items-center gap-3 pt-3 text-xs sm:text-sm text-emerald-100/85 font-medium flex-wrap">
             <div className="flex items-center gap-1.5">
               <CalendarIcon className="w-4 h-4 text-emerald-400" />
               <span>{dateFormatted}</span>
             </div>
 
-            <span className="text-stone-500 font-bold">|</span>
+            <span className="text-emerald-500/70 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded-full overflow-hidden bg-emerald-900 border border-emerald-500/50 flex items-center justify-center">
+              <div className="w-5 h-5 rounded-full overflow-hidden bg-emerald-900 border border-emerald-400/60 flex items-center justify-center">
                 <img
                   src="/icon.svg"
                   alt="Farm"
@@ -167,7 +167,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
               <span>{farmName}</span>
             </div>
 
-            <span className="text-stone-500 font-bold">|</span>
+            <span className="text-emerald-500/70 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -178,7 +178,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
 
         {/* Right Side: Floating Frosted Weather Capsule */}
         <div className="self-start md:self-center shrink-0">
-          <div className="flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-stone-900/75 hover:bg-stone-900/90 backdrop-blur-md border border-emerald-500/35 shadow-xl text-white transition-all">
+          <div className="flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-emerald-400/50 shadow-xl text-white transition-all">
             {/* Weather icon */}
             <div className="text-amber-300">
               {weather.iconType === 'sun' && <Sun className="w-7 h-7 animate-pulse" />}
@@ -188,21 +188,21 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             </div>
 
             {/* Temperature & Condition */}
-            <div className="pr-3 border-r border-stone-700/80">
+            <div className="pr-3 border-r border-emerald-700/70">
               <div className="text-xl sm:text-2xl font-bold font-mono leading-none">
                 {weather.temp}°C
               </div>
-              <div className="text-xs text-stone-300 mt-1 leading-tight font-medium">
+              <div className="text-xs text-emerald-100/80 mt-1 leading-tight font-medium">
                 {weather.condition}
               </div>
             </div>
 
             {/* Location: County & Country from farm profile */}
-            <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+            <div className="flex items-center gap-1.5 text-xs text-emerald-300">
               <MapPin className="w-4 h-4 shrink-0" />
               <div className="leading-tight">
-                <div className="font-semibold text-stone-100">{weather.city},</div>
-                <div className="text-stone-300">{weather.country}</div>
+                <div className="font-semibold text-white">{weather.city},</div>
+                <div className="text-emerald-200/80">{weather.country}</div>
               </div>
             </div>
           </div>

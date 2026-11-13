@@ -230,9 +230,9 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
       case 'birth':
         return 'bg-teal-600 text-white shadow-2xs';
       case 'breeding':
-        return 'bg-indigo-600 text-white shadow-2xs';
+        return 'bg-emerald-700 text-white shadow-2xs';
       case 'milk':
-        return 'bg-sky-600 text-white shadow-2xs';
+        return 'bg-teal-700 text-white shadow-2xs';
       case 'sale':
         return 'bg-amber-500 text-white shadow-2xs';
       case 'expense':
@@ -243,10 +243,10 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-stone-900 p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -280,10 +280,10 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
           {activities.map(item => (
             <div
               key={item.id}
-              className="py-3 flex items-start justify-between gap-3 hover:bg-stone-50/60 dark:hover:bg-stone-800/40 rounded-xl px-2 transition-colors"
+              className="py-3 flex items-start justify-between gap-3 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 rounded-xl px-2 transition-colors"
             >
               <div className="flex items-start gap-3 min-w-0">
-                <div className="mt-0.5 p-2 rounded-xl bg-stone-100 dark:bg-stone-800 shrink-0">
+                <div className="mt-0.5 p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 shrink-0">
                   {getIcon(item.type)}
                 </div>
                 <div className="min-w-0">

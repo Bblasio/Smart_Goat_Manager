@@ -6,6 +6,7 @@ import { useActionLoading } from '../context/ActionLoadingContext';
 import { RecordType, ExpenseCategory, UserRole } from '../types';
 import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
+import { ButtonLoader } from './loaders';
 import {
   isGoatKid,
   formatGoatAgeShort,
@@ -475,12 +476,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-stone-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-emerald-200/85 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200/80 bg-emerald-50/75">
           <div>
-            <h3 className="text-lg font-bold text-stone-900">Add New Farm Record</h3>
-            <p className="text-xs text-stone-500">Record livestock, breeding, health, milk yield, or staff</p>
+            <h3 className="text-lg font-bold text-[#0F241D]">Add New Farm Record</h3>
+            <p className="text-xs text-emerald-800/75">Record livestock, breeding, health, milk yield, or staff</p>
           </div>
           <button
             id="btn-close-modal"
@@ -496,7 +497,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">
             Record Type
           </label>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-stone-100 rounded-xl">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-emerald-50/70 border border-emerald-200/70 rounded-xl">
             {(
               [
                 { type: 'goat' as RecordType, label: 'Goat', icon: '📋' },
@@ -519,8 +520,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 }}
                 className={`flex flex-col items-center py-1.5 px-1 rounded-lg text-xs font-medium transition-all ${
                   recordType === item.type
-                    ? 'bg-white text-emerald-800 font-bold shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                    : 'text-emerald-900/75 hover:text-emerald-950 hover:bg-emerald-100/60'
                 }`}
               >
                 <span className="text-sm">{item.icon}</span>
@@ -1638,17 +1639,20 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded-xl transition-colors"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded-xl transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
-            <button
+            <ButtonLoader
               id="btn-submit-record"
               type="submit"
-              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition-colors shadow-xs"
+              isLoading={isSubmitting}
+              loadingText="Saving Record..."
+              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
             >
               Save Record
-            </button>
+            </ButtonLoader>
           </div>
         </form>
       </div>

@@ -85,22 +85,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                 success: false,
                 error: 'Invalid login details, contact the admin',
               }),
-            12000
+            16000
           )
         ),
       ]);
 
       if (!res.success) {
-        if (!cleanId.includes('@') && !res.error?.includes('deleted')) {
-          const retryRes = await login(`${cleanId.toLowerCase()}@farm.com`, password);
-          if (retryRes.success) {
-            setInfoMsg('Staff credentials verified! Opening dashboard...');
-            if (onLoginSuccess) {
-              onLoginSuccess();
-            }
-            return;
-          }
-        }
         setErrorMsg(res.error || 'Invalid login details, contact the admin');
         setIsLoading(false);
       } else {

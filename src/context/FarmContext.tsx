@@ -2321,14 +2321,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Activities (strictly deduplicated to prevent multi-path RTDB duplicate rows)
     const rawAct = mergeRawEntity('activities', ['recent_activities', 'audit_log']);
+    const seenActIds = new Set<string>();
+    const seenActSignatures = new Set<string>();
+    const parsedActivities: FarmActivity[] = [];
+
     if (rawAct) {
       const actEntries: [string, any][] = Array.isArray(rawAct)
         ? rawAct.map((val: any) => [val?.id || '', val])
         : Object.entries(rawAct);
-
-      const seenActIds = new Set<string>();
-      const seenActSignatures = new Set<string>();
-      const parsedActivities: FarmActivity[] = [];
 
       actEntries
         .filter(([key, val]: [string, any]) => {
@@ -2352,8 +2352,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const actionText = String(val?.action || '').trim();
           const timestamp = String(val?.timestamp || new Date().toISOString());
           const userName = String(val?.user_name || val?.userName || 'Farm User').trim();
-          // Signature grouping actions within the same minute by the same user
-          const signature = `${actionText.toLowerCase()}::${timestamp.slice(0, 16)}::${userName.toLowerCase()}`;
+          const actionLower = actionText.toLowerCase();
+          const isAuthEvent = actionLower.includes('signed in') || actionLower.includes('login');
+          const signature = isAuthEvent
+            ? `${actionLower}::${timestamp.slice(0, 19)}::${userName.toLowerCase()}::${id}`
+            : `${actionLower}::${timestamp.slice(0, 16)}::${userName.toLowerCase()}`;
 
           if (seenActIds.has(id) || seenActSignatures.has(signature)) {
             return;
@@ -2369,11 +2372,43 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             user_location: val?.user_location || val?.userLocation || val?.location || undefined,
             action: actionText,
             category: val?.category || 'General',
+            action_type: val?.action_type || undefined,
             timestamp,
             details: val?.details || undefined,
           });
         });
+    }
 
+    // Merge any locally captured authentication logs (e.g. failed login attempts made while unauthenticated)
+    try {
+      const pendingRaw = localStorage.getItem('sgm_pending_auth_activities');
+      if (pendingRaw) {
+        const pendingList: FarmActivity[] = JSON.parse(pendingRaw);
+        if (Array.isArray(pendingList) && pendingList.length > 0) {
+          const toFlush: FarmActivity[] = [];
+          pendingList.forEach(pending => {
+            if (pending && pending.id && !seenActIds.has(pending.id) && !isRecordDeleted('activities', pending.id)) {
+              seenActIds.add(pending.id);
+              parsedActivities.push(pending);
+              toFlush.push(pending);
+            }
+          });
+          if (toFlush.length > 0 && auth.currentUser) {
+            Promise.allSettled(
+              toFlush.map(item => syncWriteToRtdb('activities', item.id, item, true))
+            ).then(() => {
+              try {
+                localStorage.removeItem('sgm_pending_auth_activities');
+              } catch {}
+            });
+          } else if (toFlush.length === 0) {
+            localStorage.removeItem('sgm_pending_auth_activities');
+          }
+        }
+      }
+    } catch {}
+
+    if (rawAct || parsedActivities.length > 0) {
       parsedActivities.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
       setActivities(parsedActivities);
       try {
@@ -2558,6 +2593,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // AUTH ACTIONS
   const login = async (email: string, password?: string, farmName?: string): Promise<{ success: boolean; error?: string }> => {
     if (!email || !email.trim() || !password) {
+      await recordAuthActivity({
+        action: 'Login failed',
+        details: email?.trim()
+          ? `Missing password (${email.trim()})`
+          : 'Missing email/username or password',
+        userName: email?.trim() || 'Unknown User',
+        userRole: 'Unknown',
+        actionType: 'reported',
+      });
       return {
         success: false,
         error: 'Invalid login details: Email/username and password are required.',
@@ -2586,6 +2630,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ? 'ochiengblasio@gmail.com'
         : cleanEmail;
 
+      let cachedOwnerProfile: Partial<FarmUser> = {};
+      try {
+        const cached =
+          localStorage.getItem(`sgm_profile_email_${adminAuthEmail}`) ||
+          localStorage.getItem('sgm_user');
+        if (cached) {
+          cachedOwnerProfile = JSON.parse(cached);
+        }
+      } catch {}
+
       try {
         setAuthLoading(true);
         const userCredential = await withTimeout(
@@ -2612,7 +2666,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         safeSetItem('sgm_primary_farm_uid', effectiveOwnerUid);
 
         // Retrieve existing admin profile or build canonical
-        let cachedProfile: Partial<FarmUser> = {};
+        let cachedProfile: Partial<FarmUser> = cachedOwnerProfile;
         try {
           const cached =
             localStorage.getItem(`sgm_profile_${effectiveOwnerUid}`) ||
@@ -2678,6 +2732,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn('Owner RTDB fetch notice:', fetchErr);
         }
 
+        await recordAuthActivity({
+          action: 'Signed in',
+          details: fbUser.email || adminAuthEmail,
+          userId: effectiveOwnerUid,
+          userName: adminProfile.owner_name || 'Blasio Odhiambo',
+          userRole: 'Owner',
+          userLocation: adminProfile.location,
+          actionType: 'completed',
+        });
+
         setRecordsLoaded(true);
         setAuthLoading(false);
         return { success: true };
@@ -2685,6 +2749,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthLoading(false);
         console.warn('Firebase Auth admin verification failed:', authErr);
         const code = authErr?.code || '';
+        const failureReason =
+          code === 'auth/wrong-password' || code === 'auth/invalid-credential'
+            ? 'Invalid password'
+            : code === 'auth/user-not-found'
+            ? 'Account not found'
+            : code === 'auth/too-many-requests'
+            ? 'Too many failed login attempts'
+            : 'Authentication failed';
+
+        await recordAuthActivity({
+          action: 'Login failed',
+          details: `${failureReason} (${adminAuthEmail})`,
+          userId: 'owner',
+          userName: cachedOwnerProfile.owner_name || adminAuthEmail,
+          userRole: 'Owner',
+          userLocation: cachedOwnerProfile.location,
+          actionType: 'reported',
+        });
+
         if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
           return {
             success: false,
@@ -2718,6 +2801,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {}
 
     let matchedWorker: WorkerRecord | null = null;
+    const candidateEmails = cleanEmail.includes('@')
+      ? [cleanEmail]
+      : [cleanEmail, `${cleanEmail}@farm.com`];
 
     // A. Direct check in staff_accounts/${cleanKey}
     try {
@@ -2751,10 +2837,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
             const wId = (w.id || '').trim().toLowerCase();
             // Strictly match username, email or ID — DO NOT loosely match full name!
-            return (
-              wUsername === cleanEmail ||
-              wEmail === cleanEmail ||
-              wId === cleanEmail
+            return candidateEmails.some(cand =>
+              wUsername === cand ||
+              wEmail === cand ||
+              wId === cand
             );
           }) || null;
         }
@@ -2770,10 +2856,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const wEmail = (w.email || '').trim().toLowerCase();
         const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
         const wId = (w.id || '').trim().toLowerCase();
-        return (
-          wUsername === cleanEmail ||
-          wEmail === cleanEmail ||
-          wId === cleanEmail
+        return candidateEmails.some(cand =>
+          wUsername === cand ||
+          wEmail === cand ||
+          wId === cand
         );
       });
       if (foundInState && !localDeletedList.includes(foundInState.id.toLowerCase())) {
@@ -2783,15 +2869,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // D. If not registered in the Realtime Database, reject!
     if (!matchedWorker) {
+      await recordAuthActivity({
+        action: 'Login failed',
+        details: `Account not found (${cleanInput})`,
+        userName: cleanInput,
+        userRole: 'Unknown',
+        actionType: 'reported',
+      });
       return {
         success: false,
         error: 'Invalid login details: Account not found. Only registered users added by the administrator in database can log in.',
       };
     }
 
+    const matchedRole: UserRole = (matchedWorker.role as string) === 'Manager' ? 'Vet' : (matchedWorker.role || 'Staff');
+    const matchedName = matchedWorker.full_name || matchedWorker.username || cleanInput;
+
     // Verify account is not deleted
     const mId = (matchedWorker.id || '').toLowerCase();
     if (mId && localDeletedList.includes(mId)) {
+      await recordAuthActivity({
+        action: 'Login failed',
+        details: `Deleted account login attempt (${cleanInput})`,
+        userId: matchedWorker.id,
+        userName: matchedName,
+        userRole: matchedRole,
+        userLocation: matchedWorker.location,
+        actionType: 'reported',
+      });
       return {
         success: false,
         error: 'This account has been deleted by the farm administrator. You can no longer log in.',
@@ -2801,6 +2906,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const idDelSnap = await withTimeout(get(ref(rtdb, `deleted_staff/${matchedWorker.id}`)), 2000, null as any);
       if (idDelSnap && idDelSnap.exists()) {
+        await recordAuthActivity({
+          action: 'Login failed',
+          details: `Deleted account login attempt (${cleanInput})`,
+          userId: matchedWorker.id,
+          userName: matchedName,
+          userRole: matchedRole,
+          userLocation: matchedWorker.location,
+          actionType: 'reported',
+        });
         return {
           success: false,
           error: 'This account has been deleted by the farm administrator. You can no longer log in.',
@@ -2811,12 +2925,30 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Verify password strictly against assigned password in database
     const assignedPassword = (matchedWorker.password || '').trim();
     if (!assignedPassword) {
+      await recordAuthActivity({
+        action: 'Login failed',
+        details: `No password configured (${cleanInput})`,
+        userId: matchedWorker.id,
+        userName: matchedName,
+        userRole: matchedRole,
+        userLocation: matchedWorker.location,
+        actionType: 'reported',
+      });
       return {
         success: false,
         error: 'This account has no password configured. Please contact the farm administrator.',
       };
     }
     if (cleanPassword !== assignedPassword) {
+      await recordAuthActivity({
+        action: 'Login failed',
+        details: `Invalid password (${cleanInput})`,
+        userId: matchedWorker.id,
+        userName: matchedName,
+        userRole: matchedRole,
+        userLocation: matchedWorker.location,
+        actionType: 'reported',
+      });
       return {
         success: false,
         error: 'Invalid password provided for this account.',
@@ -2833,7 +2965,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Assign specific system role from database record ('Vet' or 'Staff')
-    const assignedRole: UserRole = (matchedWorker.role as string) === 'Manager' ? 'Vet' : (matchedWorker.role || 'Staff');
+    const assignedRole: UserRole = matchedRole;
     setActiveRole(assignedRole);
     setActiveStaffUser(assignedRole === 'Owner' ? null : matchedWorker);
     setIsDemoMode(false);
@@ -2892,6 +3024,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (fetchErr) {
       console.warn('Worker RTDB fetch notice:', fetchErr);
     }
+
+    await recordAuthActivity({
+      action: 'Signed in',
+      details: matchedWorker.email || matchedWorker.username || cleanInput,
+      userId: matchedWorker.id,
+      userName: matchedName,
+      userRole: assignedRole,
+      userLocation: matchedWorker.location,
+      actionType: 'completed',
+    });
 
     setRecordsLoaded(true);
     setAuthLoading(false);
@@ -3437,7 +3579,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // High-performance direct sync helper: writes to database via atomic parallel item updates
-  const syncWriteToRtdb = async (entity: string, id: string, payload: any) => {
+  const syncWriteToRtdb = async (
+    entity: string,
+    id: string,
+    payload: any,
+    suppressErrorState = false
+  ): Promise<boolean> => {
     try {
       const sanitized = cleanRTDB(payload);
       const uid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id;
@@ -3490,21 +3637,27 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       // Perform atomic single-roundtrip write across all paths for maximum speed and instant responsiveness
+      let writeSucceeded = true;
       await update(ref(rtdb), multiUpdate).catch(async () => {
         // Fallback if atomic root multi-update has permission constraint
-        await Promise.allSettled(
+        const results = await Promise.allSettled(
           targetPaths.map(p => update(ref(rtdb, p), sanitized))
         );
+        writeSucceeded = results.some(r => r.status === 'fulfilled');
       });
 
-      setSyncStatus('connected');
-      setSyncError(null);
+      if (!suppressErrorState) {
+        setSyncStatus('connected');
+        setSyncError(null);
+      }
+      return writeSucceeded;
     } catch (err: any) {
       console.warn(`RTDB write to ${entity}/${id} notice:`, err.message);
-      if (err.message?.includes('PERMISSION_DENIED') || err.message?.includes('permission_denied')) {
+      if (!suppressErrorState && (err.message?.includes('PERMISSION_DENIED') || err.message?.includes('permission_denied'))) {
         setSyncStatus('error');
         setSyncError('Firebase Realtime Database rules currently restrict writes. Please publish { ".read": true, ".write": true } in your Firebase Console at https://console.firebase.google.com/project/lula-farm/database/lula-farm-default-rtdb/rules');
       }
+      return false;
     }
   };
 
@@ -3583,6 +3736,56 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const recordAuthActivity = async (params: {
+    action: string;
+    details?: string;
+    userId?: string;
+    userName: string;
+    userRole: UserRole | 'Unknown';
+    userLocation?: string;
+    actionType: 'completed' | 'reported';
+  }) => {
+    const newActivity: FarmActivity = {
+      id: 'act-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      user_id: params.userId,
+      user_name: params.userName,
+      user_role: params.userRole,
+      user_location: params.userLocation,
+      action: params.action,
+      details: params.details,
+      category: 'General',
+      action_type: params.actionType,
+      timestamp: new Date().toISOString(),
+    };
+
+    setActivities(prev => {
+      // Guard only against accidental sub-600ms double-firing of the exact same event
+      const isRapidDuplicate = prev.slice(0, 3).some(
+        a =>
+          a.action === newActivity.action &&
+          a.user_name === newActivity.user_name &&
+          a.details === newActivity.details &&
+          Math.abs(new Date(a.timestamp).getTime() - new Date(newActivity.timestamp).getTime()) < 600
+      );
+      if (isRapidDuplicate) return prev;
+      const updated = [newActivity, ...prev].slice(0, 200);
+      try {
+        localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    const isUnauthenticated = !auth.currentUser;
+    try {
+      const rawPending = localStorage.getItem('sgm_pending_auth_activities');
+      const pending: FarmActivity[] = rawPending ? JSON.parse(rawPending) : [];
+      pending.unshift(newActivity);
+      localStorage.setItem('sgm_pending_auth_activities', JSON.stringify(pending.slice(0, 50)));
+    } catch {}
+
+    await syncWriteToRtdb('activities', newActivity.id, newActivity, isUnauthenticated);
+  };
+
   const logActivity = async (
     action: string,
     category: FarmActivity['category'],
@@ -3650,7 +3853,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         a => a.action === action && Math.abs(new Date(a.timestamp).getTime() - new Date(newActivity.timestamp).getTime()) < 5000
       );
       if (isDuplicate) return prev;
-      const updated = [newActivity, ...prev].slice(0, 50);
+      const updated = [newActivity, ...prev].slice(0, 200);
       try {
         localStorage.setItem('sgm_farm_activities', JSON.stringify(updated));
       } catch {}

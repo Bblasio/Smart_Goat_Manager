@@ -1083,8 +1083,14 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
       const aDate = a.timestamp.split('T')[0];
       if (aDate !== todayStr) return false;
       const actLower = (a.action || '').toLowerCase();
-      // Exclude simple routine completion logs since those appear in the checklist
-      if (actLower.startsWith('completed task:') || actLower.startsWith('reopened task:')) {
+      // Exclude simple routine completion logs and authentication events
+      if (
+        actLower.startsWith('completed task:') ||
+        actLower.startsWith('reopened task:') ||
+        actLower.includes('signed in') ||
+        actLower.includes('login failed') ||
+        actLower.includes('failed login')
+      ) {
         return false;
       }
       return true;

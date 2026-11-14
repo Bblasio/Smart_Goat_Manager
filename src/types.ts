@@ -226,7 +226,7 @@ export interface FarmActivity {
   id: string;
   user_id?: string;
   user_name: string;
-  user_role: UserRole;
+  user_role: UserRole | 'Unknown';
   user_location?: string;
   action: string;
   details?: string;

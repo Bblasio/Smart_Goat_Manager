@@ -107,6 +107,13 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   const getActionMeta = (item: FarmActivity): { label: string; toneClass: string } => {
     const raw = `${item.action || ''} ${item.details || ''}`.toLowerCase();
 
+    if (
+      raw.includes('login failed') ||
+      raw.includes('failed login') ||
+      raw.includes('authentication failed')
+    ) {
+      return { label: 'Login Failed', toneClass: 'text-rose-700 dark:text-rose-400 italic font-bold' };
+    }
     if (raw.includes('signed in') || raw.includes('logged in') || raw.includes('login')) {
       return { label: 'Login', toneClass: 'text-stone-500 dark:text-stone-400 italic font-medium' };
     }
@@ -145,7 +152,13 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   // Map internal record to clean Module name
   const getModuleName = (item: FarmActivity): string => {
     const raw = `${item.action || ''} ${item.details || ''}`.toLowerCase();
-    if (raw.includes('signed in') || raw.includes('logged in') || raw.includes('login')) {
+    if (
+      raw.includes('login failed') ||
+      raw.includes('failed login') ||
+      raw.includes('signed in') ||
+      raw.includes('logged in') ||
+      raw.includes('login')
+    ) {
       return 'Authentication';
     }
     if (raw.includes('sold') || raw.includes('sale')) {
@@ -232,9 +245,14 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       if (!item) continue;
       const id = String(item.id || '');
       const actionText = String(item.action || '').trim().toLowerCase();
-      const timeStr = String(item.timestamp || '').slice(0, 16);
+      const isAuthEvent = actionText.includes('signed in') || actionText.includes('login');
+      const timeStr = isAuthEvent
+        ? String(item.timestamp || '').slice(0, 19)
+        : String(item.timestamp || '').slice(0, 16);
       const userStr = String(item.user_name || '').trim().toLowerCase();
-      const sig = `${actionText}::${timeStr}::${userStr}`;
+      const sig = isAuthEvent
+        ? `${actionText}::${timeStr}::${userStr}::${id}`
+        : `${actionText}::${timeStr}::${userStr}`;
 
       if (seenIds.has(id) || seenSignatures.has(sig)) continue;
       seenIds.add(id);
@@ -618,7 +636,10 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
                         } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
                       >
                         {/* 1. Date & Time */}
-                        <td className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap align-middle">
+                        <td
+                          className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap align-middle"
+                          title={item.timestamp ? new Date(item.timestamp).toLocaleString() : undefined}
+                        >
                           {formatDateTime(item.timestamp)}
                         </td>
 

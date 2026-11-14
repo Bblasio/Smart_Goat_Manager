@@ -1103,9 +1103,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             {filteredFodder.map(item => {
               const isLow = item.quantity <= item.min_threshold;
               const isDepleted = item.quantity === 0;
-              const totalProd = Number(item.total_produced || item.quantity) || 1;
-              const usedAmount = Number(item.total_used) || 0;
-              const remainingPct = Math.min(100, Math.max(0, Math.round((item.quantity / (totalProd || (item.quantity + usedAmount) || 1)) * 100)));
 
               return (
                 <div
@@ -1120,13 +1117,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   }`}
                 >
                   <div>
-                    {/* Top Full-Width Photo Banner (Menu style) */}
-                    <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center">
+                    {/* Top Product Image Stage */}
+                    <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
                       {Boolean(item.photo_url || item.image_url) ? (
                         <img
                           src={item.photo_url || item.image_url}
                           alt={item.name}
-                          className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                           onError={(e) => {
                             (e.currentTarget as HTMLElement).style.display = 'none';
                             const parent = e.currentTarget.parentElement;
@@ -1138,12 +1136,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         />
                       ) : null}
                       <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(item.photo_url || item.image_url) ? 'hidden' : 'flex'}`}>
-                        <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                        <ImageIcon className="w-5 h-5 stroke-1 text-stone-300 dark:text-stone-500" />
                         <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
                       </div>
 
                       {/* Floating status badge */}
-                      <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                      <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                         isDepleted
                           ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                           : isLow
@@ -1164,7 +1162,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                               setSelectedFodderIds([...selectedFodderIds, item.id]);
                             }
                           }}
-                          className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                          className="absolute top-2 left-2 z-10 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
                         >
                           {selectedFodderIds.includes(item.id) ? (
                             <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
@@ -1176,67 +1174,54 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </div>
 
                     {/* Card Body Content */}
-                    <div className="p-3 space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate">
+                    <div className="px-2.5 pt-2 pb-2 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate leading-tight">
                         {item.growth_stage || item.fodder_type || 'Forage & Fodder'}
                       </span>
 
-                      <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={item.name}>
+                      <h3 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug" title={item.name}>
                         {item.name}
                       </h3>
 
-                      {/* Stock Quantity */}
-                      <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                      {/* Prominent Stock Quantity & Availability */}
+                      <div className="flex items-baseline justify-between gap-1.5 pt-0.5">
+                        <div className="flex items-baseline gap-1 min-w-0">
+                          <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                             {item.quantity}
                           </span>
-                          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                             {item.unit}
                           </span>
-                          <span className="text-[10px] text-stone-400">
+                          <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 truncate">
                             {item.plot_acres ? 'available' : 'remaining'}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-stone-500 font-semibold">
-                          {remainingPct}%
-                        </span>
-                      </div>
-
-                      {/* Progress Meter */}
-                      <div className="w-full h-1 bg-emerald-100/70 dark:bg-[#0F1B16] rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-emerald-600'
-                          }`}
-                          style={{ width: `${remainingPct}%` }}
-                        />
                       </div>
 
                       {/* Dual mini-stats */}
-                      <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
                         <div className="flex items-center gap-1 truncate">
-                          <Wheat className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                          <span className="text-stone-400">Cut:</span>
-                          <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.total_produced || item.quantity} {item.unit}</strong>
+                          <Wheat className="w-3 h-3 text-amber-600 shrink-0" />
+                          <span className="text-stone-500 dark:text-stone-400">Cut:</span>
+                          <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">{item.total_produced || item.quantity} {item.unit}</strong>
                         </div>
-                        <div className="flex items-center gap-1 truncate">
-                          <Sprout className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                          <span className="text-stone-400">Fed:</span>
-                          <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.total_used || 0} {item.unit}</strong>
+                        <div className="flex items-center gap-1 truncate shrink-0">
+                          <Sprout className="w-3 h-3 text-emerald-600 shrink-0" />
+                          <span className="text-stone-500 dark:text-stone-400">Fed:</span>
+                          <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">{item.total_used || 0} {item.unit}</strong>
                         </div>
                       </div>
 
                       {/* Location Pin */}
-                      <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
-                        <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                        <MapPin className="w-3 h-3 shrink-0" />
                         <span className="truncate">{item.storage_location || item.plot_source || 'Storage Shed'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Bottom: Action buttons and Three Dots */}
-                  <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40 mt-1">
+                  <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <button
                         type="button"
@@ -1365,7 +1350,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           {filteredFeeds.map(feed => {
             const isLow = feed.quantity <= feed.min_threshold;
             const isDepleted = feed.quantity === 0;
-            const stockPct = Math.min(100, Math.max(0, Math.round((feed.quantity / (feed.min_threshold * 2 || 1)) * 100)));
 
             return (
               <div
@@ -1380,13 +1364,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 }`}
               >
                 <div>
-                  {/* Top Full-Width Photo Banner (Menu style) */}
-                  <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center">
+                  {/* Top Product Image Stage */}
+                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
                     {Boolean(feed.photo_url || feed.image_url) ? (
                       <img
                         src={feed.photo_url || feed.image_url}
                         alt={feed.name}
-                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                         onError={(e) => {
                           (e.currentTarget as HTMLElement).style.display = 'none';
                           const parent = e.currentTarget.parentElement;
@@ -1398,12 +1383,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       />
                     ) : null}
                     <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(feed.photo_url || feed.image_url) ? 'hidden' : 'flex'}`}>
-                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <ImageIcon className="w-5 h-5 stroke-1 text-stone-300 dark:text-stone-500" />
                       <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
                     </div>
 
                     {/* Floating status badge */}
-                    <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                    <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                       isDepleted
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isLow
@@ -1424,7 +1409,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                             setSelectedFeedIds([...selectedFeedIds, feed.id]);
                           }
                         }}
-                        className="absolute top-2 left-2 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
+                        className="absolute top-2 left-2 z-10 p-1.5 rounded-lg bg-white/90 dark:bg-stone-900/90 shadow-xs cursor-pointer text-stone-600 dark:text-stone-300"
                       >
                         {selectedFeedIds.includes(feed.id) ? (
                           <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
@@ -1436,68 +1421,55 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   </div>
 
                   {/* Card Body Content */}
-                  <div className="p-3 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate">
+                  <div className="px-2.5 pt-2 pb-2 space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate leading-tight">
                       {feed.category}
                     </span>
 
-                    <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={feed.name}>
+                    <h3 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug" title={feed.name}>
                       {feed.name}
                     </h3>
 
-                    {/* Stock Quantity */}
-                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                    {/* Prominent Stock Quantity & Availability */}
+                    <div className="flex items-baseline justify-between gap-1.5 pt-0.5">
+                      <div className="flex items-baseline gap-1 min-w-0">
+                        <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                           {feed.quantity}
                         </span>
-                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                        <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                           {feed.unit}
                         </span>
-                        <span className="text-[10px] text-stone-400">
+                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 truncate">
                           remaining
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
-                        {stockPct}%
-                      </span>
-                    </div>
-
-                    {/* Progress Meter */}
-                    <div className="w-full h-1 bg-emerald-100/70 dark:bg-[#0F1B16] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-emerald-600'
-                        }`}
-                        style={{ width: `${Math.max(5, stockPct)}%` }}
-                      />
                     </div>
 
                     {/* Dual mini-stats */}
-                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
                       <div className="flex items-center gap-1 truncate">
-                        <AlertTriangle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                        <span className="text-stone-400">Min:</span>
-                        <strong className="text-stone-700 dark:text-stone-300 font-mono">{feed.min_threshold} {feed.unit}</strong>
+                        <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
+                        <span className="text-stone-500 dark:text-stone-400">Min:</span>
+                        <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">{feed.min_threshold} {feed.unit}</strong>
                       </div>
-                      <div className="flex items-center gap-1 truncate">
-                        <span className="text-stone-400">Cost:</span>
-                        <strong className="text-stone-700 dark:text-stone-300 font-medium">
+                      <div className="flex items-center gap-1 truncate shrink-0">
+                        <span className="text-stone-500 dark:text-stone-400">Cost:</span>
+                        <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">
                           {feed.cost_per_unit ? formatCurrency(Number(feed.cost_per_unit)) : '—'}
                         </strong>
                       </div>
                     </div>
 
                     {/* Location Pin */}
-                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
-                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                    <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                      <MapPin className="w-3 h-3 shrink-0" />
                       <span className="truncate">{feed.storage_location || 'Feed Store'}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom: Action buttons and Three Dots */}
-                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40 mt-1">
+                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
                       type="button"
@@ -1629,7 +1601,6 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             const isExpired = expiryDate.getTime() < Date.now();
             const daysToExpiry = Math.ceil((expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
             const isExpiringSoon = daysToExpiry > 0 && daysToExpiry <= 60;
-            const stockPct = Math.min(100, Math.max(0, Math.round((med.quantity / (med.min_threshold * 2 || 1)) * 100)));
 
             return (
               <div
@@ -1644,13 +1615,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 }`}
               >
                 <div>
-                  {/* Top Full-Width Photo Banner (Menu style) */}
-                  <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center">
+                  {/* Top Product Image Stage */}
+                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
                     {Boolean(med.photo_url || med.image_url) ? (
                       <img
                         src={med.photo_url || med.image_url}
                         alt={med.name}
-                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                         onError={(e) => {
                           (e.currentTarget as HTMLElement).style.display = 'none';
                           const parent = e.currentTarget.parentElement;
@@ -1662,12 +1634,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       />
                     ) : null}
                     <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${Boolean(med.photo_url || med.image_url) ? 'hidden' : 'flex'}`}>
-                      <ImageIcon className="w-6 h-6 stroke-1 text-stone-300 dark:text-stone-500" />
+                      <ImageIcon className="w-5 h-5 stroke-1 text-stone-300 dark:text-stone-500" />
                       <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">No photo</span>
                     </div>
 
                     {/* Floating status badge */}
-                    <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                    <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                       isExpired
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isExpiringSoon || isLow
@@ -1679,72 +1651,59 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   </div>
 
                   {/* Card Body Content */}
-                  <div className="p-3 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 block truncate">
+                  <div className="px-2.5 pt-2 pb-2 space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 block truncate leading-tight">
                       {med.category}
                     </span>
 
-                    <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={med.name}>
+                    <h3 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug" title={med.name}>
                       {med.name}
                     </h3>
 
-                    {/* Stock Quantity */}
-                    <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                    {/* Prominent Stock Quantity & Availability */}
+                    <div className="flex items-baseline justify-between gap-1.5 pt-0.5">
+                      <div className="flex items-baseline gap-1 min-w-0">
+                        <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                           {med.quantity}
                         </span>
-                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                        <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                           {med.unit}
                         </span>
-                        <span className="text-[10px] text-stone-400">
+                        <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 truncate">
                           in cabinet
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-stone-500 font-semibold">
-                        {stockPct}%
-                      </span>
-                    </div>
-
-                    {/* Progress Meter */}
-                    <div className="w-full h-1 bg-emerald-100/70 dark:bg-[#0F1B16] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isExpired || isDepleted ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-teal-600'
-                        }`}
-                        style={{ width: `${Math.max(5, stockPct)}%` }}
-                      />
                     </div>
 
                     {/* Dual mini-stats */}
-                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
                       <div className="flex items-center gap-1 truncate">
-                        <AlertTriangle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                        <span className="text-stone-400">Min:</span>
-                        <strong className="text-stone-700 dark:text-stone-300 font-mono">{med.min_threshold} {med.unit}</strong>
+                        <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
+                        <span className="text-stone-500 dark:text-stone-400">Min:</span>
+                        <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">{med.min_threshold} {med.unit}</strong>
                       </div>
-                      <div className="flex items-center gap-1 truncate">
-                        <Clock className="w-2.5 h-2.5 text-stone-400 shrink-0" />
-                        <span className="text-stone-400">Exp:</span>
-                        <strong className={`font-medium ${isExpired ? 'text-rose-600' : isExpiringSoon ? 'text-amber-600' : 'text-stone-700 dark:text-stone-300'}`}>
-                          {med.expiry_date}
+                      <div className="flex items-center gap-1 truncate shrink-0">
+                        <Clock className="w-3 h-3 text-stone-400 shrink-0" />
+                        <span className="text-stone-500 dark:text-stone-400">Exp:</span>
+                        <strong className={`font-mono tabular-nums font-medium ${isExpired ? 'text-rose-600 dark:text-rose-400' : isExpiringSoon ? 'text-amber-600 dark:text-amber-400' : 'text-stone-800 dark:text-stone-200'}`}>
+                          {med.expiry_date || '—'}
                         </strong>
                       </div>
                     </div>
 
                     {/* Location Pin */}
-                    <div className="flex items-center gap-1 text-[10px] text-stone-400 truncate">
-                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                    <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                      <MapPin className="w-3 h-3 shrink-0" />
                       <span className="truncate">{med.storage_requirements || 'Vet Cabinet'}</span>
                       {med.batch_number && (
-                        <span className="font-mono text-stone-400 ml-auto">#{med.batch_number}</span>
+                        <span className="font-mono text-stone-500 dark:text-stone-400 ml-auto shrink-0">#{med.batch_number}</span>
                       )}
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom: Action buttons and Three Dots */}
-                <div className="p-3 pt-0 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40 mt-1">
+                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
                       type="button"

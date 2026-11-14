@@ -181,12 +181,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-28 sm:h-32 bg-stone-50/90 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-stone-100 dark:border-stone-800/70">
                 {firstFeedPhoto ? (
                   <img
                     src={firstFeedPhoto}
                     alt="Feeds & Supplements"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const parent = e.currentTarget.parentElement;
@@ -198,12 +199,12 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                   />
                 ) : null}
                 <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${firstFeedPhoto ? 'hidden' : 'flex'}`}>
-                  <Wheat className="w-6 h-6 stroke-1 text-emerald-600/70" />
+                  <Wheat className="w-5 h-5 stroke-1 text-emerald-600/70" />
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">Feeds</span>
                 </div>
 
                 {/* Floating Status Badge */}
-                <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockFeeds.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
                     : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
@@ -213,46 +214,36 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-3 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate">
+              <div className="px-2.5 pt-2 pb-2 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block truncate leading-tight">
                   Nutrition &amp; Feeds
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                <h4 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                   Feeds &amp; Concentrates
                 </h4>
 
                 <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  <div className="flex items-baseline gap-1 min-w-0">
+                    <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                       {feeds.length}
                     </span>
                     <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                       items
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-stone-700 dark:text-stone-300 truncate max-w-[85px]">
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-stone-700 dark:text-stone-300 truncate max-w-[95px]">
                     {formatCurrency(feedsValue)}
                   </span>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${lowStockFeeds.length > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                    style={{
-                      width: `${feeds.length ? Math.max(15, Math.round(((feeds.length - lowStockFeeds.length) / feeds.length) * 100)) : 0}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-stone-500 pt-0.5">
-                  <span>Low: <strong className={lowStockFeeds.length > 0 ? 'text-amber-600' : 'text-emerald-600'}>{lowStockFeeds.length}</strong></span>
-                  <span>Healthy: <strong className="text-stone-700 dark:text-stone-300">{Math.max(0, feeds.length - lowStockFeeds.length)}</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                  <span>Low: <strong className={lowStockFeeds.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>{lowStockFeeds.length}</strong></span>
+                  <span>Healthy: <strong className="text-stone-800 dark:text-stone-200">{Math.max(0, feeds.length - lowStockFeeds.length)}</strong></span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 pt-0">
+            <div className="px-2.5 pb-2.5 pt-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -274,12 +265,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-emerald-50/60 dark:bg-emerald-950/30 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40">
                 {firstMachPhoto ? (
                   <img
                     src={firstMachPhoto}
                     alt="Machinery & Equipment"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const parent = e.currentTarget.parentElement;
@@ -291,12 +283,12 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                   />
                 ) : null}
                 <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${firstMachPhoto ? 'hidden' : 'flex'}`}>
-                  <Wrench className="w-6 h-6 stroke-1 text-[#0F6E56] dark:text-emerald-400" />
+                  <Wrench className="w-5 h-5 stroke-1 text-[#0F6E56] dark:text-emerald-400" />
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">Machinery</span>
                 </div>
 
                 {/* Floating Status Badge */}
-                <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   maintenanceMachinery.length > 0
                     ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                     : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
@@ -306,46 +298,36 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-3 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0F6E56] dark:text-emerald-400 block truncate">
+              <div className="px-2.5 pt-2 pb-2 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0F6E56] dark:text-emerald-400 block truncate leading-tight">
                   Equipment &amp; Assets
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                <h4 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                   Machinery &amp; Tools
                 </h4>
 
                 <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  <div className="flex items-baseline gap-1 min-w-0">
+                    <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                       {machinery.length}
                     </span>
                     <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                       units
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-stone-700 dark:text-stone-300 truncate max-w-[85px]">
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-stone-700 dark:text-stone-300 truncate max-w-[95px]">
                     {formatCurrency(machineryValue)}
                   </span>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${maintenanceMachinery.length > 0 ? 'bg-amber-500' : 'bg-[#0F6E56] dark:bg-emerald-500'}`}
-                    style={{
-                      width: `${machinery.length ? Math.max(15, Math.round(((machinery.length - maintenanceMachinery.length) / machinery.length) * 100)) : 0}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-stone-500 pt-0.5">
-                  <span>Ready: <strong className="text-emerald-600">{machinery.filter(m => m.status === 'Operational').length}</strong></span>
-                  <span>Service: <strong className={maintenanceMachinery.length > 0 ? 'text-rose-600' : 'text-stone-600'}>{maintenanceMachinery.length}</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                  <span>Ready: <strong className="text-emerald-600 dark:text-emerald-400">{machinery.filter(m => m.status === 'Operational').length}</strong></span>
+                  <span>Service: <strong className={maintenanceMachinery.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-stone-800 dark:text-stone-200'}>{maintenanceMachinery.length}</strong></span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 pt-0">
+            <div className="px-2.5 pb-2.5 pt-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -367,12 +349,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-28 sm:h-32 bg-stone-50/90 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-stone-100 dark:border-stone-800/70">
                 {firstInputPhoto ? (
                   <img
                     src={firstInputPhoto}
                     alt="Farm Inputs"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const parent = e.currentTarget.parentElement;
@@ -384,12 +367,12 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                   />
                 ) : null}
                 <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${firstInputPhoto ? 'hidden' : 'flex'}`}>
-                  <Sprout className="w-6 h-6 stroke-1 text-amber-600/70" />
+                  <Sprout className="w-5 h-5 stroke-1 text-amber-600/70" />
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">Inputs</span>
                 </div>
 
                 {/* Floating Status Badge */}
-                <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockInputs.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
                     : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
@@ -399,46 +382,36 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-3 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block truncate">
+              <div className="px-2.5 pt-2 pb-2 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block truncate leading-tight">
                   Fertilizers &amp; Seeds
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                <h4 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                   Farm Inputs
                 </h4>
 
                 <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  <div className="flex items-baseline gap-1 min-w-0">
+                    <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                       {farmInputs.length}
                     </span>
                     <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                       items
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-stone-700 dark:text-stone-300 truncate max-w-[85px]">
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-stone-700 dark:text-stone-300 truncate max-w-[95px]">
                     {formatCurrency(inputsValue)}
                   </span>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${lowStockInputs.length > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                    style={{
-                      width: `${farmInputs.length ? Math.max(15, Math.round(((farmInputs.length - lowStockInputs.length) / farmInputs.length) * 100)) : 0}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-stone-500 pt-0.5">
-                  <span>Low: <strong className={lowStockInputs.length > 0 ? 'text-amber-600' : 'text-emerald-600'}>{lowStockInputs.length}</strong></span>
-                  <span>Healthy: <strong className="text-stone-700 dark:text-stone-300">{Math.max(0, farmInputs.length - lowStockInputs.length)}</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                  <span>Low: <strong className={lowStockInputs.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>{lowStockInputs.length}</strong></span>
+                  <span>Healthy: <strong className="text-stone-800 dark:text-stone-200">{Math.max(0, farmInputs.length - lowStockInputs.length)}</strong></span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 pt-0">
+            <div className="px-2.5 pb-2.5 pt-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -460,12 +433,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-28 sm:h-32 bg-stone-50/90 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-stone-100 dark:border-stone-800/70">
                 {firstFodderPhoto ? (
                   <img
                     src={firstFodderPhoto}
                     alt="Fodder Management"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const parent = e.currentTarget.parentElement;
@@ -477,12 +451,12 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                   />
                 ) : null}
                 <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${firstFodderPhoto ? 'hidden' : 'flex'}`}>
-                  <Layers className="w-6 h-6 stroke-1 text-teal-600/70" />
+                  <Layers className="w-5 h-5 stroke-1 text-teal-600/70" />
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">Fodder</span>
                 </div>
 
                 {/* Floating Status Badge */}
-                <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockFodder.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
                     : 'bg-teal-50/95 text-teal-700 border-teal-200 dark:bg-teal-950/90 dark:text-teal-300 dark:border-teal-800'
@@ -492,45 +466,35 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-3 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 block truncate">
+              <div className="px-2.5 pt-2 pb-2 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 block truncate leading-tight">
                   Forage &amp; Pasture
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                <h4 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
                   Fodder Management
                 </h4>
 
                 <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  <div className="flex items-baseline gap-1 min-w-0">
+                    <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                       {fodder.length}
                     </span>
                     <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                       plots
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400 truncate max-w-[85px]">
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-teal-600 dark:text-teal-400 truncate max-w-[95px]">
                     {fodder.reduce((sum, f) => sum + f.quantity, 0)} kg
                   </span>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-teal-500"
-                    style={{
-                      width: `${fodder.length ? Math.min(100, Math.max(15, Math.round((fodder.reduce((sum, f) => sum + f.quantity, 0) / Math.max(1, fodder.reduce((sum, f) => sum + (f.total_produced || 100), 0))) * 100))) : 0}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-stone-500 pt-0.5">
-                  <span>Harvested: <strong className="text-stone-700 dark:text-stone-300">{fodder.reduce((sum, f) => sum + (f.total_produced || 0), 0)} kg</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                  <span>Harvested: <strong className="text-stone-800 dark:text-stone-200 font-mono tabular-nums">{fodder.reduce((sum, f) => sum + (f.total_produced || 0), 0)} kg</strong></span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 pt-0">
+            <div className="px-2.5 pb-2.5 pt-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -552,12 +516,13 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-stone-100 dark:bg-stone-800/80 relative overflow-hidden flex items-center justify-center">
+              <div className="w-full h-28 sm:h-32 bg-stone-50/90 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-stone-100 dark:border-stone-800/70">
                 {firstMedPhoto ? (
                   <img
                     src={firstMedPhoto}
                     alt="Veterinary Supplies"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain object-center rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const parent = e.currentTarget.parentElement;
@@ -569,12 +534,12 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                   />
                 ) : null}
                 <div className={`photo-fallback w-full h-full flex flex-col items-center justify-center text-stone-300 dark:text-stone-600 ${firstMedPhoto ? 'hidden' : 'flex'}`}>
-                  <Pill className="w-6 h-6 stroke-1 text-rose-600/70" />
+                  <Pill className="w-5 h-5 stroke-1 text-rose-600/70" />
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-medium mt-0.5">Medicine</span>
                 </div>
 
                 {/* Floating Status Badge */}
-                <span className={`absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockMeds.length > 0
                     ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                     : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
@@ -584,46 +549,36 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-3 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 block truncate">
+              <div className="px-2.5 pt-2 pb-2 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 block truncate leading-tight">
                   Pharmacy &amp; Vet
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
+                <h4 className="text-[14px] sm:text-[15px] font-bold text-stone-900 dark:text-stone-100 truncate leading-snug group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
                   Veterinary Supplies
                 </h4>
 
                 <div className="flex items-baseline justify-between gap-1 pt-0.5">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100 font-mono">
+                  <div className="flex items-baseline gap-1 min-w-0">
+                    <span className="text-[15px] sm:text-[16px] font-extrabold text-stone-900 dark:text-white font-mono tabular-nums leading-tight">
                       {medications.length}
                     </span>
                     <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
                       meds
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-stone-700 dark:text-stone-300 truncate max-w-[85px]">
+                  <span className="text-[11px] font-mono tabular-nums font-bold text-stone-700 dark:text-stone-300 truncate max-w-[95px]">
                     {formatCurrency(medsValue)}
                   </span>
                 </div>
 
-                {/* Progress bar */}
-                <div className="w-full h-1 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${lowStockMeds.length > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                    style={{
-                      width: `${medications.length ? Math.max(15, Math.round(((medications.length - lowStockMeds.length) / medications.length) * 100)) : 0}%`,
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-stone-500 pt-0.5">
-                  <span>Low: <strong className={lowStockMeds.length > 0 ? 'text-rose-600' : 'text-emerald-600'}>{lowStockMeds.length}</strong></span>
-                  <span>Stocked: <strong className="text-stone-700 dark:text-stone-300">{Math.max(0, medications.length - lowStockMeds.length)}</strong></span>
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+                  <span>Low: <strong className={lowStockMeds.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>{lowStockMeds.length}</strong></span>
+                  <span>Stocked: <strong className="text-stone-800 dark:text-stone-200">{Math.max(0, medications.length - lowStockMeds.length)}</strong></span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 pt-0">
+            <div className="px-2.5 pb-2.5 pt-0">
               <button
                 type="button"
                 onClick={(e) => {

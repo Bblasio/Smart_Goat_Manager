@@ -835,33 +835,39 @@ export function triggerDeviceNotification(title: string, body: string): void {
 }
 
 /**
- * Formats date into exact template format: "Nov 3, 2026 • 8:20 AM"
+ * Formats alert date into clean date-only format: "Nov 14, 2026"
  */
-export function formatAlertTimestamp(dateStr?: string, defaultHour: number = 8, defaultMinute: number = 20): string {
+export function formatAlertTimestamp(dateStr?: string, _defaultHour: number = 8, _defaultMinute: number = 20): string {
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const formatLocalToday = () => {
+    const now = new Date();
+    return `${monthNames[now.getMonth()] || 'Nov'} ${now.getDate()}, ${now.getFullYear()}`;
+  };
+
   try {
-    const d = dateStr ? new Date(dateStr) : new Date();
-    if (isNaN(d.getTime())) return 'Nov 3, 2026 • 8:20 AM';
-    
-    // Check if time is already part of the dateStr or use supplied hour/minute
-    let hours = d.getHours();
-    let minutes = d.getMinutes();
-    if (hours === 0 && minutes === 0) {
-      hours = defaultHour;
-      minutes = defaultMinute;
+    if (!dateStr) return formatLocalToday();
+
+    // Parse YYYY-MM-DD directly to avoid timezone day shifts
+    const ymdOnly = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (ymdOnly) {
+      const year = Number(ymdOnly[1]);
+      const monthIdx = Number(ymdOnly[2]) - 1;
+      const day = Number(ymdOnly[3]);
+      if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+        return `${monthNames[monthIdx]} ${day}, ${year}`;
+      }
     }
 
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return formatLocalToday();
+
     const month = monthNames[d.getMonth()] || 'Nov';
     const day = d.getDate();
     const year = d.getFullYear();
 
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    const displayHours = hours % 12 || 12;
-    const displayMinutes = minutes < 10 ? `0${minutes}` : `${minutes}`;
-
-    return `${month} ${day}, ${year} • ${displayHours}:${displayMinutes} ${ampm}`;
+    return `${month} ${day}, ${year}`;
   } catch {
-    return 'Nov 3, 2026 • 8:20 AM';
+    return formatLocalToday();
   }
 }
 

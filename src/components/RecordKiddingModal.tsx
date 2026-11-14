@@ -147,7 +147,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             tag: tag,
             name: matchedNursery?.kid_name || matchedGoat?.name || '',
             gender: (matchedNursery?.gender || matchedGoat?.gender || (idx % 2 === 1 ? 'Male' : 'Female')) as ('Male' | 'Female'),
-            birthWeight: String(matchedNursery?.birth_weight_kg || matchedGoat?.weight_kg || '3.5'),
+            birthWeight: matchedNursery?.birth_weight_kg ? String(matchedNursery.birth_weight_kg) : (matchedGoat?.weight_kg ? String(matchedGoat.weight_kg) : ''),
             breed: matchedNursery?.breed || matchedGoat?.breed || defaultBreed,
             notes: matchedNursery?.notes || '',
             group: normalizeGoatGroup(matchedGoat?.group || (matchedNursery as any)?.group || defaultGroup),
@@ -173,7 +173,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
             tag: k.kid_tag,
             name: k.kid_name || '',
             gender: k.gender,
-            birthWeight: String(k.birth_weight_kg || '3.5'),
+            birthWeight: k.birth_weight_kg ? String(k.birth_weight_kg) : '',
             breed: k.breed || defaultBreed,
             notes: k.notes || '',
             group: defaultGroup,
@@ -189,7 +189,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           tag: generateKidTag([]),
           name: '',
           gender: 'Female',
-          birthWeight: '3.5',
+          birthWeight: '',
           breed: defaultBreed,
           notes: '',
           group: defaultGroup,
@@ -211,7 +211,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         tag: generateKidTag(currentTags),
         name: '',
         gender: prev.length % 2 === 1 ? 'Male' : 'Female',
-        birthWeight: '3.5',
+        birthWeight: '',
         breed: defaultBreed,
         notes: '',
         group: defaultGroup,
@@ -364,9 +364,11 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         const cleanTag = kid.tag.trim().toUpperCase();
         const cleanName = kid.name.trim() || undefined;
         const kidBreed = kid.breed.trim() || defaultBreed;
-        const rawWeight = parseFloat(kid.birthWeight) || 3.5;
+        const rawWeight = parseFloat(kid.birthWeight);
         // Convert to standard kg if user entered in lbs
-        const weightKg = weightUnit === 'lbs' ? Number((rawWeight / 2.20462).toFixed(2)) : rawWeight;
+        const weightKg = !isNaN(rawWeight) && rawWeight > 0
+          ? (weightUnit === 'lbs' ? Number((rawWeight / 2.20462).toFixed(2)) : rawWeight)
+          : undefined;
 
         // If kid already exists in goats (e.g. pre-existing), sync pedigree & status if Owner
         const existingGoat = goats.find(g => g.tag_number.toUpperCase() === cleanTag);

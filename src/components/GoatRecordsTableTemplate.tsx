@@ -112,8 +112,11 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   const [editPhotoUrl, setEditPhotoUrl] = useState<string | undefined>(undefined);
 
   const getGroupBadge = (grp?: string) => {
-    const raw = (grp || 'A').toUpperCase();
-    const g = (raw === 'B' || raw === 'C' || raw === 'D') ? raw : 'A';
+    const raw = (grp || '').trim().toUpperCase();
+    if (!raw) {
+      return <span className="text-stone-400 italic text-xs">—</span>;
+    }
+    const g = (raw === 'B' || raw === 'C' || raw === 'D') ? raw : raw === 'A' ? 'A' : raw;
     const styles: Record<string, string> = {
       A: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border-purple-300 dark:border-purple-800',
       B: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300 dark:border-blue-800',
@@ -121,7 +124,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       D: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
     };
     return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g]}`}>
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g] || styles.A}`}>
         <span className="w-1.5 h-1.5 rounded-full bg-current" />
         Group {g}
       </span>
@@ -334,10 +337,10 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
   const sortedGoats = useMemo(() => {
     return [...uniqueGoats].sort((a, b) => {
       let comp = 0;
-      if (sortField === 'tag') comp = a.tag_number.localeCompare(b.tag_number, undefined, { numeric: true });
+      if (sortField === 'tag') comp = (a.tag_number || '').localeCompare(b.tag_number || '', undefined, { numeric: true });
       else if (sortField === 'status') comp = (a.status || '').localeCompare(b.status || '');
-      else if (sortField === 'breed') comp = a.breed.localeCompare(b.breed);
-      else if (sortField === 'gender') comp = a.gender.localeCompare(b.gender);
+      else if (sortField === 'breed') comp = (a.breed || '').localeCompare(b.breed || '');
+      else if (sortField === 'gender') comp = (a.gender || '').localeCompare(b.gender || '');
       else if (sortField === 'weight') comp = (a.weight_kg || 0) - (b.weight_kg || 0);
       else if (sortField === 'dob') comp = (a.dob || '').localeCompare(b.dob || '');
       return sortOrder === 'asc' ? comp : -comp;
@@ -519,7 +522,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                       <div>
                         <span className="text-stone-400 text-[10px] uppercase block">Gender</span>
                         <span className="font-medium text-stone-800 dark:text-stone-200 mt-0.5 block">
-                          {goat.gender === 'Female' ? '♀ Female' : '♂ Male'}
+                          {goat.gender === 'Female' ? '♀ Female' : goat.gender === 'Male' ? '♂ Male' : '—'}
                         </span>
                       </div>
 
@@ -837,11 +840,13 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                             <span>♀</span>
                             <span>Female</span>
                           </span>
-                        ) : (
+                        ) : goat.gender === 'Male' ? (
                           <span className="text-blue-600 dark:text-blue-400 font-semibold text-xs flex items-center gap-1">
                             <span>♂</span>
                             <span>Male</span>
                           </span>
+                        ) : (
+                          <span className="italic text-[#b7bab2] text-xs font-normal">—</span>
                         )}
                       </td>
 
@@ -1031,22 +1036,22 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800">
                 <span className="text-stone-400 font-semibold uppercase text-[10px]">Gender</span>
-                <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5">{quickViewGoat.gender}</p>
+                <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5">{quickViewGoat.gender || '—'}</p>
               </div>
               <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800">
                 <span className="text-stone-400 font-semibold uppercase text-[10px]">Current Status</span>
-                <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5">{quickViewGoat.status}</p>
+                <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5">{quickViewGoat.status || '—'}</p>
               </div>
               <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800">
                 <span className="text-stone-400 font-semibold uppercase text-[10px]">Weight</span>
                 <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5">
-                  {quickViewGoat.weight_kg ? formatWeight(quickViewGoat.weight_kg) : formatWeight(45)}
+                  {quickViewGoat.weight_kg ? formatWeight(quickViewGoat.weight_kg) : '—'}
                 </p>
               </div>
               <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800">
                 <span className="text-stone-400 font-semibold uppercase text-[10px]">Date of Birth</span>
                 <p className="font-bold text-stone-800 dark:text-stone-200 mt-0.5 font-mono">
-                  {formatDateDisplay(quickViewGoat.dob)}
+                  {quickViewGoat.dob ? formatDateDisplay(quickViewGoat.dob) : '—'}
                 </p>
               </div>
             </div>
@@ -1131,7 +1136,6 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   type="text"
                   value={editBreed}
                   onChange={e => setEditBreed(e.target.value)}
-                  required
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -1143,6 +1147,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   onChange={e => setEditGender(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
+                  <option value="">—</option>
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
                 </select>
@@ -1152,9 +1157,11 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                 <label className="block text-stone-600 dark:text-stone-400 font-semibold mb-1">Weight ({weightUnit})</label>
                 <input
                   type="number"
+                  step="0.1"
+                  min="0"
                   value={editWeight}
                   onChange={e => setEditWeight(e.target.value === '' ? '' : Number(e.target.value))}
-                  placeholder="45"
+                  placeholder="—"
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>

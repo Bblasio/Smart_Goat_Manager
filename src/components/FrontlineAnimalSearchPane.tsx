@@ -244,11 +244,11 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
     if (!q) return [];
     return allUnifiedAnimals
       .filter(a => {
-        const tagMatch = a.tag.toLowerCase().includes(q);
+        const tagMatch = (a.tag || '').toLowerCase().includes(q);
         const nameMatch = a.name && a.name.toLowerCase().includes(q);
-        const breedMatch = a.breed.toLowerCase().includes(q);
+        const breedMatch = (a.breed || '').toLowerCase().includes(q);
         const groupMatch = a.group && a.group.toLowerCase().includes(q);
-        const statusMatch = a.status.toLowerCase().includes(q);
+        const statusMatch = (a.status || '').toLowerCase().includes(q);
         return tagMatch || nameMatch || breedMatch || groupMatch || statusMatch;
       })
       .slice(0, 15);

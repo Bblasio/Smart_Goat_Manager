@@ -52,16 +52,18 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
   };
 
   const ageDays = calculateAgeDays(kid.dob);
-  const birthWeight = Number(kid.birth_weight_kg) || 3.5;
-  const currentWeight = Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || birthWeight);
+  const hasBirthWeight = Boolean(kid.birth_weight_kg && Number(kid.birth_weight_kg) > 0);
+  const birthWeight = hasBirthWeight ? Number(kid.birth_weight_kg) : 3.5;
+  const latestMeasuredWeight = kid.weaning_weight_kg || kid.thirty_day_weight_kg || (hasBirthWeight ? Number(kid.birth_weight_kg) : undefined);
+  const currentWeight = Number(latestMeasuredWeight || birthWeight);
   
   // Calculate Average Daily Gain (ADG in grams/day)
   const adgGrams = useMemo(() => {
     if (kid.adg_grams_per_day && kid.adg_grams_per_day > 0) return kid.adg_grams_per_day;
-    if (ageDays <= 0) return 0;
+    if (ageDays <= 0 || !hasBirthWeight || !latestMeasuredWeight) return 0;
     const gainKg = currentWeight - birthWeight;
     return Math.max(0, Math.round((gainKg / ageDays) * 1000));
-  }, [kid, ageDays, currentWeight, birthWeight]);
+  }, [kid, ageDays, currentWeight, birthWeight, hasBirthWeight, latestMeasuredWeight]);
 
   // Generate trajectory curve dataset (Day 0 to Day 90)
   const chartData = useMemo(() => {
@@ -79,13 +81,12 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
       { day: 90, label: 'Day 90 (Weaning)', targetKg: Number((birthWeight + targetDailyGainKg * 90).toFixed(1)) },
     ];
 
-    // Map actual points
+    // Map actual points only when factual measurements exist
     return milestones.map(m => {
       let actualKg: number | null = null;
-      if (m.day === 0) {
+      if (hasBirthWeight && m.day === 0) {
         actualKg = birthWeight;
-      } else if (m.day <= ageDays) {
-        // Interpolate or reflect actual measured weight at current age
+      } else if (hasBirthWeight && latestMeasuredWeight && m.day <= ageDays) {
         const progressRatio = Math.min(1, m.day / ageDays);
         actualKg = Number((birthWeight + (currentWeight - birthWeight) * progressRatio).toFixed(1));
       }
@@ -97,7 +98,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
         ActualWeight: actualKg,
       };
     });
-  }, [kid, birthWeight, currentWeight, ageDays]);
+  }, [kid, birthWeight, currentWeight, ageDays, hasBirthWeight, latestMeasuredWeight]);
 
   // Projected 90-Day Weaning Weight
   const projectedWeaningWeight = useMemo(() => {

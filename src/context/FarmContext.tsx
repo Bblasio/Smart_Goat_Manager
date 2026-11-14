@@ -647,19 +647,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const kidTag = (val.kid_tag || val.tag_number || val.tag || '').trim().toUpperCase();
         if (!kidTag) return null; // strictly exclude records with no tag!
 
-        const dob = val.dob || val.date_of_birth || val.birth_date || new Date().toISOString().split('T')[0];
+        const dob = val.dob || val.date_of_birth || val.birth_date || '';
+        const parsedBirthWt =
+          val.birth_weight_kg !== undefined && val.birth_weight_kg !== null && val.birth_weight_kg !== '' && !isNaN(Number(val.birth_weight_kg)) && Number(val.birth_weight_kg) > 0
+            ? Number(val.birth_weight_kg)
+            : val.weight_kg !== undefined && val.weight_kg !== null && val.weight_kg !== '' && !isNaN(Number(val.weight_kg)) && Number(val.weight_kg) > 0
+            ? Number(val.weight_kg)
+            : undefined;
         return {
           id: val.id || 'kid-' + Math.random().toString(36).slice(2, 7),
           kid_tag: kidTag,
           kid_name: val.kid_name || val.name || '',
-          gender: (val.gender === 'Female' ? 'Female' : 'Male') as ('Male' | 'Female'),
-          breed: val.breed || 'Boer',
+          gender: (val.gender === 'Female' || val.gender === 'Male' ? val.gender : '') as any,
+          breed: val.breed || '',
           dob: dob,
           dam_tag: val.dam_tag || '',
           dam_name: val.dam_name || '',
           sire_tag: val.sire_tag || '',
           sire_name: val.sire_name || '',
-          birth_weight_kg: Number(val.birth_weight_kg) || Number(val.weight_kg) || 3.5,
+          birth_weight_kg: parsedBirthWt,
           thirty_day_weight_kg:
             val.thirty_day_weight_kg !== undefined && val.thirty_day_weight_kg !== null && !isNaN(Number(val.thirty_day_weight_kg))
               ? Number(val.thirty_day_weight_kg)
@@ -1395,15 +1401,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           cleanTag = String(cleanTag).trim().replace(/^#/, '');
 
+          const rawWeight =
+            val.weight_kg != null && val.weight_kg !== ''
+              ? Number(val.weight_kg)
+              : val.weight != null && val.weight !== ''
+              ? Number(val.weight)
+              : undefined;
+
           return {
             id,
             tag_number: cleanTag,
             name: val.name || '',
-            breed: val.breed || 'Boer',
-            gender: val.gender || val.sex || 'Female',
-            dob: val.dob || val.date_of_birth || new Date().toISOString().split('T')[0],
+            breed: val.breed || '',
+            gender: (val.gender || val.sex || '') as any,
+            dob: val.dob || val.date_of_birth || '',
             created_at: val.created_at || val.createdAt || new Date().toISOString(),
-            weight_kg: val.weight_kg != null ? Number(val.weight_kg) : (val.weight != null ? Number(val.weight) : 45),
+            weight_kg: rawWeight !== undefined && !isNaN(rawWeight) && rawWeight > 0 ? rawWeight : undefined,
             weight_logs: val.weight_logs ? ensureArray<GoatWeightLog>(val.weight_logs) : undefined,
             status: val.status || 'Active',
             group: groupClean,
@@ -4961,10 +4974,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       gender: newGoat.gender,
       dob: newGoat.dob,
       created_at: createdAt,
-      weight_kg: newGoat.weight_kg || 45,
       status: newGoat.status || 'Active',
       group: assignedGroup,
     };
+    if (newGoat.weight_kg !== undefined && newGoat.weight_kg !== null && Number(newGoat.weight_kg) > 0) {
+      goatPayload.weight_kg = Number(newGoat.weight_kg);
+    }
     if (newGoat.seller_name) goatPayload.seller_name = newGoat.seller_name;
     if (newGoat.purchase_price != null) goatPayload.purchase_price = newGoat.purchase_price;
     if (newGoat.quarantine_start_date) goatPayload.quarantine_start_date = newGoat.quarantine_start_date;
@@ -5044,10 +5059,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         gender: newGoat.gender,
         dob: newGoat.dob,
         created_at: createdAt,
-        weight_kg: newGoat.weight_kg || 45,
         status: newGoat.status || 'Active',
         group: assignedGrp,
       };
+      if (newGoat.weight_kg !== undefined && newGoat.weight_kg !== null && Number(newGoat.weight_kg) > 0) {
+        payload.weight_kg = Number(newGoat.weight_kg);
+      }
       if (newGoat.seller_name) payload.seller_name = newGoat.seller_name;
       if (newGoat.purchase_price != null) payload.purchase_price = newGoat.purchase_price;
       if (newGoat.quarantine_start_date) payload.quarantine_start_date = newGoat.quarantine_start_date;
@@ -5267,13 +5284,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error(`Cannot log weight: #${kidRec.kid_tag} is ${kidRec.status}.`);
         }
         const cleanTag = (kidRec.kid_tag || '').replace(/^#+/, '').trim();
+        const existingKidWt = kidRec.thirty_day_weight_kg || kidRec.birth_weight_kg;
         targetGoat = await addGoat({
           tag_number: cleanTag,
           name: kidRec.kid_name || `Kid #${cleanTag}`,
-          breed: kidRec.breed || 'Galla',
+          breed: kidRec.breed || '',
           gender: kidRec.gender,
           dob: kidRec.dob,
-          weight_kg: Number(kidRec.thirty_day_weight_kg || kidRec.birth_weight_kg || weightKg),
+          weight_kg: existingKidWt && Number(existingKidWt) > 0 ? Number(existingKidWt) : undefined,
           dam_tag: kidRec.dam_tag,
           sire_tag: kidRec.sire_tag,
           status: 'Active',
@@ -5291,41 +5309,39 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const existingLogs: GoatWeightLog[] = targetGoat.weight_logs ? [...targetGoat.weight_logs] : [];
 
     const isKid = Boolean(targetGoat.dob && (Date.now() - new Date(targetGoat.dob).getTime()) < 365 * 24 * 60 * 60 * 1000);
-    const addedDate = targetGoat.created_at ? targetGoat.created_at.split('T')[0] : '2026-10-31';
+    const addedDate = targetGoat.created_at ? targetGoat.created_at.split('T')[0] : weighDate;
 
-    if (existingLogs.length === 0 && targetGoat.weight_kg !== undefined && targetGoat.weight_kg > 0) {
-      if (isKid && targetGoat.dob) {
-        // Kid: 1. Birth weight at birth date
-        const kidRec = (kidGrowthRecords || []).find(
-          k => (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === targetGoat!.tag_number.replace(/^#+/, '').toUpperCase()
-        );
-        const birthWt = kidRec?.birth_weight_kg ? Number(kidRec.birth_weight_kg) : 3.2;
+    if (existingLogs.length === 0) {
+      const kidRec = (kidGrowthRecords || []).find(
+        k => (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === targetGoat!.tag_number.replace(/^#+/, '').toUpperCase()
+      );
+      const recordedBirthWt = kidRec?.birth_weight_kg && Number(kidRec.birth_weight_kg) > 0
+        ? Number(kidRec.birth_weight_kg)
+        : (targetGoat as any).birth_weight_kg && Number((targetGoat as any).birth_weight_kg) > 0
+        ? Number((targetGoat as any).birth_weight_kg)
+        : undefined;
+
+      if (isKid && targetGoat.dob && recordedBirthWt !== undefined) {
         existingLogs.push({
           id: 'log-birth-' + targetGoat.id,
           date: targetGoat.dob,
-          weight_kg: birthWt,
+          weight_kg: recordedBirthWt,
           notes: 'Birth weight',
           recorded_by: 'Farm Registry'
         });
-        // 2. Initial weigh-in / intake at addedDate
-        if (Number(targetGoat.weight_kg) !== birthWt) {
+      }
+
+      if (targetGoat.weight_kg !== undefined && targetGoat.weight_kg !== null && Number(targetGoat.weight_kg) > 0) {
+        const baselineWt = Number(targetGoat.weight_kg);
+        if (recordedBirthWt === undefined || baselineWt !== recordedBirthWt) {
           existingLogs.push({
-            id: 'log-intake-' + targetGoat.id,
+            id: isKid && recordedBirthWt !== undefined ? 'log-intake-' + targetGoat.id : 'log-baseline-' + targetGoat.id,
             date: addedDate,
-            weight_kg: Number(targetGoat.weight_kg),
-            notes: 'Intake weight',
+            weight_kg: baselineWt,
+            notes: isKid && recordedBirthWt !== undefined ? 'Intake weight' : 'Initial recorded weight',
             recorded_by: 'Farm Registry'
           });
         }
-      } else {
-        // Adult: 1. Exactly one record made on the day added to the system
-        existingLogs.push({
-          id: 'log-baseline-' + targetGoat.id,
-          date: addedDate,
-          weight_kg: Number(targetGoat.weight_kg),
-          notes: 'Initial recorded weight',
-          recorded_by: 'Farm Registry'
-        });
       }
     }
 
@@ -7804,11 +7820,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       gender: newRecord.gender,
       breed: newRecord.breed,
       dob: newRecord.dob,
-      birth_weight_kg: newRecord.birth_weight_kg,
       target_weaning_weight_kg: newRecord.target_weaning_weight_kg || 15.0,
       status: newRecord.status || 'Nursing',
       created_at: newRecord.created_at,
     };
+    if (newRecord.birth_weight_kg != null && Number(newRecord.birth_weight_kg) > 0) {
+      payload.birth_weight_kg = Number(newRecord.birth_weight_kg);
+    }
     if (newRecord.kid_name) payload.kid_name = newRecord.kid_name;
     if (newRecord.dam_tag) payload.dam_tag = newRecord.dam_tag;
     if (newRecord.dam_name) payload.dam_name = newRecord.dam_name;
@@ -7821,7 +7839,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (newRecord.notes) payload.notes = newRecord.notes;
 
     await syncWriteToRtdb('kid_growth', id, payload);
-    await logActivity(`Registered kid growth record: #${newRecord.kid_tag}`, 'Breeding', `Weight: ${newRecord.birth_weight_kg}kg • Breed: ${newRecord.breed}`);
+    await logActivity(
+      `Registered kid growth record: #${newRecord.kid_tag}`,
+      'Breeding',
+      `${newRecord.birth_weight_kg ? `Weight: ${newRecord.birth_weight_kg}kg • ` : ''}Breed: ${newRecord.breed || '—'}`
+    );
   };
 
   const addMultipleKidGrowthRecords = async (records: Omit<KidGrowthRecord, 'id' | 'created_at'>[]): Promise<KidGrowthRecord[]> => {
@@ -7859,11 +7881,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         gender: newRec.gender,
         breed: newRec.breed,
         dob: newRec.dob,
-        birth_weight_kg: newRec.birth_weight_kg,
         target_weaning_weight_kg: newRec.target_weaning_weight_kg || 15.0,
         status: newRec.status || 'Nursing',
         created_at: newRec.created_at,
       };
+      if (newRec.birth_weight_kg != null && Number(newRec.birth_weight_kg) > 0) {
+        payload.birth_weight_kg = Number(newRec.birth_weight_kg);
+      }
       if (newRec.kid_name) payload.kid_name = newRec.kid_name;
       if (newRec.dam_tag) payload.dam_tag = newRec.dam_tag;
       if (newRec.dam_name) payload.dam_name = newRec.dam_name;
@@ -7961,7 +7985,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const id = 'gt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
         const newGoat: GoatRecord = {
           ...g,
-          name: g.name || '',
           id,
           created_at: timestamp,
         };
@@ -7970,16 +7993,24 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (activeUid) {
           try {
             const goatsRef = ref(rtdb, `users/${activeUid}/records/goats/${id}`);
-            await set(goatsRef, {
+            const goatPayload: Record<string, any> = {
               tag_number: newGoat.tag_number,
-              name: newGoat.name || '',
-              breed: newGoat.breed,
-              gender: newGoat.gender,
-              dob: newGoat.dob,
+              breed: newGoat.breed ?? '',
+              gender: newGoat.gender ?? '',
+              dob: newGoat.dob ?? '',
               created_at: timestamp,
-              weight_kg: newGoat.weight_kg || 45,
-              status: newGoat.status || 'Active',
-            });
+            };
+            if (newGoat.name) goatPayload.name = newGoat.name;
+            if (newGoat.weight_kg !== undefined && newGoat.weight_kg !== null) {
+              goatPayload.weight_kg = newGoat.weight_kg;
+            }
+            if (newGoat.status) goatPayload.status = newGoat.status;
+            if (newGoat.group) goatPayload.group = newGoat.group;
+            if (newGoat.seller_name) goatPayload.seller_name = newGoat.seller_name;
+            if (newGoat.purchase_price !== undefined && newGoat.purchase_price !== null) {
+              goatPayload.purchase_price = newGoat.purchase_price;
+            }
+            await set(goatsRef, goatPayload);
           } catch (err: any) {
             console.warn('Batch goat cloud write fallback:', err);
           }
@@ -8003,25 +8034,25 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const newBrd: BreedingRecord = {
           ...b,
           id,
-          gestation_days: b.gestation_days || 150,
-          status: b.status || 'Active',
         };
         newBreedingList.push(newBrd);
 
         if (activeUid) {
           try {
             const breedRef = ref(rtdb, `users/${activeUid}/records/breeding/${id}`);
-            await set(breedRef, {
+            const breedPayload: Record<string, any> = {
               female_id: newBrd.female_id,
-              male_id: newBrd.male_id,
-              mating_date: newBrd.mating_date,
-              expected_birth: newBrd.expected_birth,
-              gestation_days: newBrd.gestation_days,
-              status: newBrd.status,
-              notes: newBrd.notes || '',
-              actual_birth_date: newBrd.actual_birth_date || '',
-              kids_born: newBrd.kids_born != null ? newBrd.kids_born : 0,
-            });
+              male_id: newBrd.male_id ?? '',
+              mating_date: newBrd.mating_date ?? '',
+              expected_birth: newBrd.expected_birth ?? '',
+            };
+            if (newBrd.gestation_days !== undefined) breedPayload.gestation_days = newBrd.gestation_days;
+            if (newBrd.status) breedPayload.status = newBrd.status;
+            if (newBrd.conception_status) breedPayload.conception_status = newBrd.conception_status;
+            if (newBrd.notes) breedPayload.notes = newBrd.notes;
+            if (newBrd.actual_birth_date) breedPayload.actual_birth_date = newBrd.actual_birth_date;
+            if (newBrd.kids_born != null) breedPayload.kids_born = newBrd.kids_born;
+            await set(breedRef, breedPayload);
           } catch (err) {
             console.warn('Batch breeding cloud write fallback:', err);
           }
@@ -8043,26 +8074,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const newH: HealthRecord = {
           ...h,
           id,
-          checkup_type: h.checkup_type || 'Routine',
-          status: h.status || 'Healthy',
         };
         newHealthList.push(newH);
 
         if (activeUid) {
           try {
             const healthRef = ref(rtdb, `users/${activeUid}/records/health/${id}`);
-            await set(healthRef, {
+            const healthPayload: Record<string, any> = {
               goat_id: newH.goat_id,
-              condition: newH.condition,
-              treatment: newH.treatment,
-              checkup_date: newH.checkup_date,
-              checkup_type: newH.checkup_type,
-              status: newH.status,
-              vet_name: newH.vet_name || '',
-              is_pregnant: Boolean(newH.is_pregnant),
-              fetal_age_days: newH.fetal_age_days || null,
-              custom_gestation_days: newH.custom_gestation_days || null,
-            });
+              condition: newH.condition ?? '',
+              treatment: newH.treatment ?? '',
+              checkup_date: newH.checkup_date ?? '',
+            };
+            if (newH.checkup_type) healthPayload.checkup_type = newH.checkup_type;
+            if (newH.status) healthPayload.status = newH.status;
+            if (newH.vet_name) healthPayload.vet_name = newH.vet_name;
+            if (newH.notes) healthPayload.notes = newH.notes;
+            if (newH.is_pregnant !== undefined) healthPayload.is_pregnant = Boolean(newH.is_pregnant);
+            if (newH.fetal_age_days != null) healthPayload.fetal_age_days = newH.fetal_age_days;
+            if (newH.custom_gestation_days != null) healthPayload.custom_gestation_days = newH.custom_gestation_days;
+            await set(healthRef, healthPayload);
           } catch (err) {
             console.warn('Batch health cloud write fallback:', err);
           }
@@ -8202,8 +8233,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           gender: g.gender,
           dob: g.dob,
           created_at: g.created_at,
-          weight_kg: g.weight_kg || 45,
-          status: g.status || 'Active',
+          weight_kg: g.weight_kg != null && Number(g.weight_kg) > 0 ? Number(g.weight_kg) : null,
+          status: g.status || null,
+          group: g.group || null,
+          seller_name: g.seller_name || null,
+          purchase_price: g.purchase_price != null ? g.purchase_price : null,
           quarantine_start_date: g.quarantine_start_date || null,
           photo_url: g.photo_url || null,
           dam_tag: g.dam_tag || null,
@@ -8460,8 +8494,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           gender: g.gender,
           dob: g.dob,
           created_at: g.created_at,
-          weight_kg: g.weight_kg || 45,
-          status: g.status || 'Active',
+          weight_kg: g.weight_kg != null && Number(g.weight_kg) > 0 ? Number(g.weight_kg) : null,
+          status: g.status || null,
         };
       });
 

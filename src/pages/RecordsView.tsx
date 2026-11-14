@@ -658,10 +658,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       // Filter by ID, Breed, or Current Health Status / Condition / Treatment
       const matchesSearch =
         !q ||
-        g.tag_number.toLowerCase().includes(q) ||
+        (g.tag_number || '').toLowerCase().includes(q) ||
         (g.name && g.name.toLowerCase().includes(q)) ||
-        g.breed.toLowerCase().includes(q) ||
-        g.gender.toLowerCase().includes(q) ||
+        (g.breed || '').toLowerCase().includes(q) ||
+        (g.gender || '').toLowerCase().includes(q) ||
         (g.seller_name && g.seller_name.toLowerCase().includes(q)) ||
         healthInfo.status.toLowerCase().includes(q) ||
         (healthInfo.condition && healthInfo.condition.toLowerCase().includes(q)) ||
@@ -693,7 +693,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       // Breed Filter
       const matchesBreed =
         goatBreedFilter === 'all' ||
-        g.breed.toLowerCase() === goatBreedFilter.toLowerCase();
+        (g.breed || '').toLowerCase() === goatBreedFilter.toLowerCase();
 
       const isMatch = matchesSearch && matchesHerdStatus && matchesGroup && matchesHealthStatus && matchesBreed;
       if (isMatch) {

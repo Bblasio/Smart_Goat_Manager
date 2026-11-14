@@ -2253,7 +2253,9 @@ export const StaffFrontlineView: React.FC = () => {
                       <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
                         <span className="text-stone-400 block">Current Wt</span>
                         <strong className="text-sm text-stone-800 dark:text-stone-200">
-                          {selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg || '—'} kg
+                          {selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg
+                            ? `${selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg} kg`
+                            : '—'}
                         </strong>
                       </div>
                       <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
@@ -2360,11 +2362,11 @@ export const StaffFrontlineView: React.FC = () => {
                                 const goatRec: GoatRecord = matched || {
                                   id: kid.id,
                                   tag_number: kid.kid_tag,
-                                  name: kid.kid_name || `Kid #${kid.kid_tag}`,
-                                  breed: kid.breed || 'Galla',
-                                  gender: (kid.gender as any) || 'Female',
+                                  name: kid.kid_name || '',
+                                  breed: kid.breed || '',
+                                  gender: (kid.gender as any) || '',
                                   dob: kid.dob,
-                                  weight_kg: kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg || 4,
+                                  weight_kg: kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg || undefined,
                                   dam_tag: kid.dam_tag,
                                   sire_tag: kid.sire_tag,
                                   status: 'Active',
@@ -3047,11 +3049,11 @@ export const StaffFrontlineView: React.FC = () => {
                                           #{kid.kid_tag.replace(/^#+/, '')}
                                         </div>
                                         <div className="text-[11px] text-stone-500 mt-0.5">
-                                          Dam: {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'} · {kid.gender} · Birth: {kid.birth_weight_kg} kg
+                                          Dam: {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'} · {kid.gender || '—'} · Birth: {kid.birth_weight_kg ? `${kid.birth_weight_kg} kg` : '—'}
                                         </div>
                                       </div>
                                       <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">
-                                        {currentWeight} kg
+                                        {currentWeight > 0 ? `${currentWeight} kg` : '—'}
                                       </span>
                                     </div>
                                     {isEditing ? (
@@ -3141,10 +3143,10 @@ export const StaffFrontlineView: React.FC = () => {
                                         <td className="py-2.5 px-3 text-stone-500">
                                           {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'}
                                         </td>
-                                        <td className="py-2.5 px-3">{kid.gender}</td>
-                                        <td className="py-2.5 px-3">{kid.birth_weight_kg} kg</td>
+                                        <td className="py-2.5 px-3">{kid.gender || '—'}</td>
+                                        <td className="py-2.5 px-3">{kid.birth_weight_kg ? `${kid.birth_weight_kg} kg` : '—'}</td>
                                         <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
-                                          {currentWeight} kg
+                                          {currentWeight > 0 ? `${currentWeight} kg` : '—'}
                                         </td>
                                         <td className="py-2.5 px-3 text-right">
                                           {isEditing ? (

@@ -87,10 +87,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   // Goat form state
   const [goatTag, setGoatTag] = useState('');
   const [goatName, setGoatName] = useState('');
-  const [goatBreed, setGoatBreed] = useState('Boer');
+  const [goatBreed, setGoatBreed] = useState('');
   const [goatGender, setGoatGender] = useState<'Male' | 'Female'>('Female');
-  const [goatDob, setGoatDob] = useState(todayStr);
-  const [goatWeight, setGoatWeight] = useState('45');
+  const [goatDob, setGoatDob] = useState('');
+  const [goatWeight, setGoatWeight] = useState('');
   const [goatStatus, setGoatStatus] = useState<'Active' | 'Quarantine'>('Active');
   const [goatGroup, setGoatGroup] = useState<'A' | 'B' | 'C' | 'D'>('A');
   const [goatSeller, setGoatSeller] = useState('');
@@ -100,12 +100,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   // Kid form state
   const [kidTag, setKidTag] = useState('');
   const [kidName, setKidName] = useState('');
-  const [kidBreed, setKidBreed] = useState('Boer');
+  const [kidBreed, setKidBreed] = useState('');
   const [kidGender, setKidGender] = useState<'Male' | 'Female'>('Male');
-  const [kidDob, setKidDob] = useState(todayStr);
+  const [kidDob, setKidDob] = useState('');
   const [kidDamTag, setKidDamTag] = useState('');
   const [kidSireTag, setKidSireTag] = useState('');
-  const [kidBirthWeight, setKidBirthWeight] = useState('3.5');
+  const [kidBirthWeight, setKidBirthWeight] = useState('');
   const [kidStatus, setKidStatus] = useState<'Nursing' | 'Weaned' | 'Retained'>('Nursing');
   const [kidNotes, setKidNotes] = useState('');
 
@@ -204,6 +204,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             return;
           }
           const priceNum = goatPrice ? parseFloat(goatPrice) : undefined;
+          const parsedWeight = goatWeight.trim() ? parseFloat(goatWeight) : undefined;
           const cleanTag = goatTag.trim().replace(/^#+/, '').toUpperCase();
           const isQuarantine = goatStatus === 'Quarantine';
           await addGoat({
@@ -212,7 +213,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             breed: goatBreed.trim(),
             gender: goatGender,
             dob: goatDob,
-            weight_kg: parseFloat(goatWeight) || 45,
+            weight_kg: parsedWeight !== undefined && !isNaN(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined,
             status: isQuarantine ? 'Quarantine' : 'Active',
             group: goatGroup,
             seller_name: goatSeller.trim() || undefined,
@@ -227,6 +228,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           }
           setGoatTag('');
           setGoatName('');
+          setGoatBreed('');
+          setGoatDob('');
+          setGoatWeight('');
           setGoatSeller('');
           setGoatPrice('');
           setGoatStatus('Active');
@@ -239,7 +243,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         const cleanTag = kidTag.trim().replace(/^#+/, '').toUpperCase();
         const cleanName = kidName.trim() || undefined;
         const cleanBreed = kidBreed.trim();
-        const birthWeight = parseFloat(kidBirthWeight) || 3.5;
+        const parsedBirthWt = kidBirthWeight.trim() ? parseFloat(kidBirthWeight) : undefined;
+        const birthWeight = parsedBirthWt !== undefined && !isNaN(parsedBirthWt) && parsedBirthWt > 0 ? parsedBirthWt : undefined;
 
         // Enroll in general adult herd records if status is 'Retained'
         // Kids with 'Nursing' or 'Weaned' remain in nursery tracking until moved to adult herd
@@ -267,7 +272,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             dob: kidDob,
             dam_tag: kidDamTag.trim() || undefined,
             sire_tag: kidSireTag.trim() || undefined,
-            birth_weight_kg: birthWeight,
+            birth_weight_kg: birthWeight as any,
             target_weaning_weight_kg: 15.0,
             status: kidStatus,
             notes: kidNotes.trim() || undefined,
@@ -297,6 +302,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         setSuccessMsg(`Kid ${cleanTag} added to ${kidStatus === 'Retained' ? 'adult herd' : 'nursery'}.`);
         setKidTag('');
         setKidName('');
+        setKidBreed('');
+        setKidDob('');
+        setKidBirthWeight('');
         setKidNotes('');
       } else if (recordType === 'breeding') {
         if (!breedFemale.trim() || !breedMale.trim()) {
@@ -803,6 +811,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-goat-weight"
                     type="number"
+                    step="0.1"
+                    min="0.1"
+                    placeholder="e.g. 28.5"
                     value={goatWeight}
                     onChange={e => setGoatWeight(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -913,6 +924,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="input-kid-birth-weight"
                     type="number"
                     step="0.1"
+                    min="0.1"
+                    placeholder="e.g. 3.2"
                     value={kidBirthWeight}
                     onChange={e => setKidBirthWeight(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"

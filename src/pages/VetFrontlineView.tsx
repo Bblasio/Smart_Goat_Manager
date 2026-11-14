@@ -1725,7 +1725,9 @@ export const VetFrontlineView: React.FC = () => {
                       <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
                         <span className="text-stone-400 block">Current Weight</span>
                         <strong className="text-sm text-stone-800 dark:text-stone-200">
-                          {selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg || '—'} kg
+                          {selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg
+                            ? `${selectedKidProfile.thirty_day_weight_kg || selectedKidProfile.weaning_weight_kg || selectedKidProfile.birth_weight_kg} kg`
+                            : '—'}
                         </strong>
                       </div>
                       <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
@@ -1842,11 +1844,11 @@ export const VetFrontlineView: React.FC = () => {
                                    setFullDetailGoat({
                                     id: kid.id,
                                     tag_number: kid.kid_tag,
-                                    name: kid.kid_name || `Kid #${kid.kid_tag.replace(/^#+/, '')}`,
-                                    breed: kid.breed || 'Galla',
-                                    gender: (kid.gender as any) || 'Female',
+                                    name: kid.kid_name || '',
+                                    breed: kid.breed || '',
+                                    gender: (kid.gender as any) || '',
                                     dob: kid.dob,
-                                    weight_kg: kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg || 4,
+                                    weight_kg: kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg || undefined,
                                     dam_tag: kid.dam_tag,
                                     sire_tag: kid.sire_tag,
                                     status: 'Active',

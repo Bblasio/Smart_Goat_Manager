@@ -69,11 +69,11 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       const diffTime = today.getTime() - dob.getTime();
       const ageDays = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
       
-      const birthWeight = Number(kid.birth_weight_kg) || 3.5;
-      const latestWeight = Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || birthWeight);
+      const birthWeight = kid.birth_weight_kg ? Number(kid.birth_weight_kg) : 0;
+      const latestWeight = Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || birthWeight || 0);
       
       let effectiveAdg = kid.adg_grams_per_day || 0;
-      if (!effectiveAdg && ageDays > 0 && latestWeight > birthWeight) {
+      if (!effectiveAdg && ageDays > 0 && birthWeight > 0 && latestWeight > birthWeight) {
         effectiveAdg = Math.round(((latestWeight - birthWeight) / ageDays) * 1000);
       }
 

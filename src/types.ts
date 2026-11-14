@@ -415,7 +415,7 @@ export interface KidGrowthRecord {
   dam_name?: string;
   sire_tag?: string;
   sire_name?: string;
-  birth_weight_kg: number;
+  birth_weight_kg?: number;
   thirty_day_weight_kg?: number;
   weaning_date?: string;
   weaning_weight_kg?: number;

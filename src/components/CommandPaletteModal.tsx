@@ -145,12 +145,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     // 1. Herd goats
     (goats || []).forEach(g => {
-      const cleanTag = g.tag_number.replace(/^#+/, '').toLowerCase();
+      const cleanTag = (g.tag_number || '').replace(/^#+/, '').toLowerCase();
       const matches =
-        g.tag_number.toLowerCase().includes(q) ||
+        (g.tag_number || '').toLowerCase().includes(q) ||
         cleanTag.includes(cleanQ) ||
         (g.name && g.name.toLowerCase().includes(q)) ||
-        g.breed.toLowerCase().includes(q) ||
+        (g.breed || '').toLowerCase().includes(q) ||
         (g.status && g.status.toLowerCase().includes(q));
 
       if (matches && !seenTags.has(cleanTag)) {
@@ -161,14 +161,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
     // 2. Nursery kids
     (kidGrowthRecords || []).forEach(k => {
-      const cleanTag = k.kid_tag.replace(/^#+/, '').toLowerCase();
+      const cleanTag = (k.kid_tag || '').replace(/^#+/, '').toLowerCase();
       if (seenTags.has(cleanTag)) return;
 
       const matches =
-        k.kid_tag.toLowerCase().includes(q) ||
+        (k.kid_tag || '').toLowerCase().includes(q) ||
         cleanTag.includes(cleanQ) ||
         (k.kid_name && k.kid_name.toLowerCase().includes(q)) ||
-        k.breed.toLowerCase().includes(q) ||
+        (k.breed || '').toLowerCase().includes(q) ||
         (k.status && k.status.toLowerCase().includes(q));
 
       if (matches) {

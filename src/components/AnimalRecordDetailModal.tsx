@@ -326,46 +326,44 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
 
     const kidRecord = (kidGrowthRecords || []).find(k => normalizeTag(k.kid_tag) === tag);
     const birthDate = kidRecord?.dob || currentGoat.dob;
-    const intakeDate = currentGoat.created_at ? currentGoat.created_at.split('T')[0] : '2026-10-28';
+    const intakeDate = currentGoat.created_at ? currentGoat.created_at.split('T')[0] : todayStr;
 
-    // Build raw records list preserving every recorded measurement
+    // Build raw records list preserving every recorded measurement (strictly factual, never fabricated)
     let rawEntries: Array<{ id?: string; date: string; weight: number; source?: string; notes?: string }> = [];
 
     if (Array.isArray(currentGoat.weight_logs) && currentGoat.weight_logs.length > 0) {
-      // Use the factual weight logs recorded on the animal
-      rawEntries = currentGoat.weight_logs.map(l => ({
-        id: l.id,
-        date: l.date,
-        weight: Number(l.weight_kg),
-        notes: l.notes,
-      }));
+      rawEntries = currentGoat.weight_logs
+        .filter(l => l.weight_kg !== undefined && l.weight_kg !== null && Number(l.weight_kg) > 0)
+        .map(l => ({
+          id: l.id,
+          date: l.date,
+          weight: Number(l.weight_kg),
+          notes: l.notes,
+        }));
     } else {
-      // Animal has not logged additional weigh-ins yet
-      if (isKid && birthDate) {
-        const birthWt = kidRecord?.birth_weight_kg
-          ? Number(kidRecord.birth_weight_kg)
-          : (currentGoat as any).birth_weight_kg
-          ? Number((currentGoat as any).birth_weight_kg)
-          : 3.2;
+      const recordedBirthWt = kidRecord?.birth_weight_kg && Number(kidRecord.birth_weight_kg) > 0
+        ? Number(kidRecord.birth_weight_kg)
+        : (currentGoat as any).birth_weight_kg && Number((currentGoat as any).birth_weight_kg) > 0
+        ? Number((currentGoat as any).birth_weight_kg)
+        : undefined;
+
+      if (isKid && birthDate && recordedBirthWt !== undefined) {
         rawEntries.push({
           date: birthDate,
-          weight: birthWt,
+          weight: recordedBirthWt,
           notes: 'Birth weight',
         });
-        if (currentGoat.weight_kg && currentGoat.weight_kg > 0 && Number(currentGoat.weight_kg) !== birthWt) {
+      }
+
+      if (currentGoat.weight_kg !== undefined && currentGoat.weight_kg !== null && Number(currentGoat.weight_kg) > 0) {
+        const currentWt = Number(currentGoat.weight_kg);
+        if (recordedBirthWt === undefined || currentWt !== recordedBirthWt) {
           rawEntries.push({
             date: intakeDate,
-            weight: Number(currentGoat.weight_kg),
-            notes: 'Current weigh-in',
+            weight: currentWt,
+            notes: isKid && recordedBirthWt !== undefined ? 'Current weigh-in' : 'Initial recorded weight',
           });
         }
-      } else if (currentGoat.weight_kg && currentGoat.weight_kg > 0) {
-        // Adult: Record 1 is the baseline weight
-        rawEntries.push({
-          date: intakeDate,
-          weight: Number(currentGoat.weight_kg),
-          notes: 'Initial recorded weight',
-        });
       }
     }
 
@@ -1209,7 +1207,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         Origin
                       </td>
                       <td className="px-3 py-2 text-slate-800">
-                        {currentGoat.seller_name || 'Born on farm'}
+                        {currentGoat.seller_name || (currentGoat.dam_tag || currentGoat.sire_tag ? 'Born on farm' : '—')}
                       </td>
                     </tr>
 

@@ -87,8 +87,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const [kidTagNumber, setKidTagNumber] = useState('');
   const [kidDob, setKidDob] = useState(() => new Date().toISOString().split('T')[0]);
   const [kidGender, setKidGender] = useState<'Male' | 'Female'>('Female');
-  const [kidBirthWeight, setKidBirthWeight] = useState<string>('3.2');
-  const [kidCurrentWeight, setKidCurrentWeight] = useState<string>('3.2');
+  const [kidBirthWeight, setKidBirthWeight] = useState<string>('');
+  const [kidCurrentWeight, setKidCurrentWeight] = useState<string>('');
 
   const availableMotherOptions = useMemo(() => {
     return goats.filter(
@@ -118,8 +118,14 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
 
     const cleanMotherTag = kidMotherTag.trim().replace(/^#+/, '').toUpperCase();
     const cleanFatherTag = kidFatherTag.trim().replace(/^#+/, '').toUpperCase();
-    const birthWt = parseFloat(kidBirthWeight) || 3.0;
-    const currentWt = parseFloat(kidCurrentWeight) || birthWt;
+    const birthWt = kidBirthWeight.trim() ? parseFloat(kidBirthWeight) : NaN;
+    if (isNaN(birthWt) || birthWt <= 0) {
+      showToast('Enter a valid birth weight', 'error');
+      return;
+    }
+    const currentWt = kidCurrentWeight.trim() && !isNaN(parseFloat(kidCurrentWeight))
+      ? parseFloat(kidCurrentWeight)
+      : birthWt;
 
     const motherGoat = goats.find(g => g.tag_number.toUpperCase() === cleanMotherTag);
     const fatherGoat = goats.find(g => g.tag_number.toUpperCase() === cleanFatherTag);
@@ -154,8 +160,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         setKidTagNumber('');
         setKidMotherTag('');
         setKidFatherTag('');
-        setKidBirthWeight('3.2');
-        setKidCurrentWeight('3.2');
+        setKidBirthWeight('');
+        setKidCurrentWeight('');
       },
       'Registering Kid...',
       `Adding #${cleanKidTag} to nursery records`
@@ -506,13 +512,14 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           const targetGroup = weanTargetGroup || 'Group A';
           const existing = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
           if (!existing) {
+            const gradWt = updates.weaning_weight_kg || selectedKid.weaning_weight_kg || selectedKid.thirty_day_weight_kg || selectedKid.birth_weight_kg;
             await addGoat({
               tag_number: cleanTag,
               name: selectedKid.kid_name || undefined,
-              breed: selectedKid.breed || 'Boer',
+              breed: selectedKid.breed || '',
               gender: selectedKid.gender,
               dob: selectedKid.dob,
-              weight_kg: Number(updates.weaning_weight_kg || selectedKid.weaning_weight_kg || selectedKid.thirty_day_weight_kg || selectedKid.birth_weight_kg || 15),
+              weight_kg: gradWt && Number(gradWt) > 0 ? Number(gradWt) : undefined,
               status: 'Active',
               group: targetGroup,
               dam_tag: selectedKid.dam_tag || undefined,
@@ -555,13 +562,14 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           return;
         }
 
+        const gradWt = kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg;
         await addGoat({
           tag_number: cleanTag,
           name: kid.kid_name || undefined,
-          breed: kid.breed || 'Boer',
+          breed: kid.breed || '',
           gender: kid.gender,
           dob: kid.dob,
-          weight_kg: Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 15),
+          weight_kg: gradWt && Number(gradWt) > 0 ? Number(gradWt) : undefined,
           status: 'Active',
           group: targetGroup,
           dam_tag: kid.dam_tag || undefined,
@@ -998,7 +1006,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             <div className="p-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl text-xs space-y-1">
               <div className="flex justify-between">
                 <span className="text-stone-500">Birth Weight:</span>
-                <span className="font-bold font-mono">{selectedKid.birth_weight_kg} kg</span>
+                <span className="font-bold font-mono">{selectedKid.birth_weight_kg ? `${selectedKid.birth_weight_kg} kg` : '—'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-stone-500">Target Weaning Weight:</span>
@@ -1256,6 +1264,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     step="0.1"
                     min="0.5"
                     max="15"
+                    placeholder="e.g. 3.2"
                     required
                     value={kidBirthWeight}
                     onChange={e => setKidBirthWeight(e.target.value)}
@@ -1272,6 +1281,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     step="0.1"
                     min="0.5"
                     max="40"
+                    placeholder="e.g. 3.2"
                     required
                     value={kidCurrentWeight}
                     onChange={e => setKidCurrentWeight(e.target.value)}
@@ -1335,7 +1345,9 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Current Weight:</span>
                 <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">
-                  {kidToRelease.weaning_weight_kg || kidToRelease.thirty_day_weight_kg || kidToRelease.birth_weight_kg || 15} kg
+                  {(kidToRelease.weaning_weight_kg || kidToRelease.thirty_day_weight_kg || kidToRelease.birth_weight_kg)
+                    ? `${kidToRelease.weaning_weight_kg || kidToRelease.thirty_day_weight_kg || kidToRelease.birth_weight_kg} kg`
+                    : '—'}
                 </span>
               </div>
               {kidToRelease.dam_tag && (

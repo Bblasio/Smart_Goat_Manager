@@ -1088,6 +1088,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
         actLower.startsWith('completed task:') ||
         actLower.startsWith('reopened task:') ||
         actLower.includes('signed in') ||
+        actLower.includes('successful login') ||
         actLower.includes('login failed') ||
         actLower.includes('failed login')
       ) {

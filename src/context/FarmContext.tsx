@@ -2594,10 +2594,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password?: string, farmName?: string): Promise<{ success: boolean; error?: string }> => {
     if (!email || !email.trim() || !password) {
       await recordAuthActivity({
-        action: 'Login failed',
-        details: email?.trim()
-          ? `Missing password (${email.trim()})`
-          : 'Missing email/username or password',
+        action: 'Failed login',
         userName: email?.trim() || 'Unknown User',
         userRole: 'Unknown',
         actionType: 'reported',
@@ -2733,8 +2730,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         await recordAuthActivity({
-          action: 'Signed in',
-          details: fbUser.email || adminAuthEmail,
+          action: 'Successful login',
           userId: effectiveOwnerUid,
           userName: adminProfile.owner_name || 'Blasio Odhiambo',
           userRole: 'Owner',
@@ -2749,18 +2745,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthLoading(false);
         console.warn('Firebase Auth admin verification failed:', authErr);
         const code = authErr?.code || '';
-        const failureReason =
-          code === 'auth/wrong-password' || code === 'auth/invalid-credential'
-            ? 'Invalid password'
-            : code === 'auth/user-not-found'
-            ? 'Account not found'
-            : code === 'auth/too-many-requests'
-            ? 'Too many failed login attempts'
-            : 'Authentication failed';
-
         await recordAuthActivity({
-          action: 'Login failed',
-          details: `${failureReason} (${adminAuthEmail})`,
+          action: 'Failed login',
           userId: 'owner',
           userName: cachedOwnerProfile.owner_name || adminAuthEmail,
           userRole: 'Owner',
@@ -2870,8 +2856,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // D. If not registered in the Realtime Database, reject!
     if (!matchedWorker) {
       await recordAuthActivity({
-        action: 'Login failed',
-        details: `Account not found (${cleanInput})`,
+        action: 'Failed login',
         userName: cleanInput,
         userRole: 'Unknown',
         actionType: 'reported',
@@ -2889,8 +2874,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const mId = (matchedWorker.id || '').toLowerCase();
     if (mId && localDeletedList.includes(mId)) {
       await recordAuthActivity({
-        action: 'Login failed',
-        details: `Deleted account login attempt (${cleanInput})`,
+        action: 'Failed login',
         userId: matchedWorker.id,
         userName: matchedName,
         userRole: matchedRole,
@@ -2907,8 +2891,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const idDelSnap = await withTimeout(get(ref(rtdb, `deleted_staff/${matchedWorker.id}`)), 2000, null as any);
       if (idDelSnap && idDelSnap.exists()) {
         await recordAuthActivity({
-          action: 'Login failed',
-          details: `Deleted account login attempt (${cleanInput})`,
+          action: 'Failed login',
           userId: matchedWorker.id,
           userName: matchedName,
           userRole: matchedRole,
@@ -2926,8 +2909,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const assignedPassword = (matchedWorker.password || '').trim();
     if (!assignedPassword) {
       await recordAuthActivity({
-        action: 'Login failed',
-        details: `No password configured (${cleanInput})`,
+        action: 'Failed login',
         userId: matchedWorker.id,
         userName: matchedName,
         userRole: matchedRole,
@@ -2941,8 +2923,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if (cleanPassword !== assignedPassword) {
       await recordAuthActivity({
-        action: 'Login failed',
-        details: `Invalid password (${cleanInput})`,
+        action: 'Failed login',
         userId: matchedWorker.id,
         userName: matchedName,
         userRole: matchedRole,
@@ -3026,8 +3007,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     await recordAuthActivity({
-      action: 'Signed in',
-      details: matchedWorker.email || matchedWorker.username || cleanInput,
+      action: 'Successful login',
       userId: matchedWorker.id,
       userName: matchedName,
       userRole: assignedRole,

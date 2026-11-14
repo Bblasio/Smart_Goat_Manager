@@ -283,14 +283,37 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                         </span>
                       </div>
                     </div>
-                    <p className="text-stone-700 dark:text-stone-300 font-medium mt-0.5 break-words">
-                      {act.action}
-                    </p>
-                    {act.details && (
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 break-words">
-                        {act.details}
-                      </p>
-                    )}
+                    {(() => {
+                      const raw = `${act.action || ''} ${act.details || ''}`.toLowerCase();
+                      const isFailedAuth =
+                        raw.includes('login failed') ||
+                        raw.includes('failed login') ||
+                        raw.includes('authentication failed');
+                      const isSuccessAuth =
+                        !isFailedAuth &&
+                        (raw.includes('signed in') ||
+                          raw.includes('logged in') ||
+                          raw.includes('successful login'));
+                      if (isFailedAuth || isSuccessAuth) {
+                        return (
+                          <p className="text-stone-700 dark:text-stone-300 font-medium mt-0.5 break-words">
+                            {isFailedAuth ? 'Failed login' : 'Successful login'}
+                          </p>
+                        );
+                      }
+                      return (
+                        <>
+                          <p className="text-stone-700 dark:text-stone-300 font-medium mt-0.5 break-words">
+                            {act.action}
+                          </p>
+                          {act.details && (
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 break-words">
+                              {act.details}
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               );

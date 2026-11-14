@@ -187,6 +187,21 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
   // Clean concise description text
   const getDescriptionText = (item: FarmActivity): string => {
+    const raw = `${item.action || ''} ${item.details || ''}`.toLowerCase();
+    if (
+      raw.includes('login failed') ||
+      raw.includes('failed login') ||
+      raw.includes('authentication failed')
+    ) {
+      return 'Failed login';
+    }
+    if (
+      raw.includes('signed in') ||
+      raw.includes('logged in') ||
+      raw.includes('successful login')
+    ) {
+      return 'Successful login';
+    }
     const act = (item.action || '').trim();
     const det = (item.details || '').trim();
     if (!det || det.startsWith('Marked done by') || det.toLowerCase() === act.toLowerCase()) {

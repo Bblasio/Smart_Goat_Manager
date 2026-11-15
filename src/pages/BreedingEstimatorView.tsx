@@ -624,7 +624,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="p-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
+            className="p-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -818,7 +818,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
                       matingTableFilter === 'awaiting'
                         ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                        : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'
+                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
                     Awaiting ({pendingAndSuspectedMated.length})
@@ -829,7 +829,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
                       matingTableFilter === 'failed'
                         ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                        : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'
+                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
                     Failed ({failedMated.length})
@@ -840,7 +840,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
                       matingTableFilter === 'all'
                         ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                        : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'
+                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
                     }`}
                   >
                     All
@@ -976,7 +976,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                         const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
 
                         return (
-                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors`}>
+                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                             <td className="py-2.5 px-3">
                               <div className="font-mono font-bold text-stone-900 dark:text-white">
                                 {b.female_id}
@@ -1007,7 +1007,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                               {b.mating_date}
                             </td>
 
-                            <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                            <td className="py-2.5 px-3 font-mono font-bold text-black dark:text-white">
                               {b.expected_birth}
                             </td>
 
@@ -1026,7 +1026,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                               ) : (
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                                   b.conception_status === 'Confirmed'
-                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300'
+                                    ? 'bg-emerald-100 text-black dark:bg-emerald-950/60 dark:text-white border border-emerald-300'
                                     : b.conception_status === 'Failed'
                                     ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300'
                                     : b.conception_status === 'Suspected'
@@ -1105,7 +1105,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     pregnancyTabFilter === 'active'
                       ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/80 border border-emerald-200/60 dark:border-emerald-800/50'
+                      : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
                   }`}
                 >
                   Active Pregnancies ({activeConfirmedDoes.length})
@@ -1116,7 +1116,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     pregnancyTabFilter === 'delivered'
                       ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/80 border border-emerald-200/60 dark:border-emerald-800/50'
+                      : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
                   }`}
                 >
                   Delivered Records ({deliveredConfirmedRecords.length})
@@ -1165,7 +1165,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                   return (
                     <div
                       key={b.id}
-                      className="rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] p-4 space-y-3.5 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-600 transition-all flex flex-col justify-between"
+                      className="rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] p-4 space-y-3.5 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between"
                     >
                       <div className="space-y-3">
                         {/* Header: Dam & Sire info */}
@@ -1256,7 +1256,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                             <button
                               type="button"
                               onClick={() => setSelectedMilestoneRecord(b)}
-                              className="px-2.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-medium cursor-pointer"
+                              className="px-2.5 py-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-medium cursor-pointer"
                             >
                               Milestones
                             </button>
@@ -1265,7 +1265,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                           <button
                             type="button"
                             onClick={() => setSelectedDeliveredRecord(b)}
-                            className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-bold cursor-pointer"
                           >
                             <span>View Delivered Details</span>
                           </button>

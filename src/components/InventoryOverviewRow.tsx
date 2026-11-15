@@ -155,7 +155,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
             type="button"
             id="btn-inventory-overview-open"
             onClick={onNavigateToFeedSupply}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-bold transition-all shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200/80 dark:border-stone-700 text-xs font-bold transition-all shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <span>Open Inventory Hub</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -374,7 +374,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
             {/* 1. Total Stock Value */}
             <div
               onClick={onNavigateToFeedSupply}
-              className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 border border-emerald-200/75 dark:border-emerald-800/50 transition-all cursor-pointer flex flex-col justify-between"
+              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-stone-700 dark:text-stone-300 font-semibold">

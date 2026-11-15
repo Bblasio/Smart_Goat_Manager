@@ -422,7 +422,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             {/* 1. Pregnant Does (Replaces Feed Stock) */}
             <div
               onClick={() => onNavigateToBreeding?.('pregnancy_kidding')}
-              className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 border border-emerald-200/75 dark:border-emerald-800/50 transition-all cursor-pointer flex flex-col justify-between"
+              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-stone-700 dark:text-stone-300 font-semibold">
@@ -506,7 +506,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToHealth ? onNavigateToHealth('checkups') : undefined}
-              className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
+              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                 <Stethoscope className="w-3.5 h-3.5" />
@@ -544,7 +544,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToBreeding?.('mating_breeding')}
-              className="p-3.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-950/70 border border-teal-200 dark:border-teal-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
+              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                 <HeartPulse className="w-3.5 h-3.5" />
@@ -563,7 +563,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-left transition-all cursor-pointer flex flex-col justify-between group"
+              className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 text-left transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                 <CheckCircle2 className="w-3.5 h-3.5" />

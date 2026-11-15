@@ -385,10 +385,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {farmName || user?.farm_name || 'Smart Goat Farm'}
               </h2>
               <span
-                className="text-[10px] text-[#6EE7B7] flex items-center gap-1 font-semibold mt-0.5"
+                className="text-[10px] text-white flex items-center gap-1 font-semibold mt-0.5"
                 title={daysActive ? `Farm active for ${formatActiveDuration(daysActive)}` : 'Active Herd'}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse shrink-0" />
                 <span className="truncate">
                   {daysActive ? `${formatActiveDuration(daysActive)} active` : 'Active Herd'}
                 </span>
@@ -401,7 +400,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden md:flex p-1.5 rounded-lg text-[#A7F3D0] hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
+                className="hidden md:flex p-1.5 rounded-lg text-white/85 hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
                 title="Collapse Navigation ([ or ⌘B)"
                 aria-label="Collapse Navigation"
               >
@@ -411,7 +410,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="flex md:hidden p-1.5 rounded-lg text-[#A7F3D0] hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
+              className="flex md:hidden p-1.5 rounded-lg text-white/85 hover:bg-[#095C47] hover:text-white transition-colors cursor-pointer"
               aria-label="Close Navigation"
             >
               <X className="w-4 h-4" />
@@ -423,7 +422,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1 overflow-y-auto py-2 space-y-3 scrollbar-thin scrollbar-thumb-[#0D6951]">
           {navSections.map(section => (
             <div key={section.title} className="space-y-0.5">
-              <div className="px-4 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6EE7B7]/85 select-none">
+              <div className="px-4 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-white/75 select-none">
                 {section.title}
               </div>
               {section.items.map(item => {
@@ -454,14 +453,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       className={`group w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-all cursor-pointer text-[15px] ${
                         isParentActive
-                          ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold border-l-4 border-l-[#A7F3D0] shadow-md shadow-emerald-950/30'
-                          : 'text-[#ECFDF5]/95 hover:text-white hover:bg-[#095945] active:bg-[#064536] font-medium'
+                          ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold border-l-4 border-l-white shadow-md shadow-emerald-950/30'
+                          : 'text-white/95 hover:text-white hover:bg-[#095945] active:bg-[#064536] font-medium'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1.5">
                         <Icon
                           className={`w-4.5 h-4.5 shrink-0 transition-colors ${
-                            isParentActive ? 'text-white' : 'text-[#6EE7B7] group-hover:text-white'
+                            isParentActive ? 'text-white' : 'text-white/90 group-hover:text-white'
                           }`}
                           strokeWidth={isParentActive ? 2.1 : 1.85}
                         />
@@ -477,7 +476,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             className={`p-1 rounded transition-colors ${
                               isParentActive
                                 ? 'text-white hover:bg-black/15'
-                                : 'text-[#6EE7B7]/90 group-hover:text-white hover:bg-[#04342C]'
+                                : 'text-white/85 group-hover:text-white hover:bg-black/20'
                             }`}
                             title={isExpanded ? 'Collapse' : 'Expand'}
                           >
@@ -510,38 +509,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 setActiveTab(item.id, sub.id);
                                 setMobileOpen(false);
                               }}
-                              className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-all cursor-pointer ${
-                                isSubActive
-                                  ? 'bg-[#10B981]/95 text-white font-semibold border-l-4 border-l-[#D1FAE5] shadow-xs'
-                                  : 'text-[#D1FAE5] hover:bg-[#095945] hover:text-white font-medium'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between w-full min-w-0 gap-1.5">
-                                <span className="truncate text-current">{sub.label}</span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        {/* Bottom Section: Farm Copyright & Developer Contact */}
-        <div className="border-t border-[#0D6951] bg-[#02231B] p-3 shrink-0 space-y-2">
-          <div className="px-1 text-[11px] text-[#6EE7B7]/85 font-mono truncate">
-            &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
+                                className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-all cursor-pointer ${
+                                  isSubActive
+                                    ? 'bg-[#10B981]/95 text-white font-semibold border-l-4 border-l-white shadow-xs'
+                                    : 'text-white/90 hover:bg-[#095945] hover:text-white font-medium'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between w-full min-w-0 gap-1.5">
+                                  <span className="truncate text-current">{sub.label}</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
+          {/* Bottom Section: Farm Copyright & Developer Contact */}
+          <div className="border-t border-[#0D6951] bg-[#02231B] p-3 shrink-0 space-y-2">
+            <div className="px-1 text-[11px] text-white/80 font-mono truncate">
+              &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
+            </div>
 
-          <div className="px-1 pt-2 border-t border-[#0D6951]/70 text-[11px] text-[#ECFDF5] space-y-1">
-            <div className="text-[#A7F3D0]/85 font-medium">
-              Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
+            <div className="px-1 pt-2 border-t border-[#0D6951]/70 text-[11px] text-white space-y-1">
+              <div className="text-white/80 font-medium">
+                Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
+              </div>
             </div>
           </div>
-        </div>
       </aside>
     </>
   );

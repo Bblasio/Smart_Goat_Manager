@@ -164,7 +164,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-emerald-700 hover:text-emerald-900 dark:text-emerald-300 dark:hover:text-white rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/60 transition-colors"
+            className="p-2 text-stone-600 hover:text-black dark:text-stone-400 dark:hover:text-white rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

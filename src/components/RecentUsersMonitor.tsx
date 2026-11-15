@@ -109,7 +109,7 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
           return (
             <div
               key={user.id}
-              className="p-3.5 rounded-xl border bg-emerald-50/30 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/45 hover:border-emerald-400 dark:hover:border-emerald-600/70 transition-all shadow-2xs"
+              className="p-3.5 rounded-xl border bg-emerald-50/30 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/45 hover:border-stone-400 dark:hover:border-stone-600 transition-all shadow-2xs"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs ${avatarBg}`}>

@@ -92,7 +92,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             type="button"
             disabled={currentPage <= 1}
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/50 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 text-xs sm:text-[13px] font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800 dark:hover:text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 text-xs sm:text-[13px] font-semibold hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Previous Page"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -122,7 +122,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                   className={`min-w-[32px] sm:min-w-[36px] h-8 sm:h-9 px-2 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors flex items-center justify-center ${
                     isCurrent
                       ? 'bg-emerald-600 text-white shadow-xs cursor-default'
-                      : 'border border-emerald-200/80 dark:border-emerald-800/50 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800 dark:hover:text-emerald-200 cursor-pointer'
+                      : 'border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white cursor-pointer'
                   }`}
                   aria-current={isCurrent ? 'page' : undefined}
                 >
@@ -137,7 +137,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/50 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 text-xs sm:text-[13px] font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800 dark:hover:text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 text-xs sm:text-[13px] font-semibold hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Next Page"
           >
             <span className="hidden xs:inline">Next</span>

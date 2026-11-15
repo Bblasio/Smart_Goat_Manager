@@ -448,7 +448,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Sub-rows under Profile Card */}
       <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/50 divide-y divide-emerald-100/70 dark:divide-emerald-900/40 overflow-hidden">
         {/* Manage Farm Profile Details */}
-        <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors">
+        <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] flex items-center justify-center shrink-0 overflow-hidden border border-[#C3E6D6] dark:border-[#085041]">
@@ -764,7 +764,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Row 3: Farm Account */}
-        <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] flex items-center justify-between gap-3 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors">
+        <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] flex items-center justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
               <ShieldCheck className="w-4 h-4" />
@@ -1154,7 +1154,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="Search settings"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/45 dark:bg-stone-800/80 hover:bg-emerald-50/80 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:bg-white dark:focus:bg-stone-900 transition-all"
+                className="w-full pl-10 pr-9 py-2 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-stone-50/80 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:bg-white dark:focus:bg-stone-900 transition-all"
               />
               {searchQuery && (
                 <button
@@ -1192,7 +1192,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
                       isActive
                         ? 'bg-emerald-600/12 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-bold border-l-4 border-emerald-600 pl-2.5'
-                        : 'text-stone-600 dark:text-stone-400 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 hover:text-emerald-900 dark:hover:text-emerald-100'
+                        : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-black dark:hover:text-white'
                     }`}
                   >
                     <Icon
@@ -1433,7 +1433,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 id="btn-mobile-back-to-settings"
                 onClick={handleBackToRoot}
-                className="inline-flex items-center gap-1.5 py-1 px-2 -ml-2 rounded-xl text-emerald-600 dark:text-emerald-400 font-bold text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/40 active:scale-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 py-1 px-2 -ml-2 rounded-xl text-stone-800 dark:text-stone-200 font-bold text-sm hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition-all cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
                 <span>Settings</span>

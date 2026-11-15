@@ -608,7 +608,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             type="button"
             id="btn-back-to-stock-overview"
             onClick={() => handleTabChange('overview')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-[#131F1A] dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200/85 dark:border-emerald-800/60 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 dark:bg-[#131F1A] dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200/85 dark:border-stone-700 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Stock Overview</span>
@@ -776,7 +776,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                           isFodderBatchMode
                             ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/50'
+                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                         }`}
                       >
                         <CheckSquare className="w-3.5 h-3.5" />
@@ -869,7 +869,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                           isFeedBatchMode
                             ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/50'
+                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                         }`}
                       >
                         <CheckSquare className="w-3.5 h-3.5" />
@@ -886,7 +886,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                               setSelectedFeedIds(filteredFeeds.map(f => f.id));
                             }
                           }}
-                          className="px-2.5 py-2 text-xs font-medium rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/50 cursor-pointer"
+                          className="px-2.5 py-2 text-xs font-medium rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                         >
                           {selectedFeedIds.length === filteredFeeds.length ? 'Deselect All' : 'Select All'}
                         </button>
@@ -1047,7 +1047,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   selectedFodderType === ft
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white font-bold shadow-2xs'
-                    : 'bg-emerald-50/60 dark:bg-[#0F1B16] text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60'
+                    : 'bg-white dark:bg-[#0F1B16] text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 {ft}
@@ -1067,7 +1067,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   selectedFeedCategory === cat
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white font-bold shadow-2xs'
-                    : 'bg-emerald-50/60 dark:bg-[#0F1B16] text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60'
+                    : 'bg-white dark:bg-[#0F1B16] text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 {cat}
@@ -1086,7 +1086,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   selectedMedCategory === cat
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white font-bold shadow-2xs'
-                    : 'bg-emerald-50/60 dark:bg-[#0F1B16] text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60'
+                    : 'bg-white dark:bg-[#0F1B16] text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 {cat}
@@ -1231,7 +1231,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                           setFodderHarvestAmount(50);
                           setFodderActionNotes('');
                         }}
-                        className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                        className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                       >
                         <Scissors className="w-3 h-3" />
                         <span>Harvest</span>
@@ -1478,7 +1478,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         setRestockItem({ type: 'feed', item: feed });
                         setRestockCost(feed.cost_per_unit ? String(feed.cost_per_unit) : '');
                       }}
-                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
                       <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                       <span>Restock</span>
@@ -1488,7 +1488,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       type="button"
                       id={`btn-feed-use-${feed.id}`}
                       onClick={() => setUsageItem({ type: 'feed', item: feed })}
-                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50/40 hover:bg-emerald-100/60 dark:bg-[#0F1B16] dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-200 border border-emerald-200/70 dark:border-emerald-800/50 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-white hover:bg-stone-100 dark:bg-[#0F1B16] dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
                       <ArrowDownRight className="w-3 h-3 text-rose-500" />
                       <span>Feed</span>
@@ -1712,7 +1712,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         setRestockItem({ type: 'med', item: med });
                         setRestockCost(med.cost_per_unit ? String(med.cost_per_unit) : '');
                       }}
-                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
                       <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                       <span>Restock</span>
@@ -1722,7 +1722,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       type="button"
                       id={`btn-med-administer-${med.id}`}
                       onClick={() => setUsageItem({ type: 'med', item: med })}
-                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border border-teal-200/70 dark:border-teal-800/50 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
+                      className="flex-1 py-1 px-1.5 text-[11px] font-semibold bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
                     >
                       <Pill className="w-3 h-3" />
                       <span>Administer</span>

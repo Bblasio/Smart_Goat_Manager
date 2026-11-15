@@ -976,7 +976,7 @@ export const VetFrontlineView: React.FC = () => {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'tasks'
                 ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
@@ -992,7 +992,7 @@ export const VetFrontlineView: React.FC = () => {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'goats'
                 ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
             <Search className="w-4 h-4" />
@@ -1007,7 +1007,7 @@ export const VetFrontlineView: React.FC = () => {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'record'
                 ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
             <PlusCircle className="w-4 h-4" />
@@ -1364,7 +1364,7 @@ export const VetFrontlineView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
-                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold border border-emerald-200/80 dark:border-emerald-800/60 transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
                             title="Complete task on scheduled date"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -1397,7 +1397,7 @@ export const VetFrontlineView: React.FC = () => {
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   goatPageTab === 'goats'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
                 }`}
               >
                 Adult Goats ({allHerdGoats.length})
@@ -1412,7 +1412,7 @@ export const VetFrontlineView: React.FC = () => {
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   goatPageTab === 'kids'
                     ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
                 }`}
               >
                 Kids ({medicalKids.length})
@@ -1562,7 +1562,7 @@ export const VetFrontlineView: React.FC = () => {
                                 </thead>
                                 <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
                                   {weightLogs.map((log: any, idx: number) => (
-                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                                       <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
                                         {idx + 1}
                                       </td>
@@ -1575,7 +1575,7 @@ export const VetFrontlineView: React.FC = () => {
                                       <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
                                         {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
                                       </td>
-                                      <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
+                                      <td className="px-3 py-2 font-semibold text-black dark:text-white">
                                         {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
                                       </td>
                                     </tr>
@@ -1627,7 +1627,7 @@ export const VetFrontlineView: React.FC = () => {
                             <div
                               key={goat.id}
                               onClick={() => setFullDetailGoat(goat)}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-500/70 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1857,7 +1857,7 @@ export const VetFrontlineView: React.FC = () => {
                                   });
                                 }
                               }}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-500/70 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">

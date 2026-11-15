@@ -1130,7 +1130,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   </thead>
                   <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/80 dark:divide-emerald-900/40 text-stone-800 dark:text-stone-200">
                     {recentActivities.map((item, idx) => (
-                      <tr key={item.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30`}>
+                      <tr key={item.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                         <td className="px-4 py-2.5 font-mono text-[11px] text-stone-500">
                           {item.date}
                         </td>

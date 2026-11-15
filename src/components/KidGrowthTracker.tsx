@@ -788,7 +788,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenViewEdit(kid)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 cursor-pointer transition-all"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 cursor-pointer transition-all"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>View</span>
@@ -848,7 +848,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   return (
                     <tr
                       key={kid.id}
-                      className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 transition-colors border-b border-emerald-100/70 dark:border-emerald-900/40`}
+                      className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors border-b border-emerald-100/70 dark:border-emerald-900/40`}
                     >
                       {/* 1. ID */}
                       <td className="py-3.5 px-4">
@@ -884,7 +884,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           <div className="flex items-center gap-1.5">
                             <span className="text-stone-400 text-[11px] w-9">Dam:</span>
                             {kid.dam_tag ? (
-                              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded text-[11px]">
+                              <span className="font-mono font-bold text-black dark:text-white bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded text-[11px]">
                                 #{kid.dam_tag}
                               </span>
                             ) : (
@@ -912,7 +912,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                         <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                           Birth: <span className="font-mono font-semibold">{formatWeight(kid.birth_weight_kg)}</span>
                           {kid.adg_grams_per_day && kid.adg_grams_per_day > 0 ? (
-                            <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                            <span className="ml-1 text-black dark:text-white font-semibold">
                               • {kid.adg_grams_per_day}g/d
                             </span>
                           ) : null}
@@ -925,11 +925,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           <span
                             className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                               kid.status === 'Weaned'
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60'
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-emerald-300/60'
                                 : kid.status === 'Nursing'
                                 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
                                 : kid.status === 'Retained'
-                                ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300/60'
+                                ? 'bg-teal-100 dark:bg-teal-950 text-black dark:text-white border border-teal-300/60'
                                 : kid.status === 'Dead'
                                 ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300/60'
                                 : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -951,7 +951,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           type="button"
                           id={`btn-view-kid-${kid.id}`}
                           onClick={() => handleOpenViewEdit(kid)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 cursor-pointer transition-all shadow-2xs hover:scale-102"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-50 hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-black dark:text-white rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 cursor-pointer transition-all shadow-2xs hover:scale-102"
                           title="View and Edit Kid Details"
                         >
                           <Eye className="w-4 h-4" />
@@ -1461,7 +1461,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   onClick={() => {
                     setSelectedTrajectoryKid(viewEditKid);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-stone-700 dark:text-stone-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-stone-200 dark:border-stone-600 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-700 hover:bg-stone-100 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white border border-stone-200 dark:border-stone-600 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
                   title="View ADG Growth Trajectory"
                 >
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />

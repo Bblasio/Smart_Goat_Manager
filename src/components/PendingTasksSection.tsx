@@ -579,7 +579,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                 className={`p-4 rounded-xl border transition-all ${
                   isDone
                     ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-800/40 opacity-60'
-                    : 'bg-white dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-xs'
+                    : 'bg-white dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-xs'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -592,7 +592,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                       className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
                         isDone
                           ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'border-stone-300 dark:border-stone-700 hover:border-emerald-500 text-transparent'
+                          : 'border-stone-300 dark:border-stone-700 hover:border-stone-500 text-transparent'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />

@@ -126,7 +126,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
     .substring(0, 2)
     .toUpperCase() || 'LU';
 
-  const accentColor = 'text-emerald-300';
+  const accentColor = 'text-white';
   const barColor = 'bg-emerald-400';
   const badgeBg = 'bg-emerald-600';
 
@@ -219,7 +219,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
               </div>
 
               {/* Location */}
-              <div className="flex items-center gap-1.5 text-xs text-emerald-300">
+              <div className="flex items-center gap-1.5 text-xs text-white">
                 <MapPin className="w-4 h-4 shrink-0" />
                 <div className="leading-tight">
                   <div className="font-semibold text-white">{weather.city},</div>

@@ -105,7 +105,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
               type="button"
               id="btn-view-all-sales"
               onClick={onNavigateToRecords}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-black dark:text-white border border-stone-200 dark:border-stone-700 text-xs font-semibold transition-colors"
             >
               <span>View All</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -182,7 +182,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
               return (
                 <div
                   key={sale.id || index}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 px-2 rounded-xl transition-colors"
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 px-2 rounded-xl transition-colors"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">

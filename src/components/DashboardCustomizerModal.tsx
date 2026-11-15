@@ -221,7 +221,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+            className="p-1.5 text-stone-600 hover:text-black dark:text-stone-400 dark:hover:text-white rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -239,21 +239,21 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
               <button
                 type="button"
                 onClick={() => applyPreset(['weight_trends', 'cash_flow', 'recent_sales'])}
-                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] transition-colors text-[11px]"
+                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white transition-colors text-[11px] cursor-pointer"
               >
                 Standard
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(['cash_flow', 'recent_sales', 'weight_trends'])}
-                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] transition-colors text-[11px]"
+                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white transition-colors text-[11px] cursor-pointer"
               >
                 Financial Focus
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(['kid_nursery', 'breeding_trends', 'demographics'])}
-                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-[#E7F4EE] dark:hover:bg-[#04342C] hover:text-[#0F6E56] dark:hover:text-[#5DCAA5] transition-colors text-[11px]"
+                className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700 hover:text-black dark:hover:text-white transition-colors text-[11px] cursor-pointer"
               >
                 Breeding & Nursery
               </button>
@@ -284,7 +284,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                 filterCategory === 'all'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                  : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700'
               }`}
             >
               All Available ({ALL_DASHBOARD_WIDGETS.length})

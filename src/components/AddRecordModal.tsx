@@ -604,7 +604,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 className={`flex flex-col items-center py-1.5 px-1 rounded-lg text-xs font-medium transition-all ${
                   recordType === item.type
                     ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                    : 'text-emerald-900/75 hover:text-emerald-950 hover:bg-emerald-100/60'
+                    : 'text-stone-700 hover:text-black hover:bg-stone-100'
                 }`}
               >
                 <span className="text-sm">{item.icon}</span>

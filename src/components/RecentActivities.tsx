@@ -280,7 +280,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
           {activities.map(item => (
             <div
               key={item.id}
-              className="py-3 flex items-start justify-between gap-3 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35 rounded-xl px-2 transition-colors"
+              className="py-3 flex items-start justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 rounded-xl px-2 transition-colors"
             >
               <div className="flex items-start gap-3 min-w-0">
                 <div className="mt-0.5 p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 shrink-0">

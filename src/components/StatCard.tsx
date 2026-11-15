@@ -32,14 +32,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   // Theme Spec styles: clean card surface with subtle emerald-tinted border
   let variantStyles = 'bg-white dark:bg-[#131F1A] border-emerald-200/85 dark:border-emerald-800/60 text-[#1F1F1D] dark:text-[#F1F0EA]';
   let defaultIconBg = 'bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]';
-  let labelColor = 'text-[#0B6B50] dark:text-[#6EE7B7]';
+  let labelColor = 'text-black dark:text-white';
   let footerDivider = 'border-emerald-100 dark:border-emerald-900/50';
 
   // Strict anti-AI & brand green specification: replace purple with rich brand green
   if (variant === 'purple' || variant === 'emerald' || variant === 'brand') {
     variantStyles = 'bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/50 dark:from-[#042E23] dark:via-[#111E19] dark:to-[#07291F] border-emerald-300/90 dark:border-emerald-700/70 text-[#1F1F1D] dark:text-[#F1F0EA]';
     defaultIconBg = 'bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]';
-    labelColor = 'text-[#065F46] dark:text-[#34D399]';
+    labelColor = 'text-black dark:text-white';
   } else if (variant === 'amber') {
     variantStyles = 'bg-amber-50/40 dark:bg-[#1F1B13] border-amber-200/80 dark:border-amber-800/50 text-[#1F1F1D] dark:text-[#F1F0EA]';
     defaultIconBg = 'bg-[#FAEEDA] dark:bg-[#412402] text-[#854F0B] dark:text-[#EF9F27]';
@@ -53,7 +53,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   } else if (variant === 'blue') {
     variantStyles = 'bg-white dark:bg-[#131F1A] border-emerald-200/85 dark:border-emerald-800/60 text-[#1F1F1D] dark:text-[#F1F0EA]';
     defaultIconBg = 'bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]';
-    labelColor = 'text-[#0B6B50] dark:text-[#6EE7B7]';
+    labelColor = 'text-black dark:text-white';
   }
 
   const isClickable = Boolean(onClick);
@@ -67,7 +67,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       onKeyDown={isClickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
       className={`group relative rounded-xl border p-3 sm:p-3.5 shadow-2xs transition-colors flex flex-col justify-between ${variantStyles} ${
         isClickable
-          ? 'cursor-pointer hover:border-emerald-600 dark:hover:border-emerald-400 hover:shadow-xs'
+          ? 'cursor-pointer hover:border-stone-500 dark:hover:border-stone-500 hover:shadow-xs'
           : ''
       } ${className}`}
     >

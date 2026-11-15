@@ -16,7 +16,7 @@
 
   --color-brand-50: #ECFDF5;
   --color-brand-100: #D1FAE5;
-  --color-brand-300: #6EE7B7;
+  --color-brand-300: #FFFFFF;
   --color-brand-400: #34D399;
   --color-brand-600: #059669;
   --color-brand-800: #065F46;
@@ -59,7 +59,7 @@
   --brand-tint-bg: #053327;
 
   /* Semantic Tokens — Dark Mode */
-  --status-success-text: #6EE7B7;
+  --status-success-text: #FFFFFF;
   --status-success-bg: #052E22;
   --status-warning-text: #EF9F27;
   --status-warning-bg: #412402;
@@ -350,7 +350,11 @@
 }
 
 .record-table-grid tbody tr:hover td {
-  background-color: rgba(16, 185, 129, 0.08);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.dark .record-table-grid tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.04);
 }
 
 /* High contrast badge utilities adhering to Theme Spec */

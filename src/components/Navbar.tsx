@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <h1 className="font-bold text-stone-900 text-lg leading-tight tracking-tight">
                   {farmName}
                 </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200" title={`${daysActive} days recorded`}>
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-black border border-stone-300" title={`${daysActive} days recorded`}>
                   <Calendar className="w-3 h-3" />
                   {formatActiveDurationCompact(daysActive)} active
                 </span>
@@ -135,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all border ${
                     isActive
                       ? 'font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 shadow-2xs'
-                      : 'font-medium border-transparent text-stone-500 dark:text-stone-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
+                      : 'font-medium border-transparent text-stone-500 dark:text-stone-400 hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60'
                   }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`} />

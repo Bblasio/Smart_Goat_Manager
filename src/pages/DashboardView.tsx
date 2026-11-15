@@ -260,7 +260,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* 3 Shift Priority Panels */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-700 transition-colors">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
             </div>
@@ -316,15 +316,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border border-stone-200/90 hover:border-emerald-300 dark:border-stone-800 dark:hover:border-emerald-800 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-stone-200/90 hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs">
                   <CheckSquare className="w-5 h-5" />
                 </span>
-                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white transition-colors">
                 Daily Shift Tasks
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
@@ -354,15 +354,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToHealth?.()}
-              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-teal-50/50 dark:hover:bg-teal-950/20 border border-emerald-200/85 hover:border-teal-400 dark:border-emerald-800/50 dark:hover:border-teal-700 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-emerald-200/85 hover:border-stone-300 dark:border-emerald-800/50 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 shadow-2xs">
                   <Stethoscope className="w-5 h-5" />
                 </span>
-                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-teal-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white transition-colors">
                 Health &amp; Checkups
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
@@ -722,7 +722,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div
             onClick={onNavigateToTasks}
-            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-700 transition-all cursor-pointer group"
+            className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Staff Operations</span>
@@ -748,15 +748,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border border-stone-200/90 hover:border-emerald-300 dark:border-stone-800 dark:hover:border-emerald-800 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-stone-200/90 hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs">
                   <CheckSquare className="w-5 h-5" />
                 </span>
-                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white transition-colors">
                 Staff Task Supervision
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
@@ -786,15 +786,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToHealth?.()}
-              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-teal-50/50 dark:hover:bg-teal-950/20 border border-emerald-200/85 hover:border-teal-400 dark:border-emerald-800/50 dark:hover:border-teal-700 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-emerald-200/85 hover:border-stone-300 dark:border-emerald-800/50 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 shadow-2xs">
                   <Stethoscope className="w-5 h-5" />
                 </span>
-                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-teal-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white transition-colors">
                 Veterinary &amp; Health Care
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">

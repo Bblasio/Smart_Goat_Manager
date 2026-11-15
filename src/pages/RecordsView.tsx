@@ -1037,7 +1037,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       type="button"
                       id={`btn-import-${activeTab}`}
                       onClick={() => setIsImportMenuOpen(prev => !prev)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
                     >
                       <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Import</span>
@@ -1053,7 +1053,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                             setIsImportMenuOpen(false);
                             handleOpenTabExcelUpload(activeTab);
                           }}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white transition-colors text-left cursor-pointer"
                         >
                           <Upload className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Upload (Excel/CSV)</span>
@@ -1069,7 +1069,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     type="button"
                     id="btn-export-dropdown"
                     onClick={() => setIsExportMenuOpen(prev => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Export</span>
@@ -1085,7 +1085,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           setIsExportMenuOpen(false);
                           handleExportData(activeTab, 'excel');
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center gap-2 px-3 py-2 text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white transition-colors text-left cursor-pointer"
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Excel (.xlsx)</span>
@@ -1143,7 +1143,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 ${
                       isBulkMode
                         ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20'
-                        : 'bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-700 dark:text-stone-200 border border-emerald-200 dark:border-emerald-800/60'
+                        : 'bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-emerald-200 dark:border-emerald-800/60'
                     }`}
                     title="Toggle batch selection checkboxes"
                   >
@@ -1187,7 +1187,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       goatGroupFilter === 'all'
                         ? 'bg-[#0e382c] text-white dark:bg-emerald-600 dark:text-white border-transparent shadow-xs'
-                        : 'bg-white dark:bg-stone-850 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 text-stone-700 dark:text-stone-300 border-emerald-200/85 dark:border-emerald-800/60'
+                        : 'bg-white dark:bg-stone-850 hover:bg-stone-100/70 dark:hover:bg-stone-800/50 text-stone-700 dark:text-stone-300 border-emerald-200/85 dark:border-emerald-800/60'
                     }`}
                   >
                     <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">All Stock</div>
@@ -1641,7 +1641,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         key={item.id}
                         className={`transition-colors ${
                           isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                        } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
+                        } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">
                           {item.female_id || <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
@@ -1674,8 +1674,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px]">
                           {item.status === 'Delivered' ? (
                             <div>
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-emerald-300 dark:border-emerald-700">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" />
                                 <span>Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)} kid{((item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)) === 1 ? '' : 's')})</span>
                               </span>
                               {item.actual_birth_date && (
@@ -1693,7 +1693,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               <span>Due in {diffDays}d</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
                               <span>In Gestation ({diffDays}d left)</span>
                             </span>
                           )}
@@ -1716,7 +1716,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                   setActiveTab('kids');
                                   setSearchQuery(item.female_id);
                                 }}
-                                className="px-2 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold rounded-lg bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-all cursor-pointer"
                                 title="View newborn kids in Nursery & Growth Tracker"
                               >
                                 <span>Nursery</span>
@@ -1819,7 +1819,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenTabExcelUpload('breeding')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
                           >
                             <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>Upload Breeding (Excel/CSV)</span>
@@ -1957,14 +1957,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         key={item.id}
                         className={`transition-colors ${
                           isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                        } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
+                        } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                       >
                         <td className="px-6 py-[15px]">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-stone-900 dark:text-stone-100 font-mono text-sm">{item.goat_id}</span>
                             {matchedGoat?.name ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                <Tag className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
+                                <Tag className="w-2.5 h-2.5 text-black dark:text-white" />
                                 {matchedGoat.name}
                               </span>
                             ) : null}
@@ -1977,7 +1977,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                 ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                                 : isUnderTreatment
                                 ? 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                                : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                : 'bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border-emerald-200 dark:border-emerald-800'
                             }`}
                           >
                             {item.status || (isCritical ? 'Critical' : isUnderTreatment ? 'Under Treatment' : 'Healthy')}
@@ -2003,11 +2003,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </td>
                         <td className="px-6 py-[15px]">
                           {item.fetal_age_days ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-[#C3E6D6] dark:border-[#085041]">
                               {item.fetal_age_days}d fetal age
                             </span>
                           ) : item.is_pregnant ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-[#C3E6D6] dark:border-[#085041]">
                               Pregnant
                             </span>
                           ) : (
@@ -2074,7 +2074,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenTabExcelUpload('health')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
                           >
                             <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>Upload Health (Excel/CSV)</span>
@@ -2116,7 +2116,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{m.goat_id}</span>
                       <span className="block font-mono text-xs text-stone-500">{m.date}</span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-mono">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
                       {formatMilk(m.total_liters)}
                     </span>
                   </div>
@@ -2180,14 +2180,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         key={m.id}
                         className={`transition-colors ${
                           isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                        } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
+                        } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">{m.goat_id}</td>
                         <td className="px-6 py-[15px] text-stone-600 dark:text-stone-400 font-mono text-xs">{m.date}</td>
                         <td className="px-6 py-[15px] font-mono text-xs text-stone-700 dark:text-stone-300">{formatMilk(m.morning_liters)}</td>
                         <td className="px-6 py-[15px] font-mono text-xs text-stone-700 dark:text-stone-300">{formatMilk(m.evening_liters)}</td>
                         <td className="px-6 py-[15px]">
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-mono">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
                             {formatMilk(m.total_liters)}
                           </span>
                         </td>
@@ -2248,7 +2248,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenTabExcelUpload('milk')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
                           >
                             <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>Upload Milk (Excel/CSV)</span>
@@ -2281,7 +2281,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{item.goat_id}</span>
                       <span className="block text-xs text-stone-500 mt-0.5">{item.buyer_name || 'Buyer —'}</span>
                     </div>
-                    <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                    <span className="font-mono font-bold text-sm text-black dark:text-white">
                       {formatCurrency(item.price)}
                     </span>
                   </div>
@@ -2352,7 +2352,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         key={item.id}
                         className={`transition-colors ${
                           isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                        } hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35`}
+                        } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                       >
                         <td className="px-6 py-[15px] font-bold text-stone-900 dark:text-stone-100">{item.goat_id}</td>
                         <td className="px-6 py-[15px] text-stone-700 dark:text-stone-300">
@@ -2361,7 +2361,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px] text-stone-600 dark:text-stone-400 font-mono text-xs">
                           {item.sale_date || <span className="italic text-[#b7bab2] text-xs font-normal">—</span>}
                         </td>
-                        <td className="px-6 py-[15px] font-bold text-emerald-700 dark:text-emerald-400 font-mono text-right">
+                        <td className="px-6 py-[15px] font-bold text-black dark:text-white font-mono text-right">
                           {formatCurrency(item.price)}
                         </td>
                         <td className="px-6 py-[15px] text-right">

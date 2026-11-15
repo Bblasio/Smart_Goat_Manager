@@ -927,7 +927,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                   type="button"
                   id="btn-download-reports-dropdown"
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Download Report (CSV)</span>
@@ -956,7 +956,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                           handleDownloadReport(opt.id as any);
                           setShowExportMenu(false);
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-stone-800 dark:text-stone-200 transition-colors cursor-pointer flex flex-col"
+                        className="w-full text-left px-3.5 py-2 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 transition-colors cursor-pointer flex flex-col"
                       >
                         <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center justify-between">
                           <span>{opt.label}</span>
@@ -1005,7 +1005,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => handleDownloadReport('health')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
                   title="Download Health Records CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1124,7 +1124,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                           clinicalTabFilter === tab.id
                             ? 'bg-emerald-600 text-white shadow-2xs'
-                            : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'
+                            : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
                         }`}
                       >
                         {tab.label}
@@ -1175,10 +1175,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                             </div>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                               h.status === 'Healthy'
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white'
                                 : h.status === 'Under Treatment' || h.status === 'Critical'
                                 ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
-                                : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300'
+                                : 'bg-teal-100 dark:bg-teal-950 text-black dark:text-white'
                             }`}>
                               {h.status || 'Routine'}
                             </span>
@@ -1219,7 +1219,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         paginatedHealthRecords.map((h: HealthRecord, idx: number) => {
                           const goat = goatMap.get((h.goat_id || '').toUpperCase());
                           return (
-                            <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
+                            <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                               <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">
                                 <div className="flex items-center gap-1.5">
                                   <span>{h.goat_id}</span>
@@ -1237,10 +1237,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                               <td className="px-3 py-2">
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   h.status === 'Healthy'
-                                    ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                    ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white'
                                     : h.status === 'Under Treatment' || h.status === 'Critical'
                                     ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
-                                    : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300'
+                                    : 'bg-teal-100 dark:bg-teal-950 text-black dark:text-white'
                                 }`}>
                                   {h.status || 'Routine'}
                                 </span>
@@ -1293,7 +1293,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                 <button
                   type="button"
                   onClick={() => handleDownloadReport('gestation')}
-                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60"
+                  className="no-print hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
                   title="Download Breeding & Gestation CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1387,7 +1387,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                           </span>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             b.conception_status === 'Confirmed'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                               : b.conception_status === 'Failed'
                               ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                               : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
@@ -1429,7 +1429,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         </tr>
                       ) : (
                         breeding.slice(0, 10).map((b, idx) => (
-                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
+                          <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.female_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.male_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.mating_date}</td>
@@ -1437,7 +1437,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                             <td className="px-3 py-2">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 b.conception_status === 'Confirmed'
-                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                                   : b.conception_status === 'Failed'
                                   ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                                   : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
@@ -1521,7 +1521,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                               ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                               : b.isDueSoon
                               ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              : 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                           }`}>
                             {b.daysLeft < 0 ? `${Math.abs(b.daysLeft)}d overdue` : b.daysLeft === 0 ? 'Due Today' : `in ${b.daysLeft} days`}
                           </span>
@@ -1556,7 +1556,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                         </tr>
                       ) : (
                         predictedBirthsList.slice(0, 8).map((b, i) => (
-                          <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-emerald-950/35`}>
+                          <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{b.femaleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.maleId}</td>
                             <td className="px-3 py-2 font-mono text-stone-600 dark:text-stone-400">{b.matingDate}</td>
@@ -1567,7 +1567,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
                                   ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                                   : b.isDueSoon
                                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  : 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                               }`}>
                                 {b.daysLeft < 0 ? `${Math.abs(b.daysLeft)}d overdue` : b.daysLeft === 0 ? 'Due Today' : `in ${b.daysLeft} days`}
                               </span>

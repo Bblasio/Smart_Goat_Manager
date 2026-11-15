@@ -219,7 +219,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                 className={`flex flex-col items-center justify-between p-3 rounded-xl border transition-all text-center ${
                   item.isToday
                     ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-500/80 shadow-xs'
-                    : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-100 dark:border-emerald-900/40 hover:border-emerald-300 dark:hover:border-emerald-700'
+                    : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-100 dark:border-emerald-900/40 hover:border-stone-400 dark:hover:border-stone-600'
                 }`}
               >
                 {/* Day Header */}

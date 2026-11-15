@@ -668,7 +668,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 return (
                   <div
                     key={record.id}
-                    className="rounded-xl border border-emerald-200/75 dark:border-emerald-800/50 bg-white dark:bg-emerald-950/20 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                    className="rounded-xl border border-emerald-200/75 dark:border-emerald-800/50 bg-white dark:bg-emerald-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
                     {/* Top Row: Tag, Group badge, Age, Status, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -885,7 +885,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 return (
                   <div
                     key={record.id}
-                    className="rounded-xl border border-teal-200/75 dark:border-teal-800/50 bg-white dark:bg-teal-950/20 hover:border-teal-400 dark:hover:border-teal-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                    className="rounded-xl border border-teal-200/75 dark:border-teal-800/50 bg-white dark:bg-teal-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
                     {/* Top Row: Tag, Group badge, Age, Readiness, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">

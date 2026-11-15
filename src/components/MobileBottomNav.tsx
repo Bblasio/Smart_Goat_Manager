@@ -37,7 +37,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'dashboard'
             ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
-            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 font-normal'
+            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
         <LayoutGrid className="w-5 h-5 mb-0.5" strokeWidth={activeTab === 'dashboard' ? 2.1 : 1.8} />
@@ -52,7 +52,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'records'
             ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
-            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 font-normal'
+            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
         <ClipboardList className="w-5 h-5 mb-0.5" strokeWidth={activeTab === 'records' ? 2.1 : 1.8} />
@@ -67,7 +67,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'breeding_estimator'
             ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
-            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 font-normal'
+            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
         <Calendar className="w-5 h-5 mb-0.5" strokeWidth={activeTab === 'breeding_estimator' ? 2.1 : 1.8} />
@@ -82,7 +82,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'health_vet'
             ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
-            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 font-normal'
+            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
         <Stethoscope className="w-5 h-5 mb-0.5" strokeWidth={activeTab === 'health_vet' ? 2.1 : 1.8} />
@@ -97,7 +97,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'tasks'
             ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
-            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 font-normal'
+            : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
         <CheckSquare className="w-5 h-5 mb-0.5" strokeWidth={activeTab === 'tasks' ? 2.1 : 1.8} />

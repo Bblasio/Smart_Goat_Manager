@@ -484,8 +484,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const getCategoryBadge = (category: string, type: 'revenue' | 'expense') => {
     if (type === 'revenue') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <ArrowUpRight className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
+          <ArrowUpRight className="w-3 h-3 text-black dark:text-white" />
           Revenue: {category}
         </span>
       );
@@ -887,7 +887,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'all'
                     ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All Logs ({unifiedLedger.length})
@@ -899,7 +899,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'revenue'
                     ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 Revenue ({sales.length})
@@ -1087,14 +1087,14 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   const isEven = idx % 2 === 1;
                   const rowBg = isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]';
                   return (
-                  <tr key={entry.id} className={`group ${rowBg} hover:bg-emerald-50/45 dark:hover:bg-emerald-950/30 transition-colors`}>
+                  <tr key={entry.id} className={`group ${rowBg} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                     {/* Sticky Column 1: Date */}
-                    <td className={`px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 ${rowBg} group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors`}>
+                    <td className={`px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 ${rowBg} group-hover:bg-stone-100 dark:group-hover:bg-stone-800 transition-colors`}>
                       {entry.date || '—'}
                     </td>
                     {/* Sticky Column 2: Category (hidden in sales_only) */}
                     {mode !== 'sales_only' && (
-                      <td className={`px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 ${rowBg} group-hover:bg-emerald-50/45 dark:group-hover:bg-emerald-950/30 transition-colors`}>
+                      <td className={`px-4 py-3.5 whitespace-nowrap sticky left-[110px] z-10 ${rowBg} group-hover:bg-stone-100 dark:group-hover:bg-stone-800 transition-colors`}>
                         {getCategoryBadge(entry.category, entry.type)}
                       </td>
                     )}
@@ -1109,7 +1109,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap text-stone-600 dark:text-stone-300">
                           {entry.purchase_price !== undefined ? (entry.purchase_price === 0 ? 'KES 0 (Kid)' : formatCurrency(entry.purchase_price)) : '—'}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-400">
+                        <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap font-bold text-black dark:text-white">
                           +{formatCurrency(entry.amount)}
                         </td>
                         <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
@@ -1117,7 +1117,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                             <span
                               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-xs ${
                                 entry.profit_loss >= 0
-                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                                   : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                               }`}
                             >
@@ -1134,7 +1134,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         {mode !== 'expenses_only' && (
                           <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                             {entry.type === 'revenue' ? (
-                              <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                              <span className="font-bold text-black dark:text-white">
                                 +{formatCurrency(entry.amount)}
                               </span>
                             ) : (
@@ -1189,14 +1189,14 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     <td className="px-4 py-3 text-right font-mono font-bold text-stone-700 dark:text-stone-300">
                       {formatCurrency(filteredLedger.reduce((sum, e) => sum + (e.purchase_price || 0), 0))}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                    <td className="px-4 py-3 text-right font-mono font-bold text-black dark:text-white">
                       +{formatCurrency(filteredLedger.reduce((sum, e) => sum + e.amount, 0))}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold">
                       {(() => {
                         const netP = filteredLedger.reduce((sum, e) => sum + (e.profit_loss || 0), 0);
                         return (
-                          <span className={netP >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                          <span className={netP >= 0 ? 'text-black dark:text-white' : 'text-rose-700 dark:text-rose-400'}>
                             {netP >= 0 ? '+' : ''}{formatCurrency(netP)}
                           </span>
                         );
@@ -1210,7 +1210,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       Total Filtered ({filteredLedger.length} items)
                     </td>
                     {mode !== 'expenses_only' && (
-                      <td className="px-4 py-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      <td className="px-4 py-3 text-right font-mono font-bold text-black dark:text-white">
                         +{formatCurrency(filteredLedger
                           .filter(e => e.type === 'revenue')
                           .reduce((sum, e) => sum + e.amount, 0))}

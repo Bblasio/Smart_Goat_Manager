@@ -144,7 +144,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
     return (
       <div
         className={`p-3.5 rounded-2xl border ${borderColors[roleColor]} relative transition-all shadow-2xs ${
-          isFound && !isRoot ? 'hover:border-emerald-500 hover:shadow-xs cursor-pointer' : ''
+          isFound && !isRoot ? 'hover:border-stone-500 hover:shadow-xs cursor-pointer' : ''
         }`}
         onClick={() => {
           if (record && !isRoot) {
@@ -356,7 +356,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSubject(rootSubject)}
-                className="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-semibold cursor-pointer"
               >
                 Reset to Original
               </button>

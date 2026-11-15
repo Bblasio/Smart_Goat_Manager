@@ -172,7 +172,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 disabled={isProcessing}
                 className={`w-full sm:w-auto px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer border text-center flex items-center justify-center gap-1.5 disabled:opacity-50 ${
                   (dialogOptions.cancelText && dialogOptions.cancelText.toLowerCase().includes('back to'))
-                    ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800/80 font-semibold'
+                    ? 'text-stone-800 dark:text-stone-200 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border-stone-200 dark:border-stone-700 font-semibold'
                     : 'text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 border-stone-200/60 dark:border-stone-700/60'
                 }`}
               >

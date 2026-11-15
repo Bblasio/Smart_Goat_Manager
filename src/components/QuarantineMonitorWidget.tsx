@@ -519,7 +519,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
               type="button"
               id="btn-bulk-action-quarantine"
               onClick={handleOpenBulkRoutineModal}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] dark:border-emerald-500 text-[#0F4C3A] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
             >
               <Layers className="w-4 h-4" />
               <span>
@@ -967,8 +967,8 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                               isSelected
                                 ? 'bg-emerald-50/75 dark:bg-emerald-950/45'
                                 : rowIdx % 2 === 1
-                                ? 'bg-[#F4FBF8] dark:bg-[#101B16] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35'
-                                : 'bg-white dark:bg-[#131F1A] hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35'
+                                ? 'bg-[#F4FBF8] dark:bg-[#101B16] hover:bg-stone-100/70 dark:hover:bg-stone-800/40'
+                                : 'bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/40'
                             }`}
                           >
                             {canPerformBulkAction && (
@@ -1011,7 +1011,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
                             {/* Column 2: Animal Herd Group */}
                             <td className="py-4 px-5">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-black dark:bg-emerald-950/70 dark:text-white border border-emerald-200 dark:border-emerald-800 font-mono">
                                 Group {info.group || goat.group || 'A'}
                               </span>
                             </td>
@@ -1060,7 +1060,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             {/* Column 4: Status */}
                             <td className="py-4 px-5">
                               {info.status === 'Ready for clearance' ? (
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/70 dark:text-white">
                                   Ready for clearance
                                 </span>
                               ) : info.status === 'Under review' ? (

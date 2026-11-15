@@ -257,7 +257,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 {user?.production_focus && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-white border border-emerald-400/30">
                     {user.production_focus}
                   </span>
                 )}
@@ -273,10 +273,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-white">
                 {user?.farm_name || farmName}
               </h1>
-              <p className="text-emerald-100/80 text-sm mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p className="text-white/90 text-sm mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 {user?.location && (
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-white shrink-0" />
                     {user.location}
                   </span>
                 )}
@@ -307,7 +307,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 id="btn-edit-farm-profile"
                 type="button"
                 onClick={handleOpenEdit}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-emerald-950 font-semibold text-sm rounded-xl hover:bg-emerald-50 shadow-sm transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-black font-semibold text-sm rounded-xl hover:bg-stone-100 shadow-sm transition-all cursor-pointer"
               >
                 <Edit3 className="w-4 h-4 text-emerald-700" />
                 <span>Edit Farm Details</span>
@@ -556,7 +556,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <div className="flex flex-wrap items-center gap-2">
                       <label
                         htmlFor="logo-file-picker"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
                       >
                         <Upload className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Upload Logo File</span>

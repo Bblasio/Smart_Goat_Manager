@@ -1598,7 +1598,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
                   preset === item.id
                     ? 'bg-[#0e382c] text-white shadow-xs ring-1 ring-emerald-500/40'
-                    : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                    : 'bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 {item.label}
@@ -1827,7 +1827,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                           })();
                           const isProfitable = pLoss >= 0;
                           return (
-                            <tr key={s.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/50`}>
+                            <tr key={s.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/50`}>
                               <td className="px-3 py-2.5 text-center text-stone-600 dark:text-stone-400 font-mono border-r border-stone-200 dark:border-stone-800">
                                 {idx + 1}
                               </td>
@@ -1849,7 +1849,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                               <td
                                 className={`px-3 py-2.5 font-mono font-bold text-right ${
                                   isProfitable
-                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white'
                                     : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
                                 }`}
                               >
@@ -1878,17 +1878,17 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         <tr>
                           <td
                             colSpan={4}
-                            className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 uppercase tracking-wider font-black text-xs border-r border-emerald-200 dark:border-emerald-800"
+                            className="px-3 py-2.5 text-right text-black dark:text-white uppercase tracking-wider font-black text-xs border-r border-emerald-200 dark:border-emerald-800"
                           >
                             TOTALS
                           </td>
-                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                          <td className="px-3 py-2.5 text-right text-black dark:text-white font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
                             {totalSalesBuyingCost.toLocaleString()}
                           </td>
-                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
+                          <td className="px-3 py-2.5 text-right text-black dark:text-white font-mono font-bold text-xs border-r border-emerald-200 dark:border-emerald-800">
                             {grossSalesReceipts.toLocaleString()}
                           </td>
-                          <td className="px-3 py-2.5 text-right text-[#064e3b] dark:text-emerald-300 font-mono font-black text-xs">
+                          <td className="px-3 py-2.5 text-right text-black dark:text-white font-mono font-black text-xs">
                             {totalRevenue >= 0 ? '+' : ''}{totalRevenue.toLocaleString()}
                           </td>
                         </tr>
@@ -2141,7 +2141,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                               <td className="px-3 py-2 text-stone-700 dark:text-stone-300">{goat?.name || '—'}</td>
                               <td className="px-3 py-2 font-mono">{m.morning_liters} L</td>
                               <td className="px-3 py-2 font-mono">{m.evening_liters} L</td>
-                              <td className="px-3 py-2 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-right">
+                              <td className="px-3 py-2 font-mono font-bold text-black dark:text-white text-right">
                                 {m.total_liters} L
                               </td>
                             </tr>
@@ -2202,14 +2202,14 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                       </thead>
                       <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
                         {filteredHealth.map((h, idx) => (
-                          <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20`}>
+                          <tr key={h.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                             <td className="px-3 py-2 font-mono">{h.checkup_date}</td>
                             <td className="px-3 py-2 font-mono font-bold text-stone-900 dark:text-stone-100">{h.goat_id}</td>
                             <td className="px-3 py-2 font-medium text-stone-800 dark:text-stone-200">{h.condition}</td>
                             <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.treatment}</td>
                             <td className="px-3 py-2 text-stone-600 dark:text-stone-400">{h.vet_name || 'Dr. Gitau (DVM)'}</td>
                             <td className="px-3 py-2">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
                                 {h.status || 'Treated'}
                               </span>
                             </td>
@@ -2270,11 +2270,11 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                         {filteredBreeding.map((b, idx) => (
                           <tr key={b.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50/50 dark:hover:bg-stone-800/50`}>
                             <td className="px-3 py-2 font-mono">{b.mating_date}</td>
-                            <td className="px-3 py-2 font-mono font-bold text-[#0F6E56] dark:text-[#5DCAA5]">{b.female_id}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-black dark:text-white">{b.female_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-700 dark:text-stone-300">{b.male_id}</td>
                             <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">{b.expected_birth || '—'}</td>
                             <td className="px-3 py-2">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-[#C3E6D6] dark:border-[#085041]">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-[#C3E6D6] dark:border-[#085041]">
                                 {b.status || 'Active'}
                               </span>
                             </td>
@@ -2335,13 +2335,13 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                   </thead>
                   <tbody className="bg-white">
                     <tr>
-                      <td className="px-3 py-2 font-semibold text-emerald-800">Active Goats</td>
+                      <td className="px-3 py-2 font-semibold text-black">Active Goats</td>
                       <td className="px-3 py-2 text-center font-bold font-mono">{statusCounts.active}</td>
                       <td className="px-3 py-2">Healthy & Productive Herd Stock</td>
                       <td className="px-3 py-2 text-right font-mono">{statusCounts.total > 0 ? ((statusCounts.active / statusCounts.total) * 100).toFixed(1) : 0}%</td>
                     </tr>
                     <tr>
-                      <td className="px-3 py-2 font-semibold text-[#085041]">Pregnant Does</td>
+                      <td className="px-3 py-2 font-semibold text-black">Pregnant Does</td>
                       <td className="px-3 py-2 text-center font-bold font-mono">{statusCounts.pregnant}</td>
                       <td className="px-3 py-2">Confirmed Gestating Breeding Stock</td>
                       <td className="px-3 py-2 text-right font-mono">{statusCounts.total > 0 ? ((statusCounts.pregnant / statusCounts.total) * 100).toFixed(1) : 0}%</td>

@@ -194,7 +194,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               <span>View Tasks & Schedules</span>
               <ChevronRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

@@ -88,7 +88,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
       {/* 4 Primary Stock KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {/* KPI 1: Total Stock Items */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Stock Items</span>
           </div>
@@ -123,7 +123,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         </div>
 
         {/* KPI 3: Stock Valuation */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Stock Value</span>
           </div>
@@ -136,7 +136,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         </div>
 
         {/* KPI 4: Machinery Condition */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-emerald-400 dark:hover:border-emerald-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Machinery &amp; Tools</span>
           </div>
@@ -177,7 +177,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           {/* 1. Feeds & Supplements */}
           <div
             onClick={() => onNavigateTab('feeds')}
-            className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-2xs hover:shadow-xs hover:border-emerald-400 dark:hover:border-emerald-600 transition-all flex flex-col justify-between cursor-pointer group"
+            className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-2xs hover:shadow-xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between cursor-pointer group"
           >
             <div>
               {/* Photo Banner */}
@@ -261,7 +261,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           {/* 2. Machinery & Equipment */}
           <div
             onClick={() => onNavigateTab('machinery')}
-            className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 overflow-hidden shadow-2xs hover:shadow-xs hover:border-emerald-500 dark:hover:border-emerald-500 transition-all flex flex-col justify-between cursor-pointer group"
+            className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 overflow-hidden shadow-2xs hover:shadow-xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between cursor-pointer group"
           >
             <div>
               {/* Photo Banner */}
@@ -429,7 +429,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           {/* 4. Fodder Management */}
           <div
             onClick={() => onNavigateTab('fodder')}
-            className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-2xs hover:shadow-xs hover:border-teal-400 dark:hover:border-teal-600 transition-all flex flex-col justify-between cursor-pointer group"
+            className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-2xs hover:shadow-xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between cursor-pointer group"
           >
             <div>
               {/* Photo Banner */}

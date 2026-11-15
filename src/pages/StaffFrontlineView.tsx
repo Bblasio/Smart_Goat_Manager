@@ -1749,7 +1749,7 @@ export const StaffFrontlineView: React.FC = () => {
                       className={`p-4 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs flex items-center justify-between gap-3.5 transition-colors ${
                         isOverdue
                           ? 'border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20 hover:border-rose-400'
-                          : 'border-stone-200 dark:border-stone-800 hover:border-emerald-500/50'
+                          : 'border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -1878,7 +1878,7 @@ export const StaffFrontlineView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleToggleTask(task)}
-                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
                             title="Complete task on scheduled date"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -2111,7 +2111,7 @@ export const StaffFrontlineView: React.FC = () => {
                                 </thead>
                                 <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
                                   {weightLogs.map((log: any, idx: number) => (
-                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                    <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                                       <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
                                         {idx + 1}
                                       </td>
@@ -2124,7 +2124,7 @@ export const StaffFrontlineView: React.FC = () => {
                                       <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
                                         {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
                                       </td>
-                                      <td className="px-3 py-2 font-semibold text-emerald-700 dark:text-emerald-400">
+                                      <td className="px-3 py-2 font-semibold text-black dark:text-white">
                                         {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
                                       </td>
                                     </tr>
@@ -2174,7 +2174,7 @@ export const StaffFrontlineView: React.FC = () => {
                         <div
                           key={goat.id}
                           onClick={() => setFullDetailGoat(goat)}
-                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                         >
                           <div>
                             <div className="flex items-center gap-2">
@@ -2375,7 +2375,7 @@ export const StaffFrontlineView: React.FC = () => {
                                 };
                                 setFullDetailGoat(goatRec);
                               }}
-                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-emerald-500/50 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -2922,7 +2922,7 @@ export const StaffFrontlineView: React.FC = () => {
                                   {filteredWeightGoats.map((goat, idx) => {
                                     const isEditing = editingGoatWeightId === goat.id;
                                     return (
-                                      <tr key={goat.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                      <tr key={goat.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                                         <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
                                           {goat.tag_number.replace(/^#+/, '')}
                                         </td>
@@ -2931,7 +2931,7 @@ export const StaffFrontlineView: React.FC = () => {
                                         </td>
                                         <td className="py-2.5 px-3">{goat.gender}</td>
                                         <td className="py-2.5 px-3">Group {goat.group || 'A'}</td>
-                                        <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                                        <td className="py-2.5 px-3 font-bold text-black dark:text-white">
                                           {goat.weight_kg ? `${goat.weight_kg} kg` : '—'}
                                         </td>
                                         <td className="py-2.5 px-3 text-right">
@@ -2990,7 +2990,7 @@ export const StaffFrontlineView: React.FC = () => {
                                                 setNewGoatWeightVal(0);
                                                 setNewGoatWeightDate(todayStr);
                                               }}
-                                              className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                              className="px-2.5 py-1 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
                                             >
                                               <Scale className="w-3.5 h-3.5" />
                                               <span>Log Weight</span>
@@ -3107,7 +3107,7 @@ export const StaffFrontlineView: React.FC = () => {
                                             setNewKidWeightVal(0);
                                             setNewKidWeightDate(todayStr);
                                           }}
-                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
                                         >
                                           <Scale className="w-3.5 h-3.5" />
                                           <span>Log Weight</span>
@@ -3136,7 +3136,7 @@ export const StaffFrontlineView: React.FC = () => {
                                     const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
                                     const currentWeight = matchingGoat?.weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 0;
                                     return (
-                                      <tr key={kid.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/50 dark:hover:bg-stone-800/40`}>
+                                      <tr key={kid.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                                         <td className="py-2.5 px-3 font-bold text-stone-900 dark:text-stone-100 font-mono">
                                           {kid.kid_tag.replace(/^#+/, '')}
                                         </td>
@@ -3145,7 +3145,7 @@ export const StaffFrontlineView: React.FC = () => {
                                         </td>
                                         <td className="py-2.5 px-3">{kid.gender || '—'}</td>
                                         <td className="py-2.5 px-3">{kid.birth_weight_kg ? `${kid.birth_weight_kg} kg` : '—'}</td>
-                                        <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
+                                        <td className="py-2.5 px-3 font-bold text-black dark:text-white">
                                           {currentWeight > 0 ? `${currentWeight} kg` : '—'}
                                         </td>
                                         <td className="py-2.5 px-3 text-right">

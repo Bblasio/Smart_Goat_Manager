@@ -118,7 +118,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       return { label: 'Login', toneClass: 'text-stone-500 dark:text-stone-400 italic font-medium' };
     }
     if (raw.includes('sold') || raw.includes('sale')) {
-      return { label: 'Sale', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-bold' };
+      return { label: 'Sale', toneClass: 'text-black dark:text-white italic font-bold' };
     }
     if (raw.includes('quarantin') || raw.includes('isolat')) {
       return { label: 'Quarantined', toneClass: 'text-amber-700 dark:text-amber-400 italic font-bold' };
@@ -127,16 +127,16 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       return { label: 'Reported', toneClass: 'text-rose-700 dark:text-rose-400 italic font-bold' };
     }
     if (raw.includes('completed') || raw.includes('finished') || raw.includes('marked done') || raw.includes('cleared') || raw.includes('discharged') || raw.includes('recovered') || item.action_type === 'completed') {
-      return { label: 'Completed', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-bold' };
+      return { label: 'Completed', toneClass: 'text-black dark:text-white italic font-bold' };
     }
     if (raw.includes('added') || raw.includes('created') || raw.includes('registered') || raw.includes('recorded') || raw.includes('logged')) {
-      return { label: 'Recorded', toneClass: 'text-emerald-700 dark:text-emerald-400 italic font-semibold' };
+      return { label: 'Recorded', toneClass: 'text-black dark:text-white italic font-semibold' };
     }
     if (raw.includes('updated') || raw.includes('edited') || raw.includes('examined') || raw.includes('treated') || raw.includes('marked')) {
       return { label: 'Updated', toneClass: 'text-stone-600 dark:text-stone-300 italic font-medium' };
     }
     if (raw.includes('vaccinated') || raw.includes('administered')) {
-      return { label: 'Administered', toneClass: 'text-teal-700 dark:text-teal-400 italic font-semibold' };
+      return { label: 'Administered', toneClass: 'text-black dark:text-white italic font-semibold' };
     }
     if (raw.includes('deleted') || raw.includes('removed')) {
       return { label: 'Removed', toneClass: 'text-rose-600 dark:text-rose-400 italic font-medium' };
@@ -648,7 +648,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
                         key={item.id || idx}
                         className={`transition-colors ${
                           isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                        } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
+                        } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                       >
                         {/* 1. Date & Time */}
                         <td

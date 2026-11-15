@@ -317,7 +317,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               type="button"
               id="btn-tasks-reset"
               onClick={handleResetAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Tasks</span>
@@ -327,7 +327,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               type="button"
               id="btn-tasks-mark-all"
               onClick={handleMarkAllComplete}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Check className="w-3.5 h-3.5 text-emerald-600" />
               <span>Mark All Done</span>
@@ -407,7 +407,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
           className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
             activeCategory === 'all'
               ? 'bg-emerald-600 text-white shadow-xs'
-              : 'bg-emerald-50/70 text-emerald-800 border border-emerald-200/70 hover:bg-emerald-100'
+              : 'bg-white text-stone-800 border border-stone-200 hover:bg-stone-100'
           }`}
         >
           <span>All Tasks</span>
@@ -533,7 +533,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                 className={`p-4 rounded-2xl border transition-all cursor-pointer select-none flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   isDone
                     ? 'bg-emerald-50/40 border-emerald-200 opacity-80'
-                    : 'bg-white border-stone-200 hover:border-emerald-300 shadow-2xs hover:shadow-xs'
+                    : 'bg-white border-stone-200 hover:border-stone-400 shadow-2xs hover:shadow-xs'
                 }`}
               >
                 {/* Left: Checkbox + Content */}
@@ -548,7 +548,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                     className={`mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center transition-all shrink-0 ${
                       isDone
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'border-2 border-stone-300 hover:border-emerald-600 text-transparent'
+                        : 'border-2 border-stone-300 hover:border-stone-600 text-transparent'
                     }`}
                   >
                     <Check className={`w-3.5 h-3.5 stroke-[3] ${isDone ? 'opacity-100' : 'opacity-0'}`} />

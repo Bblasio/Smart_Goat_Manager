@@ -1677,7 +1677,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 type="button"
                 onClick={onBack}
                 aria-label="Back"
-                className="p-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
+                className="p-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 transition-colors shadow-2xs cursor-pointer shrink-0 inline-flex items-center justify-center"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -1881,7 +1881,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             purchase_price: goat.purchase_price,
                           });
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800/60"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-stone-200 dark:border-stone-700"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Details</span>
@@ -1972,7 +1972,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExportMortalityCSV}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
                   title="Export Mortality Audit to CSV"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -2085,7 +2085,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setViewingMortalityItem(item)}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-emerald-200 dark:border-emerald-800/60"
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-stone-200 dark:border-stone-700"
                               title="View Clinical Necropsy Details"
                             >
                               <Eye className="w-3 h-3" />
@@ -2117,9 +2117,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100 dark:divide-emerald-900/40">
                       {paginatedMortalityList.map((item, idx) => {
                         return (
-                          <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
-                            <td className="py-3 px-3.5 font-mono font-bold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 mr-1.5">
+                          <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
+                            <td className="py-3 px-3.5 font-mono font-bold text-black dark:text-white whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-black dark:text-white mr-1.5">
                                 {item.goat_id}
                               </span>
                               {item.name && item.name !== item.goat_id && (
@@ -2158,7 +2158,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                               <div className="flex items-center justify-end gap-1.5">
                                 {/* Attended / Awaiting Status Pill */}
                                 {item.is_attended ? (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
                                     Attended
                                   </span>
                                 ) : (
@@ -2185,7 +2185,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setViewingMortalityItem(item)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 font-bold text-xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800/60 shadow-2xs"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs transition-colors cursor-pointer border border-stone-200 dark:border-stone-700 shadow-2xs"
                                     title="View Post-Mortem Necropsy Details"
                                   >
                                     <Eye className="w-3 h-3" />
@@ -2289,7 +2289,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'active'
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-emerald-50/40 dark:bg-[#101B16] text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
+                    : 'bg-stone-50 dark:bg-[#101B16] text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 <Activity className="w-4 h-4" />
@@ -2314,7 +2314,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'history'
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-emerald-50/40 dark:bg-[#101B16] text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
+                    : 'bg-stone-50 dark:bg-[#101B16] text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -2501,15 +2501,15 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   </thead>
                   <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100 dark:divide-emerald-900/40">
                     {paginatedHealthRecords.map((record, idx) => (
-                      <tr key={record.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35 transition-colors`}>
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-800 dark:text-emerald-400">
+                      <tr key={record.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
+                        <td className="py-3 px-4 font-mono font-bold text-black dark:text-white">
                           {record.goat_id?.replace(/^#+/, '')}
                         </td>
                         <td className="py-3 px-4 font-mono text-stone-600 dark:text-stone-400">
                           {record.checkup_date}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-black dark:text-white border border-teal-200 dark:border-teal-800/60">
                             {record.checkup_type || 'Routine'}
                           </span>
                         </td>
@@ -2550,7 +2550,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenExamineModal(record)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/70 dark:hover:bg-teal-900 text-teal-800 dark:text-teal-200 text-xs font-bold transition-colors cursor-pointer border border-teal-200 dark:border-teal-800/60"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer border border-stone-200 dark:border-stone-700"
                               title="Examine animal and log clinical diagnosis/treatment"
                             >
                               <Stethoscope className="w-3.5 h-3.5" />
@@ -3854,7 +3854,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               <button
                 type="button"
                 onClick={() => setViewingMortalityItem(null)}
-                className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Close
               </button>

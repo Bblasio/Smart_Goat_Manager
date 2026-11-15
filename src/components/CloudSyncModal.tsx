@@ -315,7 +315,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-lg font-semibold transition-colors cursor-pointer"
+            className="px-4 py-1.5 bg-white hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg font-semibold transition-colors cursor-pointer"
           >
             Close
           </button>

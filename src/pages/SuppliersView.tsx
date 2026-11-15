@@ -415,7 +415,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       key={supplier.id}
                       className={`transition-colors ${
                         isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                      } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
+                      } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                     >
                       <td className="px-3.5 py-3 align-middle">
                         <div className="font-semibold text-stone-900 dark:text-stone-100 whitespace-nowrap">
@@ -429,7 +429,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       </td>
 
                       <td className="px-3.5 py-3 align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-black dark:bg-emerald-950/50 dark:text-white border border-emerald-200/60 dark:border-emerald-800/40">
                           {supplier.category}
                         </span>
                       </td>
@@ -439,7 +439,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                           <div className="inline-flex items-center gap-1.5">
                             <a
                               href={`tel:${supplier.phone}`}
-                              className="font-mono tabular-nums text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline inline-flex items-center gap-1"
+                              className="font-mono tabular-nums text-xs text-black dark:text-white font-bold hover:underline inline-flex items-center gap-1"
                             >
                               <PhoneCall className="w-3 h-3" />
                               <span>{supplier.phone}</span>
@@ -466,7 +466,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                         {supplier.email ? (
                           <a
                             href={`mailto:${supplier.email}`}
-                            className="text-stone-700 dark:text-stone-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline truncate max-w-[180px] inline-block align-middle"
+                            className="text-stone-700 dark:text-stone-300 hover:text-black dark:hover:text-white hover:underline truncate max-w-[180px] inline-block align-middle"
                           >
                             {supplier.email}
                           </a>
@@ -483,9 +483,9 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                             supplier.status === 'Preferred'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                               : supplier.status === 'Active'
-                              ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                              ? 'bg-teal-100 text-black dark:bg-teal-950 dark:text-white'
                               : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                           }`}
                         >
@@ -498,7 +498,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(supplier)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-stone-700 dark:text-stone-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                             title="Edit supplier"
                           >
                             <Edit2 className="w-3.5 h-3.5" />

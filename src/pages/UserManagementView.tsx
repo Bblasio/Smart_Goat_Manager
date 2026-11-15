@@ -424,10 +424,10 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${
                       role === 'Owner'
-                        ? 'bg-[#0e382c] text-emerald-100 border border-emerald-700'
+                        ? 'bg-[#0e382c] text-white border border-emerald-700'
                         : role === 'Vet'
-                        ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                        : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-teal-200 dark:border-teal-800'
+                        : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-emerald-200 dark:border-emerald-800'
                     }`}
                   >
                     {role}
@@ -530,7 +530,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       key={item.id}
                       className={`transition-colors ${
                         isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'
-                      } hover:bg-[#e7f3ec] dark:hover:bg-emerald-950/35`}
+                      } hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}
                     >
                       {/* 1. Name (Only name, no other info) */}
                       <td className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 text-sm whitespace-nowrap">
@@ -557,10 +557,10 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs ${
                             role === 'Owner'
-                              ? 'bg-[#0e382c] text-emerald-100 dark:bg-emerald-950/90 dark:text-emerald-200 border border-emerald-700 dark:border-emerald-700'
+                              ? 'bg-[#0e382c] text-white dark:bg-emerald-950/90 dark:text-white border border-emerald-700 dark:border-emerald-700'
                               : role === 'Vet'
-                              ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                              : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-teal-200 dark:border-teal-800'
+                              : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-emerald-200 dark:border-emerald-800'
                           }`}
                         >
                           {role}
@@ -574,7 +574,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                             type="button"
                             id={`btn-edit-worker-${item.id}`}
                             onClick={() => handleOpenEditStaff(item)}
-                            className="p-1.5 text-stone-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-stone-500 hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
                             title="Edit user details & permissions"
                           >
                             <Edit className="w-4 h-4" />

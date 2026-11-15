@@ -647,16 +647,16 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                 <span className="text-xs sm:text-sm font-semibold text-white hidden xs:inline max-w-[90px] truncate">
                   {displayUserName}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#A7F3D0]" />
+                <ChevronDown className="w-3.5 h-3.5 text-white/90" />
               </button>
 
               {isUserMenuOpen && (
                 <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-[#13201B] border border-emerald-200 dark:border-emerald-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs">
                   <div className="px-3.5 py-2 border-b border-emerald-100 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/40">
-                    <p className="font-bold text-emerald-900 dark:text-emerald-300 truncate">
+                    <p className="font-bold text-black dark:text-white truncate">
                       {actorName}
                     </p>
-                    <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/75 capitalize">
+                    <p className="text-[11px] text-stone-700 dark:text-white/80 capitalize">
                       {role === 'Vet' ? 'Veterinary Officer' : 'Farm Staff'}
                     </p>
                   </div>
@@ -668,7 +668,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         setIsUserMenuOpen(false);
                         setActiveRole('Owner');
                       }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-medium flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium flex items-center gap-2 cursor-pointer"
                     >
                       <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Switch to Owner</span>
@@ -707,7 +707,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                 }}
                 onFocus={() => setIsSearchFocused(true)}
                 placeholder="Search animal by tag, name, breed (adult or kid)..."
-                className="w-full pl-10 pr-9 py-2 bg-[#02231B] border border-[#0D6951] rounded-xl text-xs sm:text-sm text-white placeholder-[#A7F3D0]/70 focus:outline-none focus:ring-2 focus:ring-[#34D399] focus:bg-[#02231B] shadow-2xs transition-all font-medium"
+                className="w-full pl-10 pr-9 py-2 bg-[#02231B] border border-[#0D6951] rounded-xl text-xs sm:text-sm text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/40 focus:bg-[#02231B] shadow-2xs transition-all font-medium"
               />
               <button
                 type="button"
@@ -854,7 +854,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                       setIsEditingWeight(false);
                       setWeightInputStr('');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-xs font-bold text-[#0F6E56] dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>Cancel</span>
@@ -934,7 +934,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                               className={`py-1.5 px-2.5 font-mono font-semibold ${
                                 typeof log.change_kg === 'number'
                                   ? log.change_kg >= 0
-                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    ? 'text-black dark:text-white'
                                     : 'text-rose-600 dark:text-rose-400'
                                   : 'text-stone-400'
                               }`}

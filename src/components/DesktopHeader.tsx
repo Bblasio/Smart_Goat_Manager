@@ -99,7 +99,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
 
         {!recordsLoaded && (
           <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#095C47]/80 text-white border border-[#34D399]/50 shrink-0 animate-pulse">
-            <Loader2 className="w-3 h-3 animate-spin text-[#6EE7B7]" />
+            <Loader2 className="w-3 h-3 animate-spin text-white" />
             <span>Loading records...</span>
           </span>
         )}
@@ -166,18 +166,18 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             </div>
 
             {/* Chevron Down */}
-            <ChevronDown className={`w-3.5 h-3.5 text-[#A7F3D0] transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-3.5 h-3.5 text-white/90 transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {/* Profile Dropdown Menu */}
           {isProfileMenuOpen && (
             <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#13201B] border border-emerald-200 dark:border-emerald-800/80 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
               <div className="px-4 py-2.5 border-b border-emerald-100 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/40">
-                <p className="text-sm font-bold text-[#065F46] dark:text-[#34D399] truncate">
+                <p className="text-sm font-bold text-black dark:text-white truncate">
                   {displayName}
                 </p>
                 {user?.email && (
-                  <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/70 truncate mt-0.5">
+                  <p className="text-[11px] text-stone-700 dark:text-white/80 truncate mt-0.5">
                     {user.email}
                   </p>
                 )}
@@ -191,7 +191,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                     setActiveTab('profile');
                     setIsProfileMenuOpen(false);
                   }}
-                  className="w-full px-4 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/70 hover:text-emerald-800 dark:hover:text-emerald-300 active:bg-emerald-100 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full px-4 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white active:bg-stone-200 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <User className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Farm Profile</span>
@@ -203,7 +203,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                     setActiveTab('settings');
                     setIsProfileMenuOpen(false);
                   }}
-                  className="w-full px-4 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/70 hover:text-emerald-800 dark:hover:text-emerald-300 active:bg-emerald-100 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full px-4 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white active:bg-stone-200 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Settings className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Settings &amp; Preferences</span>

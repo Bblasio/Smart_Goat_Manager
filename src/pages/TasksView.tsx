@@ -1710,7 +1710,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
                   assigneeFilter === 'all'
                     ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All ({futureScheduledCount})
@@ -1721,7 +1721,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
                   assigneeFilter === 'staff'
                     ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 <span>🧑‍🌾 Farm Staff</span>
@@ -1733,7 +1733,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
                   assigneeFilter === 'vet'
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 <span>🩺 Veterinarian</span>
@@ -1775,7 +1775,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-2.5 py-1 rounded-lg font-semibold shrink-0 transition-colors cursor-pointer ${
                   selectedCategory === cat.id
                     ? 'bg-[#0e382c] dark:bg-emerald-600 text-white'
-                    : 'bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 {cat.label}
@@ -1811,17 +1811,17 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 return (
                   <div
                     key={task.id}
-                    className="p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50/35 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-emerald-400 dark:hover:border-emerald-600"
+                    className="p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50/35 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600"
                   >
                     <div className="flex items-start gap-3.5">
                       <button
                         type="button"
                         id={`btn-complete-task-${task.id}`}
                         onClick={() => handleToggleTask(task.id)}
-                        className="mt-0.5 w-6 h-6 rounded-lg border-2 border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                        className="mt-0.5 w-6 h-6 rounded-lg border-2 border-stone-300 dark:border-stone-600 hover:border-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                         title="Mark task as done"
                       >
-                        <Check className="w-3.5 h-3.5 text-transparent hover:text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-transparent hover:text-stone-700 dark:hover:text-stone-200" />
                       </button>
 
                       <div className="space-y-1">
@@ -1930,7 +1930,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer ${
                   assigneeFilter === 'all'
                     ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All ({completedCount})
@@ -1941,7 +1941,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
                   assigneeFilter === 'staff'
                     ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 <span>🧑‍🌾 Farm Staff</span>
@@ -1953,7 +1953,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                 className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
                   assigneeFilter === 'vet'
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/40'
+                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 <span>🩺 Veterinarian</span>
@@ -2101,7 +2101,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newAssignedRole === 'Staff'
                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                        : 'bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-400'
+                        : 'bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:border-stone-400'
                     }`}
                   >
                     <span>🧑‍🌾</span>
@@ -2113,7 +2113,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newAssignedRole === 'Vet'
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
-                        : 'bg-teal-50/60 dark:bg-teal-950/30 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/60 hover:border-teal-400'
+                        : 'bg-teal-50/60 dark:bg-teal-950/30 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/60 hover:border-stone-400'
                     }`}
                   >
                     <span>🩺</span>
@@ -2125,7 +2125,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newAssignedRole === 'All'
                         ? 'bg-[#0e382c] dark:bg-emerald-600 text-white border-transparent shadow-2xs'
-                        : 'bg-emerald-50/40 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400'
+                        : 'bg-emerald-50/40 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-emerald-200/80 dark:border-emerald-800/60 hover:border-stone-400'
                     }`}
                   >
                     <span>👥</span>
@@ -2195,7 +2195,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center cursor-pointer ${
                       newTag === ''
                         ? 'bg-[#0e382c] dark:bg-emerald-600 text-white border-transparent shadow-2xs'
-                        : 'bg-emerald-50/40 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400'
+                        : 'bg-emerald-50/40 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-emerald-200/80 dark:border-emerald-800/60 hover:border-stone-400'
                     }`}
                   >
                     Standard
@@ -2206,7 +2206,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newTag === 'Health Check'
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
-                        : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:border-teal-400'
+                        : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:border-stone-400'
                     }`}
                   >
                     <span>🩺</span>
@@ -2218,7 +2218,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                     className={`py-2 px-2.5 rounded-xl text-xs font-medium border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                       newTag === 'Gestation'
                         ? 'bg-[#0F6E56] text-white border-[#0F6E56]'
-                        : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border-[#C3E6D6] dark:border-[#085041] hover:border-[#0F6E56]'
+                        : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border-[#C3E6D6] dark:border-[#085041] hover:border-stone-400'
                     }`}
                   >
                     <span>🤰</span>

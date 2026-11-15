@@ -1120,7 +1120,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     setDetectedMappings([]);
                     setImportSummary(null);
                   }}
-                  className="px-3 py-2 bg-white dark:bg-stone-800 hover:bg-emerald-100 dark:hover:bg-stone-700 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-semibold transition-colors"
+                  className="px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Upload Another File
                 </button>
@@ -1210,7 +1210,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
                 dragActive
                   ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40'
-                  : 'border-stone-300 dark:border-stone-700 hover:border-emerald-500 bg-stone-50/50 dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800'
+                  : 'border-stone-300 dark:border-stone-700 hover:border-stone-500 bg-stone-50/50 dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
               <input
@@ -1328,7 +1328,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
                         previewTab === 'breeding'
                           ? 'bg-[#0F6E56] text-white shadow-xs'
-                          : 'text-[#0F6E56] dark:text-[#5DCAA5] hover:bg-[#E7F4EE] dark:hover:bg-[#04342C]'
+                          : 'text-stone-700 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700'
                       }`}
                     >
                       <Activity className="w-3.5 h-3.5" />
@@ -1358,7 +1358,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                         previewTab === 'milk'
                           ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-teal-700 dark:text-teal-300 hover:bg-teal-100/50'
+                          : 'text-stone-700 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700'
                       }`}
                     >
                       <Milk className="w-3.5 h-3.5" />
@@ -1439,7 +1439,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.goats.slice(0, 10).map((g, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50 dark:hover:bg-stone-800/50`}>
-                            <td className="px-3 py-2 font-mono font-medium text-emerald-700 dark:text-emerald-400">
+                            <td className="px-3 py-2 font-mono font-medium text-black dark:text-white">
                               {g.tag_number}
                             </td>
                             <td className="px-3 py-2 font-medium">{g.name || '—'}</td>
@@ -1494,7 +1494,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.breeding.slice(0, 10).map((b, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'}`}>
-                            <td className="px-3 py-2 font-mono font-medium text-[#0F6E56] dark:text-[#5DCAA5]">
+                            <td className="px-3 py-2 font-mono font-medium text-black dark:text-white">
                               {b.female_id}
                             </td>
                             <td className="px-3 py-2 font-mono">{b.male_id || '—'}</td>
@@ -1579,7 +1579,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.milk.slice(0, 10).map((m, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'}`}>
-                            <td className="px-3 py-2 font-mono font-bold text-teal-700 dark:text-teal-300">{m.goat_id}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-black dark:text-white">{m.goat_id}</td>
                             <td className="px-3 py-2">{m.date || '—'}</td>
                             <td className="px-3 py-2 font-mono">{m.morning_liters}</td>
                             <td className="px-3 py-2 font-mono">{m.evening_liters}</td>
@@ -1679,7 +1679,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       </thead>
                       <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-xs">
                         {rawRows.slice(0, 10).map((row, rowIdx) => (
-                          <tr key={rowIdx} className={`${rowIdx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors`}>
+                          <tr key={rowIdx} className={`${rowIdx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                             <td className="px-3 py-2 text-stone-500 text-center font-sans text-[11px]">
                               {rowIdx + 1}
                             </td>

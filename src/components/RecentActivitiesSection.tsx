@@ -217,7 +217,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               onClick={handleRefresh}
               title="Refresh activities"
               disabled={isRefreshing}
-              className="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-stone-50 hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
             </button>
@@ -247,7 +247,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                 filter === tab.key
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
+                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               {tab.label}

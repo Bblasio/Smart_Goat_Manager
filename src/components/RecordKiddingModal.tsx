@@ -605,7 +605,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                 type="button"
                 id="btn-add-kid-entry"
                 onClick={handleAddKid}
-                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors"
+                className="text-xs font-semibold text-stone-800 dark:text-stone-200 hover:text-black dark:hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Another Kid (Twins/Triplets)</span>

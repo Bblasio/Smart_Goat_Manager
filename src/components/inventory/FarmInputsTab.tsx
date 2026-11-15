@@ -138,7 +138,7 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
               className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                 isBatchMode
                   ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                  : 'bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
               }`}
             >
               {isBatchMode ? 'Cancel Selection' : 'Batch Select'}

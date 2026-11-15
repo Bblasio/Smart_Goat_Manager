@@ -922,7 +922,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         );
       case 'Health check':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-[#065f46] border border-[#a7f3d0]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-black border border-[#a7f3d0]">
             Health check
           </span>
         );
@@ -964,13 +964,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         );
       case 'Pregnant':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-[#115e59] border border-[#99f6e4]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-black border border-[#99f6e4]">
             Pregnant
           </span>
         );
       case 'Kidded':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-[#166534] border border-[#bbf7d0]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-black border border-[#bbf7d0]">
             Kidded
           </span>
         );
@@ -1019,7 +1019,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <button
                 type="button"
                 onClick={() => onViewPedigree(currentGoat)}
-                className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="View pedigree tree"
               >
                 <GitFork className="w-3.5 h-3.5 text-emerald-600" />
@@ -1031,7 +1031,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <button
                 type="button"
                 onClick={() => onEditGoat(currentGoat)}
-                className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Edit goat record"
               >
                 <Edit2 className="w-3.5 h-3.5 text-emerald-700" />
@@ -1053,7 +1053,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             <button
               type="button"
               onClick={handlePrint}
-              className="p-1.5 px-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+              className="p-1.5 px-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-800 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
               title="Print document"
             >
               <Printer className="w-3.5 h-3.5 text-emerald-700" />
@@ -1063,7 +1063,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-emerald-700 hover:text-emerald-950 hover:bg-emerald-200/60 rounded-lg transition-colors cursor-pointer ml-1"
+              className="p-1.5 text-stone-600 hover:text-black hover:bg-stone-200/70 rounded-lg transition-colors cursor-pointer ml-1"
               title="Close modal"
             >
               <X className="w-5 h-5" />
@@ -1134,7 +1134,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300 w-28">
                         Group
                       </td>
-                      <td className="px-3 py-2 font-semibold text-emerald-800">
+                      <td className="px-3 py-2 font-semibold text-black">
                         {currentGoat.group || '—'}
                       </td>
                     </tr>
@@ -1188,11 +1188,11 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                             displayAnimalStatus === 'Active'
-                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              ? 'bg-emerald-100 text-black border border-emerald-300'
                               : displayAnimalStatus === 'Quarantine'
                               ? 'bg-amber-100 text-amber-800 border border-amber-300'
                               : displayAnimalStatus === 'Pregnant'
-                              ? 'bg-teal-100 text-teal-800 border border-teal-300'
+                              ? 'bg-teal-100 text-black border border-teal-300'
                               : displayAnimalStatus === 'Sold'
                               ? 'bg-blue-100 text-blue-800 border border-blue-300'
                               : displayAnimalStatus === 'Dead' || displayAnimalStatus === 'Deceased'
@@ -1221,7 +1221,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           <button
                             type="button"
                             onClick={() => onSelectGoatByTag && onSelectGoatByTag(currentGoat.dam_tag!)}
-                            className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            className="text-black font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>{currentGoat.dam_tag}</span>
                             <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -1238,7 +1238,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           <button
                             type="button"
                             onClick={() => onSelectGoatByTag && onSelectGoatByTag(currentGoat.sire_tag!)}
-                            className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            className="text-black font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>{currentGoat.sire_tag}</span>
                             <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -1294,7 +1294,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       <td className="px-3 py-2 border-r border-slate-300 font-bold text-slate-800">
                         {goatSaleRecord?.buyer_name || '—'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-bold text-emerald-700">
+                      <td className="px-3 py-2 border-r border-slate-300 font-bold text-black">
                         {goatSaleRecord ? formatCurrency(goatSaleRecord.price) : '—'}
                       </td>
                       <td className="px-3 py-2 border-r border-slate-300">
@@ -1383,7 +1383,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <button
                   type="button"
                   onClick={() => setShowAddWeightInput(!showAddWeightInput)}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{showAddWeightInput ? 'Cancel' : 'Log New Weight'}</span>
@@ -1590,7 +1590,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </thead>
                     <tbody className="bg-white">
                       {weightRecordHistory.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
                           <td className="px-3 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                             {rec.no}
                           </td>
@@ -1603,7 +1603,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           <td className="px-3 py-2 border-r border-slate-300 font-semibold text-slate-800">
                             {rec.change}
                           </td>
-                          <td className="px-3 py-2 font-semibold text-emerald-700">
+                          <td className="px-3 py-2 font-semibold text-black">
                             {rec.dailyGain}
                           </td>
                         </tr>
@@ -1654,7 +1654,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 </thead>
                 <tbody className="bg-white">
                   {goatHealthRecords.map((rec, idx) => (
-                    <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                    <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
                       <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                         {rec.no}
                       </td>
@@ -1733,7 +1733,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </thead>
                     <tbody className="bg-white">
                       {goatBreedingRecords.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
                           <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                             {rec.no}
                           </td>
@@ -1748,7 +1748,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                               <button
                                 type="button"
                                 onClick={() => onSelectGoatByTag(rec.partnerTag)}
-                                className="text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                className="text-black hover:underline inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <span>{rec.partnerTag}</span>
                                 <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -1812,14 +1812,14 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </thead>
                     <tbody className="bg-white">
                       {allOffspringList.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
                           <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                             {rec.no}
                           </td>
                           <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
                             {rec.date}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-emerald-800">
+                          <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-black">
                             {onSelectGoatByTag ? (
                               <button
                                 type="button"
@@ -1850,7 +1850,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                             {rec.birthWeight}
                           </td>
                           <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-black border border-emerald-200">
                               {rec.status}
                             </span>
                           </td>
@@ -1899,7 +1899,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   </thead>
                   <tbody className="bg-white">
                     {goatMilkRecords.map((m, idx) => (
-                      <tr key={m.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-emerald-50/50`}>
+                      <tr key={m.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
                         <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
                           {m.no}
                         </td>
@@ -1912,7 +1912,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         <td className="px-3 py-2 border-r border-slate-300">
                           {m.evening}
                         </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-bold text-emerald-700">
+                        <td className="px-3 py-2 border-r border-slate-300 font-bold text-black">
                           {m.total}
                         </td>
                         <td className="px-3 py-2 text-slate-600">
@@ -1945,7 +1945,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   onClose();
                   onOpenAddRecord('health', currentGoat.tag_number);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <Stethoscope className="w-3.5 h-3.5" />
                 <span>Log Health Check</span>
@@ -1956,7 +1956,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <button
                 type="button"
                 onClick={handleQuickFlushingEnroll}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Doe Flushing</span>
@@ -1981,7 +1981,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   onClose();
                   onOpenAddRecord('breeding', currentGoat.tag_number);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <GitMerge className="w-3.5 h-3.5" />
                 <span>Log Mating</span>
@@ -1995,7 +1995,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   onClose();
                   onNavigate('breeding_estimator', 'pregnancy_kidding');
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <Baby className="w-3.5 h-3.5" />
                 <span>Record Birth</span>
@@ -2009,7 +2009,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   onClose();
                   onOpenAddRecord('milk', currentGoat.tag_number);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <Milk className="w-3.5 h-3.5" />
                 <span>Log Milk</span>
@@ -2023,7 +2023,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   onClose();
                   onOpenAddRecord('sale', currentGoat.tag_number);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100/70 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs"
               >
                 <DollarSign className="w-3.5 h-3.5" />
                 <span>Record Sale</span>

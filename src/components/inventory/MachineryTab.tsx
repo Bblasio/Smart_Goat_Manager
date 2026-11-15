@@ -182,7 +182,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
               className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                 isBatchMode
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               {isBatchMode ? 'Cancel Selection' : 'Batch Select'}

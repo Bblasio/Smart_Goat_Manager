@@ -61,7 +61,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               role="status"
               className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg backdrop-blur-md transition-all transform animate-in slide-in-from-bottom-3 duration-200 ${
                 isSuccess
-                  ? 'bg-emerald-950/90 text-emerald-100 border-emerald-700/80'
+                  ? 'bg-emerald-950/90 text-emerald-100 border-white'
                   : isError
                   ? 'bg-rose-950/90 text-rose-100 border-rose-700/80'
                   : isWarning

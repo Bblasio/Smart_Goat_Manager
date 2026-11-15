@@ -113,7 +113,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
   });
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden border border-emerald-700/60 dark:border-emerald-600/40 shadow-2xl bg-[#03261E] min-h-[220px] sm:min-h-[260px] md:min-h-[290px] flex items-center">
+    <div className="relative w-full rounded-3xl overflow-hidden border border-white dark:border-stone-800 shadow-2xl bg-[#03261E] min-h-[220px] sm:min-h-[260px] md:min-h-[290px] flex items-center">
       {/* Background Hero Isle of Man / Pasture Goats Panorama */}
       <img
         src="/images/goat_farm_panorama.jpg"
@@ -178,7 +178,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
 
         {/* Right Side: Floating Frosted Weather Capsule */}
         <div className="self-start md:self-center shrink-0">
-          <div className="flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-emerald-400/50 shadow-xl text-white transition-all">
+          <div className="flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/15 shadow-xl text-white transition-all">
             {/* Weather icon */}
             <div className="text-amber-300">
               {weather.iconType === 'sun' && <Sun className="w-7 h-7 animate-pulse" />}
@@ -188,7 +188,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             </div>
 
             {/* Temperature & Condition */}
-            <div className="pr-3 border-r border-emerald-700/70">
+            <div className="pr-3 border-r border-white">
               <div className="text-xl sm:text-2xl font-bold font-mono leading-none">
                 {weather.temp}°C
               </div>

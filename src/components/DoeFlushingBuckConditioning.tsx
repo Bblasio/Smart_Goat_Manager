@@ -572,14 +572,14 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
         {/* ========================================================================= */}
         {/* SECTION 1: DOE FLUSHING                                                   */}
         {/* ========================================================================= */}
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4 w-full min-w-0">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4 w-full min-w-0">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white dark:border-stone-800">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600" />
                 <span>Doe Flushing</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-white dark:border-stone-800">
                   {activeFlushingDoes.length}
                 </span>
               </h3>
@@ -605,11 +605,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 value={doeSearchQuery}
                 onChange={e => setDoeSearchQuery(e.target.value)}
                 placeholder="Search tag or diet..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/30 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/30 dark:bg-emerald-950/30 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 p-1 rounded-xl text-xs font-semibold">
+            <div className="flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800 p-1 rounded-xl text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setDoeStatusFilter('ALL')}
@@ -650,7 +650,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           {/* Doe Records List */}
           <div className="space-y-3 w-full min-w-0">
             {filteredDoeRecords.length === 0 ? (
-              <div className="py-10 text-center rounded-xl border border-dashed border-emerald-200 dark:border-emerald-800/60 p-6 space-y-2">
+              <div className="py-10 text-center rounded-xl border border-dashed border-white dark:border-stone-800 p-6 space-y-2">
                 <Sparkles className="w-8 h-8 text-emerald-300 dark:text-emerald-700 mx-auto" />
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No flushing records found
@@ -668,7 +668,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 return (
                   <div
                     key={record.id}
-                    className="rounded-xl border border-emerald-200/75 dark:border-emerald-800/50 bg-white dark:bg-emerald-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                    className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-emerald-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
                     {/* Top Row: Tag, Group badge, Age, Status, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -696,7 +696,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           </span>
 
                           {isPassed ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-white dark:bg-emerald-950 dark:text-emerald-300">
                               <CheckCircle2 className="w-3 h-3" />
                               Passed Conditioning
                             </span>
@@ -736,7 +736,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     </div>
 
                     {/* Timeline & Progress Bar */}
-                    <div className="space-y-1.5 bg-emerald-50/50 dark:bg-emerald-950/30 p-2.5 rounded-xl border border-emerald-100 dark:border-emerald-800/40">
+                    <div className="space-y-1.5 bg-emerald-50/50 dark:bg-emerald-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-stone-400" />
@@ -788,14 +788,14 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
         {/* ========================================================================= */}
         {/* SECTION 2: BUCK CONDITIONING                                              */}
         {/* ========================================================================= */}
-        <div className="bg-white dark:bg-[#131F1A] border border-teal-200/85 dark:border-teal-800/60 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4 w-full min-w-0">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4 w-full min-w-0">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-teal-100 dark:border-teal-800/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white dark:border-stone-800">
             <div>
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <Activity className="w-5 h-5 text-teal-600" />
                 <span>Buck Conditioning</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold border border-white dark:border-stone-800">
                   {(buckRecords || []).length}
                 </span>
               </h3>
@@ -821,11 +821,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 value={buckSearchQuery}
                 onChange={e => setBuckSearchQuery(e.target.value)}
                 placeholder="Search tag or notes..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-teal-50/30 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-800/60 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-teal-50/30 dark:bg-teal-950/30 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200/60 dark:border-teal-800/40 p-1 rounded-xl text-xs font-semibold">
+            <div className="flex items-center gap-1 bg-teal-50/70 dark:bg-teal-950/40 border border-white dark:border-stone-800 p-1 rounded-xl text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setBuckStatusFilter('ALL')}
@@ -866,7 +866,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
           {/* Buck Records List */}
           <div className="space-y-3 w-full min-w-0">
             {filteredBuckRecords.length === 0 ? (
-              <div className="py-10 text-center rounded-xl border border-dashed border-teal-200 dark:border-teal-800/60 p-6 space-y-2">
+              <div className="py-10 text-center rounded-xl border border-dashed border-white dark:border-stone-800 p-6 space-y-2">
                 <Activity className="w-8 h-8 text-teal-300 dark:text-teal-700 mx-auto" />
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No buck conditioning records found
@@ -885,7 +885,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 return (
                   <div
                     key={record.id}
-                    className="rounded-xl border border-teal-200/75 dark:border-teal-800/50 bg-white dark:bg-teal-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                    className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-teal-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
                   >
                     {/* Top Row: Tag, Group badge, Age, Readiness, Actions */}
                     <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -913,11 +913,11 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                           </span>
 
                           {isMovedToMating ? (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-white dark:bg-emerald-950 dark:text-emerald-300">
                               Moved to Mating
                             </span>
                           ) : isPassed ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-950 dark:text-teal-300">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-white dark:bg-teal-950 dark:text-teal-300">
                               <CheckCircle2 className="w-3 h-3" />
                               Passed Conditioning
                             </span>
@@ -927,7 +927,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                             </span>
                           )}
 
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-50 text-emerald-800 border-white dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-stone-800">
                             Health: {record.health_status}
                           </span>
 
@@ -961,7 +961,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     </div>
 
                     {/* Timeline & Progress Bar */}
-                    <div className="space-y-1.5 bg-teal-50/50 dark:bg-teal-950/30 p-2.5 rounded-xl border border-teal-100 dark:border-teal-800/40">
+                    <div className="space-y-1.5 bg-teal-50/50 dark:bg-teal-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-stone-400" />
@@ -1003,8 +1003,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       {/* ========================================================================= */}
       {isDoeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-emerald-100 dark:border-emerald-800/60 shrink-0">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white dark:border-stone-800 shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-600" />
                 <h4 className="text-sm font-bold text-stone-900 dark:text-white">
@@ -1028,7 +1028,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   </label>
                   {/* Picked automatically once Doe is selected */}
                   {selectedDoeGoatForModal?.group && (
-                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-white dark:border-stone-800">
                       Herd Group: Group {selectedDoeGoatForModal.group}
                     </span>
                   )}
@@ -1038,7 +1038,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   value={doeFormTag}
                   onChange={e => setDoeFormTag(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                 >
                   <option value="">-- Select Doe Tag --</option>
                   {activeDoes.map(d => {
@@ -1062,7 +1062,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     value={doeFormStartDate}
                     onChange={e => setDoeFormStartDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
                 <div>
@@ -1074,7 +1074,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     value={doeFormEndDate}
                     onChange={e => setDoeFormEndDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
               </div>
@@ -1089,7 +1089,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   onChange={e => setDoeFormFeeding(e.target.value)}
                   placeholder="e.g. High-energy concentrate (0.35kg/day)"
                   required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1101,7 +1101,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   <select
                     value={doeFormCondition}
                     onChange={e => setDoeFormCondition(e.target.value as DoeBodyCondition)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                   >
                     <option value="Under">Under (BCS &lt; 2.5)</option>
                     <option value="Moderate">Moderate (BCS 2.5–3.0)</option>
@@ -1115,7 +1115,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   <select
                     value={doeFormStatus}
                     onChange={e => setDoeFormStatus(e.target.value as DoeFlushingStatus)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                   >
                     <option value="Ongoing">Ongoing</option>
                     <option value="Complete">Complete</option>
@@ -1132,7 +1132,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   value={doeFormNotes}
                   onChange={e => setDoeFormNotes(e.target.value)}
                   placeholder="Observation notes..."
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1162,8 +1162,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       {/* ========================================================================= */}
       {isBuckModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-emerald-100 dark:border-emerald-800/60 shrink-0">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white dark:border-stone-800 shrink-0">
               <div className="flex items-center gap-2">
                 <Activity className="w-4 h-4 text-teal-600" />
                 <h4 className="text-sm font-bold text-stone-900 dark:text-white">
@@ -1187,7 +1187,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   </label>
                   {/* Picked automatically once Buck is selected */}
                   {selectedBuckGoatForModal?.group && (
-                    <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+                    <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded border border-white dark:border-stone-800">
                       Herd Group: Group {selectedBuckGoatForModal.group}
                     </span>
                   )}
@@ -1197,7 +1197,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   value={buckFormTag}
                   onChange={e => setBuckFormTag(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                 >
                   <option value="">-- Select Buck Tag --</option>
                   {activeBucks.map(b => {
@@ -1221,7 +1221,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     value={buckFormStartDate}
                     onChange={e => setBuckFormStartDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
                 <div>
@@ -1233,7 +1233,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                     value={buckFormEndDate}
                     onChange={e => setBuckFormEndDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56] font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
               </div>
@@ -1246,7 +1246,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   <select
                     value={buckFormCondition}
                     onChange={e => setBuckFormCondition(e.target.value as BuckBodyCondition)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                   >
                     <option value="Under">Under (BCS &lt; 3.0)</option>
                     <option value="Good">Good (BCS 3.0–3.5)</option>
@@ -1260,7 +1260,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   <select
                     value={buckFormHealth}
                     onChange={e => setBuckFormHealth(e.target.value as BuckHealthStatus)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                   >
                     <option value="Healthy">Healthy</option>
                     <option value="Under observation">Under observation</option>
@@ -1276,7 +1276,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                 <select
                   value={buckFormReadiness}
                   onChange={e => setBuckFormReadiness(e.target.value as BuckBreedingReadiness)}
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                 >
                   <option value="Conditioning">Conditioning</option>
                   <option value="Ready">Ready</option>
@@ -1292,7 +1292,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                   value={buckFormNotes}
                   onChange={e => setBuckFormNotes(e.target.value)}
                   placeholder="Observation notes..."
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-xs bg-white dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 

@@ -403,9 +403,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderYouAndFarmSection = () => (
     <section
       id="section-you-and-farm"
-      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-5 sm:p-6 shadow-2xs space-y-5"
+      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-5"
     >
-      <div className="border-b border-emerald-100 dark:border-emerald-800/50 pb-3">
+      <div className="border-b border-white dark:border-stone-800 pb-3">
         <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <User className="w-5 h-5 text-emerald-600" />
           <span>Account</span>
@@ -413,14 +413,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Top Profile Card */}
-      <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/45 dark:bg-emerald-950/30 p-4 sm:p-5 flex items-center justify-between gap-4">
+      <div className="rounded-2xl border border-white dark:border-stone-800 bg-emerald-50/45 dark:bg-emerald-950/30 p-4 sm:p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="relative shrink-0">
             {user?.logo_url ? (
               <img
                 src={user.logo_url}
                 alt={displayFarmName}
-                className="w-12 h-12 rounded-2xl object-cover shadow-xs ring-2 ring-white dark:ring-stone-900 border border-emerald-500/40"
+                className="w-12 h-12 rounded-2xl object-cover shadow-xs ring-2 ring-white dark:ring-stone-900 border border-white"
               />
             ) : (
               <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-white font-bold flex items-center justify-center text-lg shadow-xs ring-2 ring-white dark:ring-stone-900">
@@ -446,12 +446,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Sub-rows under Profile Card */}
-      <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/50 divide-y divide-emerald-100/70 dark:divide-emerald-900/40 overflow-hidden">
+      <div className="rounded-xl border border-white dark:border-stone-800 divide-y divide-white dark:divide-stone-800 overflow-hidden">
         {/* Manage Farm Profile Details */}
         <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] flex items-center justify-center shrink-0 overflow-hidden border border-[#C3E6D6] dark:border-[#085041]">
+              <div className="w-10 h-10 rounded-xl bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] flex items-center justify-center shrink-0 overflow-hidden border border-white dark:border-stone-800">
                 {user?.logo_url ? (
                   <img src={user.logo_url} alt={displayFarmName} className="w-full h-full object-cover" />
                 ) : (
@@ -550,7 +550,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         setLogoUploadError(null);
                       }}
                       placeholder="https://example.com/farm-logo.png"
-                      className="w-full px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      className="w-full px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs focus:ring-2 focus:ring-stone-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -582,7 +582,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         }}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition-all ${
                           logoUrlVal === preset.url
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold ring-1 ring-emerald-500/30'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-white text-emerald-800 dark:text-emerald-200 font-bold ring-1 ring-stone-400/30'
                             : 'bg-white dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300'
                         }`}
                       >
@@ -607,7 +607,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="text"
                     value={farmNameVal}
                     onChange={e => setFarmNameVal(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -620,7 +620,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="text"
                     value={ownerNameVal}
                     onChange={e => setOwnerNameVal(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -635,7 +635,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onChange={e => setCountryVal(e.target.value)}
                     placeholder="e.g. Kenya, Uganda, Tanzania, USA"
                     list="datalist-settings-countries"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-medium"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none font-medium"
                     required
                   />
                   <datalist id="datalist-settings-countries">
@@ -663,7 +663,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onChange={e => setCountyVal(e.target.value)}
                     placeholder="e.g. Kiambu, Nakuru, Nairobi, Meru"
                     list="datalist-settings-counties"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-medium"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none font-medium"
                     required
                   />
                   <datalist id="datalist-settings-counties">
@@ -692,7 +692,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={phoneVal}
                     onChange={e => setPhoneVal(e.target.value)}
                     placeholder="e.g. +254 712 345 678"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                   />
                 </div>
 
@@ -705,7 +705,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={primaryBreedVal}
                     onChange={e => setPrimaryBreedVal(e.target.value)}
                     placeholder="e.g. Boer, Dairy Galla, Saanen"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                   />
                 </div>
 
@@ -718,7 +718,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={farmSizeVal}
                     onChange={e => setFarmSizeVal(e.target.value)}
                     placeholder="e.g. 10 Acres"
-                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -731,7 +731,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={bioVal}
                   onChange={e => setBioVal(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none text-xs"
                 />
               </div>
 
@@ -756,7 +756,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
 
           {profileSuccessMsg && (
-            <div className="mt-3 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
+            <div className="mt-3 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-600" />
               <span>{profileSuccessMsg}</span>
             </div>
@@ -766,7 +766,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Row 3: Farm Account */}
         <div className="p-3.5 sm:p-4 bg-white dark:bg-[#131F1A] flex items-center justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-white dark:border-stone-800">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
@@ -787,9 +787,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderNotificationsSection = () => (
     <section
       id="section-notifications"
-      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-5 sm:p-6 shadow-2xs space-y-4"
+      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-4"
     >
-      <div className="border-b border-emerald-100 dark:border-emerald-800/50 pb-3">
+      <div className="border-b border-white dark:border-stone-800 pb-3">
         <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <Bell className="w-5 h-5 text-amber-600" />
           <span>Notifications &amp; Sound</span>
@@ -917,9 +917,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderUnitsSection = () => (
     <section
       id="section-units"
-      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-5 sm:p-6 shadow-2xs space-y-5"
+      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-5"
     >
-      <div className="border-b border-emerald-100 dark:border-emerald-800/50 pb-3">
+      <div className="border-b border-white dark:border-stone-800 pb-3">
         <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <Sliders className="w-5 h-5 text-teal-600" />
           <span>Units</span>
@@ -944,7 +944,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={() => handleSetCurrency(cur)}
                 className={`py-2 px-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                   currency === cur
-                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                    ? 'border-transparent bg-emerald-600 text-white shadow-xs'
                     : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:border-stone-300'
                 }`}
               >
@@ -973,7 +973,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={() => handleSetWeightUnit(w.val)}
                 className={`py-2 px-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                   weightUnit === w.val
-                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                    ? 'border-transparent bg-emerald-600 text-white shadow-xs'
                     : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:border-stone-300'
                 }`}
               >
@@ -985,7 +985,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       </div>
 
-      <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/40 text-xs text-teal-900 dark:text-teal-200 flex items-center gap-2">
+      <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-white dark:border-stone-800 text-xs text-teal-900 dark:text-teal-200 flex items-center gap-2">
         <Check className="w-4 h-4 text-teal-600 shrink-0" />
         <span>
           Current Active System Units: <strong>{currency}</strong> (Currency) • <strong>{weightUnit}</strong> (Weight). Any changes update all displays in real time.
@@ -998,16 +998,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderAboutSection = () => (
     <section
       id="section-about"
-      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-5 sm:p-6 shadow-2xs space-y-4"
+      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-4"
     >
-      <div className="border-b border-emerald-100 dark:border-emerald-800/50 pb-3">
+      <div className="border-b border-white dark:border-stone-800 pb-3">
         <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <Info className="w-5 h-5 text-emerald-600" />
           <span>About</span>
         </h2>
       </div>
 
-      <div className="flex items-center gap-4 p-4 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/30 border border-emerald-200/75 dark:border-emerald-800/50">
+      <div className="flex items-center gap-4 p-4 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/30 border border-white dark:border-stone-800">
         <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xl shadow-xs shrink-0">
           🐐
         </div>
@@ -1029,9 +1029,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderLogoutSection = () => (
     <section
       id="section-logout"
-      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-5 sm:p-6 shadow-2xs space-y-5"
+      className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-5"
     >
-      <div className="border-b border-emerald-100 dark:border-emerald-800/50 pb-3">
+      <div className="border-b border-white dark:border-stone-800 pb-3">
         <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <LogOut className="w-5 h-5 text-rose-600" />
           <span>Logout</span>
@@ -1128,10 +1128,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ========================================================= */}
       <div className="hidden lg:block">
         {/* Desktop Sticky Header Bar */}
-        <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0D1613]/95 backdrop-blur-md border-b border-emerald-200/85 dark:border-emerald-800/60 transition-colors">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0D1613]/95 backdrop-blur-md border-b border-white dark:border-stone-800 transition-colors">
           <div className="w-full px-3.5 sm:px-5 lg:px-6 py-3.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
+              <div className="w-9 h-9 rounded-xl bg-emerald-600/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-white dark:border-stone-800">
                 <Settings className="w-5 h-5" />
               </div>
               <div>
@@ -1154,7 +1154,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="Search settings"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-stone-50/80 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:bg-white dark:focus:bg-stone-900 transition-all"
+                className="w-full pl-10 pr-9 py-2 rounded-full border border-stone-300 dark:border-stone-700 bg-stone-50/80 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 placeholder-stone-500 dark:placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/40 focus:bg-white dark:focus:bg-stone-900 transition-all"
               />
               {searchQuery && (
                 <button
@@ -1175,7 +1175,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Desktop Left Nav Column */}
             <nav
               aria-label="Settings Categories"
-              className="w-full lg:w-72 lg:shrink-0 space-y-1 bg-white dark:bg-[#131F1A] p-3.5 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs sticky top-20"
+              className="w-full lg:w-72 lg:shrink-0 space-y-1 bg-white dark:bg-[#131F1A] p-3.5 rounded-2xl border border-white dark:border-stone-800 shadow-2xs sticky top-20"
             >
               {navItems.map(item => {
                 const Icon = item.icon;
@@ -1191,7 +1191,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     }}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
                       isActive
-                        ? 'bg-emerald-600/12 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-bold border-l-4 border-emerald-600 pl-2.5'
+                        ? 'bg-emerald-600/12 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-bold border-l-4 border-black dark:border-l-4 dark:border-white pl-2.5'
                         : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-black dark:hover:text-white'
                     }`}
                   >
@@ -1262,7 +1262,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   placeholder="Search settings"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-2xs"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 text-xs focus:ring-2 focus:ring-stone-400 focus:outline-none shadow-2xs"
                 />
                 {searchQuery && (
                   <button
@@ -1283,13 +1283,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => handleSelectSection('you_and_farm')}
               className={`w-full text-left p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border transition-all shadow-2xs active:scale-[0.99] flex items-center justify-between gap-3 ${
                 lastVisitedSection === 'you_and_farm'
-                  ? 'border-emerald-500/40 ring-1 ring-emerald-500/20'
-                  : 'border-emerald-200/85 dark:border-emerald-800/60'
+                  ? 'border-white ring-1 ring-stone-400/20'
+                  : 'border-white dark:border-stone-800'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="w-11 h-11 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-base shadow-xs ring-2 ring-emerald-100 dark:ring-emerald-950">
+                  <div className="w-11 h-11 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-base shadow-xs ring-2 ring-stone-300 dark:ring-stone-700">
                     {displayOwnerName.charAt(0).toUpperCase()}
                   </div>
                   <span
@@ -1324,7 +1324,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 px-1">
                 Preferences
               </div>
-              <div className="rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 divide-y divide-emerald-100/70 dark:divide-emerald-900/40 shadow-2xs overflow-hidden">
+              <div className="rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 divide-y divide-white dark:divide-stone-800 shadow-2xs overflow-hidden">
                 {filteredNavItems
                   .filter(item => item.group === 'preferences')
                   .map(item => {
@@ -1374,7 +1374,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 px-1">
                 System &amp; About
               </div>
-              <div className="rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 divide-y divide-emerald-100/70 dark:divide-emerald-900/40 shadow-2xs overflow-hidden">
+              <div className="rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 divide-y divide-white dark:divide-stone-800 shadow-2xs overflow-hidden">
                 {filteredNavItems
                   .filter(item => item.group === 'system')
                   .map(item => {
@@ -1428,7 +1428,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           /* ===================================================== */
           <div className="mobile-settings-slide">
             {/* Screen 2 Top Drill-Down Bar with Back Button */}
-            <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D1613]/95 backdrop-blur-md border-b border-emerald-200/85 dark:border-emerald-800/60 px-4 py-2.5 flex items-center justify-between">
+            <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D1613]/95 backdrop-blur-md border-b border-white dark:border-stone-800 px-4 py-2.5 flex items-center justify-between">
               <button
                 type="button"
                 id="btn-mobile-back-to-settings"

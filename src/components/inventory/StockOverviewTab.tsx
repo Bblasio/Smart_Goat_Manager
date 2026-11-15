@@ -88,7 +88,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
       {/* 4 Primary Stock KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {/* KPI 1: Total Stock Items */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Stock Items</span>
           </div>
@@ -104,7 +104,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         <div className={`p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border shadow-2xs transition-all ${
           totalLowStockCount > 0
             ? 'border-amber-400 dark:border-amber-600/80 bg-amber-50/20 dark:bg-amber-950/10'
-            : 'border-emerald-200/80 dark:border-emerald-800/50'
+            : 'border-white dark:border-stone-800'
         }`}>
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Low-Stock Alerts</span>
@@ -123,7 +123,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         </div>
 
         {/* KPI 3: Stock Valuation */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Total Stock Value</span>
           </div>
@@ -136,7 +136,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         </div>
 
         {/* KPI 4: Machinery Condition */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all">
           <div className="text-stone-500 dark:text-stone-400">
             <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Machinery &amp; Tools</span>
           </div>
@@ -207,7 +207,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockFeeds.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                    : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                 }`}>
                   {lowStockFeeds.length > 0 ? `${lowStockFeeds.length} Low` : 'Healthy'}
                 </span>
@@ -261,11 +261,11 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           {/* 2. Machinery & Equipment */}
           <div
             onClick={() => onNavigateTab('machinery')}
-            className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 overflow-hidden shadow-2xs hover:shadow-xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between cursor-pointer group"
+            className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 overflow-hidden shadow-2xs hover:shadow-xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between cursor-pointer group"
           >
             <div>
               {/* Photo Banner */}
-              <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40">
+              <div className="w-full h-28 sm:h-32 bg-emerald-50/45 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-white dark:border-stone-800">
                 {firstMachPhoto ? (
                   <img
                     src={firstMachPhoto}
@@ -291,7 +291,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   maintenanceMachinery.length > 0
                     ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
-                    : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                 }`}>
                   {maintenanceMachinery.length > 0 ? `${maintenanceMachinery.length} Service` : 'Operational'}
                 </span>
@@ -375,7 +375,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockInputs.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                    : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                 }`}>
                   {lowStockInputs.length > 0 ? `${lowStockInputs.length} Low` : 'In Stock'}
                 </span>
@@ -459,7 +459,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockFodder.length > 0
                     ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                    : 'bg-teal-50/95 text-teal-700 border-teal-200 dark:bg-teal-950/90 dark:text-teal-300 dark:border-teal-800'
+                    : 'bg-teal-50/95 text-teal-700 border-white dark:bg-teal-950/90 dark:text-teal-300 dark:border-stone-800'
                 }`}>
                   {lowStockFodder.length > 0 ? 'Low Reserve' : 'Available'}
                 </span>
@@ -542,7 +542,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                   lowStockMeds.length > 0
                     ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
-                    : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                 }`}>
                   {lowStockMeds.length > 0 ? `${lowStockMeds.length} Low` : 'Optimal'}
                 </span>
@@ -598,7 +598,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
       {/* Critical Stock Alerts and Recent Movements Dual Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Critical Low-Stock Alerts */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-bold text-stone-900 dark:text-white">
               Low-Stock Attention Required ({totalLowStockCount})
@@ -606,7 +606,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
           </div>
 
           {totalLowStockCount === 0 ? (
-            <div className="p-6 text-center rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-800/40">
+            <div className="p-6 text-center rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
               <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
               <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                 All Stockpiles Are Above Thresholds
@@ -622,7 +622,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
                 return (
                   <div key={f.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/40 overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-white dark:border-stone-800 overflow-hidden shrink-0 flex items-center justify-center">
                         {photo ? (
                           <img
                             src={photo}
@@ -789,7 +789,7 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
         </div>
 
         {/* Right: Inventory Category Breakdown & Valuation */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-bold text-stone-900 dark:text-white">
               Inventory Asset Valuation

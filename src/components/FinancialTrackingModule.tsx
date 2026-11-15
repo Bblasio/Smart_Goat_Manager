@@ -484,7 +484,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const getCategoryBadge = (category: string, type: 'revenue' | 'expense') => {
     if (type === 'revenue') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border border-white dark:border-stone-800">
           <ArrowUpRight className="w-3 h-3 text-black dark:text-white" />
           Revenue: {category}
         </span>
@@ -540,7 +540,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     <div className="space-y-6">
       {/* Toast Notification */}
       {successToast && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-semibold shadow-xs animate-fade-in">
+        <div className="p-3.5 bg-emerald-50 border border-white rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-semibold shadow-xs animate-fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{successToast}</span>
         </div>
@@ -610,7 +610,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     netSalesProfitLoss >= 0
-                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
                   }`}
                 >
@@ -753,7 +753,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     netProfit >= 0
-                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
                   }`}
                 >
@@ -822,9 +822,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       )}
 
       {/* Summary Table with Filtering & Search */}
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
         {/* Table Filter Tabs and Search Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-emerald-100 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-white dark:border-stone-800 bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
           {mode === 'expenses_only' && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
               <button
@@ -887,7 +887,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeFilter === 'all'
                     ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-emerald-200/70 dark:border-emerald-800/50 hover:bg-stone-100 dark:hover:bg-stone-700'
+                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700'
                 }`}
               >
                 All Logs ({unifiedLedger.length})
@@ -934,7 +934,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   ? 'Search expenses by title, receipt...'
                   : 'Search description, buyer...'
               }
-              className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#0F6E56]"
+              className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
             />
           </div>
         </div>
@@ -1050,7 +1050,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         {/* Tablet and Desktop Table */}
         <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto relative">
           <table className="w-full text-left text-sm record-table-grid min-w-[700px]">
-            <thead className="sticky top-0 z-20 select-none text-xs font-bold uppercase tracking-wider border-b bg-[#0F6E56] text-white border-[#0B5643]">
+            <thead className="sticky top-0 z-20 select-none text-xs font-bold uppercase tracking-wider bg-[#0F6E56] text-white">
               <tr>
                 <th className="px-4 py-3 sticky left-0 z-30 min-w-[110px] bg-[#0F6E56] text-white font-bold">Date</th>
                 {mode !== 'sales_only' && (
@@ -1180,7 +1180,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             </tbody>
             {/* Table Footer Totals */}
             {filteredLedger.length > 0 && (
-              <tfoot className="bg-emerald-50/60 dark:bg-emerald-950/50 font-semibold text-xs border-t border-emerald-200/80 dark:border-emerald-800">
+              <tfoot className="bg-emerald-50/60 dark:bg-emerald-950/50 font-semibold text-xs border-t border-white dark:border-stone-800">
                 {mode === 'sales_only' ? (
                   <tr>
                     <td colSpan={3} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
@@ -1251,7 +1251,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           id="modal-log-expense"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
-          <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-emerald-200/90 dark:border-emerald-800/60 animate-scale-in">
+          <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-white dark:border-stone-800 animate-scale-in">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -1280,7 +1280,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   id="select-expense-category"
                   value={expCategory}
                   onChange={e => setExpCategory(e.target.value as ExpenseCategory)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                 >
                   <option value="Feed">🌾 Feed & Forage</option>
                   <option value="Vet">⚕️ Veterinary & Health</option>
@@ -1301,7 +1301,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   value={expTitle}
                   onChange={e => setExpTitle(e.target.value)}
                   placeholder="e.g. Dairy Meal 10 bags, CCPP Vaccines, Mineral Salt"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1318,7 +1318,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     value={expAmount}
                     onChange={e => setExpAmount(e.target.value)}
                     placeholder="e.g. 14500"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1332,7 +1332,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     required
                     value={expDate}
                     onChange={e => setExpDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1347,7 +1347,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   value={expReceipt}
                   onChange={e => setExpReceipt(e.target.value)}
                   placeholder="e.g. REC-8921 or VET-440"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1361,7 +1361,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   value={expNotes}
                   onChange={e => setExpNotes(e.target.value)}
                   placeholder="e.g. Purchased from Nakuru Millers, supplier delivery included"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1444,7 +1444,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         setRevGoatId(e.target.value);
                         setRevError(null);
                       }}
-                      className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     >
                       <option value="">-- Choose Goat from Herd --</option>
                       {goats.map(g => (
@@ -1466,7 +1466,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         setRevGoatId(e.target.value);
                         setRevError(null);
                       }}
-                      className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                      className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     />
 
                     {revGoatId && (() => {
@@ -1478,7 +1478,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       );
                       if (!sel) return null;
                       return (
-                        <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
+                        <div className="mt-2 p-2.5 bg-emerald-50 border border-white rounded-xl text-xs text-emerald-900 flex items-center justify-between">
                           <span className="font-semibold">
                             {sel.tag_number} {sel.name ? `• ${sel.name}` : ''} • {sel.breed}
                           </span>
@@ -1503,7 +1503,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   value={revBuyer}
                   onChange={e => setRevBuyer(e.target.value)}
                   placeholder="e.g. David Mwangi or Rift Valley Livestock"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1520,7 +1520,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     value={revPrice}
                     onChange={e => setRevPrice(e.target.value)}
                     placeholder="e.g. 28000"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1534,7 +1534,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     required
                     value={revDate}
                     onChange={e => setRevDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>

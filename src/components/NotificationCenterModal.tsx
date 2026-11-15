@@ -216,7 +216,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       onClick={onClose}
     >
       <div
-        className="relative bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-fade-in text-gray-900 dark:text-gray-100"
+        className="relative bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-fade-in text-gray-900 dark:text-gray-100"
         onClick={e => e.stopPropagation()}
       >
         {/* Header matching screenshot */}
@@ -226,7 +226,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             <div className="w-12 h-12 rounded-xl bg-[#0e382c] text-white flex items-center justify-center shrink-0 shadow-xs relative">
               <Bell className="w-6 h-6 stroke-[2]" />
               {filteredAlerts.length > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0e382c]" />
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-stone-400" />
               )}
             </div>
             <div>
@@ -255,7 +255,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Allow Notification Push Banner: Prompt user once for the first time */}
         {!hasPromptedPermission && permissionStatus === 'default' && typeof window !== 'undefined' && 'Notification' in window && (
-          <div className="mx-5 sm:mx-6 mb-3 p-3 bg-[#e6f3eb] dark:bg-[#072e20] border border-[#0e382c]/20 dark:border-emerald-800 rounded-xl flex items-center justify-between gap-3">
+          <div className="mx-5 sm:mx-6 mb-3 p-3 bg-[#e6f3eb] dark:bg-[#072e20] border border-white dark:border-stone-800 rounded-xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Bell className="w-4 h-4 text-[#0e382c] dark:text-emerald-400 shrink-0" />
               <p className="text-xs text-gray-800 dark:text-gray-200 font-medium truncate sm:whitespace-normal">
@@ -285,7 +285,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 onClick={() => setActiveFilter(tab)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#0e382c] text-white shadow-xs ring-2 ring-emerald-500/40'
+                    ? 'bg-[#0e382c] text-white shadow-xs ring-2 ring-stone-400/40'
                     : 'bg-[#0e382c]/85 hover:bg-[#0e382c] text-white/95'
                 }`}
               >

@@ -775,8 +775,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                           isFodderBatchMode
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-white text-emerald-700 dark:text-emerald-300'
+                            : 'border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                         }`}
                       >
                         <CheckSquare className="w-3.5 h-3.5" />
@@ -868,8 +868,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                           isFeedBatchMode
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                            : 'border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-white text-emerald-700 dark:text-emerald-300'
+                            : 'border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
                         }`}
                       >
                         <CheckSquare className="w-3.5 h-3.5" />
@@ -886,7 +886,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                               setSelectedFeedIds(filteredFeeds.map(f => f.id));
                             }
                           }}
-                          className="px-2.5 py-2 text-xs font-medium rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                          className="px-2.5 py-2 text-xs font-medium rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                         >
                           {selectedFeedIds.length === filteredFeeds.length ? 'Deselect All' : 'Select All'}
                         </button>
@@ -1003,7 +1003,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       )}
 
       {/* Search & Category Filter Bar */}
-      <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-4 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-4 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400/70" />
@@ -1019,7 +1019,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               }
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-emerald-50/35 dark:bg-[#0F1B16] border border-emerald-200 dark:border-emerald-800/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F6E56] text-stone-900 dark:text-stone-100"
+              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-emerald-50/35 dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
             />
           </div>
         </div>
@@ -1113,12 +1113,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       ? 'border-rose-300 dark:border-rose-900/60'
                       : isLow
                       ? 'border-amber-300 dark:border-amber-900/60'
-                      : 'border-emerald-200/85 dark:border-emerald-800/60'
+                      : 'border-white dark:border-stone-800'
                   }`}
                 >
                   <div>
                     {/* Top Product Image Stage */}
-                    <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
+                    <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-white dark:border-stone-800 group">
                       {Boolean(item.photo_url || item.image_url) ? (
                         <img
                           src={item.photo_url || item.image_url}
@@ -1146,7 +1146,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                           ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                           : isLow
                           ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                          : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                          : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                       }`}>
                         {isDepleted ? 'Depleted' : isLow ? 'Low Reserve' : 'Available'}
                       </span>
@@ -1199,7 +1199,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       </div>
 
                       {/* Dual mini-stats */}
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-white dark:border-stone-800">
                         <div className="flex items-center gap-1 truncate">
                           <Wheat className="w-3 h-3 text-amber-600 shrink-0" />
                           <span className="text-stone-500 dark:text-stone-400">Cut:</span>
@@ -1221,7 +1221,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   </div>
 
                   {/* Bottom: Action buttons and Three Dots */}
-                  <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
+                  <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-white dark:border-stone-800">
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <button
                         type="button"
@@ -1308,7 +1308,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           </div>
 
           {filteredFodder.length === 0 && (
-            <div className="py-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-emerald-200 dark:border-emerald-800/60 p-8">
+            <div className="py-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-white dark:border-stone-800 p-8">
               <Wheat className="w-10 h-10 mx-auto text-amber-600 dark:text-amber-400" />
               <p className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
                 {fodder.length === 0 ? 'No Forage Records' : 'No Matching Forage Records'}
@@ -1360,12 +1360,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     ? 'border-rose-300 dark:border-rose-900/60'
                     : isLow
                     ? 'border-amber-300 dark:border-amber-900/60'
-                    : 'border-emerald-200/85 dark:border-emerald-800/60'
+                    : 'border-white dark:border-stone-800'
                 }`}
               >
                 <div>
                   {/* Top Product Image Stage */}
-                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
+                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-white dark:border-stone-800 group">
                     {Boolean(feed.photo_url || feed.image_url) ? (
                       <img
                         src={feed.photo_url || feed.image_url}
@@ -1393,7 +1393,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isLow
                         ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                        : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                        : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                     }`}>
                       {isDepleted ? 'Depleted' : isLow ? 'Low Reserve' : 'Available'}
                     </span>
@@ -1446,7 +1446,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </div>
 
                     {/* Dual mini-stats */}
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-white dark:border-stone-800">
                       <div className="flex items-center gap-1 truncate">
                         <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
                         <span className="text-stone-500 dark:text-stone-400">Min:</span>
@@ -1469,7 +1469,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 </div>
 
                 {/* Bottom: Action buttons and Three Dots */}
-                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
+                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-white dark:border-stone-800">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
                       type="button"
@@ -1554,7 +1554,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           })}
 
           {filteredFeeds.length === 0 && (
-            <div className="col-span-full py-16 px-6 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-emerald-200 dark:border-emerald-800/60">
+            <div className="col-span-full py-16 px-6 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-white dark:border-stone-800">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mb-3">
                 <Package className="w-7 h-7" />
               </div>
@@ -1611,12 +1611,12 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     ? 'border-rose-300 dark:border-rose-900/60'
                     : isExpiringSoon || isLow
                     ? 'border-amber-300 dark:border-amber-900/60'
-                    : 'border-emerald-200/85 dark:border-emerald-800/60'
+                    : 'border-white dark:border-stone-800'
                 }`}
               >
                 <div>
                   {/* Top Product Image Stage */}
-                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-emerald-100/70 dark:border-emerald-800/40 group">
+                  <div className="w-full h-28 sm:h-32 bg-emerald-50/35 dark:bg-[#0F1B16] relative overflow-hidden flex items-center justify-center p-1 sm:p-1.5 border-b border-white dark:border-stone-800 group">
                     {Boolean(med.photo_url || med.image_url) ? (
                       <img
                         src={med.photo_url || med.image_url}
@@ -1644,7 +1644,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isExpiringSoon || isLow
                         ? 'bg-amber-50/95 text-amber-700 border-amber-200 dark:bg-amber-950/90 dark:text-amber-300 dark:border-amber-800'
-                        : 'bg-emerald-50/95 text-emerald-700 border-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-emerald-800'
+                        : 'bg-emerald-50/95 text-emerald-700 border-white dark:bg-emerald-950/90 dark:text-emerald-300 dark:border-stone-800'
                     }`}>
                       {isExpired ? 'Expired' : isExpiringSoon ? `Exp in ${daysToExpiry}d` : isLow ? 'Low Stock' : 'Stocked'}
                     </span>
@@ -1676,7 +1676,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </div>
 
                     {/* Dual mini-stats */}
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-emerald-100 dark:border-emerald-800/40">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400 pt-1 border-t border-white dark:border-stone-800">
                       <div className="flex items-center gap-1 truncate">
                         <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
                         <span className="text-stone-500 dark:text-stone-400">Min:</span>
@@ -1703,7 +1703,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                 </div>
 
                 {/* Bottom: Action buttons and Three Dots */}
-                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/40">
+                <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 border-t border-white dark:border-stone-800">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <button
                       type="button"
@@ -1788,7 +1788,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
           })}
 
           {filteredMeds.length === 0 && (
-            <div className="col-span-full py-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-emerald-200 dark:border-emerald-800/60">
+            <div className="col-span-full py-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-dashed border-white dark:border-stone-800">
               <Pill className="w-10 h-10 mx-auto text-emerald-500/70" />
               <p className="mt-2 text-base font-semibold text-stone-700 dark:text-stone-300">
                 No medication records found
@@ -1808,7 +1808,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {activeTab === 'alerts' && (
         <div className="space-y-6">
           {totalAlertsCount === 0 ? (
-            <div className="py-16 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-8 shadow-xs">
+            <div className="py-16 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-8 shadow-xs">
               <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 mx-auto flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
@@ -1868,7 +1868,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
               {/* Low stock meds */}
               {lowStockMeds.length > 0 && (
-                <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-teal-200 dark:border-teal-800/60 p-5 shadow-xs">
+                <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-5 shadow-xs">
                   <div className="flex items-center gap-2 mb-4">
                     <Pill className="w-5 h-5 text-teal-700 dark:text-teal-400" />
                     <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
@@ -1876,7 +1876,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </h3>
                   </div>
 
-                  <div className="divide-y divide-emerald-100 dark:divide-emerald-900/40">
+                  <div className="divide-y divide-white dark:divide-stone-800">
                     {lowStockMeds.map(med => (
                       <div key={med.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
@@ -1948,7 +1948,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Add / Edit Feed Modal */}
       {isAddFeedOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
             {/* Classy Dark Green Header */}
             <div className="bg-[#0e382c] text-white px-5 sm:px-7 py-4 sm:py-5 flex items-start justify-between gap-3">
               <div>
@@ -1990,7 +1990,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       required
                       defaultValue={editingFeed?.name || ''}
                       placeholder="e.g., Alfalfa Hay Bales, Dairy Goat Pellets 16%, Mineral Block"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                     />
                   </div>
 
@@ -2002,7 +2002,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       name="category"
                       required
                       defaultValue={editingFeed?.category || 'Fodder & Hay'}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                     >
                       <option value="Fodder & Hay">Fodder & Hay</option>
                       <option value="Concentrate">Concentrate</option>
@@ -2130,7 +2130,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     <select
                       name="supplier"
                       defaultValue={editingFeed?.supplier || ''}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl font-medium focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl font-medium focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none cursor-pointer"
                     >
                       <option value="">-- Choose Supplier from Suppliers Module --</option>
                       {suppliers.map(s => (
@@ -2193,7 +2193,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               </div>
 
               {/* Modal Footer */}
-              <div className="pt-4 pb-1 border-t border-emerald-100 dark:border-emerald-800/50 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
+              <div className="pt-4 pb-1 border-t border-white dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => setIsAddFeedOpen(false)}
@@ -2216,7 +2216,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Add / Edit Medication Modal */}
       {isAddMedOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
             {/* Modal Header */}
             <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
               <div>
@@ -2258,7 +2258,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       required
                       defaultValue={editingMed?.name || ''}
                       placeholder="e.g., Albendazole 10%, Oxytetracycline 20%, CD/T Vaccine"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                     />
                   </div>
 
@@ -2271,7 +2271,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       id="select-med-category"
                       required
                       defaultValue={editingMed?.category || 'Dewormer'}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                     >
                       {medicationCategories.map(cat => (
                         <option key={cat} value={cat}>
@@ -2455,14 +2455,14 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       rows={2}
                       defaultValue={editingMed?.notes || ''}
                       placeholder="e.g., 1ml per 10kg body weight subcutaneously; repeat in 21 days."
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none transition-all resize-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Modal Actions Footer */}
-              <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
+              <div className="pt-4 border-t border-white dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => setIsAddMedOpen(false)}
@@ -2485,8 +2485,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Quick Usage / Administer Modal */}
       {usageItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <h2 className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                 <ArrowDownRight className="w-5 h-5 text-rose-500" />
                 <span>Log {usageItem.type === 'feed' ? 'Feed Consumption' : 'Dose Administration'}</span>
@@ -2593,8 +2593,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Quick Restock Modal */}
       {restockItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <h2 className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                 <ArrowUpRight className="w-5 h-5 text-emerald-600" />
                 <span>Restock {restockItem.item.name}</span>
@@ -2684,7 +2684,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Delete Item Confirmation Modal */}
       {deleteConfirmItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -2734,7 +2734,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Add / Edit Fodder Modal */}
       {isAddFodderOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-150">
             {/* Classy Dark Green Header */}
             <div className="bg-[#0e382c] text-white px-5 sm:px-7 py-4 sm:py-5 flex items-start justify-between gap-3">
               <div>
@@ -2779,7 +2779,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       required
                       defaultValue={editingFodder?.name || ''}
                       placeholder="e.g., Super Napier, Boma Rhodes, Maize Fodder"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                     />
                   </div>
 
@@ -2791,7 +2791,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       name="fodder_type"
                       required
                       defaultValue={editingFodder?.fodder_type || 'Napier'}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                     >
                       <option value="Napier">Napier</option>
                       <option value="Fresh grass">Fresh grass</option>
@@ -2816,7 +2816,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       name="growth_stage"
                       required
                       defaultValue={editingFodder?.growth_stage || 'Harvested & Stored'}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-850 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-850 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                     >
                       <option value="Growing / Vegetative">Growing / Vegetative</option>
                       <option value="Ready for Harvest">Ready for Harvest</option>
@@ -2834,7 +2834,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       name="plot_source"
                       defaultValue={editingFodder?.plot_source || editingFodder?.field_source || ''}
                       placeholder="e.g., Plot A – River Paddock"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                     />
                   </div>
                 </div>
@@ -3063,7 +3063,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               </div>
 
               {/* Modal Footer */}
-              <div className="pt-4 pb-1 border-t border-emerald-100 dark:border-emerald-800/50 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
+              <div className="pt-4 pb-1 border-t border-white dark:border-stone-800 flex items-center justify-end gap-3 sticky bottom-0 bg-white/95 dark:bg-[#131F1A]/95 backdrop-blur-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -3089,8 +3089,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Quick Harvest Fodder Modal */}
       {harvestFodderItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center">
                   <Scissors className="w-4 h-4" />
@@ -3194,8 +3194,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Quick Feed Animals Modal */}
       {feedFodderItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                   <Sprout className="w-4 h-4" />
@@ -3214,7 +3214,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
             </div>
 
             <form onSubmit={handleConfirmFeedFodder} className="mt-4 space-y-4">
-              <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 text-xs">
+              <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-white dark:border-stone-800 text-xs">
                 <div className="font-bold text-stone-900 dark:text-stone-100">
                   {feedFodderItem.name}
                 </div>
@@ -3340,7 +3340,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
       {/* Delete Fodder Confirmation Modal */}
       {deleteConfirmFodder && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-white dark:border-stone-800 shadow-xl p-6 animate-in fade-in zoom-in-95 duration-150">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>

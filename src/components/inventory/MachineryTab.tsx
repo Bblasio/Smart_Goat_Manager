@@ -95,7 +95,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
     switch (status) {
       case 'Operational':
         return (
-          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+          <span className="shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-emerald-50 text-emerald-700 border-white dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-stone-800">
             Operational
           </span>
         );
@@ -125,7 +125,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Search, Filter & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-white dark:border-stone-800 shadow-2xs">
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -135,7 +135,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search equipment, serial numbers, operators..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-stone-400 focus:border-stone-400"
             />
           </div>
 
@@ -181,7 +181,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
               }}
               className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                 isBatchMode
-                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                  ? 'bg-emerald-600 text-white border-transparent shadow-xs'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
@@ -203,7 +203,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
 
       {/* Batch Actions Bar (when batch mode active) */}
       {isBatchMode && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 flex items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-white dark:border-stone-800 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -243,7 +243,7 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
 
       {/* Machinery Cards Grid */}
       {filteredMachinery.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60">
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800">
           <Wrench className="w-10 h-10 text-emerald-600/40 dark:text-emerald-400/40 mx-auto mb-3" />
           <h3 className="text-base font-bold text-stone-800 dark:text-stone-200">
             No Machinery &amp; Equipment Found
@@ -273,12 +273,12 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
                 id={`machinery-card-${m.id}`}
                 className={`bg-white dark:bg-[#131F1A] rounded-2xl border overflow-hidden shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between relative ${
                   isSelected
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20'
+                    ? 'border-white ring-2 ring-stone-400/20'
                     : m.status === 'In Repair'
                     ? 'border-rose-300 dark:border-rose-900/60'
                     : m.status === 'Needs Maintenance'
                     ? 'border-amber-300 dark:border-amber-900/60'
-                    : 'border-emerald-200/80 dark:border-emerald-800/50'
+                    : 'border-white dark:border-stone-800'
                 }`}
               >
                 <div>

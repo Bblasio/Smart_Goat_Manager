@@ -359,7 +359,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Dark Themed Navigation Pane covering up to the top */}
       <aside
         aria-label="Application Navigation"
-        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-60 h-screen max-w-[85vw] bg-gradient-to-b from-[#032D24] via-[#04382D] to-[#02231C] text-[#ECFDF5] flex flex-col justify-between border-r border-[#0D6951] transition-transform duration-300 ease-in-out select-none shadow-xl ${
+        className={`no-print fixed top-0 bottom-0 left-0 z-40 w-60 h-screen max-w-[85vw] bg-gradient-to-b from-[#032D24] via-[#04382D] to-[#02231C] text-[#ECFDF5] flex flex-col justify-between border-r border-white/10 transition-transform duration-300 ease-in-out select-none shadow-xl ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : isCollapsed
@@ -368,9 +368,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Farm Name and Logo on TOP of Navigation Pane */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#0D6951] bg-[#02231B] shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 bg-[#02231B] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#34D399]/60 shadow-xs shrink-0 bg-[#04342C]">
+            <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/15 shadow-xs shrink-0 bg-[#04342C]">
               <img
                 src={user?.logo_url || '/app.png'}
                 alt={farmName || 'Farm Logo'}
@@ -453,7 +453,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       className={`group w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-all cursor-pointer text-[15px] ${
                         isParentActive
-                          ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold border-l-4 border-l-white shadow-md shadow-emerald-950/30'
+                          ? 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-semibold border-l-4 border-l-white/25 shadow-md shadow-emerald-950/30'
                           : 'text-white/95 hover:text-white hover:bg-[#095945] active:bg-[#064536] font-medium'
                       }`}
                     >
@@ -492,7 +492,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     {/* Sub-Items Tray */}
                     {hasSub && isExpanded && (
-                      <div className="bg-[#02241C] py-0.5 border-y border-[#0D6951]/70">
+                      <div className="bg-[#02241C] py-0.5 border-y border-white/10">
                         {item.subItems!.map(sub => {
                           const isSubActive =
                             isParentActive &&
@@ -511,7 +511,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               }}
                                 className={`group w-full flex items-center justify-between pl-8 pr-3 py-2 text-left text-[14px] sm:text-[15px] transition-all cursor-pointer ${
                                   isSubActive
-                                    ? 'bg-[#10B981]/95 text-white font-semibold border-l-4 border-l-white shadow-xs'
+                                    ? 'bg-[#10B981]/95 text-white font-semibold border-l-4 border-l-white/25 shadow-xs'
                                     : 'text-white/90 hover:bg-[#095945] hover:text-white font-medium'
                                 }`}
                               >
@@ -530,12 +530,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ))}
           </div>
           {/* Bottom Section: Farm Copyright & Developer Contact */}
-          <div className="border-t border-[#0D6951] bg-[#02231B] p-3 shrink-0 space-y-2">
+          <div className="border-t border-white/10 bg-[#02231B] p-3 shrink-0 space-y-2">
             <div className="px-1 text-[11px] text-white/80 font-mono truncate">
               &copy; 2026 &ndash; {farmName || 'Smart Goat Manager'}
             </div>
 
-            <div className="px-1 pt-2 border-t border-[#0D6951]/70 text-[11px] text-white space-y-1">
+            <div className="px-1 pt-2 border-t border-white/10 text-[11px] text-white space-y-1">
               <div className="text-white/80 font-medium">
                 Developed by: <span className="text-white font-semibold">Blasio Odhiambo</span>
               </div>

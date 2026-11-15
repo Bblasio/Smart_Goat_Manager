@@ -290,9 +290,9 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
       {/* Widget Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-100 dark:border-emerald-900/50 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white dark:border-stone-800 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-stone-100 border border-stone-300/70 text-black flex items-center justify-center font-bold">
@@ -532,7 +532,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                 onClick={() => toggleTaskCompletion(task.id)}
                 className={`p-4 rounded-2xl border transition-all cursor-pointer select-none flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   isDone
-                    ? 'bg-emerald-50/40 border-emerald-200 opacity-80'
+                    ? 'bg-emerald-50/40 border-white opacity-80'
                     : 'bg-white border-stone-200 hover:border-stone-400 shadow-2xs hover:shadow-xs'
                 }`}
               >
@@ -658,8 +658,8 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
       {/* Modal: Add Custom Daily Task */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-emerald-200/80 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#032D24] to-[#0B6B50] text-white border-b border-emerald-700">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-white overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#032D24] to-[#0B6B50] text-white border-b border-white">
               <div>
                 <h3 className="text-base font-bold text-white">Schedule Today's Farm Task</h3>
                 <p className="text-xs text-white/80">Add an ad-hoc health check, feeding run, or vaccine dose</p>
@@ -729,7 +729,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                   placeholder="e.g. Afternoon mineral lick replenishment in Pen 3"
                   value={newTaskTitle}
                   onChange={e => setNewTaskTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   required
                 />
               </div>
@@ -743,7 +743,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                   placeholder="e.g. Inspect water float valve and add 200g trace mineral salt block"
                   value={newTaskSubtitle}
                   onChange={e => setNewTaskSubtitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -757,7 +757,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                     placeholder="e.g. 03:30 PM"
                     value={newTaskTime}
                     onChange={e => setNewTaskTime(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -770,7 +770,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                     placeholder="Target ear tag or pen..."
                     value={newTaskTarget}
                     onChange={e => setNewTaskTarget(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -781,7 +781,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                   <select
                     value={newTaskPriority}
                     onChange={e => setNewTaskPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="routine">Routine</option>
                     <option value="normal">Normal</option>

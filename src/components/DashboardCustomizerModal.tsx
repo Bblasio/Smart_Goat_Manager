@@ -49,7 +49,7 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
     categoryLabel: 'Analytical Graph',
     description: '6-month herd weight velocity, comparing young stock growth against mature herd average.',
     icon: TrendingUp,
-    accentColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
+    accentColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-white dark:border-stone-800'
   },
   {
     id: 'cash_flow',
@@ -58,7 +58,7 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
     categoryLabel: 'Financial Graph',
     description: 'Monthly revenue versus farm expenditure sparkline, net margin, and quick transaction buttons.',
     icon: DollarSign,
-    accentColor: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800'
+    accentColor: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50 border-white dark:border-stone-800'
   },
   {
     id: 'recent_sales',
@@ -76,7 +76,7 @@ export const ALL_DASHBOARD_WIDGETS: WidgetDefinition[] = [
     categoryLabel: 'Analytical Graph',
     description: 'Interactive pie chart detailing female to male herd ratio for reproduction planning.',
     icon: PieIcon,
-    accentColor: 'text-[#0F6E56] dark:text-[#5DCAA5] bg-[#E7F4EE] dark:bg-[#04342C] border-[#C3E6D6] dark:border-[#085041]'
+    accentColor: 'text-[#0F6E56] dark:text-[#5DCAA5] bg-[#E7F4EE] dark:bg-[#04342C] border-white dark:border-stone-800'
   },
   {
     id: 'breeding_trends',
@@ -195,13 +195,13 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="customizer-title"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between bg-emerald-50/75 dark:bg-[#0D1A15]">
+        <div className="px-6 py-4 border-b border-white dark:border-stone-800 flex items-center justify-between bg-emerald-50/75 dark:bg-[#0D1A15]">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
               <SlidersHorizontal className="w-4 h-4" />
@@ -209,7 +209,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
             <div>
               <h2 id="customizer-title" className="text-base font-bold text-[#0F241D] dark:text-stone-100 flex items-center gap-2">
                 <span>Customize Dashboard Widgets</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-medium border border-white dark:border-stone-800">
                   {currentPinned.length} Pinned
                 </span>
               </h2>
@@ -229,7 +229,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
         </div>
 
         {/* Presets & Filter Bar */}
-        <div className="px-6 py-3 border-b border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/35 dark:bg-emerald-950/20 space-y-2.5">
+        <div className="px-6 py-3 border-b border-white dark:border-stone-800 bg-emerald-50/35 dark:bg-emerald-950/20 space-y-2.5">
           {/* Quick Preset Buttons */}
           <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
             <span className="font-medium text-stone-500 dark:text-stone-400 flex items-center gap-1">
@@ -337,7 +337,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
                 key={widget.id}
                 className={`pt-3 first:pt-0 flex items-center justify-between gap-4 p-3 rounded-xl transition-colors ${
                   isPinned
-                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50'
+                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border border-white dark:border-stone-800'
                     : 'hover:bg-stone-50 dark:hover:bg-stone-800/40 border border-transparent'
                 }`}
               >
@@ -422,7 +422,7 @@ export const DashboardCustomizerModal: React.FC<DashboardCustomizerModalProps> =
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-[#0D1A15] flex items-center justify-between text-xs">
+        <div className="px-6 py-3.5 border-t border-white dark:border-stone-800 bg-emerald-50/70 dark:bg-[#0D1A15] flex items-center justify-between text-xs">
           <div className="text-stone-500 dark:text-stone-400">
             <span>{currentPinned.length} widget{currentPinned.length === 1 ? '' : 's'} will appear at top</span>
           </div>

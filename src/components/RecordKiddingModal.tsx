@@ -467,11 +467,11 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
       aria-labelledby="record-kidding-title"
       className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
     >
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative space-y-5 my-8">
+      <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative space-y-5 my-8">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-emerald-200/75 dark:border-emerald-800/50">
+        <div className="flex items-start justify-between pb-3 border-b border-white dark:border-stone-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-white dark:border-stone-800">
               <GoatKidIcon className="w-5 h-5" />
             </div>
             <div>
@@ -498,7 +498,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         </div>
 
         {/* Breeding Pair Information (Auto-linked from breeding record) */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/50 space-y-2.5">
+        <div className="p-3.5 rounded-xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-white dark:border-stone-800 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
             <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
               <Dna className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -509,14 +509,14 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                 Mating: {breedingRecord.mating_date} • Due: {breedingRecord.expected_birth}
               </span>
               {breedingRecord.status === 'Delivered' ? (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-white dark:border-stone-800 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                   <span>Delivered</span>
                 </span>
               ) : (
                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                   isDueReached
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-white dark:border-stone-800'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
                 }`}>
                   {isDueReached ? 'Due Date Reached' : `${daysUntilDue}d until Due`}
@@ -539,7 +539,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                   <span className="text-xs text-stone-500 block">{damGoat.name}</span>
                 )}
               </div>
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-white dark:border-stone-800 text-[10px] font-semibold">
                 <Lock className="w-3 h-3 text-emerald-600" />
                 <span>Auto-picked</span>
               </div>
@@ -558,7 +558,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                   <span className="text-xs text-stone-500 block">{sireGoat.name}</span>
                 )}
               </div>
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-white dark:border-stone-800 text-[10px] font-semibold">
                 <Lock className="w-3 h-3 text-emerald-600" />
                 <span>Auto-picked</span>
               </div>
@@ -566,7 +566,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           </div>
 
           {gestationVarianceInfo && (
-            <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800">
+            <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-md border border-white dark:border-stone-800">
               {gestationVarianceInfo}
             </p>
           )}
@@ -587,7 +587,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                 value={deliveryDate}
                 max={todayStr}
                 onChange={e => setDeliveryDate(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-sm bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full pl-9 pr-3 py-2 border border-stone-300 dark:border-stone-700 rounded-xl text-sm bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
                 required
               />
             </div>
@@ -663,7 +663,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                           value={kid.tag}
                           onChange={e => handleUpdateKid(idx, 'tag', e.target.value.toUpperCase())}
                           placeholder="e.g. KD-105"
-                          className="w-full pl-8 pr-2.5 py-1.5 border border-emerald-400 dark:border-emerald-600 dark:bg-stone-800 rounded-lg text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                          className="w-full pl-8 pr-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
                           required
                         />
                       </div>
@@ -679,7 +679,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                         value={kid.name}
                         onChange={e => handleUpdateKid(idx, 'name', e.target.value)}
                         placeholder="e.g. Daisy, Atlas"
-                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
                       />
                     </div>
 
@@ -691,7 +691,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                       <select
                         value={kid.gender}
                         onChange={e => handleUpdateKid(idx, 'gender', e.target.value as 'Female' | 'Male')}
-                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
                       >
                         <option value="Female">♀ Female (Doeling)</option>
                         <option value="Male">♂ Male (Buckling)</option>
@@ -706,7 +706,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                       <select
                         value={kid.group}
                         onChange={e => handleUpdateKid(idx, 'group', e.target.value)}
-                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                        className="w-full px-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
                       >
                         <option value="A">Group A</option>
                         <option value="B">Group B</option>
@@ -730,7 +730,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
                           value={kid.birthWeight}
                           onChange={e => handleUpdateKid(idx, 'birthWeight', e.target.value)}
                           placeholder="3.5"
-                          className="w-full pl-8 pr-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+                          className="w-full pl-8 pr-2.5 py-1.5 border border-stone-300 dark:border-stone-700 dark:bg-stone-800 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
                           required
                         />
                       </div>
@@ -742,7 +742,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           </div>
 
           {/* Clean Status Line */}
-          <div className="p-2.5 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/80 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
+          <div className="p-2.5 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-xl border border-white dark:border-stone-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
             <span className="font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>Registers newborn kids into herd &amp; restores Dam to Active</span>
@@ -753,7 +753,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-emerald-200/75 dark:border-emerald-800/50">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white dark:border-stone-800">
             <button
               type="button"
               onClick={onClose}

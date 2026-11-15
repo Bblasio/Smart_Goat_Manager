@@ -172,10 +172,10 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
 
   return (
     <div
-      className={`w-full bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 shadow-xs transition-colors ${className}`}
+      className={`w-full bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs transition-colors ${className}`}
     >
       {/* Heading Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-900/50">
+      <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-black dark:text-white">
             <Calendar className="w-4 h-4" />
@@ -218,8 +218,8 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                 key={item.date}
                 className={`flex flex-col items-center justify-between p-3 rounded-xl border transition-all text-center ${
                   item.isToday
-                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-500/80 shadow-xs'
-                    : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-100 dark:border-emerald-900/40 hover:border-stone-400 dark:hover:border-stone-600'
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-white dark:border-stone-800 shadow-xs'
+                    : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
                 }`}
               >
                 {/* Day Header */}

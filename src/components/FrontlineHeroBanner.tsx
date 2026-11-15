@@ -131,7 +131,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
   const badgeBg = 'bg-emerald-600';
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden border border-emerald-700/60 dark:border-emerald-600/40 shadow-xl bg-[#03261E] min-h-[220px] sm:min-h-[250px] flex items-center">
+    <div className="relative w-full rounded-3xl overflow-hidden border border-white dark:border-stone-800 shadow-xl bg-[#03261E] min-h-[220px] sm:min-h-[250px] flex items-center">
       {/* Background Dynamic Hero Farm Panorama */}
       <img
         src="/images/goat_farm_panorama.jpg"

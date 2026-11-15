@@ -991,7 +991,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       {/* Action Toolbar & Filters */}
       <div className="flex flex-col gap-3">
         {activeTab !== 'advisor' && (
-          <div className="flex flex-col gap-2.5 bg-emerald-50/45 dark:bg-[#131F1A] p-3 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60">
+          <div className="flex flex-col gap-2.5 bg-emerald-50/45 dark:bg-[#131F1A] p-3 rounded-2xl border border-white dark:border-stone-800">
             {/* Toolbar Row */}
             <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
               {/* Shortened Search */}
@@ -1003,7 +1003,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   placeholder="Search tag, breed, or name..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-9 py-2 bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                  className="w-full pl-9 pr-9 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
                 />
                 {searchQuery && (
                   <button
@@ -1037,7 +1037,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       type="button"
                       id={`btn-import-${activeTab}`}
                       onClick={() => setIsImportMenuOpen(prev => !prev)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-white dark:border-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
                     >
                       <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Import</span>
@@ -1045,7 +1045,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     </button>
 
                     {isImportMenuOpen && (
-                      <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200 dark:border-emerald-800/60 shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+                      <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
                         <button
                           type="button"
                           id={`btn-upload-${activeTab}-tab`}
@@ -1069,7 +1069,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     type="button"
                     id="btn-export-dropdown"
                     onClick={() => setIsExportMenuOpen(prev => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-emerald-200 dark:border-emerald-800/60 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 border border-white dark:border-stone-800 text-stone-700 dark:text-stone-200 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer shrink-0"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Export</span>
@@ -1077,7 +1077,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   </button>
 
                   {isExportMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200 dark:border-emerald-800/60 shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
                       <button
                         type="button"
                         id="btn-export-excel-tab"
@@ -1143,7 +1143,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0 ${
                       isBulkMode
                         ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20'
-                        : 'bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-emerald-200 dark:border-emerald-800/60'
+                        : 'bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-white dark:border-stone-800'
                     }`}
                     title="Toggle batch selection checkboxes"
                   >
@@ -1156,7 +1156,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
             {/* HERD GROUPS HUB: Automated Group Distribution (Groups A, B, C, D) */}
             {activeTab === 'goats' && (
-              <div className="pt-2.5 pb-2 border-t border-emerald-200/70 dark:border-emerald-800/50">
+              <div className="pt-2.5 pb-2 border-t border-white dark:border-stone-800">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <Layers className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -1187,7 +1187,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       goatGroupFilter === 'all'
                         ? 'bg-[#0e382c] text-white dark:bg-emerald-600 dark:text-white border-transparent shadow-xs'
-                        : 'bg-white dark:bg-stone-850 hover:bg-stone-100/70 dark:hover:bg-stone-800/50 text-stone-700 dark:text-stone-300 border-emerald-200/85 dark:border-emerald-800/60'
+                        : 'bg-white dark:bg-stone-850 hover:bg-stone-100/70 dark:hover:bg-stone-800/50 text-stone-700 dark:text-stone-300 border-white dark:border-stone-800'
                     }`}
                   >
                     <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">All Stock</div>
@@ -1200,12 +1200,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     const isSelected = goatGroupFilter === grp;
                     const colorScheme =
                       grp === 'A'
-                        ? { border: 'border-emerald-200 dark:border-emerald-800', selected: 'bg-[#0e382c] text-white border-transparent', text: 'text-emerald-800 dark:text-emerald-300', bg: 'bg-emerald-50/70 dark:bg-emerald-950/30' }
+                        ? { border: 'border-white dark:border-stone-800', selected: 'bg-[#0e382c] text-white border-transparent', text: 'text-emerald-800 dark:text-emerald-300', bg: 'bg-emerald-50/70 dark:bg-emerald-950/30' }
                         : grp === 'B'
-                        ? { border: 'border-teal-200 dark:border-teal-800', selected: 'bg-teal-700 text-white border-transparent', text: 'text-teal-700 dark:text-teal-300', bg: 'bg-teal-50/70 dark:bg-teal-950/30' }
+                        ? { border: 'border-white dark:border-stone-800', selected: 'bg-teal-700 text-white border-transparent', text: 'text-teal-700 dark:text-teal-300', bg: 'bg-teal-50/70 dark:bg-teal-950/30' }
                         : grp === 'C'
                         ? { border: 'border-amber-200 dark:border-amber-800', selected: 'bg-amber-600 text-white border-transparent', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50/50 dark:bg-amber-950/20' }
-                        : { border: 'border-emerald-300 dark:border-emerald-700', selected: 'bg-emerald-700 text-white border-transparent', text: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50/50 dark:bg-emerald-950/20' };
+                        : { border: 'border-white dark:border-stone-800', selected: 'bg-emerald-700 text-white border-transparent', text: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50/50 dark:bg-emerald-950/20' };
 
                     return (
                       <button
@@ -1252,9 +1252,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         <>
           {/* Enhanced Batch Action Bar for Goats */}
           {selectedGoatIds.length > 0 && (
-            <div className="sticky top-16 z-20 bg-[#062E24] dark:bg-[#0B231C] text-white border border-emerald-700/70 rounded-2xl p-4 mb-4 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="sticky top-16 z-20 bg-[#062E24] dark:bg-[#0B231C] text-white border border-white rounded-2xl p-4 mb-4 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center gap-3">
-                <span className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-white">
                   <Layers className="w-5 h-5 text-emerald-400" />
                 </span>
                 <div>
@@ -1380,7 +1380,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     const selectedRecords = goats.filter(g => selectedGoatIds.includes(g.id));
                     handleExportData('selected-goats', 'excel', selectedRecords);
                   }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-emerald-600 transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-transparent transition-colors flex items-center gap-1.5"
                   title="Export only selected goats to formatted Excel file"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
@@ -1429,7 +1429,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           )}
 
           {bulkSuccessMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
+            <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{bulkSuccessMsg}</span>
@@ -1519,7 +1519,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 return (
                   <div
                     key={`mob-breed-${item.id}`}
-                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1531,7 +1531,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </div>
                       </div>
                       {item.status === 'Delivered' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white">
                           Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)})
                         </span>
                       ) : isDue ? (
@@ -1543,7 +1543,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           Due in {diffDays}d
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-white">
                           {diffDays}d left
                         </span>
                       )}
@@ -1601,27 +1601,27 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 );
               })
             ) : (
-              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 text-stone-400 text-xs">
                 No breeding records found.
               </div>
             )}
           </div>
 
-          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
               <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Female Tag (Dam)</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Male Tag (Sire)</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Mating Date</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Gestation Period</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Expected Delivery</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Status</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Female Tag (Dam)</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Male Tag (Sire)</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Mating Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Gestation Period</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Expected Delivery</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Status</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800">
                 {filteredBreeding.length > 0 ? (
                   filteredBreeding.map((item, index) => {
                     const todayMidnight = new Date();
@@ -1674,7 +1674,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px]">
                           {item.status === 'Delivered' ? (
                             <div>
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-emerald-300 dark:border-emerald-700">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" />
                                 <span>Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)} kid{((item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)) === 1 ? '' : 's')})</span>
                               </span>
@@ -1693,7 +1693,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               <span>Due in {diffDays}d</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white border border-white dark:border-stone-800">
                               <span>In Gestation ({diffDays}d left)</span>
                             </span>
                           )}
@@ -1727,7 +1727,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               type="button"
                               id={`btn-record-kidding-${item.id}`}
                               onClick={() => handleOpenKiddingModal(item)}
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-all shadow-2xs ring-2 ring-emerald-500/20 cursor-pointer animate-pulse"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-all shadow-2xs ring-2 ring-stone-400/20 cursor-pointer animate-pulse"
                               title="Expected kidding date reached! Click to record delivery & add kid"
                             >
                               <GoatKidIcon className="w-3.5 h-3.5" />
@@ -1853,7 +1853,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 return (
                   <div
                     key={`mob-health-${item.id}`}
-                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                    className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1873,7 +1873,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                             ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200'
                             : isUnderTreatment
                             ? 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200'
-                            : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-200'
+                            : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-white'
                         }`}
                       >
                         {item.status || (isCritical ? 'Critical' : isUnderTreatment ? 'Under Treatment' : 'Healthy')}
@@ -1917,28 +1917,28 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 );
               })
             ) : (
-              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 text-stone-400 text-xs">
                 No health records found.
               </div>
             )}
           </div>
 
-          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
               <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Goat Tag & Name</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Health Status</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Checkup Date</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Condition & Type</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Treatment / Medication</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Gestation / Ultrasound</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Attending Vet</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Goat Tag & Name</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Health Status</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Checkup Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Condition & Type</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Treatment / Medication</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Gestation / Ultrasound</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Attending Vet</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800">
                 {filteredHealth.length > 0 ? (
                   filteredHealth.map((item, index) => {
                     const matchedGoat = goatMap.get(item.goat_id.toUpperCase());
@@ -1963,7 +1963,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-stone-900 dark:text-stone-100 font-mono text-sm">{item.goat_id}</span>
                             {matchedGoat?.name ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-emerald-200 dark:border-emerald-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
                                 <Tag className="w-2.5 h-2.5 text-black dark:text-white" />
                                 {matchedGoat.name}
                               </span>
@@ -1977,7 +1977,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                                 ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                                 : isUnderTreatment
                                 ? 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                                : 'bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border-emerald-200 dark:border-emerald-800'
+                                : 'bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border-white dark:border-stone-800'
                             }`}
                           >
                             {item.status || (isCritical ? 'Critical' : isUnderTreatment ? 'Under Treatment' : 'Healthy')}
@@ -2003,11 +2003,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </td>
                         <td className="px-6 py-[15px]">
                           {item.fetal_age_days ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-[#C3E6D6] dark:border-[#085041]">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
                               {item.fetal_age_days}d fetal age
                             </span>
                           ) : item.is_pregnant ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-[#C3E6D6] dark:border-[#085041]">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
                               Pregnant
                             </span>
                           ) : (
@@ -2109,7 +2109,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               filteredMilk.map(m => (
                 <div
                   key={`mob-milk-${m.id}`}
-                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -2152,26 +2152,26 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 </div>
               ))
             ) : (
-              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 text-stone-400 text-xs">
                 No milk yield logs found.
               </div>
             )}
           </div>
 
-          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
               <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Doe Tag</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Log Date</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Morning Yield</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Evening Yield</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Total Daily Yield ({milkUnit})</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Doe Tag</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Log Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Morning Yield</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Evening Yield</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Total Daily Yield ({milkUnit})</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800">
                 {filteredMilk.length > 0 ? (
                   filteredMilk.map((m, index) => {
                     const isEven = index % 2 === 1;
@@ -2274,7 +2274,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               filteredSales.map(item => (
                 <div
                   key={`mob-sale-${item.id}`}
-                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2"
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -2325,25 +2325,25 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 </div>
               ))
             ) : (
-              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+              <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 text-stone-400 text-xs">
                 No sales records found.
               </div>
             )}
           </div>
 
-          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
               <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Goat Tag</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Buyer Name</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">Sale Date</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Price ({currency})</th>
-                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">Actions</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Goat Tag</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Buyer Name</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold">Sale Date</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold text-right">Price ({currency})</th>
+                  <th className="px-6 py-3.5 bg-[#0F6E56] text-white font-bold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/70 dark:divide-emerald-900/40">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800">
                 {filteredSales.length > 0 ? (
                   filteredSales.map((item, index) => {
                     const isEven = index % 2 === 1;
@@ -2432,7 +2432,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       {activeTab === 'advisor' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-[#131F1A] p-5 border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-[#131F1A] p-5 border border-white dark:border-stone-800 rounded-2xl shadow-xs">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase text-stone-500 dark:text-stone-400">
                 <GoatKidIcon className="w-4 h-4 text-amber-600" />
                 <span>Kidding Soon</span>
@@ -2458,7 +2458,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#131F1A] p-5 border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-[#131F1A] p-5 border border-white dark:border-stone-800 rounded-2xl shadow-xs">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase text-stone-500 dark:text-stone-400">
                 <DollarSign className="w-4 h-4 text-emerald-600" />
                 <span>Total Recorded Revenue</span>
@@ -2499,8 +2499,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       {/* Batch Edit Modal */}
       {isBatchEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400">
                   <Edit className="w-5 h-5" />
@@ -2552,7 +2552,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   id="batch-update-status-check"
                   checked={batchEditForm.updateStatus}
                   onChange={e => setBatchEditForm(prev => ({ ...prev, updateStatus: e.target.checked }))}
-                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-stone-400 w-4 h-4 cursor-pointer"
                 />
                 <div className="flex-1 space-y-1.5">
                   <label htmlFor="batch-update-status-check" className="text-xs font-bold text-stone-900 dark:text-stone-100 cursor-pointer">
@@ -2564,7 +2564,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     onChange={e => setBatchEditForm(prev => ({ ...prev, status: e.target.value as any }))}
                     className={`w-full text-xs font-medium rounded-xl border p-2 bg-white dark:bg-stone-800 transition-colors ${
                       batchEditForm.updateStatus
-                        ? 'border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500/20'
+                        ? 'border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400/20'
                         : 'border-stone-200 dark:border-stone-800 text-stone-400 dark:text-stone-600 cursor-not-allowed bg-stone-50 dark:bg-stone-800/40'
                     }`}
                   >
@@ -2584,7 +2584,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   id="batch-update-breed-check"
                   checked={batchEditForm.updateBreed}
                   onChange={e => setBatchEditForm(prev => ({ ...prev, updateBreed: e.target.checked }))}
-                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-stone-400 w-4 h-4 cursor-pointer"
                 />
                 <div className="flex-1 space-y-1.5">
                   <label htmlFor="batch-update-breed-check" className="text-xs font-bold text-stone-900 dark:text-stone-100 cursor-pointer">
@@ -2599,7 +2599,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     placeholder="e.g. Boer, Anglo-Nubian, Saanen..."
                     className={`w-full text-xs font-medium rounded-xl border p-2 bg-white dark:bg-stone-800 transition-colors ${
                       batchEditForm.updateBreed
-                        ? 'border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-emerald-500/20'
+                        ? 'border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400/20'
                         : 'border-stone-200 dark:border-stone-800 text-stone-400 dark:text-stone-600 cursor-not-allowed bg-stone-50 dark:bg-stone-800/40'
                     }`}
                   />
@@ -2627,7 +2627,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   id="batch-update-gender-check"
                   checked={batchEditForm.updateGender}
                   onChange={e => setBatchEditForm(prev => ({ ...prev, updateGender: e.target.checked }))}
-                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-stone-400 w-4 h-4 cursor-pointer"
                 />
                 <div className="flex-1 space-y-1.5">
                   <label htmlFor="batch-update-gender-check" className="text-xs font-bold text-stone-900 dark:text-stone-100 cursor-pointer">
@@ -2642,7 +2642,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         disabled={!batchEditForm.updateGender}
                         checked={batchEditForm.gender === 'Female'}
                         onChange={() => setBatchEditForm(prev => ({ ...prev, gender: 'Female' }))}
-                        className="text-emerald-600 focus:ring-emerald-500"
+                        className="text-emerald-600 focus:ring-stone-400"
                       />
                       <span>Female (Doe)</span>
                     </label>
@@ -2654,7 +2654,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         disabled={!batchEditForm.updateGender}
                         checked={batchEditForm.gender === 'Male'}
                         onChange={() => setBatchEditForm(prev => ({ ...prev, gender: 'Male' }))}
-                        className="text-emerald-600 focus:ring-emerald-500"
+                        className="text-emerald-600 focus:ring-stone-400"
                       />
                       <span>Male (Buck)</span>
                     </label>
@@ -2669,7 +2669,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   id="batch-update-weight-check"
                   checked={batchEditForm.updateWeight}
                   onChange={e => setBatchEditForm(prev => ({ ...prev, updateWeight: e.target.checked }))}
-                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                  className="mt-1 rounded border-stone-300 text-emerald-600 focus:ring-stone-400 w-4 h-4 cursor-pointer"
                 />
                 <div className="flex-1 space-y-2">
                   <label htmlFor="batch-update-weight-check" className="text-xs font-bold text-stone-900 dark:text-stone-100 cursor-pointer">
@@ -2742,7 +2742,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       {/* Batch Delete Confirmation Modal */}
       {isBatchDeleteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400">
                 <AlertTriangle className="w-6 h-6" />

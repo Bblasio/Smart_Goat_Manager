@@ -156,7 +156,7 @@ export const DashboardTemplateHero: React.FC<DashboardTemplateHeroProps> = ({
             <span className="text-[11px] font-bold tracking-wider uppercase text-stone-400 font-mono">
               TOTAL HERD
             </span>
-            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 shadow-2xs font-mono">
+            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-white shadow-2xs font-mono">
               +12
             </span>
           </div>
@@ -209,13 +209,13 @@ export const DashboardTemplateHero: React.FC<DashboardTemplateHeroProps> = ({
         {/* Card 4: BIRTHS THIS MONTH */}
         <div
           onClick={onNavigateToBreedingEstimator}
-          className="bg-stone-900/95 dark:bg-stone-900/95 border border-stone-800 border-t-2 border-t-emerald-500 rounded-2xl p-5 shadow-xs transition-all hover:border-stone-700 cursor-pointer group"
+          className="bg-stone-900/95 dark:bg-stone-900/95 border border-stone-800 border-t-2 border-t-black dark:border-t-white rounded-2xl p-5 shadow-xs transition-all hover:border-stone-700 cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold tracking-wider uppercase text-stone-400 font-mono">
               BIRTHS THIS MONTH
             </span>
-            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 shadow-2xs font-mono">
+            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-white shadow-2xs font-mono">
               +5
             </span>
           </div>
@@ -291,7 +291,7 @@ export const DashboardTemplateHero: React.FC<DashboardTemplateHeroProps> = ({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-950/80 border border-emerald-800/60 text-emerald-400 flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                <div className="w-9 h-9 rounded-xl bg-emerald-950/80 border border-white text-emerald-400 flex items-center justify-center font-bold shrink-0 shadow-2xs">
                   <Sun className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div>

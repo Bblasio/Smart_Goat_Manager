@@ -92,7 +92,7 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
     : '0.0';
 
   return (
-    <div className="bg-white dark:bg-[#131F1A] p-4 sm:p-5 rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[#131F1A] p-4 sm:p-5 rounded-xl border border-white dark:border-stone-800 shadow-xs transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 sm:mb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -161,8 +161,8 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
                 if (active && payload && payload.length) {
                   const data = payload[0].payload as MonthlyWeightPoint;
                   return (
-                    <div className="bg-[#03261E] text-white p-3 rounded-xl shadow-xl border border-emerald-600/60 text-xs space-y-1.5 min-w-[170px]">
-                      <div className="font-bold text-white border-b border-emerald-800 pb-1 flex justify-between">
+                    <div className="bg-[#03261E] text-white p-3 rounded-xl shadow-xl border border-white/15 text-xs space-y-1.5 min-w-[170px]">
+                      <div className="font-bold text-white border-b border-white/10 pb-1 flex justify-between">
                         <span>{data.month}</span>
                         <span className="text-white font-mono">{data.averageWeight} {weightUnit}</span>
                       </div>
@@ -221,7 +221,7 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+      <div className="mt-3 pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
         <div className="flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
           <span>Biomass gain reflects nutritional feed intake and seasonal forage abundance</span>

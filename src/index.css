@@ -25,9 +25,9 @@
 
 :root {
   /* Theme Tokens — Light Mode */
-  --page-bg: #F2F7F4;
+  --page-bg: #FFFFFF;
   --card-surface: #FFFFFF;
-  --border-hairline: #CDE2D6;
+  --border-hairline: #FFFFFF;
   --text-primary: #111F19;
   --text-secondary: #43574D;
   --text-muted: #6C8075;
@@ -49,7 +49,7 @@
   /* Theme Tokens — Dark Mode */
   --page-bg: #0E1613;
   --card-surface: #15211C;
-  --border-hairline: #213B30;
+  --border-hairline: #262626;
   --text-primary: #ECF5F0;
   --text-secondary: #A9C2B6;
   --text-muted: #708B7E;
@@ -143,22 +143,22 @@
     stroke-width: 1.75px;
   }
 
-  /* Brand-aligned interactive controls & selection */
+  /* Neutral high-contrast interactive controls & selection */
   ::selection {
-    background-color: #10B981;
+    background-color: #171717;
     color: #FFFFFF;
   }
 
   input, select, textarea {
-    accent-color: #059669;
+    accent-color: #171717;
   }
 
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #10B981;
+    outline: 2px solid #525252;
     outline-offset: 0px;
-    border-color: #059669;
+    border-color: #525252;
   }
 }
 
@@ -289,11 +289,11 @@
   letter-spacing: -0.01em !important;
 }
 
-/* Table row height: min 48px & hairline borders */
+/* Table row height: min 48px & clean borderless cells */
 .record-table-grid {
   border-collapse: collapse !important;
   width: 100%;
-  border: 1px solid var(--border-hairline) !important;
+  border: none !important;
 }
 
 .record-table-grid tr {
@@ -301,7 +301,7 @@
 }
 
 .record-table-grid th {
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border: none !important;
   background-color: #0F6E56 !important;
   color: #FFFFFF !important;
   font-size: 12px;
@@ -313,7 +313,7 @@
 .dark .record-table-grid th {
   background-color: #0F6E56 !important;
   color: #FFFFFF !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  border: none !important;
 }
 
 .record-table-grid tbody {
@@ -341,7 +341,7 @@
 }
 
 .record-table-grid td {
-  border: 1px solid var(--border-hairline) !important;
+  border: none !important;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.6;
@@ -379,7 +379,7 @@
 .badge-brand {
   background-color: var(--brand-tint-bg);
   color: var(--brand-accent);
-  border: 1px solid var(--brand-accent);
+  border: 1px solid #FFFFFF;
 }
 
 /* Print styles */

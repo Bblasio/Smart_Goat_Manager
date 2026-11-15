@@ -51,7 +51,7 @@ export const NavIconImage: React.FC<NavIconImageProps> = ({
     <div
       className={`relative shrink-0 overflow-hidden shadow-2xs transition-all duration-200 ${sizeClasses} ${
         isActive
-          ? 'ring-2 ring-emerald-300 shadow-sm shadow-emerald-950/40 scale-105'
+          ? 'ring-2 ring-stone-300 shadow-sm shadow-emerald-950/40 scale-105'
           : 'ring-1 ring-stone-700/70 opacity-90 group-hover:opacity-100 group-hover:ring-stone-400'
       } ${className}`}
       aria-hidden="true"

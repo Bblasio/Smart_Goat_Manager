@@ -43,7 +43,7 @@ export const SignOutConfirmationModal: React.FC<SignOutConfirmationModalProps> =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-[#131F1A] rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-white dark:bg-[#131F1A] rounded-3xl border border-white dark:border-stone-800 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Header Icon & Close */}
@@ -74,7 +74,7 @@ export const SignOutConfirmationModal: React.FC<SignOutConfirmationModalProps> =
         </div>
 
         {/* Account Summary Chip */}
-        <div className="p-3 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 text-xs flex items-center gap-3">
+        <div className="p-3 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/35 border border-white dark:border-stone-800 text-xs flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
             {displayFarm.charAt(0).toUpperCase()}
           </div>
@@ -106,7 +106,7 @@ export const SignOutConfirmationModal: React.FC<SignOutConfirmationModalProps> =
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white dark:border-stone-800">
           <button
             type="button"
             onClick={onClose}

@@ -810,7 +810,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {activeRole !== 'Vet' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Card 1: Upcoming Vaccinations */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs flex items-center justify-between">
             <div>
               <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
                 Upcoming
@@ -822,7 +822,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 <span className="text-xs text-stone-500 dark:text-stone-400">scheduled</span>
               </div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-white dark:border-stone-800 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <Calendar className="w-5 h-5" />
             </div>
           </div>
@@ -858,7 +858,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">animals immunized</span>
               </div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-white dark:border-stone-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
@@ -868,9 +868,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* ========================================================================= */}
       {/* 2. MAIN SECTION: SUBTABS + SEARCH + TABLE                                 */}
       {/* ========================================================================= */}
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl shadow-xs overflow-hidden">
         {/* Subtabs Bar: Schedules vs Completed History */}
-        <div className="p-3.5 sm:p-4 bg-emerald-50/60 dark:bg-emerald-950/35 border-b border-emerald-200/80 dark:border-emerald-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 bg-emerald-50/60 dark:bg-emerald-950/35 border-b border-white dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -881,7 +881,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 vaccinationSubTab === 'schedules'
                   ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
             >
               <Calendar className="w-4 h-4" />
@@ -904,7 +904,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 vaccinationSubTab === 'history'
                   ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -945,14 +945,14 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="p-3 sm:p-4 border-b border-emerald-200/70 dark:border-emerald-800/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="p-3 sm:p-4 border-b border-white dark:border-stone-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1">
             <input
               type="text"
               placeholder={vaccinationSubTab === 'schedules' ? "Search schedules by vaccine, group or tag..." : "Search completed history by vaccine, tag, examiner..."}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-400 focus:border-stone-400"
             />
             <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             {searchQuery && (
@@ -973,7 +973,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               onClick={() => setIsFilterPanelOpen(prev => !prev)}
               className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isFilterPanelOpen || scopeFilter !== 'all'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-700'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-white dark:border-stone-800'
                   : 'bg-stone-50 dark:bg-stone-850 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
             >
@@ -989,7 +989,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value as any)}
-                className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                className="px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer"
               >
                 <option value="All">All Schedules</option>
                 <option value="Scheduled">Scheduled</option>
@@ -1066,13 +1066,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
                   {/* Status Badge */}
                   {evt.status === 'Completed' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800 shrink-0">
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Completed</span>
                     </span>
                   )}
                   {evt.status === 'Scheduled' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-white dark:border-stone-800 shrink-0">
                       <Clock className="w-3 h-3" />
                       <span>Scheduled</span>
                     </span>
@@ -1128,7 +1128,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
-              <tr className="border-b border-[#0B5643] bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
+              <tr className="bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
                 <th className="py-3 px-4 text-white font-bold">{vaccinationSubTab === 'history' ? 'Date Completed' : 'Scheduled Date'}</th>
                 <th className="py-3 px-4 text-white font-bold">Vaccine / Protocol</th>
                 <th className="py-3 px-4 text-white font-bold">Target Scope</th>
@@ -1137,7 +1137,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 <th className="py-3 px-4 text-right text-white font-bold">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800">
+            <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800">
               {paginatedEvents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-stone-500">
@@ -1198,13 +1198,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       ) : (
                         <>
                           {evt.status === 'Completed' && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white border border-emerald-200 dark:border-emerald-800/60">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white border border-white dark:border-stone-800">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>Completed</span>
                             </span>
                           )}
                           {evt.status === 'Scheduled' && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/50 text-black dark:text-white border border-teal-200 dark:border-teal-800/70">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/50 text-black dark:text-white border border-white dark:border-stone-800">
                               <Clock className="w-3 h-3" />
                               <span>Scheduled</span>
                             </span>
@@ -1325,7 +1325,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* ========================================================================= */}
       {isScheduleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-3">
@@ -1362,7 +1362,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <select
                       value={formVaccine}
                       onChange={e => setFormVaccine(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-medium"
+                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
                     >
                       <option value="CD/T Booster">CD/T Booster (Clostridial / Enterotoxemia & Tetanus)</option>
                       <option value="PPR Vaccine">PPR Vaccine (Peste des Petits Ruminants)</option>
@@ -1385,7 +1385,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       <select
                         value={formScope}
                         onChange={e => setFormScope(e.target.value as any)}
-                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-medium"
+                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
                       >
                         <option value="group">groups</option>
                         <option value="all">All Herds</option>
@@ -1410,7 +1410,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       placeholder="e.g. Orf Vaccine / Caseous Lymphadenitis..."
                       value={formCustomVaccine}
                       onChange={e => setFormCustomVaccine(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
                       required
                     />
                   </div>
@@ -1425,7 +1425,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <select
                       value={formTargetGroup || distinctGroups[0] || 'A'}
                       onChange={e => setFormTargetGroup(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold cursor-pointer"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-bold cursor-pointer"
                       required
                     >
                       {distinctGroups.map(grp => {
@@ -1478,7 +1478,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         placeholder="Search animals by tag, name or breed..."
                         value={animalSearchInModal}
                         onChange={e => setAnimalSearchInModal(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full pl-8 pr-3 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
                       />
                       <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       {animalSearchInModal && (
@@ -1509,7 +1509,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                             key={g.id}
                             className={`flex items-center justify-between p-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                               isChecked
-                                ? 'bg-white dark:bg-stone-900 border-emerald-300 dark:border-emerald-700 shadow-2xs'
+                                ? 'bg-white dark:bg-stone-900 border-white dark:border-stone-800 shadow-2xs'
                                 : 'bg-stone-100/60 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700/60 opacity-60'
                             }`}
                           >
@@ -1529,7 +1529,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                                     }
                                   }
                                 }}
-                                className="rounded text-[#0F6E56] focus:ring-emerald-500"
+                                className="rounded text-[#0F6E56] focus:ring-stone-400"
                               />
                               <div className="truncate">
                                 <span className="font-mono font-bold text-stone-900 dark:text-stone-100">
@@ -1574,7 +1574,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         type="date"
                         value={formScheduledDate}
                         onChange={e => setFormScheduledDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                         required
                       />
                       <Calendar className="w-4 h-4 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1594,7 +1594,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                           value="Scheduled"
                           checked={formInitialStatus === 'Scheduled'}
                           onChange={() => setFormInitialStatus('Scheduled')}
-                          className="text-[#0F6E56] focus:ring-emerald-500"
+                          className="text-[#0F6E56] focus:ring-stone-400"
                         />
                         <span className="font-bold text-teal-700 dark:text-teal-400">Scheduled</span>
                       </label>
@@ -1606,7 +1606,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                           value="Completed"
                           checked={formInitialStatus === 'Completed'}
                           onChange={() => setFormInitialStatus('Completed')}
-                          className="text-[#0F6E56] focus:ring-emerald-500"
+                          className="text-[#0F6E56] focus:ring-stone-400"
                         />
                         <span className="font-bold text-emerald-700 dark:text-emerald-400">Completed</span>
                       </label>
@@ -1627,7 +1627,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 <div className="grid grid-cols-3 gap-3">
                   {/* Total Herd */}
                   <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/40 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border border-white dark:border-stone-800 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center shrink-0">
                       <Users className="w-4 h-4" />
                     </div>
                     <div>
@@ -1638,7 +1638,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
 
                   {/* Eligible for this vaccine */}
                   <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800/40 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/70 border border-white dark:border-stone-800 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
                     <div>
@@ -1672,7 +1672,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     placeholder="Enter any reminders, fasting instructions before vaccination, or booster schedules..."
                     value={formNotes}
                     onChange={e => setFormNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
                   />
                 </div>
               </div>
@@ -1710,7 +1710,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* ========================================================================= */}
       {isRecordAdminModalOpen && eventToAdminister && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
             {/* Header */}
             <div className="flex items-start justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-3.5">
@@ -1784,7 +1784,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <select
                       value={adminInventoryId}
                       onChange={e => handleInventorySelectChange(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer font-medium"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
                     >
                       <option value="">-- Select from Store Inventory --</option>
                       {inventoryVaccines.length > 0 && (
@@ -1819,14 +1819,14 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       placeholder="e.g. CD&T Clostridial Toxoid, Goat Pox Vaccine"
                       value={adminManualVaccineName}
                       onChange={e => setAdminManualVaccineName(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                   </div>
                 )}
 
                 {/* Selected Inventory Product Badge */}
                 {adminUseStoreMed && selectedAdminMed && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
+                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-white dark:border-stone-800 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <div>
@@ -1862,7 +1862,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <select
                       value={adminDose}
                       onChange={e => setAdminDose(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
                     >
                       <option value="2 ml SQ">2 ml SQ</option>
                       <option value="1 ml SQ">1 ml SQ</option>
@@ -1880,7 +1880,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     <select
                       value={adminRoute}
                       onChange={e => setAdminRoute(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
                     >
                       <option value="Subcutaneous (SQ)">Subcutaneous (SQ)</option>
                       <option value="Intramuscular (IM)">Intramuscular (IM)</option>
@@ -1919,7 +1919,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         type="date"
                         value={adminDate}
                         onChange={e => setAdminDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                        className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                         required
                       />
                       <Calendar className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1936,7 +1936,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                     placeholder="Enter any notes on vaccination storage, adverse reactions or herd behavior..."
                     value={adminNotes}
                     onChange={e => setAdminNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
                   />
                 </div>
               </div>
@@ -1950,7 +1950,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         type="checkbox"
                         checked={adminDeductStock}
                         onChange={e => setAdminDeductStock(e.target.checked)}
-                        className="rounded-md text-[#0F6E56] focus:ring-emerald-500"
+                        className="rounded-md text-[#0F6E56] focus:ring-stone-400"
                       />
                       <span>Deduct quantity used from Medical Inventory</span>
                     </label>
@@ -2018,7 +2018,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* ========================================================================= */}
       {selectedEventForView && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
             {/* Header */}
             <div className="flex items-start justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-3.5">
@@ -2031,12 +2031,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       {selectedEventForView.vaccine_name}
                     </h3>
                     {selectedEventForView.status === 'Completed' && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800">
                         Completed
                       </span>
                     )}
                     {selectedEventForView.status === 'Scheduled' && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-white dark:border-stone-800">
                         Scheduled
                       </span>
                     )}
@@ -2144,7 +2144,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                           onClick={() => handleToggleIndividualStatus(g.tag_number)}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                             st === 'Administered'
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800'
                               : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white border border-stone-300 dark:border-stone-700'
                           }`}
                         >

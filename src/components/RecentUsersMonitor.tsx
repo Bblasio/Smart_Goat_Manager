@@ -54,10 +54,10 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
   return (
     <div
       id="admin-active-users-monitor"
-      className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-4"
+      className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs space-y-4"
     >
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white dark:border-stone-800">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center shrink-0 shadow-2xs">
             <Users className="w-5 h-5" />
@@ -109,7 +109,7 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
           return (
             <div
               key={user.id}
-              className="p-3.5 rounded-xl border bg-emerald-50/30 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/45 hover:border-stone-400 dark:hover:border-stone-600 transition-all shadow-2xs"
+              className="p-3.5 rounded-xl border bg-emerald-50/30 dark:bg-emerald-950/25 border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 transition-all shadow-2xs"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs ${avatarBg}`}>
@@ -128,7 +128,7 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
               </div>
 
               {/* Assigned Place */}
-              <div className="mt-3 pt-2.5 border-t border-emerald-200/50 dark:border-emerald-800/40 flex items-center gap-2">
+              <div className="mt-3 pt-2.5 border-t border-white dark:border-stone-800 flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
                 <div className="min-w-0 flex-1">
                   <span className="text-[10px] text-stone-400 uppercase tracking-wider block font-semibold">

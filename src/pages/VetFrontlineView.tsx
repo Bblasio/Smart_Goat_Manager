@@ -966,7 +966,7 @@ export const VetFrontlineView: React.FC = () => {
         }}
       />
 
-      <header className="bg-white/90 dark:bg-[#0D1A15]/90 backdrop-blur-md border-b border-emerald-200/70 dark:border-emerald-800/50">
+      <header className="bg-white/90 dark:bg-[#0D1A15]/90 backdrop-blur-md border-b border-white dark:border-stone-800">
 
         {/* Desktop / Tablet Nav Switcher (3 Pages: Tasks, Goats, Record) */}
         <div className={`${contentWidthClass} pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto`}>
@@ -1028,7 +1028,7 @@ export const VetFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'tasks' && (
           <div className="space-y-4">
-            <div className="pb-1 border-b border-emerald-200/80 dark:border-emerald-800/50">
+            <div className="pb-1 border-b border-white dark:border-stone-800">
               <h2 className="text-base sm:text-lg font-bold text-black dark:text-white flex items-center gap-2">
                 <CalendarCheck className="w-5 h-5 text-black dark:text-white" />
                 <span>Clinical Tasks ({pendingDueCount})</span>
@@ -1077,7 +1077,7 @@ export const VetFrontlineView: React.FC = () => {
                   {scheduledVaccinations.map(v => (
                     <div
                       key={v.id}
-                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs flex items-center justify-between gap-3"
+                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -1285,8 +1285,8 @@ export const VetFrontlineView: React.FC = () => {
             )}
 
             {/* Scheduled Tasks Section (Owner-scheduled veterinary procedures) */}
-            <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
+            <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white dark:border-stone-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold text-sm">
                     <Calendar className="w-5 h-5" />
@@ -1322,7 +1322,7 @@ export const VetFrontlineView: React.FC = () => {
                     return (
                       <div
                         key={task.id}
-                        className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 border border-white dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -1386,7 +1386,7 @@ export const VetFrontlineView: React.FC = () => {
         {activeTab === 'goats' && (
           <div className="space-y-4">
             {/* Top Switcher: Adult Goats vs Kids */}
-            <div className="flex items-center gap-2 border-b border-emerald-200/80 dark:border-emerald-800/50 pb-3">
+            <div className="flex items-center gap-2 border-b border-white dark:border-stone-800 pb-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1424,7 +1424,7 @@ export const VetFrontlineView: React.FC = () => {
               <div className="space-y-3">
                 {selectedGoatProfile ? (
                   /* Single Goat Clinical Dossier */
-                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 p-4 sm:p-6 shadow-2xs space-y-4">
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-4 sm:p-6 shadow-2xs space-y-4">
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
@@ -1553,26 +1553,26 @@ export const VetFrontlineView: React.FC = () => {
                               <table className="w-full text-xs border-collapse">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                                   <tr>
-                                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] text-white font-bold">NO</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">DATE</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">CHANGE (KG)</th>
+                                    <th className="px-3 py-2 text-center w-12-[#0B5643] text-white font-bold">NO</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">DATE</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">CHANGE (KG)</th>
                                     <th className="px-3 py-2 text-left text-white font-bold">DAILY GAIN (G)</th>
                                   </tr>
                                 </thead>
-                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-slate-200 dark:divide-stone-800">
                                   {weightLogs.map((log: any, idx: number) => (
                                     <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
-                                      <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
+                                      <td className="px-3 py-2 text-center text-stone-600 dark:text-stone-300 font-medium">
                                         {idx + 1}
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
+                                      <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">
                                         {log.date}
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
+                                      <td className="px-3 py-2 font-bold text-stone-900 dark:text-stone-100">
                                         {log.weight_kg} kg
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
+                                      <td className="px-3 py-2 font-semibold text-stone-800 dark:text-stone-200">
                                         {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
                                       </td>
                                       <td className="px-3 py-2 font-semibold text-black dark:text-white">
@@ -1599,12 +1599,12 @@ export const VetFrontlineView: React.FC = () => {
                         placeholder="Search herd by tag #, name, breed, or group..."
                         value={goatSearchQuery}
                         onChange={e => setGoatSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
                       />
                     </div>
 
                     {filteredHerdGoats.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Animals Requiring Medical Care
@@ -1627,7 +1627,7 @@ export const VetFrontlineView: React.FC = () => {
                             <div
                               key={goat.id}
                               onClick={() => setFullDetailGoat(goat)}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1807,12 +1807,12 @@ export const VetFrontlineView: React.FC = () => {
                         placeholder="Search kids needing care by tag #, name, breed..."
                         value={kidSearchQuery}
                         onChange={e => setKidSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
                       />
                     </div>
 
                     {filteredMedicalKids.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Kids Requiring Medical Care
@@ -1857,7 +1857,7 @@ export const VetFrontlineView: React.FC = () => {
                                   });
                                 }
                               }}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
                             >
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1916,7 +1916,7 @@ export const VetFrontlineView: React.FC = () => {
                   theme="emerald"
                 />
 
-                <div className="bg-white dark:bg-[#131F1A] rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-emerald-200/85 dark:border-emerald-800/60">
+                <div className="bg-white dark:bg-[#131F1A] rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-white dark:border-stone-800">
                   <h2 className="text-base sm:text-lg font-bold text-black dark:text-white mb-6">
                     Quick Actions
                   </h2>
@@ -2020,7 +2020,7 @@ export const VetFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'alerts' && (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-200/80 dark:border-emerald-800/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white dark:border-stone-800">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-black dark:text-white flex items-center gap-2">
                   <Bell className="w-5 h-5 text-black dark:text-white" />
@@ -2141,7 +2141,7 @@ export const VetFrontlineView: React.FC = () => {
       </main>
 
       {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-emerald-200/80 dark:border-emerald-800/60 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-white dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button
@@ -2175,7 +2175,7 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
           >
-            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#0D1A15] transition-transform active:scale-95 group-hover:scale-105">
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-stone-800 transition-transform active:scale-95 group-hover:scale-105">
               <Plus className="w-7 h-7 stroke-[2.8]" />
             </div>
             <span

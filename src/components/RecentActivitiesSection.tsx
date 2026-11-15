@@ -187,7 +187,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
   };
 
   return (
-    <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs flex flex-col justify-between">
+    <div className="p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs flex flex-col justify-between">
       <div>
         {/* Section Header */}
         <div className="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
@@ -265,7 +265,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               return (
                 <div
                   key={act.id}
-                  className="p-3 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50 flex items-start gap-3 text-xs group transition-colors"
+                  className="p-3 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800 flex items-start gap-3 text-xs group transition-colors"
                 >
                   <div className="w-7 h-7 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/80 flex items-center justify-center shrink-0 mt-0.5">
                     {getCategoryIcon(act.category)}
@@ -389,7 +389,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-stone-400 outline-hidden"
                 >
                   <option value="General">General Chore / Observation</option>
                   <option value="Task">Task Completion</option>
@@ -410,7 +410,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                   value={actionText}
                   onChange={e => setActionText(e.target.value)}
                   placeholder="e.g. Cleaned water troughs in Paddock B"
-                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-hidden placeholder:text-stone-400"
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-medium focus:ring-2 focus:ring-stone-400 outline-hidden placeholder:text-stone-400"
                 />
               </div>
 
@@ -423,7 +423,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                   value={detailsText}
                   onChange={e => setDetailsText(e.target.value)}
                   placeholder="Optional notes, pen numbers, quantities..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs focus:ring-2 focus:ring-emerald-500 outline-hidden placeholder:text-stone-400"
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs focus:ring-2 focus:ring-stone-400 outline-hidden placeholder:text-stone-400"
                 />
               </div>
 

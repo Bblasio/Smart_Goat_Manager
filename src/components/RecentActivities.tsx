@@ -243,7 +243,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-white dark:border-stone-800 shadow-xs transition-colors">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center">
@@ -283,7 +283,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
               className="py-3 flex items-start justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 rounded-xl px-2 transition-colors"
             >
               <div className="flex items-start gap-3 min-w-0">
-                <div className="mt-0.5 p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 shrink-0">
+                <div className="mt-0.5 p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-white dark:border-stone-800 shrink-0">
                   {getIcon(item.type)}
                 </div>
                 <div className="min-w-0">

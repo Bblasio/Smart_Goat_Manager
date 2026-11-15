@@ -401,12 +401,12 @@ export const LocalFarmWeatherWidget: React.FC<LocalFarmWeatherWidgetProps> = ({
   return (
     <div
       id="local-farm-weather-widget"
-      className={`bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
+      className={`bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
     >
       {/* Widget Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100 dark:border-emerald-800/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white dark:border-stone-800">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800 flex items-center justify-center shrink-0">
             <CloudSun className="w-5 h-5" />
           </div>
           <div>
@@ -426,7 +426,7 @@ export const LocalFarmWeatherWidget: React.FC<LocalFarmWeatherWidgetProps> = ({
 
         <div className="flex items-center gap-2">
           {/* Unit Toggle °C / °F */}
-          <div className="inline-flex items-center rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 p-1 text-xs font-semibold">
+          <div className="inline-flex items-center rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800 p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setUnit('C')}
@@ -467,7 +467,7 @@ export const LocalFarmWeatherWidget: React.FC<LocalFarmWeatherWidgetProps> = ({
 
       {isLoading ? (
         <div className="py-10 flex flex-col items-center justify-center text-center space-y-2.5">
-          <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-white border-t-transparent animate-spin" />
           <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
             Acquiring real-time meteorological feed &amp; live wind anemometer readings...
           </p>
@@ -476,7 +476,7 @@ export const LocalFarmWeatherWidget: React.FC<LocalFarmWeatherWidgetProps> = ({
       ) : weatherData ? (
         <div className="pt-4 space-y-4">
           {/* Main Weather Display & Coordinates */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-[#131F1A] dark:to-teal-950/30 border border-emerald-200/75 dark:border-emerald-800/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-[#131F1A] dark:to-teal-950/30 border border-white dark:border-stone-800">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
                 {renderWeatherIcon()}

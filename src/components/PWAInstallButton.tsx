@@ -30,7 +30,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   if (isInstalled) {
     if (variant === 'card') {
       return (
-        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
+        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-white dark:border-stone-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Installed as standalone application</span>
         </div>
@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#E7F4EE] hover:bg-[#0F6E56] text-[#0F6E56] hover:text-white dark:bg-[#04342C] dark:hover:bg-[#0F6E56] dark:text-[#5DCAA5] dark:hover:text-white transition-all shadow-2xs border border-[#1D9E75]/30 cursor-pointer ${className}`}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#E7F4EE] hover:bg-[#0F6E56] text-[#0F6E56] hover:text-white dark:bg-[#04342C] dark:hover:bg-[#0F6E56] dark:text-[#5DCAA5] dark:hover:text-white transition-all shadow-2xs border border-white cursor-pointer ${className}`}
           title="Install Lula Farm App to your device"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
@@ -87,7 +87,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg bg-[#085041]/80 hover:bg-[#0F6E56] text-[#E7F4EE] hover:text-white transition-colors cursor-pointer border border-[#1D9E75]/30 ${className}`}
+          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg bg-[#085041]/80 hover:bg-[#0F6E56] text-[#E7F4EE] hover:text-white transition-colors cursor-pointer border border-white/15 ${className}`}
         >
           <div className="flex items-center gap-2">
             <Download className="w-4 h-4 text-[#5DCAA5]" />
@@ -182,7 +182,7 @@ export const InstallGuideModal: React.FC<{
         {/* Header */}
         <div className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg overflow-hidden border border-emerald-500/30 bg-[#02241E] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg overflow-hidden border border-white/15 bg-[#02241E] flex items-center justify-center shrink-0">
               <img
                 src="/pwa-192x192.png"
                 alt="Lula Farm"

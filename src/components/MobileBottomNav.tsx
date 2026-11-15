@@ -27,7 +27,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#F4FBF7]/95 dark:bg-[#0C1D17]/95 backdrop-blur-md border-t-2 border-emerald-500/25 dark:border-emerald-800/60 px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg transition-colors duration-200"
+      className="no-print md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#F4FBF7]/95 dark:bg-[#0C1D17]/95 backdrop-blur-md border-t-2 border-white dark:border-stone-800 px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg transition-colors duration-200"
     >
       {/* 1. Dashboard */}
       <button
@@ -36,7 +36,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => setActiveTab('dashboard')}
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'dashboard'
-            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
+            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-stone-400/50'
             : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
@@ -51,7 +51,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => setActiveTab('records')}
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'records'
-            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
+            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-stone-400/50'
             : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
@@ -66,7 +66,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => setActiveTab('breeding_estimator')}
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'breeding_estimator'
-            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
+            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-stone-400/50'
             : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
@@ -81,7 +81,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => setActiveTab('health_vet')}
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'health_vet'
-            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
+            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-stone-400/50'
             : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >
@@ -96,7 +96,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => setActiveTab('tasks')}
         className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer ${
           activeTab === 'tasks'
-            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-emerald-400/50'
+            ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-600/30 ring-1 ring-stone-400/50'
             : 'text-[#43574D] dark:text-[#A9C2B6] hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60 font-normal'
         }`}
       >

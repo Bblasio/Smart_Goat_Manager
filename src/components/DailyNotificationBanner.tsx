@@ -35,7 +35,7 @@ export const DailyNotificationBanner: React.FC<DailyNotificationBannerProps> = (
                 Today&apos;s Farm Alert: Scheduled Tasks Pending
               </span>
               {breedingCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F6E56] dark:text-[#5DCAA5] bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] px-2 py-0.5 rounded-md">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F6E56] dark:text-[#5DCAA5] bg-[#E7F4EE] dark:bg-[#04342C] border border-white dark:border-stone-800 px-2 py-0.5 rounded-md">
                   <Activity className="w-3 h-3" />
                   <span>Kidding / Breeding Due</span>
                 </span>

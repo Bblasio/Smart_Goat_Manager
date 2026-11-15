@@ -2102,26 +2102,26 @@ export const StaffFrontlineView: React.FC = () => {
                               <table className="w-full text-xs border-collapse">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                                   <tr>
-                                    <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] text-white font-bold">NO</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">DATE</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
-                                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] text-white font-bold">CHANGE (KG)</th>
+                                    <th className="px-3 py-2 text-center w-12-[#0B5643] text-white font-bold">NO</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">DATE</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">WEIGHT (KG)</th>
+                                    <th className="px-3 py-2 text-left w-36-[#0B5643] text-white font-bold">CHANGE (KG)</th>
                                     <th className="px-3 py-2 text-left text-white font-bold">DAILY GAIN (G)</th>
                                   </tr>
                                 </thead>
-                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-slate-200 dark:divide-stone-800">
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-slate-200 dark:divide-stone-800">
                                   {weightLogs.map((log: any, idx: number) => (
                                     <tr key={log.id || idx} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
-                                      <td className="px-3 py-2 text-center border-r border-slate-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-medium">
+                                      <td className="px-3 py-2 text-center text-stone-600 dark:text-stone-300 font-medium">
                                         {idx + 1}
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-mono text-stone-800 dark:text-stone-200">
+                                      <td className="px-3 py-2 font-mono text-stone-800 dark:text-stone-200">
                                         {log.date}
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100">
+                                      <td className="px-3 py-2 font-bold text-stone-900 dark:text-stone-100">
                                         {log.weight_kg} kg
                                       </td>
-                                      <td className="px-3 py-2 border-r border-slate-300 dark:border-stone-700 font-semibold text-stone-800 dark:text-stone-200">
+                                      <td className="px-3 py-2 font-semibold text-stone-800 dark:text-stone-200">
                                         {log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}
                                       </td>
                                       <td className="px-3 py-2 font-semibold text-black dark:text-white">
@@ -2492,7 +2492,7 @@ export const StaffFrontlineView: React.FC = () => {
                           required
                           value={sickTag}
                           onChange={e => setSickTag(e.target.value.replace(/^#+/, ''))}
-                          className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
                         >
                           <option value="">-- Select Sick Animal Tag --</option>
                           <optgroup label="Adult Herd">
@@ -2909,7 +2909,7 @@ export const StaffFrontlineView: React.FC = () => {
                             <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
                               <table className="w-full text-left text-xs">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
-                                  <tr className="border-b border-[#0B5643]">
+                                  <tr className="">
                                     <th className="py-2 px-3 text-white font-bold">Tag</th>
                                     <th className="py-2 px-3 text-white font-bold">Breed</th>
                                     <th className="py-2 px-3 text-white font-bold">Gender</th>
@@ -2918,7 +2918,7 @@ export const StaffFrontlineView: React.FC = () => {
                                     <th className="py-2 px-3 text-right text-white font-bold">Action</th>
                                   </tr>
                                 </thead>
-                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/60">
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800/60">
                                   {filteredWeightGoats.map((goat, idx) => {
                                     const isEditing = editingGoatWeightId === goat.id;
                                     return (
@@ -3121,7 +3121,7 @@ export const StaffFrontlineView: React.FC = () => {
                             <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
                               <table className="w-full text-left text-xs">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
-                                  <tr className="border-b border-[#0B5643]">
+                                  <tr className="">
                                     <th className="py-2 px-3 text-white font-bold">Tag</th>
                                     <th className="py-2 px-3 text-white font-bold">Dam</th>
                                     <th className="py-2 px-3 text-white font-bold">Gender</th>
@@ -3130,7 +3130,7 @@ export const StaffFrontlineView: React.FC = () => {
                                     <th className="py-2 px-3 text-right text-white font-bold">Action</th>
                                   </tr>
                                 </thead>
-                                <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/60">
+                                <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800/60">
                                   {nurseryKids.map((kid, idx) => {
                                     const isEditing = editingKidWeightId === kid.id;
                                     const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
@@ -3648,7 +3648,7 @@ export const StaffFrontlineView: React.FC = () => {
       </main>
 
       {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-emerald-200/80 dark:border-emerald-800/60 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-white dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button
@@ -3682,7 +3682,7 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
           >
-            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-[#0D1A15] transition-transform active:scale-95 group-hover:scale-105">
+            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-stone-800 transition-transform active:scale-95 group-hover:scale-105">
               <Plus className="w-7 h-7 stroke-[2.8]" />
             </div>
             <span

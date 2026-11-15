@@ -174,10 +174,10 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   return (
     <div
       id="dashboard-summary-card"
-      className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs transition-all duration-200"
+      className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-all duration-200"
     >
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100 dark:border-emerald-900/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white dark:border-stone-800">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>

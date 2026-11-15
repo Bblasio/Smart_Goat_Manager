@@ -76,7 +76,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   return (
     <header
       style={{ position: 'sticky', top: 0, zIndex: 40 }}
-      className="no-print sticky top-0 z-40 h-14 w-full bg-gradient-to-r from-[#032D24] via-[#04382D] to-[#02231C] border-b border-[#0D6951] px-3 sm:px-5 flex items-center justify-between shadow-sm transition-colors shrink-0"
+      className="no-print sticky top-0 z-40 h-14 w-full bg-gradient-to-r from-[#032D24] via-[#04382D] to-[#02231C] border-b border-white/10 px-3 sm:px-5 flex items-center justify-between shadow-sm transition-colors shrink-0"
     >
       {/* Left: Navigation Menu Toggle + Current Page Title */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -85,7 +85,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             type="button"
             id="btn-header-sidebar-toggle"
             onClick={onToggleSidebar}
-            className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] active:bg-[#0D6951] rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-white/15 active:bg-[#0D6951] rounded-lg transition-colors cursor-pointer"
             title="Toggle Navigation Menu"
             aria-label="Toggle Navigation Menu"
           >
@@ -93,12 +93,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           </button>
         )}
 
-        <h1 className="text-lg sm:text-[22px] font-bold text-white tracking-tight truncate leading-tight border-l-[3px] border-[#34D399] pl-2.5">
+        <h1 className="text-lg sm:text-[22px] font-bold text-white tracking-tight truncate leading-tight border-l-[3px] border-white/25 pl-2.5">
           {getPageTitle(_activeTab)}
         </h1>
 
         {!recordsLoaded && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#095C47]/80 text-white border border-[#34D399]/50 shrink-0 animate-pulse">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#095C47]/80 text-white border border-white/15 shrink-0 animate-pulse">
             <Loader2 className="w-3 h-3 animate-spin text-white" />
             <span>Loading records...</span>
           </span>
@@ -111,7 +111,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSearchModal}
-          className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] rounded-lg transition-colors cursor-pointer"
+          className="p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-white/15 rounded-lg transition-colors cursor-pointer"
           title="Search (Press / or ⌘K)"
         >
           <Search className="w-5 h-5 text-white" />
@@ -122,7 +122,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           type="button"
           id="btn-top-notifications"
           onClick={onOpenNotificationModal}
-          className="relative p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] rounded-lg transition-colors cursor-pointer"
+          className="relative p-2 text-white bg-[#095C47]/50 hover:bg-[#095C47] border border-white/15 rounded-lg transition-colors cursor-pointer"
           title={todayNotificationCount > 0 ? `Notification Centre (${todayNotificationCount} alert${todayNotificationCount > 1 ? 's' : ''})` : 'Notification Centre'}
           aria-label="Notification Centre"
         >
@@ -143,11 +143,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             type="button"
             id="btn-header-profile-menu"
             onClick={() => setIsProfileMenuOpen(prev => !prev)}
-            className="flex items-center gap-2 py-1 px-1.5 sm:px-2.5 rounded-lg bg-[#095C47]/50 hover:bg-[#095C47] border border-[#0D6951] transition-colors cursor-pointer"
+            className="flex items-center gap-2 py-1 px-1.5 sm:px-2.5 rounded-lg bg-[#095C47]/50 hover:bg-[#095C47] border border-white/15 transition-colors cursor-pointer"
             aria-expanded={isProfileMenuOpen}
           >
             {/* Circular Avatar */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#34D399]/70 shrink-0 bg-[#04342C]">
+            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white/25 shrink-0 bg-[#04342C]">
               <img
                 src={user?.logo_url || '/images/nav/profile.jpg'}
                 alt={displayName}
@@ -171,8 +171,8 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
 
           {/* Profile Dropdown Menu */}
           {isProfileMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#13201B] border border-emerald-200 dark:border-emerald-800/80 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
-              <div className="px-4 py-2.5 border-b border-emerald-100 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/40">
+            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#13201B] border border-white dark:border-stone-800 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in">
+              <div className="px-4 py-2.5 border-b border-white dark:border-stone-800 bg-emerald-50/50 dark:bg-emerald-950/40">
                 <p className="text-sm font-bold text-black dark:text-white truncate">
                   {displayName}
                 </p>
@@ -210,7 +210,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                 </button>
               </div>
 
-              <div className="border-t border-emerald-100 dark:border-emerald-800/70 pt-1">
+              <div className="border-t border-white dark:border-stone-800 pt-1">
                 <button
                   type="button"
                   onClick={() => {

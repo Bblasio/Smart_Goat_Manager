@@ -367,7 +367,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     }
     if (adg >= 180) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800 flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800 flex items-center gap-1">
           <TrendingUp className="w-3 h-3" />
           <span>{adg} g/day (High Gain)</span>
         </span>
@@ -595,10 +595,10 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   return (
     <div className="space-y-6">
       {/* Top Header & Quick Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 border border-white dark:border-stone-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
               <PawPrint className="w-5 h-5" />
             </div>
             <div>
@@ -629,7 +629,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
 
       {/* Analytics Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 shadow-xs">
           <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
             Total Kids Tracked
           </div>
@@ -639,7 +639,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Herd Nursery Roster</div>
         </div>
 
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 shadow-xs">
           <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
             Active Nursing
           </div>
@@ -649,7 +649,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           <div className="text-[11px] text-amber-600/80 dark:text-amber-400/70 mt-0.5">Under Dam or Bottle</div>
         </div>
 
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 shadow-xs">
           <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
             Successfully Weaned
           </div>
@@ -661,7 +661,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -669,12 +669,12 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search kid tag, dam, sire, breed..."
-            className="w-full pl-9 pr-3 py-2 bg-emerald-50/30 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full pl-9 pr-3 py-2 bg-emerald-50/30 dark:bg-emerald-950/30 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <div className="flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 p-1 rounded-xl shrink-0">
+          <div className="flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800 p-1 rounded-xl shrink-0">
             {(['all', 'Nursing', 'Weaned', 'Sold', 'Retained'] as const).map(tab => (
               <button
                 key={tab}
@@ -695,7 +695,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             <select
               value={breedFilter}
               onChange={e => setBreedFilter(e.target.value)}
-              className="px-3 py-2 bg-emerald-50/30 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs font-bold text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
+              className="px-3 py-2 bg-emerald-50/30 dark:bg-emerald-950/30 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-stone-400 shrink-0"
             >
               <option value="all">All Breeds</option>
               {availableBreeds.map(b => (
@@ -709,7 +709,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       </div>
 
       {/* Kid Growth Records Table / Cards */}
-      <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl overflow-hidden shadow-xs">
         {filteredKids.length === 0 ? (
           <div className="text-center py-16 px-4 space-y-3">
             <PawPrint className="w-12 h-12 text-emerald-300 dark:text-emerald-700 mx-auto" />
@@ -725,11 +725,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
         ) : (
           <>
             {/* Mobile View (< 768px): Herd-Record Responsive Cards */}
-            <div className="md:hidden divide-y divide-emerald-100/80 dark:divide-emerald-900/40 p-3 space-y-2.5">
+            <div className="md:hidden divide-y divide-white dark:divide-stone-800 p-3 space-y-2.5">
               {paginatedKids.map((kid, idx) => (
                 <div
                   key={`mobile-kid-${kid.id || idx}`}
-                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                  className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -748,11 +748,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     <span
                       className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
                         kid.status === 'Weaned'
-                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60'
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white'
                           : kid.status === 'Nursing'
                           ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
                           : kid.status === 'Retained'
-                          ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300/60'
+                          ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white'
                           : kid.status === 'Dead'
                           ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300/60'
                           : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -802,7 +802,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
             <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
               <table className="w-full text-left text-xs record-table-grid">
                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
-                  <tr className="border-b border-[#0B5643] bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
+                  <tr className="bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
                   <th
                     onClick={() => toggleSort('tag')}
                     className="py-3.5 px-4 cursor-pointer hover:bg-[#0B5643] text-white font-bold transition-colors"
@@ -848,7 +848,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   return (
                     <tr
                       key={kid.id}
-                      className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors border-b border-emerald-100/70 dark:border-emerald-900/40`}
+                      className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}
                     >
                       {/* 1. ID */}
                       <td className="py-3.5 px-4">
@@ -925,11 +925,11 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                           <span
                             className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                               kid.status === 'Weaned'
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-emerald-300/60'
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-white'
                                 : kid.status === 'Nursing'
                                 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60'
                                 : kid.status === 'Retained'
-                                ? 'bg-teal-100 dark:bg-teal-950 text-black dark:text-white border border-teal-300/60'
+                                ? 'bg-teal-100 dark:bg-teal-950 text-black dark:text-white border border-white'
                                 : kid.status === 'Dead'
                                 ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300/60'
                                 : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -986,7 +986,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       {/* Modal: Log Weight / Wean */}
       {showWeanModal && selectedKid && (
         <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <Scale className="w-5 h-5 text-emerald-600" />
@@ -1086,7 +1086,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     id="checkbox-move-to-adult-herd"
                     checked={moveToHerdInWeanModal || weanStatus === 'Retained'}
                     onChange={e => setMoveToHerdInWeanModal(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                    className="rounded text-emerald-600 focus:ring-stone-400 w-4 h-4 cursor-pointer"
                   />
                   <div>
                     <span className="text-xs text-stone-800 dark:text-stone-200 font-bold block">
@@ -1106,7 +1106,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     <select
                       value={weanTargetGroup}
                       onChange={e => setWeanTargetGroup(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-stone-400"
                     >
                       {availableFarmGroups.map(grp => (
                         <option key={grp} value={grp}>{grp}</option>
@@ -1152,8 +1152,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       {/* Simple Add Kid to Kids Registry Modal */}
       {showAddKidModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-800/60">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                   <Baby className="w-5 h-5" />
@@ -1313,7 +1313,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       {/* Release Kid to Adult Herd Modal */}
       {kidToRelease && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1374,7 +1374,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 <select
                   value={releaseGroup}
                   onChange={e => setReleaseGroup(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-semibold focus:ring-2 focus:ring-stone-400"
                 >
                   {availableFarmGroups.map(grp => (
                     <option key={grp} value={grp}>
@@ -1396,7 +1396,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     placeholder="e.g. Group F, Milking Herd, Weaner Pen"
                     value={customReleaseGroup}
                     onChange={e => setCustomReleaseGroup(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-medium focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-medium focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               )}
@@ -1425,7 +1425,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
       {/* View & Edit Kid Details Modal */}
       {viewEditKid && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
@@ -1435,7 +1435,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                 <div>
                   <h3 className="font-bold text-stone-900 dark:text-white text-base flex items-center gap-2">
                     <span>Kid Profile & Details</span>
-                    <span className="font-mono text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md text-xs border border-emerald-200 dark:border-emerald-800">
+                    <span className="font-mono text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md text-xs border border-white dark:border-stone-800">
                       #{viewEditKid.kid_tag}
                     </span>
                   </h3>
@@ -1554,7 +1554,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     required
                     value={editKidTag}
                     onChange={e => setEditKidTag(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                     placeholder="e.g. KD-001"
                   />
                   <p className="text-[11px] text-stone-400 mt-0.5">Edit tag number (updates nursery and synced records)</p>
@@ -1568,7 +1568,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     type="text"
                     value={editKidName}
                     onChange={e => setEditKidName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                     placeholder="e.g. Daisy, Bella (optional)"
                   />
                 </div>
@@ -1582,7 +1582,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   <select
                     value={editKidGender}
                     onChange={e => setEditKidGender(e.target.value as 'Male' | 'Female')}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-semibold"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400 font-semibold"
                   >
                     <option value="Female">Female (Doe Kid)</option>
                     <option value="Male">Male (Buck Kid)</option>
@@ -1598,7 +1598,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     required
                     value={editKidBreed}
                     onChange={e => setEditKidBreed(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-semibold"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400 font-semibold"
                     placeholder="e.g. Boer, Galla, Kalahari"
                   />
                 </div>
@@ -1612,7 +1612,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     required
                     value={editKidDob}
                     onChange={e => setEditKidDob(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1628,7 +1628,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     value={editKidDamTag}
                     onChange={e => setEditKidDamTag(e.target.value)}
                     placeholder="e.g. B-083"
-                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1641,7 +1641,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     value={editKidSireTag}
                     onChange={e => setEditKidSireTag(e.target.value)}
                     placeholder="e.g. Y-099"
-                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1660,7 +1660,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     required
                     value={editKidBirthWeight}
                     onChange={e => setEditKidBirthWeight(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1676,7 +1676,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     value={editKid30DayWeight}
                     onChange={e => setEditKid30DayWeight(e.target.value)}
                     placeholder="Not logged"
-                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1692,7 +1692,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     value={editKidWeanWeight}
                     onChange={e => setEditKidWeanWeight(e.target.value)}
                     placeholder="Not weaned"
-                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1706,7 +1706,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   <select
                     value={editKidStatus}
                     onChange={e => setEditKidStatus(e.target.value as any)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-bold"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400 font-bold"
                   >
                     <option value="Nursing">Nursing (Under Dam / Bottle)</option>
                     <option value="Weaned">Weaned (Solid Forage / Creep)</option>
@@ -1727,7 +1727,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                     value={editKidTargetWeanWeight}
                     onChange={e => setEditKidTargetWeanWeight(e.target.value)}
                     placeholder="15.0"
-                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500 font-bold"
+                    className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400 font-bold"
                   />
                 </div>
               </div>
@@ -1742,7 +1742,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                   value={editKidNotes}
                   onChange={e => setEditKidNotes(e.target.value)}
                   placeholder="Health notes, supplement feeding, vaccinations..."
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 

@@ -101,7 +101,7 @@ export const MobileTabletInstallPopup: React.FC = () => {
         <div
           ref={popupRef}
           id="pwa-install-popup"
-          className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-emerald-500/40 dark:border-emerald-600/40 rounded-2xl p-3.5 shadow-2xl transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in"
+          className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-white dark:border-stone-800 rounded-2xl p-3.5 shadow-2xl transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in"
           role="dialog"
           aria-label="Install Lula Farm App"
         >
@@ -115,7 +115,7 @@ export const MobileTabletInstallPopup: React.FC = () => {
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/30 bg-[#02241E] flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/15 bg-[#02241E] flex items-center justify-center shadow-xs shrink-0">
                 <img
                   src="/pwa-192x192.png"
                   alt="Lula Farm"

@@ -185,7 +185,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
       {/* 1. Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80 dark:border-emerald-800/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white dark:border-stone-800">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight">
             Suppliers
@@ -207,7 +207,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* 2. Search & Category Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-white dark:border-stone-800 shadow-2xs">
         {/* Search Input */}
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -216,7 +216,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search suppliers by name, phone, location..."
-            className="w-full pl-9.5 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-emerald-500 transition-colors"
+            className="w-full pl-9.5 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-stone-400 transition-colors"
           />
         </div>
 
@@ -225,7 +225,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           <select
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold focus:outline-emerald-500"
+            className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold focus:outline-stone-400"
           >
             <option value="All">All Categories</option>
             {SUPPLIER_CATEGORIES.map(c => (
@@ -236,7 +236,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           <select
             value={selectedStatus}
             onChange={e => setSelectedStatus(e.target.value)}
-            className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold focus:outline-emerald-500"
+            className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold focus:outline-stone-400"
           >
             <option value="All">All Statuses</option>
             <option value="Active">Active</option>
@@ -249,7 +249,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       {/* 3. Suppliers Content: Empty State vs Table */}
       {suppliers.length === 0 ? (
         /* Brand new empty database state */
-        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-4">
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
             <Building2 className="w-7 h-7" />
           </div>
@@ -273,7 +273,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
         </div>
       ) : filteredSuppliers.length === 0 ? (
         /* Filter/search yielded no results */
-        <div className="p-10 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs space-y-3">
+        <div className="p-10 text-center rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs space-y-3">
           <Search className="w-8 h-8 text-stone-400 mx-auto" />
           <h4 className="text-sm font-bold text-stone-900 dark:text-white">
             No suppliers match your search &ldquo;{searchQuery}&rdquo;
@@ -300,7 +300,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
             {filteredSuppliers.map((supplier, idx) => (
               <div
                 key={`mobile-sup-${supplier.id || idx}`}
-                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -308,7 +308,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       {supplier.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-white dark:border-stone-800">
                         {supplier.category}
                       </span>
                     </div>
@@ -379,35 +379,35 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           </div>
 
           {/* Suppliers Desktop Table */}
-          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
               <table className="w-full text-left text-sm border-collapse record-table-grid">
-              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+              <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
                 <tr>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Supplier
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Category
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Phone
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Email
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Location
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold whitespace-nowrap">
                     Status
                   </th>
-                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right whitespace-nowrap">
+                  <th className="px-3.5 py-3 bg-[#0F6E56] text-white font-bold text-right whitespace-nowrap">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-200/50 dark:divide-stone-800/80">
+              <tbody className="bg-white dark:bg-[#131F1A] divide-stone-200/50 dark:divide-stone-800/80">
                 {filteredSuppliers.map((supplier, index) => {
                   const isEven = index % 2 === 1;
                   return (
@@ -429,7 +429,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       </td>
 
                       <td className="px-3.5 py-3 align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-black dark:bg-emerald-950/50 dark:text-white border border-emerald-200/60 dark:border-emerald-800/40">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-black dark:bg-emerald-950/50 dark:text-white border border-white dark:border-stone-800">
                           {supplier.category}
                         </span>
                       </td>
@@ -531,7 +531,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
       {/* 4. ADD / EDIT SUPPLIER MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-[#131F1A] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-emerald-200/90 dark:border-emerald-800/60 space-y-4 my-8">
+          <div className="bg-white dark:bg-[#131F1A] rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-white dark:border-stone-800 space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
@@ -567,7 +567,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                   placeholder="e.g. Unga Farm Care, Kenya Seed Company, Local Siaya Agrovet"
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold focus:outline-emerald-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold focus:outline-stone-400"
                 />
               </div>
 
@@ -580,7 +580,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                   <select
                     value={formCategory}
                     onChange={e => setFormCategory(e.target.value as SupplierCategory)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-medium focus:outline-emerald-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-medium focus:outline-stone-400"
                   >
                     {SUPPLIER_CATEGORIES.map(c => (
                       <option key={c} value={c}>{c}</option>
@@ -595,7 +595,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                   <select
                     value={formStatus}
                     onChange={e => setFormStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold focus:outline-emerald-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-semibold focus:outline-stone-400"
                   >
                     <option value="Active">Active</option>
                     <option value="Preferred">Preferred Partner</option>
@@ -615,7 +615,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                     placeholder="e.g. +254 700 123 456"
                     value={formPhone}
                     onChange={e => setFormPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-emerald-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white font-mono focus:outline-stone-400"
                   />
                 </div>
 
@@ -628,7 +628,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                     placeholder="e.g. orders@supplier.co.ke"
                     value={formEmail}
                     onChange={e => setFormEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-stone-400"
                   />
                 </div>
               </div>
@@ -643,7 +643,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                   placeholder="e.g. Kisumu Depot / Bondo Outlet"
                   value={formLocation}
                   onChange={e => setFormLocation(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-stone-400"
                 />
               </div>
 
@@ -657,7 +657,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                   placeholder="e.g. Primary supplier of dairy meal, salt licks, and certified pasture seeds."
                   value={formNotes}
                   onChange={e => setFormNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-emerald-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-white focus:outline-stone-400"
                 />
               </div>
 

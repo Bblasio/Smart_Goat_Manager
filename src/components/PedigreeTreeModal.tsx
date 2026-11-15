@@ -132,7 +132,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
     const borderColors = {
       blue: 'border-sky-300 dark:border-sky-800 bg-sky-50/50 dark:bg-sky-950/20 text-sky-900 dark:text-sky-200',
       rose: 'border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 text-rose-900 dark:text-rose-200',
-      emerald: 'border-emerald-400 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
+      emerald: 'border-white dark:border-stone-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
     };
 
     const badgeColors = {
@@ -194,10 +194,10 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl shadow-2xl p-5 sm:p-7 space-y-6 my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl shadow-2xl p-5 sm:p-7 space-y-6 my-auto max-h-[92vh] flex flex-col">
         
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-emerald-200/75 dark:border-emerald-800/50 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-white dark:border-stone-800 pb-4">
           <div className="flex items-center gap-3">
             <span className="p-2.5 rounded-2xl bg-emerald-600 text-white shadow-xs">
               <GitFork className="w-5 h-5" />
@@ -207,7 +207,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
                 <h3 className="text-lg sm:text-xl font-black text-[#0F241D] dark:text-white tracking-tight">
                   Pedigree & Genealogical Lineage Tree
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800">
                   3 Generations
                 </span>
               </div>
@@ -245,7 +245,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex items-start gap-3 shadow-2xs">
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-white dark:border-stone-800 flex items-start gap-3 shadow-2xs">
               <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
@@ -345,7 +345,7 @@ export const PedigreeTreeModal: React.FC<PedigreeTreeModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-emerald-200/75 dark:border-emerald-800/50 text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
           <div className="flex items-center gap-1.5">
             <Info className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Click any parent node with recorded data to pivot and inspect its genealogical lineage.</span>

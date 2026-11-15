@@ -153,7 +153,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
   return (
     <div
       id="widget-financial-cashflow"
-      className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-6 shadow-xs transition-colors"
+      className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-6 shadow-xs transition-colors"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -211,7 +211,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       {/* 4-KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         {/* Total Revenue */}
-        <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
+        <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-white dark:border-stone-800">
           <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Livestock Sales</span>
             <TrendingUp className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -225,7 +225,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         </div>
 
         {/* Operating Expenses */}
-        <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Operating Costs</span>
             <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
@@ -239,7 +239,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         </div>
 
         {/* Net Farm Margin */}
-        <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
+        <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-white dark:border-stone-800">
           <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Net Enterprise Margin</span>
             <DollarSign className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -259,7 +259,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         </div>
 
         {/* Average Realized Price Per Head */}
-        <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Avg Realized Price</span>
             <Receipt className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -276,7 +276,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       {/* Middle Grid: Cash Flow Chart + Expense Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 6-Month Income vs Expense Mini-Bar Chart (8 Cols) */}
-        <div className="lg:col-span-8 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50 space-y-3">
+        <div className="lg:col-span-8 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <h5 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider flex items-center gap-1.5">
@@ -323,7 +323,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
                     color: '#fff',
                     borderRadius: '10px',
                     fontSize: '11px',
-                    border: '1px solid #0B6B50',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
                   }}
                   formatter={(val: any, name: any) => [formatCurrency(Number(val)), name]}
                 />
@@ -335,7 +335,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         </div>
 
         {/* Expense Distribution (4 Cols) */}
-        <div className="lg:col-span-4 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50 flex flex-col justify-between space-y-3">
+        <div className="lg:col-span-4 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800 flex flex-col justify-between space-y-3">
           <div>
             <h5 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider flex items-center gap-1.5 mb-1">
               <PieIcon className="w-3.5 h-3.5 text-black dark:text-white" />

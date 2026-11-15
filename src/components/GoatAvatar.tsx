@@ -119,7 +119,7 @@ export const GoatAvatar: React.FC<GoatAvatarProps> = ({
           if (canUpload) fileInputRef.current?.click();
         }}
         className={`relative overflow-hidden rounded-full flex items-center justify-center transition-all bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 shadow-2xs ${sizeClasses} ${
-          canUpload ? 'cursor-pointer hover:ring-2 hover:ring-emerald-500' : ''
+          canUpload ? 'cursor-pointer hover:ring-2 hover:ring-stone-400' : ''
         }`}
         title={tagNumber || name || (isMale ? 'Male Buck' : 'Female Doe')}
       >

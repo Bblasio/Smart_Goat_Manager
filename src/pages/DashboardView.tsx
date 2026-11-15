@@ -260,7 +260,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* 3 Shift Priority Panels */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-colors">
+          <div className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-colors">
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Kids Nursery</span>
             </div>
@@ -274,7 +274,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div
             onClick={onNavigateToTasks}
-            className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
+            className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-700 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Shift Tasks</span>
@@ -290,7 +290,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div
             onClick={() => setIsQuarantineModalOpen(true)}
-            className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs hover:border-rose-400 dark:hover:border-rose-700 transition-all cursor-pointer group"
+            className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs hover:border-rose-400 dark:hover:border-rose-700 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
               <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">Quarantine Bay</span>
@@ -354,7 +354,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToHealth?.()}
-              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-emerald-200/85 hover:border-stone-300 dark:border-emerald-800/50 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-white hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white shadow-2xs">
@@ -373,7 +373,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => setIsQuarantineModalOpen(true)}
-              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-rose-50/50 dark:hover:bg-rose-950/20 border border-emerald-200/85 hover:border-rose-300 dark:border-emerald-800/50 dark:hover:border-rose-800 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-rose-50/50 dark:hover:bg-rose-950/20 border border-white hover:border-rose-300 dark:border-stone-800 dark:hover:border-rose-800 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 shadow-2xs">
@@ -394,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Focused Operational Panels for Staff */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Shift Priority Checklist */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs flex flex-col justify-between">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100 dark:border-stone-800">
                 <div className="flex items-center gap-2.5">
@@ -435,14 +435,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => handleToggleShiftTask(task)}
                       className={`w-full flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isDone
-                          ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                          ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-white dark:border-stone-800'
                           : 'bg-stone-50/80 hover:bg-stone-100/70 dark:bg-stone-800/40 dark:hover:bg-stone-800/70 border-stone-200/60 dark:border-stone-800'
                       }`}
                     >
                       <span
                         className={`w-5 h-5 rounded-md text-[11px] font-bold border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                           isDone
-                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            ? 'bg-emerald-600 text-white border-transparent'
                             : 'bg-white dark:bg-stone-800 text-black dark:text-white border-stone-300 dark:border-stone-700'
                         }`}
                       >
@@ -477,9 +477,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Assigned Shift Tasks from Database */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs flex flex-col justify-between">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-emerald-100 dark:border-emerald-800/40">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-white dark:border-stone-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold">
                     <CheckSquare className="w-4 h-4" />
@@ -786,7 +786,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToHealth?.()}
-              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-emerald-200/85 hover:border-stone-300 dark:border-emerald-800/50 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
+              className="p-4.5 rounded-2xl bg-white dark:bg-[#131F1A] hover:bg-stone-100/70 dark:hover:bg-stone-800/70 border border-white hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700 text-left transition-all cursor-pointer group shadow-2xs"
             >
               <div className="flex items-center justify-between mb-2.5">
                 <span className="p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white shadow-2xs">
@@ -920,9 +920,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Active Gestation & Upcoming Deliveries */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs flex flex-col justify-between">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-emerald-100 dark:border-emerald-800/40">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-white dark:border-stone-800">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold">
                     <Activity className="w-4 h-4" />
@@ -952,7 +952,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     return (
                       <div
                         key={b.id}
-                        className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 flex items-center justify-between text-xs"
+                        className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-white dark:border-stone-800 flex items-center justify-between text-xs"
                       >
                         <div>
                           <p className="font-bold text-black dark:text-white">
@@ -974,7 +974,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="p-6 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 text-center">
+                <div className="p-6 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-white dark:border-stone-800 text-center">
                   <Activity className="w-8 h-8 text-black dark:text-white mx-auto mb-2" />
                   <p className="text-xs font-bold text-black dark:text-white">
                     No confirmed kiddings pending
@@ -986,7 +986,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-emerald-100 dark:border-emerald-800/40 text-[11px] text-stone-500 flex items-center justify-between">
+            <div className="mt-4 pt-3 border-t border-white dark:border-stone-800 text-[11px] text-stone-500 flex items-center justify-between">
               <span>Reproductive Cycle</span>
               <span className="text-black dark:text-white font-semibold font-mono">
                 {confirmedPregnantDoes.size} pregnant does confirmed
@@ -1152,7 +1152,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Empty Herd State for New Accounts */}
         {totalGoats === 0 && (
-          <div className="mt-6 p-6 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+          <div className="mt-6 p-6 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs mb-1.5">

@@ -30,14 +30,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   footer,
 }) => {
   // Theme Spec styles: clean card surface with subtle emerald-tinted border
-  let variantStyles = 'bg-white dark:bg-[#131F1A] border-emerald-200/85 dark:border-emerald-800/60 text-black dark:text-white';
+  let variantStyles = 'bg-white dark:bg-[#131F1A] border-white dark:border-stone-800 text-black dark:text-white';
   let defaultIconBg = 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white';
   let labelColor = 'text-black dark:text-white';
-  let footerDivider = 'border-emerald-100 dark:border-emerald-900/50';
+  let footerDivider = 'border-white dark:border-stone-800';
 
   // Strict anti-AI & brand green specification: replace purple with rich brand green
   if (variant === 'purple' || variant === 'emerald' || variant === 'brand') {
-    variantStyles = 'bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/50 dark:from-[#042E23] dark:via-[#111E19] dark:to-[#07291F] border-emerald-300/90 dark:border-emerald-700/70 text-black dark:text-white';
+    variantStyles = 'bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/50 dark:from-[#042E23] dark:via-[#111E19] dark:to-[#07291F] border-white dark:border-stone-800 text-black dark:text-white';
     defaultIconBg = 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white';
     labelColor = 'text-black dark:text-white';
   } else if (variant === 'amber') {
@@ -51,7 +51,7 @@ export const StatCard: React.FC<StatCardProps> = ({
     labelColor = 'text-[#A32D2D] dark:text-[#F09595]';
     footerDivider = 'border-rose-200/60 dark:border-rose-900/40';
   } else if (variant === 'blue') {
-    variantStyles = 'bg-white dark:bg-[#131F1A] border-emerald-200/85 dark:border-emerald-800/60 text-black dark:text-white';
+    variantStyles = 'bg-white dark:bg-[#131F1A] border-white dark:border-stone-800 text-black dark:text-white';
     defaultIconBg = 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white';
     labelColor = 'text-black dark:text-white';
   }

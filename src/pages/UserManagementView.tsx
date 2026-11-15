@@ -317,7 +317,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200">
       {/* Top Header Card */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-emerald-50/45 dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 flex items-center justify-between gap-3 shadow-2xs">
+      <div className="rounded-2xl p-4 sm:p-5 bg-emerald-50/45 dark:bg-[#131F1A] border border-white dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             User Management
@@ -330,14 +330,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
 
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Total Farm Personnel</p>
             <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{workers.length}</p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Active Login Accounts</p>
             <Key className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -346,7 +346,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             {workers.filter(w => w.email && w.password).length}
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Veterinary Officers (Vet)</p>
             <Stethoscope className="w-4 h-4 text-teal-600 dark:text-teal-400" />
@@ -355,7 +355,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             {workers.filter(w => w.role === 'Vet').length}
           </p>
         </div>
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">General Farm Staff</p>
             <UserCheck className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
@@ -367,7 +367,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-3 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-3 rounded-2xl border border-white dark:border-stone-800 shadow-2xs">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -376,7 +376,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             placeholder="Search staff by name, email, username, phone, or role..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-9 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+            className="w-full pl-9 pr-9 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -410,7 +410,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             return (
               <div
                 key={`mobile-user-${item.id || idx}`}
-                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/80 dark:border-emerald-800/50 shadow-xs space-y-2.5"
+                className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -424,10 +424,10 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${
                       role === 'Owner'
-                        ? 'bg-[#0e382c] text-white border border-emerald-700'
+                        ? 'bg-[#0e382c] text-white border border-transparent'
                         : role === 'Vet'
-                        ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-teal-200 dark:border-teal-800'
-                        : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-emerald-200 dark:border-emerald-800'
+                        ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-white dark:border-stone-800'
+                        : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-white dark:border-stone-800'
                     }`}
                   >
                     {role}
@@ -487,39 +487,39 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
             );
           })
         ) : (
-          <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 text-stone-400 text-xs">
+          <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 text-stone-400 text-xs">
             No staff records found matching your search.
           </div>
         )}
       </div>
 
       {/* Farm Staff Roster Table */}
-      <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-xs">
+      <div className="hidden md:block bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-sm border-collapse record-table-grid">
-            <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] border-b border-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
+            <thead className="sticky top-0 z-20 select-none bg-[#0F6E56]-[#0B5643] text-xs font-bold text-white uppercase tracking-wider">
               <tr>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold">
                   Name
                 </th>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold">
                   Phone Number
                 </th>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold">
                   Email
                 </th>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold">
                   Username
                 </th>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold">
                   Role
                 </th>
-                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold border-b border-[#0B5643] text-right">
+                <th className="px-3.5 py-2.5 bg-[#0F6E56] text-white font-bold text-right">
                   Action
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-200/50 dark:divide-stone-800/80">
+            <tbody className="bg-white dark:bg-[#131F1A] divide-stone-200/50 dark:divide-stone-800/80">
               {paginatedWorkers.length > 0 ? (
                 paginatedWorkers.map((item, index) => {
                   const isEven = index % 2 === 1;
@@ -557,10 +557,10 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs ${
                             role === 'Owner'
-                              ? 'bg-[#0e382c] text-white dark:bg-emerald-950/90 dark:text-white border border-emerald-700 dark:border-emerald-700'
+                              ? 'bg-[#0e382c] text-white dark:bg-emerald-950/90 dark:text-white border border-transparent dark:border-stone-800'
                               : role === 'Vet'
-                              ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-teal-200 dark:border-teal-800'
-                              : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-emerald-200 dark:border-emerald-800'
+                              ? 'bg-teal-50 text-black dark:bg-teal-950/60 dark:text-white border border-white dark:border-stone-800'
+                              : 'bg-emerald-50 text-black dark:bg-emerald-950/60 dark:text-white border border-white dark:border-stone-800'
                           }`}
                         >
                           {role}
@@ -644,7 +644,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
       {/* Add / Edit Staff Modal matching screenshot */}
       {(isAddStaffModalOpen || isEditWorkerModalOpen) && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -691,7 +691,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     value={staffForm.full_name}
                     onChange={e => setStaffForm(prev => ({ ...prev, full_name: e.target.value }))}
                     placeholder="e.g. Samuel Kipchoge"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -705,7 +705,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.phone}
                       onChange={e => setStaffForm(prev => ({ ...prev, phone: e.target.value }))}
                       placeholder="+254 7..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                   </div>
 
@@ -718,7 +718,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.location}
                       onChange={e => setStaffForm(prev => ({ ...prev, location: e.target.value }))}
                       placeholder="Barn 1 - Production"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                   </div>
                 </div>
@@ -740,7 +740,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.username}
                       onChange={e => setStaffForm(prev => ({ ...prev, username: e.target.value }))}
                       placeholder="e.g. samuel"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                   </div>
 
@@ -754,7 +754,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.email}
                       onChange={e => setStaffForm(prev => ({ ...prev, email: e.target.value }))}
                       placeholder="e.g. samuel@farm.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                   </div>
                 </div>
@@ -780,7 +780,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       value={staffForm.password || ''}
                       onChange={e => setStaffForm(prev => ({ ...prev, password: e.target.value }))}
                       placeholder={isEditWorkerModalOpen ? 'Leave blank to keep current' : 'Enter password'}
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e]"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     />
                     <button
                       type="button"
@@ -818,7 +818,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                         permissions: perms,
                       }));
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e5c3e] cursor-pointer"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer"
                   >
                     <option value="Staff">Staff</option>
                     <option value="Vet">Vet</option>

@@ -922,7 +922,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         );
       case 'Health check':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-black border border-[#a7f3d0]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-black border border-white">
             Health check
           </span>
         );
@@ -964,13 +964,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         );
       case 'Pregnant':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-black border border-[#99f6e4]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-black border border-white">
             Pregnant
           </span>
         );
       case 'Kidded':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-black border border-[#bbf7d0]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-black border border-white">
             Kidded
           </span>
         );
@@ -995,13 +995,13 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[94vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-emerald-300/80 overflow-hidden text-slate-800 animate-in zoom-in-95 duration-150"
+        className="w-full max-w-4xl max-h-[94vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-white overflow-hidden text-slate-800 animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Top Control Bar with Quick Actions */}
-        <div className="px-4 sm:px-6 py-2.5 bg-emerald-50/85 border-b border-emerald-200 flex items-center justify-between shrink-0">
+        <div className="px-4 sm:px-6 py-2.5 bg-emerald-50/85 border-b border-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-sm text-emerald-950 bg-white px-2.5 py-1 rounded-md border border-emerald-300 shadow-2xs">
+            <span className="font-mono font-bold text-sm text-emerald-950 bg-white px-2.5 py-1 rounded-md border border-white shadow-2xs">
               #{currentGoat.tag_number}
             </span>
             {currentGoat.name && (
@@ -1121,17 +1121,17 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             </div>
 
             <div className="w-full overflow-x-auto">
-              <table className="w-full text-xs border-collapse border border-slate-300">
+              <table className="w-full text-xs border-collapse">
                   <tbody>
                     {/* Row 1 */}
-                    <tr className="border-b border-slate-300">
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300 w-28">
+                    <tr className="">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 w-28">
                         Ear tag
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-slate-900">
+                      <td className="px-3 py-2 font-mono font-bold text-slate-900">
                         {currentGoat.tag_number}
                       </td>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300 w-28">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 w-28">
                         Group
                       </td>
                       <td className="px-3 py-2 font-semibold text-black">
@@ -1140,14 +1140,14 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </tr>
 
                     {/* Row 2 */}
-                    <tr className="border-b border-slate-300">
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                    <tr className="">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Breed
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-medium text-slate-800">
+                      <td className="px-3 py-2 font-medium text-slate-800">
                         {currentGoat.breed}
                       </td>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Gender
                       </td>
                       <td className="px-3 py-2 font-semibold">
@@ -1164,14 +1164,14 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </tr>
 
                     {/* Row 3 */}
-                    <tr className="border-b border-slate-300">
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                    <tr className="">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Date of birth
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                      <td className="px-3 py-2 font-mono text-slate-800">
                         {formatDateDisplay(currentGoat.dob)}
                       </td>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Age
                       </td>
                       <td className="px-3 py-2 text-slate-800">
@@ -1180,19 +1180,19 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                     </tr>
 
                     {/* Row 4 */}
-                    <tr className="border-b border-slate-300">
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                    <tr className="">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Status
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300">
+                      <td className="px-3 py-2">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                             displayAnimalStatus === 'Active'
-                              ? 'bg-emerald-100 text-black border border-emerald-300'
+                              ? 'bg-emerald-100 text-black border border-white'
                               : displayAnimalStatus === 'Quarantine'
                               ? 'bg-amber-100 text-amber-800 border border-amber-300'
                               : displayAnimalStatus === 'Pregnant'
-                              ? 'bg-teal-100 text-black border border-teal-300'
+                              ? 'bg-teal-100 text-black border border-white'
                               : displayAnimalStatus === 'Sold'
                               ? 'bg-blue-100 text-blue-800 border border-blue-300'
                               : displayAnimalStatus === 'Dead' || displayAnimalStatus === 'Deceased'
@@ -1203,7 +1203,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           {displayAnimalStatus}
                         </span>
                       </td>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Origin
                       </td>
                       <td className="px-3 py-2 text-slate-800">
@@ -1213,10 +1213,10 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
 
                     {/* Row 5 */}
                     <tr>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Dam
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono">
+                      <td className="px-3 py-2 font-mono">
                         {currentGoat.dam_tag ? (
                           <button
                             type="button"
@@ -1230,7 +1230,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                           <span className="text-slate-400 italic">—</span>
                         )}
                       </td>
-                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">
+                      <td className="bg-slate-50/80 font-bold text-slate-700 px-3 py-2">
                         Sire
                       </td>
                       <td className="px-3 py-2 font-mono">
@@ -1276,28 +1276,28 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 </div>
               </div>
               <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible">
-                <table className="w-full text-xs border-collapse border border-slate-300">
+                <table className="w-full text-xs border-collapse">
                   <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE DATE</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">BUYER NAME</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE PRICE</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">SALE WEIGHT</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">SALE DATE</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">BUYER NAME</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">SALE PRICE</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">SALE WEIGHT</th>
                       <th className="px-3 py-2 text-left font-bold text-white">NOTES / RECEIPT</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white">
-                    <tr className="border-b border-slate-300 bg-white">
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono">
+                    <tr className="bg-white">
+                      <td className="px-3 py-2 font-mono">
                         {goatSaleRecord ? formatDateDisplay(goatSaleRecord.sale_date) : '—'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-bold text-slate-800">
+                      <td className="px-3 py-2 font-bold text-slate-800">
                         {goatSaleRecord?.buyer_name || '—'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-bold text-black">
+                      <td className="px-3 py-2 font-bold text-black">
                         {goatSaleRecord ? formatCurrency(goatSaleRecord.price) : '—'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300">
+                      <td className="px-3 py-2">
                         {currentGoat.weight_kg ? `${currentGoat.weight_kg} kg` : '—'}
                       </td>
                       <td className="px-3 py-2 text-slate-600">
@@ -1332,32 +1332,32 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 </div>
               </div>
               <div className="hidden md:block print:block overflow-x-auto max-h-72 overflow-y-auto print:max-h-none print:overflow-visible">
-                <table className="w-full text-xs border-collapse border border-slate-300">
+                <table className="w-full text-xs border-collapse">
                   <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DEATH DATE</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">CAUSE OF DEATH</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">AGE AT DEATH</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DEATH WEIGHT</th>
-                      <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">ATTENDING VET</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">DEATH DATE</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">CAUSE OF DEATH</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">AGE AT DEATH</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">DEATH WEIGHT</th>
+                      <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">ATTENDING VET</th>
                       <th className="px-3 py-2 text-left font-bold text-white">POST-MORTEM NOTES</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white">
-                    <tr className="border-b border-slate-300 bg-white">
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono">
+                    <tr className="bg-white">
+                      <td className="px-3 py-2 font-mono">
                         {formatDateDisplay(goatMortalityRecord?.death_date || currentGoat.death_date)}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-bold text-rose-700">
+                      <td className="px-3 py-2 font-bold text-rose-700">
                         {goatMortalityRecord?.death_cause || currentGoat.death_cause || 'Bloat / Acidosis'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300">
+                      <td className="px-3 py-2">
                         {goatMortalityRecord?.death_age || calculateAge(currentGoat.dob)}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300">
+                      <td className="px-3 py-2">
                         {goatMortalityRecord?.death_weight_kg ? `${goatMortalityRecord.death_weight_kg} kg` : '—'}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-medium">
+                      <td className="px-3 py-2 font-medium">
                         {goatMortalityRecord?.death_examiner || goatMortalityRecord?.attended_by || 'Norbert'}
                       </td>
                       <td className="px-3 py-2 text-slate-700 leading-relaxed">
@@ -1395,7 +1395,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             {isAliveOnFarm && showAddWeightInput && (
               <form
                 onSubmit={handleSaveInlineWeight}
-                className="p-3 bg-emerald-50/70 border border-emerald-300 rounded-xl flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1 duration-150"
+                className="p-3 bg-emerald-50/70 border border-white rounded-xl flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1 duration-150"
               >
                 <div className="flex items-center gap-1.5">
                   <Scale className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -1444,8 +1444,8 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
             {/* Weight-for-Age Growth Trajectory Line Graph & Table (Only when logs exist) */}
             {weightRecordHistory.length > 0 && (
               <>
-                <div className="bg-emerald-50/35 border border-emerald-200 rounded-xl p-3 sm:p-4 space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/80 pb-2">
+                <div className="bg-emerald-50/35 border border-white rounded-xl p-3 sm:p-4 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white pb-2">
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
                         <TrendingUp className="w-4 h-4" />
@@ -1457,15 +1457,15 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
 
                     {/* Performance Summary Badges */}
                     <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-semibold text-slate-800 shadow-2xs">
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-white font-semibold text-slate-800 shadow-2xs">
                         Current: <strong className="text-emerald-800 font-mono">{weightMetrics.latestWeight} kg</strong>
                       </span>
                       {weightRecordHistory.length > 1 && (
                         <>
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800 shadow-2xs">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-white font-semibold text-emerald-800 shadow-2xs">
                             Gain: <strong>{weightMetrics.totalGainKg >= 0 ? `+${weightMetrics.totalGainKg}` : weightMetrics.totalGainKg} kg</strong>
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 font-semibold text-teal-800 shadow-2xs">
+                          <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-white font-semibold text-teal-800 shadow-2xs">
                             ADG: <strong>{weightMetrics.overallADG >= 0 ? `+${weightMetrics.overallADG}` : weightMetrics.overallADG} g/d</strong>
                           </span>
                         </>
@@ -1499,8 +1499,8 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                             if (!active || !payload || !payload.length) return null;
                             const d = payload[0].payload;
                             return (
-                              <div className="bg-[#03261E] text-white rounded-lg p-2.5 shadow-xl text-xs space-y-1 z-50 border border-[#0B6B50]">
-                                <div className="font-bold text-emerald-50 border-b border-emerald-800/80 pb-1 flex items-center justify-between gap-3">
+                              <div className="bg-[#03261E] text-white rounded-lg p-2.5 shadow-xl text-xs space-y-1 z-50 border border-white">
+                                <div className="font-bold text-emerald-50 border-b border-white pb-1 flex items-center justify-between gap-3">
                                   <span>{d.label}</span>
                                   <span className="text-[10px] text-emerald-300 font-mono">{d.rawDate}</span>
                                 </div>
@@ -1521,7 +1521,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                                       <span className="font-semibold text-teal-300">{d.dailyGain}</span>
                                     </p>
                                   )}
-                                  <p className="text-emerald-300/80 text-[10px] flex items-center justify-between gap-4 pt-1 border-t border-emerald-800/80">
+                                  <p className="text-emerald-300/80 text-[10px] flex items-center justify-between gap-4 pt-1 border-t border-white">
                                     <span>Breed Target:</span>
                                     <span>{d.targetWeight} kg</span>
                                   </p>
@@ -1581,26 +1581,26 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   <table className="w-full text-xs border-collapse">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="px-3 py-2 text-center w-12 border-r border-[#0B5643] font-bold text-white">NO</th>
-                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                        <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">WEIGHT (KG)</th>
-                        <th className="px-3 py-2 text-left w-48 border-r border-[#0B5643] font-bold text-white">CHANGE (KG)</th>
+                        <th className="px-3 py-2 text-center w-12-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-48-[#0B5643] font-bold text-white">WEIGHT (KG)</th>
+                        <th className="px-3 py-2 text-left w-48-[#0B5643] font-bold text-white">CHANGE (KG)</th>
                         <th className="px-3 py-2 text-left font-bold text-white">DAILY GAIN (G)</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white">
                       {weightRecordHistory.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
-                          <td className="px-3 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                        <tr key={rec.no} className={` ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
+                          <td className="px-3 py-2 text-center font-medium text-slate-600">
                             {rec.no}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                          <td className="px-3 py-2 font-mono text-slate-800">
                             {rec.date}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-bold text-slate-900">
+                          <td className="px-3 py-2 font-bold text-slate-900">
                             {rec.weight}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-semibold text-slate-800">
+                          <td className="px-3 py-2 font-semibold text-slate-800">
                             {rec.change}
                           </td>
                           <td className="px-3 py-2 font-semibold text-black">
@@ -1643,34 +1643,34 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
               <table className="w-full text-xs border-collapse">
                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                    <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                    <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">TYPE</th>
-                    <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / MEDICINE</th>
-                    <th className="px-3 py-2 text-left w-24 border-r border-[#0B5643] font-bold text-white">DOSE</th>
-                    <th className="px-3 py-2 text-left w-28 border-r border-[#0B5643] font-bold text-white">VET</th>
+                    <th className="px-2.5 py-2 text-center w-10-[#0B5643] font-bold text-white">NO</th>
+                    <th className="px-3 py-2 text-left w-32-[#0B5643] font-bold text-white">DATE</th>
+                    <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">TYPE</th>
+                    <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">DETAILS / MEDICINE</th>
+                    <th className="px-3 py-2 text-left w-24-[#0B5643] font-bold text-white">DOSE</th>
+                    <th className="px-3 py-2 text-left w-28-[#0B5643] font-bold text-white">VET</th>
                     <th className="px-3 py-2 text-left w-32 font-bold text-white">NEXT DUE / END</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white">
                   {goatHealthRecords.map((rec, idx) => (
-                    <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
-                      <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                    <tr key={rec.no} className={` ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
+                      <td className="px-2.5 py-2 text-center font-medium text-slate-600">
                         {rec.no}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                      <td className="px-3 py-2 font-mono text-slate-800">
                         {rec.date}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300">
+                      <td className="px-3 py-2">
                         {renderHealthTypeBadge(rec.type)}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
+                      <td className="px-3 py-2 text-slate-800">
                         {rec.details}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 text-slate-600">
+                      <td className="px-3 py-2 text-slate-600">
                         {rec.dose}
                       </td>
-                      <td className="px-3 py-2 border-r border-slate-300 text-slate-700 font-medium">
+                      <td className="px-3 py-2 text-slate-700 font-medium">
                         {rec.vet}
                       </td>
                       <td className="px-3 py-2 font-mono text-slate-600">
@@ -1723,27 +1723,27 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   <table className="w-full text-xs border-collapse">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                        <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">STAGE</th>
-                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">PARTNER TAG</th>
-                        <th className="px-3 py-2 text-left border-r border-[#0B5643] font-bold text-white">DETAILS / RESULT</th>
+                        <th className="px-2.5 py-2 text-center w-10-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-32-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">STAGE</th>
+                        <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">PARTNER TAG</th>
+                        <th className="px-3 py-2 text-left-[#0B5643] font-bold text-white">DETAILS / RESULT</th>
                         <th className="px-3 py-2 text-left w-40 font-bold text-white">EXPECTED KIDDING</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white">
                       {goatBreedingRecords.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
-                          <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                        <tr key={rec.no} className={` ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
+                          <td className="px-2.5 py-2 text-center font-medium text-slate-600">
                             {rec.no}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                          <td className="px-3 py-2 font-mono text-slate-800">
                             {rec.date}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300">
+                          <td className="px-3 py-2">
                             {renderBreedingStageBadge(rec.stage)}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-slate-800">
+                          <td className="px-3 py-2 font-mono font-bold text-slate-800">
                             {rec.partnerTag !== '—' && onSelectGoatByTag ? (
                               <button
                                 type="button"
@@ -1757,7 +1757,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                               rec.partnerTag
                             )}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 text-slate-800">
+                          <td className="px-3 py-2 text-slate-800">
                             {rec.details}
                           </td>
                           <td className="px-3 py-2 font-mono text-slate-700">
@@ -1789,7 +1789,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                         ) : (
                           <span className="font-mono font-bold text-emerald-800">#{rec.kidTag}</span>
                         )}
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">{rec.status}</span>
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-white">{rec.status}</span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span>{rec.sex} · {rec.birthWeight}</span>
@@ -1802,24 +1802,24 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                   <table className="w-full text-xs border-collapse">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                        <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                        <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">KID TAG</th>
-                        <th className="px-3 py-2 text-left w-32 border-r border-[#0B5643] font-bold text-white">SEX</th>
-                        <th className="px-3 py-2 text-left w-44 border-r border-[#0B5643] font-bold text-white">BIRTH WEIGHT</th>
+                        <th className="px-2.5 py-2 text-center w-10-[#0B5643] font-bold text-white">NO</th>
+                        <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">DATE</th>
+                        <th className="px-3 py-2 text-left w-44-[#0B5643] font-bold text-white">KID TAG</th>
+                        <th className="px-3 py-2 text-left w-32-[#0B5643] font-bold text-white">SEX</th>
+                        <th className="px-3 py-2 text-left w-44-[#0B5643] font-bold text-white">BIRTH WEIGHT</th>
                         <th className="px-3 py-2 text-left font-bold text-white">STATUS</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white">
                       {allOffspringList.map((rec, idx) => (
-                        <tr key={rec.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
-                          <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                        <tr key={rec.no} className={` ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
+                          <td className="px-2.5 py-2 text-center font-medium text-slate-600">
                             {rec.no}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                          <td className="px-3 py-2 font-mono text-slate-800">
                             {rec.date}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono font-bold text-black">
+                          <td className="px-3 py-2 font-mono font-bold text-black">
                             {onSelectGoatByTag ? (
                               <button
                                 type="button"
@@ -1833,7 +1833,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                               `#${rec.kidTag}`
                             )}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-medium">
+                          <td className="px-3 py-2 font-medium">
                             <span
                               className={
                                 rec.sex === 'Female'
@@ -1846,11 +1846,11 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                               {rec.sex}
                             </span>
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                          <td className="px-3 py-2 font-mono text-slate-800">
                             {rec.birthWeight}
                           </td>
                           <td className="px-3 py-2">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-black border border-emerald-200">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-black border border-white">
                               {rec.status}
                             </span>
                           </td>
@@ -1889,30 +1889,30 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                 <table className="w-full text-xs border-collapse">
                   <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-2.5 py-2 text-center w-10 border-r border-[#0B5643] font-bold text-white">NO</th>
-                      <th className="px-3 py-2 text-left w-36 border-r border-[#0B5643] font-bold text-white">DATE</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">MORNING (L)</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">EVENING (L)</th>
-                      <th className="px-3 py-2 text-left w-40 border-r border-[#0B5643] font-bold text-white">TOTAL (L)</th>
+                      <th className="px-2.5 py-2 text-center w-10-[#0B5643] font-bold text-white">NO</th>
+                      <th className="px-3 py-2 text-left w-36-[#0B5643] font-bold text-white">DATE</th>
+                      <th className="px-3 py-2 text-left w-40-[#0B5643] font-bold text-white">MORNING (L)</th>
+                      <th className="px-3 py-2 text-left w-40-[#0B5643] font-bold text-white">EVENING (L)</th>
+                      <th className="px-3 py-2 text-left w-40-[#0B5643] font-bold text-white">TOTAL (L)</th>
                       <th className="px-3 py-2 text-left font-bold text-white">RECORDED BY</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white">
                     {goatMilkRecords.map((m, idx) => (
-                      <tr key={m.no} className={`border-b border-slate-300 ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
-                        <td className="px-2.5 py-2 text-center border-r border-slate-300 font-medium text-slate-600">
+                      <tr key={m.no} className={` ${idx % 2 === 1 ? 'bg-[#F4FBF8]' : 'bg-white'} hover:bg-stone-100/70`}>
+                        <td className="px-2.5 py-2 text-center font-medium text-slate-600">
                           {m.no}
                         </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-mono text-slate-800">
+                        <td className="px-3 py-2 font-mono text-slate-800">
                           {m.date}
                         </td>
-                        <td className="px-3 py-2 border-r border-slate-300">
+                        <td className="px-3 py-2">
                           {m.morning}
                         </td>
-                        <td className="px-3 py-2 border-r border-slate-300">
+                        <td className="px-3 py-2">
                           {m.evening}
                         </td>
-                        <td className="px-3 py-2 border-r border-slate-300 font-bold text-black">
+                        <td className="px-3 py-2 font-bold text-black">
                           {m.total}
                         </td>
                         <td className="px-3 py-2 text-slate-600">
@@ -1928,7 +1928,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         </div>
 
         {/* Modal Footer with Strictly Eligibility-Gated Actions */}
-        <div className="px-4 sm:px-6 py-3 bg-emerald-50/75 border-t border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900/80 shrink-0">
+        <div className="px-4 sm:px-6 py-3 bg-emerald-50/75 border-t border-white flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900/80 shrink-0">
           <div className="flex items-center gap-2">
             <strong className="font-mono font-bold text-emerald-950">
               #{currentGoat.tag_number}

@@ -65,10 +65,10 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
   return (
     <div
       id="recent-sales-activity-feed"
-      className={`bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
+      className={`bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 shadow-xs transition-colors ${className}`}
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-emerald-100 dark:border-emerald-900/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white dark:border-stone-800">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center shrink-0">
             <ShoppingBag className="w-5 h-5" />
@@ -115,8 +115,8 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       </div>
 
       {/* Quick Financial Insights Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-emerald-100 dark:border-emerald-900/50">
-        <div className="p-3 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-white dark:border-stone-800">
+        <div className="p-3 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
             Recent Cash Inflow
           </div>
@@ -128,7 +128,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
             Avg Price / Head
           </div>
@@ -140,7 +140,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
             Highest Valued Sale
           </div>
@@ -152,7 +152,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
             Total Sold Goats
           </div>
@@ -168,7 +168,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       {/* Transaction Feed */}
       <div className="pt-4">
         {recentTransactions.length > 0 ? (
-          <div className="divide-y divide-emerald-100/80 dark:divide-emerald-900/40">
+          <div className="divide-y divide-white dark:divide-stone-800">
             {recentTransactions.map((sale, index) => {
               const matchedGoat = goats.find(g => {
                 const target = (sale.goat_id || '').trim().toUpperCase();

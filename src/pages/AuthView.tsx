@@ -196,7 +196,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
           {/* Success Info Notification */}
           {infoMsg && (
-            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs rounded-xl flex items-center gap-2.5 animate-in fade-in duration-200 shadow-2xs">
+            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-800 dark:text-emerald-300 text-xs rounded-xl flex items-center gap-2.5 animate-in fade-in duration-200 shadow-2xs">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="font-medium">{infoMsg}</span>
             </div>
@@ -227,7 +227,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     onChange={e => setIdentifier(e.target.value)}
                     required
                     autoComplete="username"
-                    className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
+                    className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     onChange={e => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
+                    className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800/80 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 focus:bg-white dark:focus:bg-stone-850 transition-all placeholder:text-stone-400 shadow-2xs"
                   />
                   <button
                     type="button"
@@ -272,7 +272,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     type="checkbox"
                     checked={rememberDevice}
                     onChange={e => setRememberDevice(e.target.checked)}
-                    className="w-4 h-4 rounded border-stone-300 text-[#00684A] focus:ring-[#00684A] cursor-pointer accent-[#00684A]"
+                    className="w-4 h-4 rounded border-stone-300 text-[#00684A] focus:ring-stone-400 cursor-pointer accent-[#00684A]"
                   />
                   <span>Remember this device</span>
                 </label>
@@ -327,7 +327,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
                     required
-                    className="w-full pl-10 pr-3.5 py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#00684A] transition-all placeholder:text-stone-400"
+                    className="w-full pl-10 pr-3.5 py-3 rounded-lg border border-stone-200 dark:border-stone-700 bg-[#F8FAF9] dark:bg-stone-800 text-stone-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 transition-all placeholder:text-stone-400"
                   />
                 </div>
               </div>

@@ -125,7 +125,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
   return (
     <div className="space-y-3.5">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs transition-colors">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
@@ -166,7 +166,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
       {/* 3-Card Grid Matching First Page Row (DashboardInsightsRow) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
         {/* Card 1: Stock Items Distribution (Donut Chart matching Goat Population Overview) */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Stock Distribution
@@ -236,7 +236,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mt-2">
+          <div className="pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mt-2">
             <span>Aggregated catalog records</span>
             {onNavigateToFeedSupply && (
               <button
@@ -252,7 +252,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
 
         {/* Card 2: Inventory Alerts (4-Quadrant Box matching Health Alerts) */}
         {/* Card 2: Inventory Alerts */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Alerts
@@ -353,7 +353,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
         </div>
 
         {/* Card 3: Quick Inventory Summary & Valuation */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+        <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Summary

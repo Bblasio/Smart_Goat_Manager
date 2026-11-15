@@ -61,12 +61,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-200/85">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-white">
       <div className="w-full px-3.5 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Farm Identity */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden border border-emerald-500/50 shadow-sm shrink-0 bg-stone-100">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-white shadow-sm shrink-0 bg-stone-100">
               <img
                 src="/app.png"
                 alt={farmName}
@@ -134,7 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all border ${
                     isActive
-                      ? 'font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 shadow-2xs'
+                      ? 'font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border-white dark:border-stone-800 shadow-2xs'
                       : 'font-medium border-transparent text-stone-500 dark:text-stone-400 hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800/60'
                   }`}
                 >

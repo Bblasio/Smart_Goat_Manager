@@ -1054,11 +1054,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl border border-emerald-200/85 dark:border-emerald-800/60 overflow-hidden my-8">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] rounded-2xl shadow-xl border border-white dark:border-stone-800 overflow-hidden my-8">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-[#0D1A15]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white dark:border-stone-800 bg-emerald-50/75 dark:bg-[#0D1A15]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 border border-white dark:border-stone-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -1080,25 +1080,25 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
           {/* Success Banner */}
           {importSummary !== null && (
-            <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100 space-y-3">
+            <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-900 dark:text-emerald-100 space-y-3">
               <div className="flex items-center gap-2.5 font-medium text-base">
                 <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Imported {importSummary.total} records</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
-                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-emerald-200 dark:border-emerald-800/80">
+                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-white dark:border-stone-800">
                   <span className="text-stone-500 dark:text-stone-400 block text-[11px]">Herd Registry</span>
                   <strong className="text-sm text-stone-900 dark:text-white">{importSummary.goats}</strong>
                 </div>
-                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-emerald-200 dark:border-emerald-800/80">
+                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-white dark:border-stone-800">
                   <span className="text-stone-500 dark:text-stone-400 block text-[11px]">Breeding</span>
                   <strong className="text-sm text-[#0F6E56] dark:text-[#5DCAA5]">{importSummary.breeding}</strong>
                 </div>
-                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-emerald-200 dark:border-emerald-800/80">
+                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-white dark:border-stone-800">
                   <span className="text-stone-500 dark:text-stone-400 block text-[11px]">Health</span>
                   <strong className="text-sm text-amber-700 dark:text-amber-300">{importSummary.health}</strong>
                 </div>
-                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-emerald-200 dark:border-emerald-800/80">
+                <div className="p-2.5 bg-white/80 dark:bg-stone-900/80 rounded-xl border border-white dark:border-stone-800">
                   <span className="text-stone-500 dark:text-stone-400 block text-[11px]">Milk Yield</span>
                   <strong className="text-sm text-emerald-700 dark:text-emerald-300">{importSummary.milk}</strong>
                 </div>
@@ -1157,7 +1157,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     }}
                     className={`p-2.5 rounded-xl text-left border transition-all flex items-center gap-2 ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 ring-1 ring-emerald-500 text-emerald-900 dark:text-emerald-200'
+                        ? 'border-white bg-emerald-50 dark:bg-emerald-950/60 ring-1 ring-stone-300 text-emerald-900 dark:text-emerald-200'
                         : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
                     }`}
                   >
@@ -1209,7 +1209,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               onClick={() => fileInputRef.current?.click()}
               className={`relative border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
                 dragActive
-                  ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40'
+                  ? 'border-white bg-emerald-50/60 dark:bg-emerald-950/40'
                   : 'border-stone-300 dark:border-stone-700 hover:border-stone-500 bg-stone-50/50 dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
@@ -1399,7 +1399,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
               {/* TAB 1: Herd Registry Preview */}
               {previewTab === 'goats' && (
-                <div className="border border-emerald-200/85 dark:border-emerald-800/60 rounded-xl overflow-hidden bg-white dark:bg-[#131F1A] shadow-xs">
+                <div className="border border-white dark:border-stone-800 rounded-xl overflow-hidden bg-white dark:bg-[#131F1A] shadow-xs">
                   <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
                     {parsedData.goats.slice(0, 10).map((g, i) => (
                       <div key={i} className="p-3 space-y-1 text-xs">
@@ -1422,7 +1422,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs whitespace-nowrap record-table-grid">
-                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#09422D]">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider-[#09422D]">
                         <tr>
                           <th className="px-3 py-2 text-white font-bold">Tag Number</th>
                           <th className="px-3 py-2 text-white font-bold">Goat Name</th>
@@ -1436,7 +1436,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                           <th className="px-3 py-2 text-white font-bold">Current Weight</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.goats.slice(0, 10).map((g, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-50 dark:hover:bg-stone-800/50`}>
                             <td className="px-3 py-2 font-mono font-medium text-black dark:text-white">
@@ -1481,7 +1481,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#09422D]">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider-[#09422D]">
                         <tr>
                           <th className="px-3 py-2 text-white font-bold">Doe Tag</th>
                           <th className="px-3 py-2 text-white font-bold">Buck Tag</th>
@@ -1491,7 +1491,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                           <th className="px-3 py-2 text-white font-bold">Notes</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.breeding.slice(0, 10).map((b, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'}`}>
                             <td className="px-3 py-2 font-mono font-medium text-black dark:text-white">
@@ -1531,7 +1531,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#09422D]">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider-[#09422D]">
                         <tr>
                           <th className="px-3 py-2 text-white font-bold">Goat Tag</th>
                           <th className="px-3 py-2 text-white font-bold">Checkup Date</th>
@@ -1541,7 +1541,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                           <th className="px-3 py-2 text-white font-bold">Attending Vet</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.health.slice(0, 10).map((h, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'}`}>
                             <td className="px-3 py-2 font-mono font-bold text-amber-700 dark:text-amber-300">
@@ -1567,7 +1567,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 <div className="border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden bg-white dark:bg-stone-850 shadow-xs">
                   <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs record-table-grid">
-                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#09422D]">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider-[#09422D]">
                         <tr>
                           <th className="px-3 py-2 text-white font-bold">Doe Tag</th>
                           <th className="px-3 py-2 text-white font-bold">Date</th>
@@ -1576,7 +1576,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                           <th className="px-3 py-2 text-white font-bold">Total (L)</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                         {parsedData.milk.slice(0, 10).map((m, i) => (
                           <tr key={i} className={`${i % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'}`}>
                             <td className="px-3 py-2 font-mono font-bold text-black dark:text-white">{m.goat_id}</td>
@@ -1614,7 +1614,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                         key={idx}
                         className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
                           mapItem.matchedCol
-                            ? 'bg-stone-50 dark:bg-stone-800/80 border-emerald-300 dark:border-emerald-800'
+                            ? 'bg-stone-50 dark:bg-stone-800/80 border-white dark:border-stone-800'
                             : 'bg-stone-50/40 dark:bg-stone-900/40 border-stone-200 dark:border-stone-800 opacity-60'
                         }`}
                       >
@@ -1667,17 +1667,17 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                   <div className="hidden md:block overflow-auto max-h-64">
                     <table className="w-full text-left text-xs whitespace-nowrap record-table-grid">
-                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider border-b border-[#09422D]">
+                      <thead className="sticky top-0 z-20 select-none bg-[#0D5B3E] text-white uppercase font-mono text-[10px] font-bold tracking-wider-[#09422D]">
                         <tr>
                           <th className="px-3 py-2 text-white font-bold w-10 text-center">#</th>
                           {allDetectedColumns.map((col, idx) => (
-                            <th key={idx} className="px-3 py-2 font-bold text-white border-r border-[#09422D] last:border-0">
+                            <th key={idx} className="px-3 py-2 font-bold text-white">
                               {col}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-xs">
+                      <tbody className="bg-white dark:bg-[#131F1A] divide-stone-100 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-xs">
                         {rawRows.slice(0, 10).map((row, rowIdx) => (
                           <tr key={rowIdx} className={`${rowIdx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                             <td className="px-3 py-2 text-stone-500 text-center font-sans text-[11px]">
@@ -1686,7 +1686,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                             {allDetectedColumns.map((col, colIdx) => (
                               <td
                                 key={colIdx}
-                                className="px-3 py-2 border-r border-stone-100 dark:border-stone-800 last:border-0"
+                                className="px-3 py-2"
                               >
                                 {row[col] !== undefined && row[col] !== null && String(row[col]).trim() !== '' ? (
                                   <span>{String(row[col])}</span>
@@ -1707,7 +1707,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-t border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-[#0D1A15] gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-t border-white dark:border-stone-800 bg-emerald-50/75 dark:bg-[#0D1A15] gap-3">
           <div className="text-xs text-stone-500 dark:text-stone-400">
             {totalRecordsToImport > 0 ? (
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">

@@ -559,9 +559,9 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-emerald-200/85 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-white overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200/80 bg-emerald-50/75">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white bg-emerald-50/75">
           <div>
             <h3 className="text-lg font-bold text-[#0F241D]">Add New Farm Record</h3>
             <p className="text-xs text-emerald-800/75">Record livestock, breeding, health, milk yield, or staff</p>
@@ -580,7 +580,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">
             Record Type
           </label>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-emerald-50/70 border border-emerald-200/70 rounded-xl">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 p-1 bg-emerald-50/70 border border-white rounded-xl">
             {(
               [
                 { type: 'goat' as RecordType, label: 'Goat', icon: '📋' },
@@ -614,7 +614,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           </div>
 
           {/* Constant Excel Spreadsheet Ingestion Banner */}
-          <div className="mt-3 px-3.5 py-2.5 bg-emerald-50/90 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs">
+          <div className="mt-3 px-3.5 py-2.5 bg-emerald-50/90 border border-white rounded-xl flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-emerald-900 font-medium">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Have spreadsheet logs? Upload Excel (.xlsx)</span>
@@ -637,7 +637,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           </div>
         )}
         {successMsg && (
-          <div className="mx-6 mt-3 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center gap-1.5 font-medium">
+          <div className="mx-6 mt-3 p-2.5 bg-emerald-50 border border-white text-emerald-800 text-xs rounded-xl flex items-center gap-1.5 font-medium">
             <Check className="w-4 h-4 text-emerald-600" />
             {successMsg}
           </div>
@@ -659,7 +659,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter ear tag number..."
                     value={goatTag}
                     onChange={e => setGoatTag(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -673,7 +673,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. Bella, Apollo"
                     value={goatName}
                     onChange={e => setGoatName(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -689,7 +689,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Boer, Galla, Saanen..."
                     value={goatBreed}
                     onChange={e => setGoatBreed(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -702,7 +702,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-goat-gender"
                     value={goatGender}
                     onChange={e => setGoatGender(e.target.value as 'Male' | 'Female')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Female">Female (Doe)</option>
                     <option value="Male">Male (Buck)</option>
@@ -717,7 +717,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-goat-status"
                     value={goatStatus}
                     onChange={e => setGoatStatus(e.target.value as 'Active' | 'Quarantine')}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Active">Active (No Quarantine)</option>
                     <option value="Quarantine">30-Day Quarantine</option>
@@ -744,7 +744,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                             : grp === 'C'
                             ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                            : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                            : 'bg-emerald-600 text-white border-transparent shadow-xs'
                           : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
                       }`}
                     >
@@ -771,7 +771,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. Samuel Kiprop"
                     value={goatSeller}
                     onChange={e => setGoatSeller(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   />
                 </div>
                 <div>
@@ -786,7 +786,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="0.00"
                     value={goatPrice}
                     onChange={e => setGoatPrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white font-mono"
                   />
                 </div>
               </div>
@@ -801,7 +801,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={goatDob}
                     onChange={e => setGoatDob(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
                 <div>
@@ -816,7 +816,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. 28.5"
                     value={goatWeight}
                     onChange={e => setGoatWeight(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -837,7 +837,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. KD-105"
                     value={kidTag}
                     onChange={e => setKidTag(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -851,7 +851,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. Pip, Daisy"
                     value={kidName}
                     onChange={e => setKidName(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -867,7 +867,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Boer, Galla..."
                     value={kidBreed}
                     onChange={e => setKidBreed(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -879,7 +879,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-kid-gender"
                     value={kidGender}
                     onChange={e => setKidGender(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Male">Male (Buckling)</option>
                     <option value="Female">Female (Doeling)</option>
@@ -893,7 +893,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-kid-status"
                     value={kidStatus}
                     onChange={e => setKidStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Nursing">Nursing (Creep / Milk)</option>
                     <option value="Weaned">Weaned</option>
@@ -912,7 +912,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={kidDob}
                     onChange={e => setKidDob(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -928,7 +928,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. 3.2"
                     value={kidBirthWeight}
                     onChange={e => setKidBirthWeight(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -942,7 +942,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter Dam ear tag..."
                     value={kidDamTag}
                     onChange={e => setKidDamTag(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
               </div>
@@ -958,7 +958,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter Sire ear tag..."
                     value={kidSireTag}
                     onChange={e => setKidSireTag(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
                 <div>
@@ -971,7 +971,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Colostrum received, vigour, twin/single..."
                     value={kidNotes}
                     onChange={e => setKidNotes(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -992,7 +992,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter Female Doe tag..."
                     value={breedFemale}
                     onChange={e => setBreedFemale(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -1007,7 +1007,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter Male Buck tag..."
                     value={breedMale}
                     onChange={e => setBreedMale(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -1023,7 +1023,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={matingDate}
                     onChange={e => handleMatingOrGestationChange(e.target.value, gestationDays)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -1039,12 +1039,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     max={160}
                     value={gestationDays}
                     onChange={e => handleMatingOrGestationChange(matingDate, e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+              <div className="p-3 bg-emerald-50 border border-white rounded-xl">
                 <label className="block text-xs font-semibold text-emerald-900 mb-0.5">
                   Predicted Kidding Date (Calculated):
                 </label>
@@ -1073,7 +1073,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       id="select-health-goat-id"
                       value={healthGoatId}
                       onChange={e => setHealthGoatId(e.target.value)}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono bg-white"
                     >
                       <option value="">-- Choose Goat on Farm or Type Below --</option>
                       {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).map(g => (
@@ -1088,7 +1088,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       placeholder="Or type Goat ear tag number..."
                       value={healthGoatId}
                       onChange={e => setHealthGoatId(e.target.value)}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                       required
                     />
                   </div>
@@ -1106,7 +1106,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                       setCheckupType(val);
                       if (val === 'Pregnancy Check') setIsPregnant(true);
                     }}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Routine">Routine Inspection</option>
                     <option value="Pregnancy Check">Pregnancy / Ultrasound Check</option>
@@ -1128,7 +1128,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. Good health, or Weak / Fever"
                     value={healthCondition}
                     onChange={e => setHealthCondition(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1140,7 +1140,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-health-status"
                     value={healthStatus}
                     onChange={e => setHealthStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Healthy">Healthy / Normal</option>
                     <option value="Under Treatment">Under Treatment</option>
@@ -1161,7 +1161,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. CD/T booster, Albendazole, or Mineral lick"
                   value={healthTreatment}
                   onChange={e => setHealthTreatment(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -1172,7 +1172,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="checkbox"
                     checked={isPregnant}
                     onChange={e => setIsPregnant(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                    className="rounded text-emerald-600 focus:ring-stone-400"
                   />
                   <span>Observed Pregnant (Sync to Breeding Predictor)</span>
                 </label>
@@ -1217,7 +1217,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   type="date"
                   value={healthDate}
                   onChange={e => setHealthDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
             </>
@@ -1237,7 +1237,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Enter lactating Doe tag..."
                     value={milkGoatId}
                     onChange={e => setMilkGoatId(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -1250,7 +1250,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={milkDate}
                     onChange={e => setMilkDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -1268,7 +1268,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     min="0"
                     value={morningLiters}
                     onChange={e => setMorningLiters(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
                 <div>
@@ -1282,12 +1282,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     min="0"
                     value={eveningLiters}
                     onChange={e => setEveningLiters(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
+              <div className="p-3 bg-emerald-50 border border-white rounded-xl flex items-center justify-between">
                 <span className="text-xs font-semibold text-emerald-900">Total Daily Production:</span>
                 <span className="text-base font-bold text-emerald-800 font-mono">
                   {((parseFloat(morningLiters) || 0) + (parseFloat(eveningLiters) || 0)).toFixed(2)} Liters
@@ -1334,7 +1334,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                             setSaleBuyingPrice('');
                           }
                         }}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-white"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono bg-white"
                       >
                         <option value="">-- Choose Goat from Herd or Type Below --</option>
                         {goats.map(g => {
@@ -1370,7 +1370,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                               setSaleBuyingPrice(String(sel.purchase_price));
                             }
                           }}
-                          className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                          className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                         />
                       </div>
                     </div>
@@ -1420,7 +1420,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                             <div className={`p-2 rounded-lg border ${
                               salePriceNum > 0
                                 ? profitLoss >= 0
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                  ? 'bg-emerald-50 border-white text-emerald-900'
                                   : 'bg-rose-50 border-rose-200 text-rose-900'
                                 : 'bg-stone-100 border-stone-200 text-stone-600'
                             }`}>
@@ -1452,7 +1452,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="David Mwangi"
                     value={saleBuyer}
                     onChange={e => setSaleBuyer(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -1469,7 +1469,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="0.00"
                     value={saleBuyingPrice}
                     onChange={e => setSaleBuyingPrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono bg-stone-50"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono bg-stone-50"
                   />
                 </div>
 
@@ -1485,7 +1485,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="25000"
                     value={salePrice}
                     onChange={e => setSalePrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -1500,7 +1500,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   type="date"
                   value={saleDate}
                   onChange={e => setSaleDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
             </>
@@ -1518,7 +1518,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     id="select-expense-category"
                     value={expCategory}
                     onChange={e => setExpCategory(e.target.value as ExpenseCategory)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 bg-white"
                   >
                     <option value="Feed">🌾 Feed & Nutrition</option>
                     <option value="Vet">🩺 Veterinary & Health</option>
@@ -1539,7 +1539,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. 8500"
                     value={expAmount}
                     onChange={e => setExpAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     required
                   />
                 </div>
@@ -1555,7 +1555,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. High-protein dairy meal & mineral blocks"
                   value={expTitle}
                   onChange={e => setExpTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   required
                 />
               </div>
@@ -1570,7 +1570,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="date"
                     value={expDate}
                     onChange={e => setExpDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                 </div>
@@ -1585,7 +1585,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="e.g. REC-2026-904"
                     value={expReceipt}
                     onChange={e => setExpReceipt(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1600,7 +1600,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. Purchased from Rift Valley Agrovet, Nakuru"
                   value={expNotes}
                   onChange={e => setExpNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
             </>
@@ -1619,7 +1619,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   placeholder="e.g. Samuel Kipchoge"
                   value={workerName}
                   onChange={e => setWorkerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   required
                 />
               </div>
@@ -1632,7 +1632,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   id="select-worker-role"
                   value={workerRole}
                   onChange={e => setWorkerRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 >
                   <option value="Staff">Staff — Daily chores, deworming, kids nursery, mating logs, stock usage, machine &amp; sick reports</option>
                   <option value="Vet">Veterinarian (Vet) — Clinical triage, vaccines, FAMACHA, ultrasound, death certification &amp; pharmacy</option>
@@ -1654,7 +1654,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="+254 7..."
                     value={workerPhone}
                     onChange={e => setWorkerPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
@@ -1668,7 +1668,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     placeholder="Maternity Pen, Pasture..."
                     value={workerLocation}
                     onChange={e => setWorkerLocation(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1685,7 +1685,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     value={workerUsername}
                     onChange={e => setWorkerUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                   />
                 </div>
 
@@ -1700,7 +1700,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     value={workerEmail}
                     onChange={e => setWorkerEmail(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -1716,7 +1716,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   value={workerPassword}
                   onChange={e => setWorkerPassword(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                 />
                 <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                   This password is provided on the admin account and will be used by the staff member to sign in.

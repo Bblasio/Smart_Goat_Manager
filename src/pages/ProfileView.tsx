@@ -257,7 +257,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 {user?.production_focus && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-white border border-emerald-400/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-white border border-white">
                     {user.production_focus}
                   </span>
                 )}
@@ -323,7 +323,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {saveStatus && (
-        <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center gap-2 text-emerald-800 text-sm font-semibold">
+        <div className="p-4 bg-emerald-50 border border-white rounded-2xl flex items-center gap-2 text-emerald-800 text-sm font-semibold">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{saveStatus}</span>
         </div>
@@ -331,7 +331,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Profile Completion Status Meter */}
       {profileCompletionRate < 100 && (
-        <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/90 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2">
@@ -354,7 +354,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   key={item.key}
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                     item.done
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-700'
                   }`}
                 >
@@ -379,7 +379,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Farm Overview & Details Sections */}
       <div className="space-y-6">
         {/* Farm Bio & Overview */}
-          <div className="bg-white border border-emerald-200/85 rounded-2xl p-6 shadow-xs">
+          <div className="bg-white border border-white rounded-2xl p-6 shadow-xs">
             <h2 className="text-base font-bold text-stone-900 flex items-center gap-2 mb-3">
               <Building2 className="w-4 h-4 text-emerald-700" />
               Farm Overview & Operations
@@ -454,14 +454,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Farm Leadership & Operational Details */}
-          <div className="bg-white border border-emerald-200/85 rounded-2xl p-6 shadow-xs">
+          <div className="bg-white border border-white rounded-2xl p-6 shadow-xs">
             <h2 className="text-base font-bold text-stone-900 flex items-center gap-2 mb-4">
               <Users className="w-4 h-4 text-emerald-700" />
               Farm Management & Operational Information
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-white">
                 <div className="text-xs text-stone-500 font-medium">Farm Owner / Lead Operator</div>
                 <div className="text-base font-bold text-stone-900 mt-0.5">
                   {user?.owner_name || '—'}
@@ -473,7 +473,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-white">
                 <div className="text-xs text-stone-500 font-medium">Production Focus</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.production_focus || '—'}
@@ -485,7 +485,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-white">
                 <div className="text-xs text-stone-500 font-medium">Direct Telephone</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.phone || '—'}
@@ -497,7 +497,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-emerald-50/45 border border-emerald-200/75">
+              <div className="p-4 rounded-xl bg-emerald-50/45 border border-white">
                 <div className="text-xs text-stone-500 font-medium">Grazing & Feeding System</div>
                 <div className="text-sm font-semibold text-stone-900 mt-0.5">
                   {user?.grazing_system || '—'}
@@ -515,7 +515,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Edit Profile Modal */}
       {isEditing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-emerald-200/90 overflow-hidden flex flex-col max-h-[92vh]">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-white overflow-hidden flex flex-col max-h-[92vh]">
             <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
               <div>
                 <h3 className="text-lg font-bold text-stone-900">Edit Farm Information</h3>
@@ -586,7 +586,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={editLogoUrl.startsWith('data:') ? 'Custom image file uploaded' : editLogoUrl}
                       onChange={e => setEditLogoUrl(e.target.value)}
                       disabled={editLogoUrl.startsWith('data:')}
-                      className="w-full px-3 py-1.5 border border-stone-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-stone-100 disabled:text-stone-500"
+                      className="w-full px-3 py-1.5 border border-stone-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-stone-400 disabled:bg-stone-100 disabled:text-stone-500"
                     />
                   </div>
                 </div>
@@ -601,7 +601,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="text"
                   value={editFarmName}
                   onChange={e => setEditFarmName(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   required
                 />
               </div>
@@ -615,7 +615,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="text"
                   value={editOwnerName}
                   onChange={e => setEditOwnerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                 />
               </div>
 
@@ -631,7 +631,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     list="datalist-profile-countries"
                     value={editCountry}
                     onChange={e => setEditCountry(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                   <datalist id="datalist-profile-countries">
@@ -659,7 +659,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     list="datalist-profile-counties"
                     value={editCounty}
                     onChange={e => setEditCounty(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                     required
                   />
                   <datalist id="datalist-profile-counties">
@@ -691,7 +691,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. 25 Acres or 10 Hectares"
                     value={editFarmSize}
                     onChange={e => setEditFarmSize(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
                 <div>
@@ -704,7 +704,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. 2021"
                     value={editFoundedYear}
                     onChange={e => setEditFoundedYear(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -720,7 +720,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. Boer, Galla, Saanen"
                     value={editPrimaryBreed}
                     onChange={e => setEditPrimaryBreed(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
                 <div>
@@ -733,7 +733,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. +254 712 345 678"
                     value={editPhone}
                     onChange={e => setEditPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -749,7 +749,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. Dual-Purpose Dairy & Stud Breeding"
                     value={editProductionFocus}
                     onChange={e => setEditProductionFocus(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
                 <div>
@@ -762,7 +762,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     placeholder="e.g. Semi-Intensive Pasture & Paddock Rotation"
                     value={editGrazingSystem}
                     onChange={e => setEditGrazingSystem(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
@@ -776,7 +776,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   rows={3}
                   value={editBio}
                   onChange={e => setEditBio(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   placeholder="Describe your farm's vision, breeding focus, and management practices..."
                 />
               </div>

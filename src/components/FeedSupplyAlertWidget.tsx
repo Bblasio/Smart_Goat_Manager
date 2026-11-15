@@ -33,7 +33,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
   });
 
   return (
-    <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-6 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-6 shadow-xs transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center">
@@ -77,7 +77,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
 
       {/* Quick Summary Counts */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wide">
             Feed Varieties
           </div>
@@ -95,7 +95,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wide">
             Medications
           </div>
@@ -113,7 +113,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wide">
             Stock Warnings
           </div>
@@ -125,7 +125,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3 bg-emerald-50/40 dark:bg-emerald-950/25 rounded-xl border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wide">
             Expiring Soon
           </div>
@@ -158,7 +158,7 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
           </button>
         </div>
       ) : totalLowStock === 0 && expiringMeds.length === 0 ? (
-        <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/30 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40 flex items-center gap-3">
+        <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/30 rounded-xl border border-white dark:border-stone-800 flex items-center gap-3">
           <div className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-4 h-4" />
           </div>

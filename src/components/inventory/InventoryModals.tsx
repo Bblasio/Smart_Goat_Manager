@@ -123,7 +123,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -165,7 +165,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="e.g., Chaff Cutter 5HP Electric, Milking Machine 2-Bucket, Tool Set"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                 />
               </div>
 
@@ -176,7 +176,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value as MachineryCategory)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                 >
                   {MACHINERY_CATEGORIES.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -191,7 +191,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
                 <select
                   value={status}
                   onChange={e => setStatus(e.target.value as MachineryStatus)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                 >
                   {MACHINERY_STATUSES.map(s => (
                     <option key={s} value={s}>{s}</option>
@@ -337,7 +337,7 @@ export const AddEditMachineryModal: React.FC<MachineryModalProps> = ({
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="e.g., Next blade sharpening due in 3 months. 3-phase power."
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none transition-all resize-none"
                 />
               </div>
             </div>
@@ -473,7 +473,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -515,7 +515,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="e.g., CAN 26% Nitrogen Fertilizer, Certified Rhodes Grass Seed, Neem Oil"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                 />
               </div>
 
@@ -526,7 +526,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value as FarmInputCategory)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                 >
                   {INPUT_CATEGORIES.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -679,7 +679,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
                   <select
                     value={supplier}
                     onChange={e => setSupplier(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                   >
                     <option value="">-- Choose Supplier from Suppliers Module --</option>
                     {suppliers.map(s => (
@@ -736,7 +736,7 @@ export const AddEditFarmInputModal: React.FC<FarmInputModalProps> = ({
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="e.g., Apply 50kg per acre during secondary weeding; wear personal protective gear."
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none transition-all resize-none"
                 />
               </div>
             </div>
@@ -820,7 +820,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-md rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-6 py-4 flex items-center justify-between text-white">
           <div>
@@ -863,7 +863,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               className={`w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border rounded-xl text-stone-900 dark:text-stone-100 font-bold font-mono outline-none transition-all ${
                 exceedsStock
                   ? 'border-rose-500 text-rose-700 bg-rose-50/40'
-                  : 'border-stone-200 dark:border-stone-700 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c]'
+                  : 'border-stone-200 dark:border-stone-700 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400'
               }`}
             />
             {exceedsStock && (
@@ -885,7 +885,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
                 value={cost}
                 onChange={e => setCost(e.target.value)}
                 placeholder={item.cost_per_unit ? String(item.cost_per_unit) : 'e.g. 1200'}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-mono focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all"
               />
               {(() => {
                 const qtyVal = parseFloat(amount) || 0;
@@ -913,7 +913,7 @@ export const UseRestockFarmInputModal: React.FC<UseRestockModalProps> = ({
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder={mode === 'use' ? 'e.g. Applied to Pasture Plot 2' : 'e.g. Purchased from Agrovet'}
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all"
+              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none transition-all"
             />
           </div>
 
@@ -1005,7 +1005,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl overflow-hidden my-auto transition-all">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-2xl lg:max-w-3xl rounded-2xl sm:rounded-3xl border border-white dark:border-stone-800 shadow-2xl overflow-hidden my-auto transition-all">
         {/* Modal Header */}
         <div className="bg-[#0e382c] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-white">
           <div>
@@ -1044,7 +1044,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
                 <select
                   value={movementType}
                   onChange={e => setMovementType(e.target.value as StockMovementType)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                 >
                   {MOVEMENT_TYPES.map(t => (
                     <option key={t} value={t}>{t}</option>
@@ -1059,7 +1059,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
                 <select
                   value={category}
                   onChange={e => setCategory(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium cursor-pointer"
                 >
                   <option value="Feeds & Supplements">Feeds & Supplements</option>
                   <option value="Machinery & Equipment">Machinery & Equipment</option>
@@ -1091,7 +1091,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
                   value={itemName}
                   onChange={e => setItemName(e.target.value)}
                   placeholder="e.g., Dairy Goat Pellets 50kg, Mineral Lick Block, Tractor Fuel"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0e382c] outline-none transition-all font-medium"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 dark:focus:border-stone-500 focus:ring-1 focus:ring-stone-400 outline-none transition-all font-medium"
                 />
               </div>
 
@@ -1223,7 +1223,7 @@ export const AddStockMovementModal: React.FC<StockMovementModalProps> = ({
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 placeholder="e.g., Regular monthly replenishment for flock nutrition."
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-[#0e382c] outline-none transition-all resize-none"
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-stone-50/70 dark:bg-stone-850/60 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-stone-800 focus:border-stone-400 outline-none transition-all resize-none"
               />
             </div>
           </div>
@@ -1286,7 +1286,7 @@ export const BatchDeleteConfirmModal: React.FC<BatchDeleteConfirmModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-2xl p-6 animate-in fade-in zoom-in-95 duration-150 text-center">
+      <div className="bg-white dark:bg-[#131F1A] w-full max-w-sm rounded-2xl border border-white dark:border-stone-800 shadow-2xl p-6 animate-in fade-in zoom-in-95 duration-150 text-center">
         <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto mb-4">
           <Trash2 className="w-6 h-6" />
         </div>

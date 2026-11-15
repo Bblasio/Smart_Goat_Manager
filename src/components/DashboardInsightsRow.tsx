@@ -210,7 +210,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
       {/* 1. Goat Population Overview Card (Consistent across roles) */}
-      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             Goat Population Overview
@@ -273,7 +273,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+        <div className="pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
           <span>Active: {activeFlock.length} &bull; Quarantine: {quarantineCount}</span>
           {onNavigateToRecords && (
             <button
@@ -290,7 +290,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       {/* 2. Middle Card:
           - If Admin/Owner: Health Alerts 4-quadrant box (Quarantine, Under Treatment, Critical, Observation)
           - If Manager/Staff: Shift Priorities / Operational Status (avoids repeating Recent Activities) */}
-      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
@@ -398,7 +398,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
              4. Mortality (replaces Due dates)
              Header "View Reports" takes user DIRECTLY to Reports module!
           - If Managers/Staff: Quick Action card with relevant recording & restocking operations */}
-      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
+      <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Quick Summary' : 'Quick Actions'}

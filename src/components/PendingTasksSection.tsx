@@ -336,9 +336,9 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
   const breedingCount = generatedTasks.filter(t => t.category === 'breeding' && !completedTaskIds[t.id]).length;
 
   return (
-    <section id="section-pending-tasks" className="bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs overflow-hidden transition-colors">
+    <section id="section-pending-tasks" className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-xs overflow-hidden transition-colors">
       {/* Top Header */}
-      <div className="p-5 sm:p-6 border-b border-emerald-200/75 dark:border-emerald-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-50/50 dark:bg-emerald-950/35">
+      <div className="p-5 sm:p-6 border-b border-white dark:border-stone-800 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-50/50 dark:bg-emerald-950/35">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 flex items-center justify-center text-black dark:text-white">
@@ -408,7 +408,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       )}
 
       {/* Filter Tabs */}
-      <div className="px-5 sm:px-6 py-3 border-b border-emerald-100 dark:border-emerald-800/50 flex items-center gap-1.5 overflow-x-auto bg-emerald-50/30 dark:bg-emerald-950/20">
+      <div className="px-5 sm:px-6 py-3 border-b border-white dark:border-stone-800 flex items-center gap-1.5 overflow-x-auto bg-emerald-50/30 dark:bg-emerald-950/20">
         <button
           type="button"
           id="tab-pending-all"
@@ -578,8 +578,8 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                 key={task.id}
                 className={`p-4 rounded-xl border transition-all ${
                   isDone
-                    ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-800/40 opacity-60'
-                    : 'bg-white dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50 hover:border-stone-400 dark:hover:border-stone-600 shadow-xs'
+                    ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-white dark:border-stone-800 opacity-60'
+                    : 'bg-white dark:bg-emerald-950/20 border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-xs'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -591,7 +591,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                       title={isDone ? 'Mark as pending' : 'Quick mark done'}
                       className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
                         isDone
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          ? 'bg-emerald-600 border-transparent text-white'
                           : 'border-stone-300 dark:border-stone-700 hover:border-stone-500 text-transparent'
                       }`}
                     >
@@ -701,7 +701,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       </div>
 
       {/* Footer Info Banner */}
-      <div className="px-5 sm:px-6 py-3 border-t border-emerald-100 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+      <div className="px-5 sm:px-6 py-3 border-t border-white dark:border-stone-800 bg-emerald-50/40 dark:bg-emerald-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
         <div className="flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           <span>

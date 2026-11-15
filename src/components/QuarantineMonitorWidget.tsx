@@ -548,7 +548,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       {activeRole !== 'Vet' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           {/* Card 1: In Quarantine */}
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <svg
                 className="w-8 h-8 fill-current"
@@ -590,7 +590,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           </div>
 
           {/* Card 3: Ready for Clearance */}
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 shadow-2xs flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-emerald-100/90 dark:bg-emerald-950/70 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-7 h-7" />
             </div>
@@ -611,7 +611,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
       {/* ========================================================================= */}
       <div className="space-y-4">
           {/* FILTER & SEARCH BAR */}
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-3 sm:p-3.5 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-3 sm:p-3.5 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             {/* Search Input */}
             <div className="flex-1 relative flex items-center">
               <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute left-3.5 pointer-events-none" />
@@ -637,7 +637,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             {activeRole !== 'Vet' && (
               <>
                 {/* Filter: Status */}
-                <div className="px-3 py-1.5 border border-emerald-200 dark:border-emerald-800/70 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col justify-center min-w-[140px]">
+                <div className="px-3 py-1.5 border border-white dark:border-stone-800 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col justify-center min-w-[140px]">
                   <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase">
                     Status
                   </span>
@@ -654,7 +654,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 </div>
 
                 {/* Filter: Pen */}
-                <div className="px-3 py-1.5 border border-emerald-200 dark:border-emerald-800/70 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col justify-center min-w-[140px]">
+                <div className="px-3 py-1.5 border border-white dark:border-stone-800 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col justify-center min-w-[140px]">
                   <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase">
                     Pen
                   </span>
@@ -673,7 +673,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 </div>
 
                 {/* Filter: Date Range */}
-                <div className="px-3 py-1.5 border border-emerald-200 dark:border-emerald-800/70 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex items-center gap-2 min-w-[150px]">
+                <div className="px-3 py-1.5 border border-white dark:border-stone-800 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex items-center gap-2 min-w-[150px]">
                   <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <div className="flex-1">
                     <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase block">
@@ -697,7 +697,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
           {/* BULK ACTION BAR (Shown when 1+ animals selected by Owner or Vet) */}
           {canPerformBulkAction && effectiveSelectedIds.length > 0 && (
-            <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+            <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-1 rounded-lg bg-[#0F4C3A] text-white text-xs font-bold font-mono">
                   {effectiveSelectedIds.length} selected
@@ -735,7 +735,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           )}
 
           {/* MAIN RECORD DISPLAY: Responsive Mobile Cards (sm:hidden) + Desktop Table (hidden sm:block) */}
-          <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl overflow-hidden shadow-2xs">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl overflow-hidden shadow-2xs">
             {activeQuarantineGoats.length === 0 ? (
               /* CLEAN EMPTY STATE */
               <div className="py-14 text-center">
@@ -900,7 +900,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             <button
                               type="button"
                               onClick={() => handleOpenClearance(goat)}
-                              className="w-full py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                              className="w-full py-2 bg-white dark:bg-stone-900 border border-white text-[#0F4C3A] dark:border-stone-800 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                             >
                               <span>Review clearance</span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -925,7 +925,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
                   <table className="w-full text-left text-xs sm:text-sm border-collapse">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
-                      <tr className="bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                      <tr className="bg-[#0F6E56] text-white font-bold">
                         {canPerformBulkAction && (
                           <th className="py-3.5 pl-4 pr-2 w-10 text-white font-bold">
                             <button
@@ -950,7 +950,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                         <th className="py-3.5 px-5 text-right sm:text-left text-white font-bold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/80 dark:divide-emerald-900/40">
+                    <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800">
                       {filteredGoats.map((goat, rowIdx) => {
                         const info = getGoatQuarantineInfo(goat);
                         const isSelected = effectiveSelectedIds.includes(goat.id);
@@ -1011,7 +1011,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
                             {/* Column 2: Animal Herd Group */}
                             <td className="py-4 px-5">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-black dark:bg-emerald-950/70 dark:text-white border border-emerald-200 dark:border-emerald-800 font-mono">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-black dark:bg-emerald-950/70 dark:text-white border border-white dark:border-stone-800 font-mono">
                                 Group {info.group || goat.group || 'A'}
                               </span>
                             </td>
@@ -1081,7 +1081,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                                   type="button"
                                   id={`btn-review-clearance-${goat.id}`}
                                   onClick={() => handleOpenClearance(goat)}
-                                  className="inline-flex items-center gap-1 px-4 py-2 bg-white dark:bg-stone-900 border border-[#0F4C3A] text-[#0F4C3A] dark:border-emerald-500 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-4 py-2 bg-white dark:bg-stone-900 border border-white text-[#0F4C3A] dark:border-stone-800 dark:text-emerald-400 hover:bg-[#0F4C3A] hover:text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
                                 >
                                   <span>Review clearance</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1199,7 +1199,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
                     {/* Explanatory Notice */}
                     {info.isAllCompleted ? (
-                      <div className="p-2.5 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-2">
+                      <div className="p-2.5 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                         <span>
                           <strong>All 30-day activities performed!</strong> This animal is now authorized to be released into the general herd.
@@ -1245,7 +1245,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             }
                             className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
                               routine.completed
-                                ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200'
+                                ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-white dark:border-stone-800 text-emerald-950 dark:text-emerald-200'
                                 : 'bg-white dark:bg-stone-850 border-stone-200 dark:border-stone-750 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
                             }`}
                           >
@@ -1374,7 +1374,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
             {/* Body */}
             <form onSubmit={handleConfirmClearance} className="p-5 overflow-y-auto space-y-4 text-xs">
               {/* Goat Identity Summary */}
-              <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-white dark:border-stone-800 flex items-center justify-between">
                 <div>
                   <span className="font-bold text-sm text-stone-900 dark:text-white block font-mono">
                     {selectedGoatForClearance.tag_number.replace(/^#+/, '')}
@@ -1398,7 +1398,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
                   Destination Herd Group
                 </label>
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
                   <span className="px-3 py-1 rounded-lg bg-[#0F4C3A] text-white font-bold text-xs font-mono">
                     Group {selectedGoatForClearance.group || clearanceTargetGroup || 'A'}
                   </span>
@@ -1510,7 +1510,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 {selectedGoatsList.map(g => (
                   <span
                     key={g.id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
                   >
                     <span>{g.tag_number.replace(/^#+/, '')}</span>
                     {selectedGoatsList.length > 1 && (
@@ -1583,7 +1583,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                         onClick={() => toggleBulkRoutineId(routine.id)}
                         className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
                           checked
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100'
+                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-white dark:border-stone-800 text-emerald-950 dark:text-emerald-100'
                             : 'bg-white dark:bg-stone-850 border-stone-200 dark:border-stone-750 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800'
                         }`}
                       >
@@ -1681,7 +1681,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                 {readySelectedGoats.map(g => (
                   <span
                     key={g.id}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-emerald-900 dark:text-emerald-200 font-bold font-mono text-[11px]"
                   >
                     {g.tag_number.replace(/^#+/, '')} (Group {g.group || 'A'})
                   </span>

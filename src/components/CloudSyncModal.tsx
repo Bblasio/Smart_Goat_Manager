@@ -109,9 +109,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-emerald-200/85 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-2xl shadow-2xl border border-white w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-200 bg-emerald-50/75">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white bg-emerald-50/75">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
               syncStatus === 'connected' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
@@ -141,7 +141,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
           {/* Status Banner */}
           <div className={`p-4 rounded-xl border flex items-start gap-3 ${
             syncStatus === 'connected'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              ? 'bg-emerald-50 border-white text-emerald-900'
               : syncStatus === 'error'
               ? 'bg-rose-50 border-rose-200 text-rose-900'
               : 'bg-amber-50 border-amber-200 text-amber-900'
@@ -181,7 +181,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
           {feedback && (
             <div className={`p-3.5 rounded-xl text-xs flex items-center gap-2 ${
               feedback.type === 'success'
-                ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
+                ? 'bg-emerald-100 text-emerald-900 border border-white'
                 : 'bg-rose-100 text-rose-900 border border-rose-200'
             }`}>
               {feedback.type === 'success' ? (
@@ -194,7 +194,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
           )}
 
           {/* Records Summary */}
-          <div className="bg-emerald-50/45 rounded-xl p-4 border border-emerald-200/80">
+          <div className="bg-emerald-50/45 rounded-xl p-4 border border-white">
             <div className="text-xs font-bold text-[#0F241D] mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <HardDrive className="w-4 h-4 text-emerald-600" />
@@ -205,19 +205,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
+              <div className="p-2.5 bg-white rounded-lg border border-white">
                 <div className="text-lg font-bold text-emerald-700">{goats.length}</div>
                 <div className="text-[11px] text-stone-600">Goats</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
+              <div className="p-2.5 bg-white rounded-lg border border-white">
                 <div className="text-lg font-bold text-emerald-700">{breeding.length}</div>
                 <div className="text-[11px] text-stone-600">Breeding</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
+              <div className="p-2.5 bg-white rounded-lg border border-white">
                 <div className="text-lg font-bold text-emerald-700">{health.length}</div>
                 <div className="text-[11px] text-stone-600">Health</div>
               </div>
-              <div className="p-2.5 bg-white rounded-lg border border-emerald-200/80">
+              <div className="p-2.5 bg-white rounded-lg border border-white">
                 <div className="text-lg font-bold text-emerald-700">{sales.length + expenses.length}</div>
                 <div className="text-[11px] text-stone-600">Finances</div>
               </div>
@@ -310,7 +310,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({ isOpen, onClose 
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-emerald-200 bg-emerald-50/75 text-xs text-emerald-900/80">
+        <div className="flex items-center justify-between px-6 py-3 border-t border-white bg-emerald-50/75 text-xs text-emerald-900/80">
           <span>Target: <span className="font-mono text-emerald-950">Root / (/goats, /breeding, /health, /tasks, /activities)</span></span>
           <button
             type="button"

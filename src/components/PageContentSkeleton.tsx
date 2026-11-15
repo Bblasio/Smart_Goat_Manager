@@ -108,7 +108,7 @@ export const PageContentSkeleton: React.FC<PageContentSkeletonProps> = ({ target
         {/* 2 Pills below header matching screenshot */}
         <div className="flex items-center gap-2.5 mt-3">
           <div className="h-8 w-24 rounded-xl bg-stone-200 dark:bg-stone-800 animate-shimmer" />
-          <div className="h-8 w-32 rounded-xl bg-emerald-500/20 dark:bg-emerald-950/40 border border-emerald-300/40 dark:border-emerald-800/40 animate-shimmer" />
+          <div className="h-8 w-32 rounded-xl bg-emerald-500/20 dark:bg-emerald-950/40 border border-white dark:border-stone-800 animate-shimmer" />
         </div>
       </div>
 

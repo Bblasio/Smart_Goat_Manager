@@ -766,7 +766,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
       {/* Top Header matching screenshot */}
       <div className="no-print flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 border border-white dark:border-stone-800 text-[#0F4C3A] dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
             <FileText className="w-6 h-6" />
           </div>
           <div>
@@ -796,7 +796,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
         {/* ========================================================================= */}
         {/* LEFT COLUMN: THE GENERATE REPORT FORM                                    */}
         {/* ========================================================================= */}
-        <div className="no-print lg:col-span-5 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
+        <div className="no-print lg:col-span-5 bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
           {/* 1. Report Category */}
           <div>
             <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center justify-between">
@@ -815,7 +815,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`relative p-3.5 sm:p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border ${
                       isSelected
-                        ? 'border-[#0F4C3A] bg-emerald-50/80 dark:bg-emerald-950/40 text-[#0F4C3A] dark:text-emerald-300 shadow-2xs'
+                        ? 'border-white bg-emerald-50/80 dark:bg-emerald-950/40 text-[#0F4C3A] dark:text-emerald-300 shadow-2xs'
                         : 'border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-850/60 text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-700 hover:bg-stone-50/70'
                     }`}
                   >
@@ -859,7 +859,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                       name="reporting_period"
                       checked={checked}
                       onChange={() => setSelectedPeriod(opt.id as PeriodOption)}
-                      className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-[#0F4C3A] cursor-pointer"
+                      className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-stone-400 cursor-pointer"
                     />
                     {opt.id === 'custom' && <Calendar className="w-3.5 h-3.5 text-stone-400" />}
                     <span>{opt.label}</span>
@@ -882,7 +882,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                         type="date"
                         value={customFrom}
                         onChange={e => setCustomFrom(e.target.value)}
-                        className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#0F4C3A]"
+                        className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-stone-400"
                       />
                     </div>
                   </div>
@@ -894,7 +894,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                         type="date"
                         value={customTo}
                         onChange={e => setCustomTo(e.target.value)}
-                        className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#0F4C3A]"
+                        className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-stone-400"
                       />
                     </div>
                   </div>
@@ -916,7 +916,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   name="export_format"
                   checked={exportFormat === 'pdf'}
                   onChange={() => setExportFormat('pdf')}
-                  className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-[#0F4C3A] cursor-pointer"
+                  className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-stone-400 cursor-pointer"
                 />
                 <span>PDF (for printing and sharing)</span>
               </label>
@@ -927,7 +927,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   name="export_format"
                   checked={exportFormat === 'csv'}
                   onChange={() => setExportFormat('csv')}
-                  className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-[#0F4C3A] cursor-pointer"
+                  className="w-4 h-4 text-[#0F4C3A] border-stone-300 focus:ring-stone-400 cursor-pointer"
                 />
                 <span>CSV (for analysis in Excel)</span>
               </label>
@@ -967,7 +967,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
                 {currentCategoryObj.label} Report
               </h2>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800">
                 {periodLabel}
               </span>
             </div>
@@ -1013,13 +1013,13 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
           {/* DOCUMENT SHEET (PRINTABLE) */}
           <div
             id="printable-farm-report-sheet"
-            className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6 print:border-none print:shadow-none print:p-0"
+            className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6 print:border-none print:shadow-none print:p-0"
           >
             {/* Farm Letterhead matching screenshot */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-emerald-200/70 dark:border-emerald-800/50">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-white dark:border-stone-800">
               {/* Left Identity: Circular Logo, Farm Name, Contacts */}
               <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
                   {user?.logo_url ? (
                     <img
                       src={user.logo_url}
@@ -1082,7 +1082,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   return (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1"
+                      className="p-3.5 rounded-2xl border border-white dark:border-stone-800 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1"
                     >
                       <div className="flex items-center gap-1.5 text-[#0F4C3A] dark:text-emerald-400">
                         <Icon className="w-4 h-4" />
@@ -1110,7 +1110,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
 
               <div className="md:hidden space-y-2">
                 {recentActivities.map(item => (
-                  <div key={item.id} className="p-3 rounded-xl border border-emerald-200/85 dark:border-emerald-800/60 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1 text-xs">
+                  <div key={item.id} className="p-3 rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-stone-900 dark:text-stone-100">{item.activity}</span>
                       <span className="font-mono text-[11px] text-stone-500">{item.date}</span>
@@ -1119,16 +1119,16 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
                   </div>
                 ))}
               </div>
-              <div className="hidden md:block overflow-x-auto max-h-80 overflow-y-auto rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60">
+              <div className="hidden md:block overflow-x-auto max-h-80 overflow-y-auto rounded-2xl border border-white dark:border-stone-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold border-b border-[#0B5643]">
+                  <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
                     <tr>
                       <th className="px-4 py-2.5 text-white font-bold">Date</th>
                       <th className="px-4 py-2.5 text-white font-bold">Activity</th>
                       <th className="px-4 py-2.5 text-white font-bold">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white dark:bg-[#131F1A] divide-y divide-emerald-100/80 dark:divide-emerald-900/40 text-stone-800 dark:text-stone-200">
+                  <tbody className="bg-white dark:bg-[#131F1A] divide-white dark:divide-stone-800 text-stone-800 dark:text-stone-200">
                     {recentActivities.map((item, idx) => (
                       <tr key={item.id} className={`${idx % 2 === 1 ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40`}>
                         <td className="px-4 py-2.5 font-mono text-[11px] text-stone-500">
@@ -1148,7 +1148,7 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
             </div>
 
             {/* Mission / Biosecurity Quote Footer matching screenshot */}
-            <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 rounded-2xl flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-300 font-semibold">
+            <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800 rounded-2xl flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-300 font-semibold">
               <Sprout className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Healthy goats. Better productivity. A sustainable future.</span>
             </div>

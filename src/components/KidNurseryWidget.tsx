@@ -114,7 +114,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
   return (
     <div
       id="widget-kid-nursery"
-      className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
+      className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -153,7 +153,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Flock Average ADG */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/25 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Mean ADG</span>
             <Scale className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -179,7 +179,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
         </div>
 
         {/* Total Female Kids */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/60">
+        <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Female Kids (Doe)</span>
             <span className="text-xs font-bold text-black dark:text-white">♀</span>
@@ -234,7 +234,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       </div>
 
       {/* KIDS GENDER DISTRIBUTION GRAPH ROW */}
-      <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50">
+      <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
             <h5 className="text-xs sm:text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
@@ -277,7 +277,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
                       color: '#fff',
                       borderRadius: '10px',
                       fontSize: '12px',
-                      border: '1px solid #0B6B50',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
                     }}
                     formatter={(val: any, name: any) => [`${val} kids (${totalKidsCount > 0 ? Math.round((Number(val) / totalKidsCount) * 100) : 0}%)`, name]}
                   />
@@ -294,7 +294,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
           {/* Detailed Gender Breakdown Cards */}
           <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Female Doe Kids Card */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800/80 space-y-2">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-white dark:border-stone-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-black dark:text-white">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />

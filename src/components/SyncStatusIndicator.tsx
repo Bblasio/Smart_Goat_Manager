@@ -133,7 +133,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
       label: 'Cloud Synced',
       shortLabel: 'Synced',
       tooltip: `Online • All records safely synced (${formatLastSync(lastSyncedAt)})`,
-      badgeClass: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300',
+      badgeClass: 'bg-emerald-50 dark:bg-emerald-950/60 border-white dark:border-stone-800 text-emerald-700 dark:text-emerald-300',
       dotClass: 'bg-emerald-500',
       icon: CheckCircle2
     };
@@ -149,7 +149,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
         type="button"
         id="btn-sync-status-indicator"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`flex items-center gap-1.5 rounded-full border text-xs font-semibold transition-all hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+        className={`flex items-center gap-1.5 rounded-full border text-xs font-semibold transition-all hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-stone-400/40 ${
           status.badgeClass
         } ${compact ? 'px-2 py-1' : 'px-2.5 py-1'}`}
         title={status.tooltip}
@@ -264,7 +264,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
             </div>
 
             {/* Helpful explanation */}
-            <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-[11px] text-emerald-900 dark:text-emerald-200">
+            <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800 text-[11px] text-emerald-900 dark:text-emerald-200">
               <div className="flex items-start gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>

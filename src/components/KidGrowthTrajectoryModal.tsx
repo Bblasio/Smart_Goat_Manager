@@ -113,7 +113,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
     if (adgGrams >= 180) {
       return {
         rating: 'High Gain (Premier Growth)',
-        badgeColor: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300',
+        badgeColor: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-white',
         advice: 'Outstanding feed conversion and maternal milk yield. Exceeds commercial meat growth standards.',
         statusIcon: CheckCircle2,
       };
@@ -138,10 +138,10 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-3xl shadow-2xl p-5 sm:p-7 space-y-6 my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl shadow-2xl p-5 sm:p-7 space-y-6 my-auto max-h-[92vh] flex flex-col">
         
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-emerald-100 dark:border-emerald-900/50 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-white dark:border-stone-800 pb-4">
           <div className="flex items-center gap-3">
             <span className="p-2.5 rounded-2xl bg-emerald-600 text-white shadow-xs">
               <TrendingUp className="w-5 h-5" />
@@ -151,7 +151,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
                 <h3 className="text-lg sm:text-xl font-black text-[#0F241D] dark:text-white tracking-tight">
                   Kid Weight Trajectory & ADG Performance
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800">
                   Tag {kid.kid_tag.replace(/^#+/, '')}
                 </span>
               </div>
@@ -172,7 +172,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
 
         {/* Top Metric Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-white dark:border-stone-800">
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Birth Weight
             </div>
@@ -182,7 +182,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
             <div className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Logged at birth</div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-white dark:border-stone-800">
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Current / Recorded
             </div>
@@ -192,7 +192,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
             <div className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Gain: +{(currentWeight - birthWeight).toFixed(1)} kg</div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/45 dark:bg-emerald-950/25 border border-white dark:border-stone-800">
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Average Daily Gain (ADG)
             </div>
@@ -202,7 +202,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
             <div className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Benchmark: 140+ g/day</div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-300/80 dark:border-emerald-700/70">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Projected Weaning (90d)
             </div>
@@ -264,7 +264,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
                   ]}
                   contentStyle={{
                     backgroundColor: '#03261E',
-                    borderColor: '#0B6B50',
+                    borderColor: 'rgba(255, 255, 255, 0.15)',
                     borderRadius: '12px',
                     color: '#f5f5f4',
                     fontSize: '11px',
@@ -294,7 +294,7 @@ export const KidGrowthTrajectoryModal: React.FC<KidGrowthTrajectoryModalProps> =
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-emerald-100 dark:border-emerald-900/50 text-xs">
+        <div className="flex items-center justify-between pt-4 border-t border-white dark:border-stone-800 text-xs">
           <div className="flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
             <Info className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Regular 14-day weight logs provide higher precision for creep feed rationing.</span>

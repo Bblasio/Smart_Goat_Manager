@@ -59,15 +59,15 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center shrink-0 shadow-2xs">
             <Users className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white tracking-tight">
+              <h3 className="text-base sm:text-lg font-bold text-black dark:text-white tracking-tight">
                 Active Users
               </h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                 {assignedUsers.length} Users
               </span>
             </div>
@@ -94,10 +94,10 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
         {assignedUsers.map(user => {
           const roleBadgeColor =
             user.role === 'Owner'
-              ? 'bg-[#DCF3E7] dark:bg-emerald-950/90 text-[#0e382c] dark:text-emerald-200 border-emerald-300 dark:border-emerald-700'
+              ? 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border-stone-300 dark:border-stone-700'
               : user.role === 'Vet'
-              ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800'
-              : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+              ? 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border-stone-300 dark:border-stone-700'
+              : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border-stone-300 dark:border-stone-700';
 
           const avatarBg =
             user.role === 'Owner'
@@ -129,7 +129,7 @@ export const ActiveUsersMonitor: React.FC<RecentUsersMonitorProps> = ({
 
               {/* Assigned Place */}
               <div className="mt-3 pt-2.5 border-t border-emerald-200/50 dark:border-emerald-800/40 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
                 <div className="min-w-0 flex-1">
                   <span className="text-[10px] text-stone-400 uppercase tracking-wider block font-semibold">
                     Assigned Place

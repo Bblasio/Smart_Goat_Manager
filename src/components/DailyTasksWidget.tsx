@@ -295,10 +295,10 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-100 dark:border-emerald-900/50 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-300/70 text-emerald-800 flex items-center justify-center font-bold">
-              <Calendar className="w-4 h-4 text-emerald-700" />
+            <div className="w-8 h-8 rounded-xl bg-stone-100 border border-stone-300/70 text-black flex items-center justify-center font-bold">
+              <Calendar className="w-4 h-4 text-black" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F241D] dark:text-white tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight">
               Daily Farm Tasks & Protocols
             </h3>
             <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
@@ -329,7 +329,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               onClick={handleMarkAllComplete}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              <Check className="w-3.5 h-3.5 text-black" />
               <span>Mark All Done</span>
             </button>
           )}
@@ -345,8 +345,8 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
               <span>+ Add Task</span>
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-black text-xs font-semibold border border-stone-200">
+              <ShieldCheck className="w-3.5 h-3.5 text-black" />
               <span>Staff Execution Mode</span>
             </div>
           )}
@@ -354,13 +354,13 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
       </div>
 
       {/* Progress & Quick Metrics Bar */}
-      <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
+      <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-900/50 border border-stone-200 dark:border-stone-800 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+            <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider">
               Today's Execution Progress:
             </span>
-            <span className="text-sm font-extrabold text-[#0F241D] dark:text-white">
+            <span className="text-sm font-extrabold text-black dark:text-white">
               {completedCount} of {totalCount} Completed ({progressPercent}%)
             </span>
           </div>
@@ -413,7 +413,7 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
           <span>All Tasks</span>
           <span
             className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeCategory === 'all' ? 'bg-white/20 text-white' : 'bg-emerald-200/80 text-emerald-900'
+              activeCategory === 'all' ? 'bg-white/20 text-white' : 'bg-stone-200 text-black'
             }`}
           >
             {allTasks.length}
@@ -576,14 +576,14 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
                       )}
 
                       {task.isCustom && (
-                        <span className="text-[10px] font-medium text-[#0F6E56] dark:text-[#5DCAA5] bg-[#E7F4EE] dark:bg-[#04342C] border border-[#C3E6D6] dark:border-[#085041] px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-medium text-black dark:text-white bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-1.5 py-0.5 rounded">
                           Custom
                         </span>
                       )}
                     </div>
 
                     <h4
-                      className={`text-sm font-bold tracking-tight text-stone-900 ${
+                      className={`text-sm font-bold tracking-tight text-black dark:text-white ${
                         isDone ? 'line-through text-stone-400' : ''
                       }`}
                     >
@@ -662,12 +662,12 @@ export const DailyTasksWidget: React.FC<DailyTasksWidgetProps> = ({
             <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#032D24] to-[#0B6B50] text-white border-b border-emerald-700">
               <div>
                 <h3 className="text-base font-bold text-white">Schedule Today's Farm Task</h3>
-                <p className="text-xs text-emerald-100/80">Add an ad-hoc health check, feeding run, or vaccine dose</p>
+                <p className="text-xs text-white/80">Add an ad-hoc health check, feeding run, or vaccine dose</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-emerald-100 hover:text-white rounded-lg hover:bg-white/10"
+                className="p-1 text-white/80 hover:text-white rounded-lg hover:bg-white/10"
               >
                 <X className="w-5 h-5" />
               </button>

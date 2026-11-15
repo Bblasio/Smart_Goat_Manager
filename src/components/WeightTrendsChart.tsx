@@ -96,11 +96,11 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 sm:mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300/70 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center">
               <Scale className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-base font-bold text-[#0F241D] dark:text-white flex items-center gap-1.5">
+              <h4 className="text-base font-bold text-black dark:text-white flex items-center gap-1.5">
                 <span>Goat Weight Trends</span>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
                   Last 6 Months
@@ -115,21 +115,21 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
 
         {/* Highlight Stats */}
         <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-left">
-            <span className="block text-[10px] uppercase font-bold text-emerald-800/70 dark:text-emerald-300/70 tracking-wider">
+          <div className="px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-left">
+            <span className="block text-[10px] uppercase font-bold text-stone-600 dark:text-stone-400 tracking-wider">
               Current Avg
             </span>
-            <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 font-mono">
+            <span className="text-sm font-extrabold text-black dark:text-white font-mono">
               {latestMonth ? `${latestMonth.averageWeight} ${weightUnit}` : `36.5 ${weightUnit}`}
             </span>
           </div>
 
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-left">
-            <span className="block text-[10px] uppercase font-bold text-emerald-800/70 dark:text-emerald-300/70 tracking-wider flex items-center gap-1">
+          <div className="px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-left">
+            <span className="block text-[10px] uppercase font-bold text-stone-600 dark:text-stone-400 tracking-wider flex items-center gap-1">
               <span>6-Mo Gain</span>
-              <TrendingUp className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+              <TrendingUp className="w-3 h-3 text-black dark:text-white" />
             </span>
-            <span className="text-sm font-extrabold text-[#0F241D] dark:text-emerald-100 font-mono">
+            <span className="text-sm font-extrabold text-black dark:text-white font-mono">
               +{overallGain} {weightUnit}
             </span>
           </div>
@@ -140,7 +140,7 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
       <div className="h-48 sm:h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-emerald-100 dark:text-emerald-900/40" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-stone-200 dark:text-stone-800" />
             <XAxis
               dataKey="shortMonth"
               stroke="#64748b"
@@ -162,19 +162,19 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
                   const data = payload[0].payload as MonthlyWeightPoint;
                   return (
                     <div className="bg-[#03261E] text-white p-3 rounded-xl shadow-xl border border-emerald-600/60 text-xs space-y-1.5 min-w-[170px]">
-                      <div className="font-bold text-emerald-100 border-b border-emerald-800 pb-1 flex justify-between">
+                      <div className="font-bold text-white border-b border-emerald-800 pb-1 flex justify-between">
                         <span>{data.month}</span>
-                        <span className="text-emerald-300 font-mono">{data.averageWeight} {weightUnit}</span>
+                        <span className="text-white font-mono">{data.averageWeight} {weightUnit}</span>
                       </div>
-                      <div className="flex justify-between text-emerald-200/75 text-[11px]">
+                      <div className="flex justify-between text-stone-300 text-[11px]">
                         <span>Mature Herd Avg:</span>
                         <span className="text-white font-mono">{data.matureStockAvg} {weightUnit}</span>
                       </div>
-                      <div className="flex justify-between text-emerald-200/75 text-[11px]">
+                      <div className="flex justify-between text-stone-300 text-[11px]">
                         <span>Kids / Weaners Avg:</span>
                         <span className="text-white font-mono">{data.youngStockAvg} {weightUnit}</span>
                       </div>
-                      <div className="flex justify-between text-emerald-200/75 text-[11px]">
+                      <div className="flex justify-between text-stone-300 text-[11px]">
                         <span>Goats Monitored:</span>
                         <span className="text-white font-mono">{data.recordedGoats}</span>
                       </div>
@@ -223,10 +223,10 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
 
       <div className="mt-3 pt-3 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
         <div className="flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Info className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
           <span>Biomass gain reflects nutritional feed intake and seasonal forage abundance</span>
         </div>
-        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">Target: +0.65 kg/mo</span>
+        <span className="font-mono font-semibold text-black dark:text-white">Target: +0.65 kg/mo</span>
       </div>
     </div>
   );

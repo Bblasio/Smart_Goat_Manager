@@ -69,7 +69,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
       case 'Quarantine':
         return <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />;
       case 'Task':
-        return <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />;
+        return <CheckSquare className="w-3.5 h-3.5 text-stone-700 dark:text-stone-300" />;
       case 'Health':
         return <Stethoscope className="w-3.5 h-3.5 text-blue-500" />;
       case 'Feed':
@@ -192,8 +192,8 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
         {/* Section Header */}
         <div className="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
           <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <h3 className="text-sm font-bold text-[#0F241D] dark:text-white">
+            <Activity className="w-4 h-4 text-black dark:text-white" />
+            <h3 className="text-sm font-bold text-black dark:text-white">
               {title}
             </h3>
           </div>
@@ -202,7 +202,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               <select
                 value={selectedUser}
                 onChange={e => setSelectedUser(e.target.value)}
-                className="text-xs px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-medium focus:outline-none cursor-pointer"
+                className="text-xs px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-black dark:text-white font-medium focus:outline-none cursor-pointer"
               >
                 <option value="all">All Team Members</option>
                 {distinctUsers.map(u => (
@@ -219,7 +219,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
               disabled={isRefreshing}
               className="w-7 h-7 rounded-lg bg-stone-50 hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-black dark:text-white' : ''}`} />
             </button>
             {allowManualLog && (
               <button
@@ -273,7 +273,7 @@ export const RecentActivitiesSection: React.FC<RecentActivitiesSectionProps> = (
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <span className={`font-bold text-xs truncate ${isMe ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-900 dark:text-white'}`}>
+                        <span className={`font-bold text-xs truncate ${isMe ? 'text-black dark:text-white' : 'text-stone-900 dark:text-white'}`}>
                           {displayName}
                         </span>
                       </div>

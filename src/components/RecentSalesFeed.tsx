@@ -70,19 +70,19 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-emerald-100 dark:border-emerald-900/50">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300/70 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center shrink-0">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-black dark:text-white">
                 Commercial Velocity
               </span>
               <span className="inline-flex items-center px-2 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-600 text-white">
                 Last 5 Transactions
               </span>
             </div>
-            <h3 className="text-lg font-bold text-[#0F241D] dark:text-white flex items-center gap-1.5 mt-0.5">
+            <h3 className="text-lg font-bold text-black dark:text-white flex items-center gap-1.5 mt-0.5">
               <span>Recent Sales Activity</span>
             </h3>
           </div>
@@ -117,22 +117,22 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       {/* Quick Financial Insights Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-emerald-100 dark:border-emerald-900/50">
         <div className="p-3 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
-          <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+          <div className="text-[11px] font-bold text-black dark:text-white">
             Recent Cash Inflow
           </div>
-          <div className="text-lg font-black text-emerald-900 dark:text-emerald-100 font-mono mt-0.5">
+          <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {formatCurrency(recentRevenue)}
           </div>
-          <div className="text-[10px] text-emerald-700 dark:text-emerald-400">
+          <div className="text-[10px] text-stone-600 dark:text-stone-400">
             From last 5 sales
           </div>
         </div>
 
         <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
+          <div className="text-[11px] font-bold text-black dark:text-white">
             Avg Price / Head
           </div>
-          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {formatCurrency(avgSalePrice)}
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -141,10 +141,10 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
         </div>
 
         <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
+          <div className="text-[11px] font-bold text-black dark:text-white">
             Highest Valued Sale
           </div>
-          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {formatCurrency(maxSale)}
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -153,10 +153,10 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
         </div>
 
         <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300/80">
+          <div className="text-[11px] font-bold text-black dark:text-white">
             Total Sold Goats
           </div>
-          <div className="text-lg font-black text-[#0F241D] dark:text-white font-mono mt-0.5">
+          <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {totalSoldGoats} Head
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
@@ -185,17 +185,17 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
                   className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-100/70 dark:hover:bg-stone-800/40 px-2 rounded-xl transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">
+                    <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">
                       #{index + 1}
                     </div>
 
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-stone-900 dark:text-white font-mono text-sm">
+                        <span className="font-bold text-black dark:text-white font-mono text-sm">
                           {sale.goat_id}
                         </span>
                         {matchedGoat?.name && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                             <Tag className="w-2.5 h-2.5" />
                             {matchedGoat.name}
                           </span>
@@ -226,7 +226,7 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
                   </div>
 
                   <div className="sm:text-right flex sm:flex-col justify-between items-center sm:items-end">
-                    <div className="text-base font-black text-emerald-700 dark:text-emerald-400 font-mono">
+                    <div className="text-base font-black text-black dark:text-white font-mono">
                       +{formatCurrency(Number(sale.price))}
                     </div>
                     <span className="text-[10px] text-stone-400 font-medium">

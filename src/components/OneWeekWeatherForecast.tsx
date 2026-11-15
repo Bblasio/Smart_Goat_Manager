@@ -177,14 +177,14 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
       {/* Heading Bar */}
       <div className="flex items-center justify-between pb-3 border-b border-emerald-100 dark:border-emerald-900/50">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-600/50 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+          <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-black dark:text-white">
             <Calendar className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#0F241D] dark:text-white tracking-tight leading-none">
+            <h2 className="text-sm sm:text-base font-bold text-black dark:text-white tracking-tight leading-none">
               7-Day Weather Forecast
             </h2>
-            <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5 font-medium">
+            <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 font-medium">
               {resolvedCounty}, {resolvedCountry}
             </p>
           </div>
@@ -193,7 +193,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="text-xs text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+          className="text-xs text-black dark:text-white hover:bg-stone-100 dark:hover:bg-stone-700 bg-stone-50 dark:bg-stone-800 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
         >
           <span>{isExpanded ? 'Compact' : 'Detailed'}</span>
           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -227,8 +227,8 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                   <span
                     className={`text-xs font-bold block ${
                       item.isToday
-                        ? 'text-emerald-700 dark:text-emerald-300'
-                        : 'text-stone-800 dark:text-stone-200'
+                        ? 'text-black dark:text-white'
+                        : 'text-black dark:text-white'
                     }`}
                   >
                     {item.dayLabel}
@@ -267,7 +267,7 @@ export const OneWeekWeatherForecast: React.FC<{ className?: string }> = ({ class
                       <span>{item.precipitationProb}%</span>
                     </div>
                     <div className="flex items-center justify-between gap-1">
-                      <Wind className="w-3 h-3 text-teal-500" />
+                      <Wind className="w-3 h-3 text-stone-600 dark:text-stone-400" />
                       <span>{item.windSpeedMax} km/h</span>
                     </div>
                   </div>

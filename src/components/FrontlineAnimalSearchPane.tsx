@@ -670,7 +670,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                       }}
                       className="w-full px-3.5 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium flex items-center gap-2 cursor-pointer"
                     >
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <UserCheck className="w-3.5 h-3.5 text-black dark:text-white" />
                       <span>Switch to Owner</span>
                     </button>
                   )}
@@ -752,7 +752,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                               className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                                 animal.isKid
                                   ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                                  : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                                  : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                               }`}
                             >
                               {animal.isKid ? 'Kid' : animal.group || 'Adult'}
@@ -798,14 +798,14 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
             <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-stone-100 dark:border-stone-800">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-lg font-extrabold text-stone-900 dark:text-white font-mono tracking-tight">
+                      <h3 className="text-lg font-extrabold text-black dark:text-white font-mono tracking-tight">
                     #{currentSelectedAnimal.tag}
                   </h3>
                   <span
                     className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                       currentSelectedAnimal.isKid
                         ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                        : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                     }`}
                   >
                     {currentSelectedAnimal.isKid ? 'Kid' : currentSelectedAnimal.gender}
@@ -863,7 +863,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
 
                 <div className="p-3 bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-400/75 dark:border-emerald-700 rounded-2xl space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F6E56] dark:text-emerald-300 mr-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-black dark:text-white mr-1">
                       <Scale className="w-4 h-4 shrink-0" />
                       <span>New Weigh-in:</span>
                     </div>
@@ -957,7 +957,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
               /* Inline Flushing Form for Eligible Doe */
               <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                  <h4 className="text-xs font-bold text-black dark:text-white">
                     Enroll Doe #{currentSelectedAnimal.tag} into Flushing
                   </h4>
                   <button
@@ -969,7 +969,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                   </button>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                     Feeding Protocol
                   </label>
                   <input
@@ -1042,7 +1042,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <Stethoscope className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1054,7 +1054,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1071,7 +1071,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <Scale className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1083,7 +1083,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1100,7 +1100,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                           className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                               <Sparkles className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
@@ -1112,7 +1112,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                               </div>
                             </div>
                           </div>
-                          <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                         </button>
                       )}
 
@@ -1157,7 +1157,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <GitMerge className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1169,7 +1169,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1183,7 +1183,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <Baby className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1195,7 +1195,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1239,7 +1239,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <Stethoscope className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1251,7 +1251,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1269,7 +1269,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <Syringe className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1281,7 +1281,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 
@@ -1327,7 +1327,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                         className="w-full py-3 px-1.5 flex items-center justify-between gap-3 hover:bg-stone-50 dark:hover:bg-white/[0.03] rounded-xl transition-colors cursor-pointer text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-50 text-[#0F6E56] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center shrink-0">
                             <ScanLine className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -1339,7 +1339,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-black dark:group-hover:text-white transition-colors shrink-0" />
                       </button>
                     )}
 

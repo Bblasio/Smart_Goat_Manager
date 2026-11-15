@@ -193,7 +193,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                   }}
                   className="w-full px-4 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white active:bg-stone-200 flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <User className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <User className="w-4 h-4 text-black dark:text-white" />
                   <span>Farm Profile</span>
                 </button>
 
@@ -205,7 +205,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
                   }}
                   className="w-full px-4 py-2 text-left hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-black dark:hover:text-white active:bg-stone-200 flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Settings className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <Settings className="w-4 h-4 text-black dark:text-white" />
                   <span>Settings &amp; Preferences</span>
                 </button>
               </div>

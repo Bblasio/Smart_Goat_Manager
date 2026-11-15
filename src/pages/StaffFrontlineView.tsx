@@ -1523,7 +1523,7 @@ export const StaffFrontlineView: React.FC = () => {
       id: 'sick' as const,
       label: 'Report Sick',
       icon: Stethoscope,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'death' as const,
@@ -1535,43 +1535,43 @@ export const StaffFrontlineView: React.FC = () => {
       id: 'pre_breeding' as const,
       label: 'Doe Flushing & Buck Prep',
       icon: Sparkles,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'mating' as const,
       label: 'Log Mating',
       icon: GitMerge,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'birth' as const,
       label: 'Pregnancy & Kidding',
       icon: Baby,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'weigh' as const,
       label: 'Log Weight',
       icon: Scale,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'stock' as const,
       label: 'Inventory & Stock',
       icon: Package,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'machinery' as const,
       label: 'Machinery & Tools',
       icon: Wrench,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
     {
       id: 'expense' as const,
       label: 'Record Expense',
       icon: Receipt,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/40',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
     },
   ];
 
@@ -1698,13 +1698,13 @@ export const StaffFrontlineView: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold">
                   <CheckSquare className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2 leading-none">
+                  <h2 className="text-sm sm:text-base font-bold text-black dark:text-white flex items-center gap-2 leading-none">
                     <span>Daily Farm Operations</span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                       {totalPendingDisplayCount} pending
                     </span>
                   </h2>
@@ -1735,7 +1735,7 @@ export const StaffFrontlineView: React.FC = () => {
             {/* Task list */}
             {sortedPendingTasks.length === 0 ? (
               <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2" />
                 <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">All Daily Tasks Completed!</p>
                 <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and quarantine farm chores are done for today.</p>
               </div>
@@ -1802,11 +1802,11 @@ export const StaffFrontlineView: React.FC = () => {
             <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold text-sm">
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-stone-900 dark:text-white text-base">
+                    <h3 className="font-bold text-black dark:text-white text-base">
                       Scheduled Tasks
                     </h3>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -1816,7 +1816,7 @@ export const StaffFrontlineView: React.FC = () => {
                 </div>
 
                 <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-bold text-black dark:text-white">
                     {staffScheduledTasks.length}
                   </span>{' '}
                   upcoming {staffScheduledTasks.length === 1 ? 'task' : 'tasks'}
@@ -1853,7 +1853,7 @@ export const StaffFrontlineView: React.FC = () => {
                               </span>
                             )}
                             {task.goat_id && (
-                              <span className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                              <span className="font-mono font-bold text-xs text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700">
                                 🏷️ #{task.goat_id.replace(/^#+/, '')}
                               </span>
                             )}
@@ -1941,7 +1941,7 @@ export const StaffFrontlineView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedGoatProfile(null)}
-                      className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-black dark:text-white flex items-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Back to Herd</span>
@@ -1950,7 +1950,7 @@ export const StaffFrontlineView: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
+                          <h2 className="text-2xl font-bold text-black dark:text-white">
                             {selectedGoatProfile.tag_number.replace(/^#+/, '')}
                           </h2>
                           <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
@@ -1961,7 +1961,7 @@ export const StaffFrontlineView: React.FC = () => {
                           {selectedGoatProfile.breed} · {selectedGoatProfile.gender} · Born {selectedGoatProfile.dob}
                         </p>
                       </div>
-                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 self-start">
+                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
                         Status: {selectedGoatProfile.status || 'Active'}
                       </div>
                     </div>
@@ -2025,10 +2025,10 @@ export const StaffFrontlineView: React.FC = () => {
                     </div>
 
                     {/* Exact Inline Weigh-in Bar */}
-                    <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl flex flex-wrap items-center gap-3">
+                    <div className="p-3 bg-stone-50 dark:bg-stone-800/50 border border-stone-300 dark:border-stone-700 rounded-xl flex flex-wrap items-center gap-3">
                       <div className="flex items-center gap-1.5">
-                        <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                        <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">New Weigh-in:</span>
+                        <Scale className="w-4 h-4 text-black dark:text-white shrink-0" />
+                        <span className="text-xs font-bold text-black dark:text-white">New Weigh-in:</span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
@@ -2067,8 +2067,8 @@ export const StaffFrontlineView: React.FC = () => {
 
                     {/* Weight Record Table (NO, DATE, WEIGHT (KG), CHANGE (KG), DAILY GAIN (G)) */}
                     <div className="space-y-2 pt-2">
-                      <div className="text-xs font-bold text-[#0e382c] dark:text-emerald-400 tracking-wider flex items-center gap-1.5">
-                        <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
+                      <div className="text-xs font-bold text-black dark:text-white tracking-wider flex items-center gap-1.5">
+                        <span className="w-1 h-3.5 bg-black dark:bg-white inline-block rounded-xs"></span>
                         <span>WEIGHT RECORD</span>
                       </div>
                       {(() => {
@@ -2091,7 +2091,7 @@ export const StaffFrontlineView: React.FC = () => {
                                     <span className="text-stone-600 dark:text-stone-300">
                                       Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
                                     </span>
-                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                    <span className="font-semibold text-black dark:text-white">
                                       {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
                                     </span>
                                   </div>
@@ -2194,7 +2194,7 @@ export const StaffFrontlineView: React.FC = () => {
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                                 (goat.status || 'Active') === 'Active'
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  ? 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                                   : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                               }`}
                             >
@@ -2218,7 +2218,7 @@ export const StaffFrontlineView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedKidProfile(null)}
-                      className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-black dark:text-white flex items-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Back to Kids</span>
@@ -2227,7 +2227,7 @@ export const StaffFrontlineView: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono">
+                          <h2 className="text-2xl font-bold text-black dark:text-white font-mono">
                             {selectedKidProfile.kid_tag.replace(/^#+/, '')}
                           </h2>
                           <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
@@ -2238,7 +2238,7 @@ export const StaffFrontlineView: React.FC = () => {
                           {selectedKidProfile.breed} · {selectedKidProfile.gender} · Born {selectedKidProfile.dob} ({formatGoatAge(selectedKidProfile.dob)})
                         </p>
                       </div>
-                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 self-start">
+                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
                         Status: {selectedKidProfile.status || 'Nursing'}
                       </div>
                     </div>
@@ -2308,7 +2308,7 @@ export const StaffFrontlineView: React.FC = () => {
                         }}
                         className="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-800 dark:text-stone-200 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 border border-stone-200 dark:border-stone-700"
                       >
-                        <Scale className="w-3.5 h-3.5 text-emerald-600" />
+                        <Scale className="w-3.5 h-3.5 text-black dark:text-white" />
                         <span>Log Weight</span>
                       </button>
                     </div>
@@ -2392,7 +2392,7 @@ export const StaffFrontlineView: React.FC = () => {
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-black dark:text-white">
                                   {kid.status || 'Nursing'}
                                 </span>
                                 <ChevronRight className="w-4 h-4 text-stone-400" />
@@ -2425,7 +2425,7 @@ export const StaffFrontlineView: React.FC = () => {
                 />
 
                 <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-stone-200/80 dark:border-stone-800">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 mb-6">
+                  <h2 className="text-base sm:text-lg font-bold text-black dark:text-white mb-6">
                     Quick Actions
                   </h2>
 
@@ -2466,7 +2466,7 @@ export const StaffFrontlineView: React.FC = () => {
                     setActiveRecordAction(null);
                     setSelectedSearchActionTag(null);
                   }}
-                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 cursor-pointer hover:underline"
+                  className="text-xs font-bold text-black dark:text-white flex items-center gap-1.5 cursor-pointer hover:underline"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Record Actions</span>
@@ -2476,8 +2476,8 @@ export const StaffFrontlineView: React.FC = () => {
                 {activeRecordAction === 'sick' && (
                   <form onSubmit={handleSubmitSickReport} className="space-y-4">
                     <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Stethoscope className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                      <Stethoscope className="w-5 h-5 text-black dark:text-white" />
+                      <h3 className="font-bold text-base text-black dark:text-white">
                         Report Sick & Health Checkup
                       </h3>
                     </div>
@@ -2564,7 +2564,7 @@ export const StaffFrontlineView: React.FC = () => {
                                   prev.includes(sym) ? prev.filter(s => s !== sym) : [...prev, sym]
                                 );
                               }}
-                              className="rounded text-emerald-600"
+                              className="rounded accent-black dark:accent-white"
                             />
                             <span>{sym}</span>
                           </label>
@@ -2625,7 +2625,7 @@ export const StaffFrontlineView: React.FC = () => {
                           <AlertTriangle className="w-4 h-4" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                          <h3 className="font-bold text-base text-black dark:text-white">
                             Report Deceased Goat
                           </h3>
                           <p className="text-xs text-stone-500">
@@ -2774,8 +2774,8 @@ export const StaffFrontlineView: React.FC = () => {
                   <div className="space-y-4">
                     <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Scale className="w-5 h-5 text-emerald-600" />
-                        <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                        <Scale className="w-5 h-5 text-black dark:text-white" />
+                        <h3 className="font-bold text-base text-black dark:text-white">
                           Log Weight
                         </h3>
                       </div>
@@ -2840,13 +2840,13 @@ export const StaffFrontlineView: React.FC = () => {
                                           {goat.breed || '—'} · {goat.gender} · Group {goat.group || 'A'}
                                         </div>
                                       </div>
-                                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                                      <span className="font-bold text-sm text-black dark:text-white">
                                         {goat.weight_kg ? `${goat.weight_kg} kg` : '—'}
                                       </span>
                                     </div>
                                     {isEditing ? (
-                                      <div className="flex flex-col gap-2 p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700">
-                                        <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700">
+                                        <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                           <Scale className="w-3.5 h-3.5" />
                                           <span>New Weigh-in:</span>
                                         </div>
@@ -2936,8 +2936,8 @@ export const StaffFrontlineView: React.FC = () => {
                                         </td>
                                         <td className="py-2.5 px-3 text-right">
                                           {isEditing ? (
-                                            <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
-                                              <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                            <div className="flex flex-col gap-2 p-2 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700 text-left">
+                                              <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                                 <Scale className="w-3.5 h-3.5" />
                                                 <span>New Weigh-in:</span>
                                               </div>
@@ -3052,13 +3052,13 @@ export const StaffFrontlineView: React.FC = () => {
                                           Dam: {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'} · {kid.gender || '—'} · Birth: {kid.birth_weight_kg ? `${kid.birth_weight_kg} kg` : '—'}
                                         </div>
                                       </div>
-                                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                                      <span className="font-bold text-sm text-black dark:text-white">
                                         {currentWeight > 0 ? `${currentWeight} kg` : '—'}
                                       </span>
                                     </div>
                                     {isEditing ? (
-                                      <div className="flex flex-col gap-2 p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700">
-                                        <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700">
+                                        <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                           <Scale className="w-3.5 h-3.5" />
                                           <span>New Weigh-in:</span>
                                         </div>
@@ -3150,8 +3150,8 @@ export const StaffFrontlineView: React.FC = () => {
                                         </td>
                                         <td className="py-2.5 px-3 text-right">
                                           {isEditing ? (
-                                            <div className="flex flex-col gap-2 p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-700 text-left">
-                                              <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                                            <div className="flex flex-col gap-2 p-2 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700 text-left">
+                                              <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                                 <Scale className="w-3.5 h-3.5" />
                                                 <span>New Weigh-in:</span>
                                               </div>
@@ -3228,8 +3228,8 @@ export const StaffFrontlineView: React.FC = () => {
                 {activeRecordAction === 'stock' && (
                   <div className="space-y-4">
                     <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Package className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                      <Package className="w-5 h-5 text-black dark:text-white" />
+                      <h3 className="font-bold text-base text-black dark:text-white">
                         Use Stock (Issue)
                       </h3>
                     </div>
@@ -3305,7 +3305,7 @@ export const StaffFrontlineView: React.FC = () => {
                               Quantity to Deduct *
                             </label>
                             {selectedStockItemInfo && (
-                              <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              <span className="text-[11px] font-semibold text-black dark:text-white">
                                 Available: {selectedStockItemInfo.available} {selectedStockItemInfo.unit}
                               </span>
                             )}
@@ -3364,8 +3364,8 @@ export const StaffFrontlineView: React.FC = () => {
                 {activeRecordAction === 'machinery' && (
                   <form onSubmit={handleSubmitMachineReport} className="space-y-4">
                     <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Wrench className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                      <Wrench className="w-5 h-5 text-black dark:text-white" />
+                      <h3 className="font-bold text-base text-black dark:text-white">
                         Machinery & Equipment Log
                       </h3>
                     </div>
@@ -3460,8 +3460,8 @@ export const StaffFrontlineView: React.FC = () => {
                 {activeRecordAction === 'expense' && (
                   <form onSubmit={handleSubmitExpense} className="space-y-4">
                     <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Receipt className="w-5 h-5 text-emerald-600" />
-                      <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
+                      <Receipt className="w-5 h-5 text-black dark:text-white" />
+                      <h3 className="font-bold text-base text-black dark:text-white">
                         Log Farm Expense
                       </h3>
                     </div>
@@ -3581,7 +3581,7 @@ export const StaffFrontlineView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleMarkAllAlertsRead}
-                  className="font-bold text-emerald-600 hover:underline cursor-pointer"
+                  className="font-bold text-black dark:text-white hover:underline cursor-pointer"
                 >
                   Mark All Read
                 </button>
@@ -3590,7 +3590,7 @@ export const StaffFrontlineView: React.FC = () => {
 
             {activeAlerts.length === 0 ? (
               <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2" />
                 <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Unread Alerts</p>
                 <p className="text-xs text-stone-500 mt-0.5">Checked alerts remain saved even after page refresh.</p>
               </div>
@@ -3659,8 +3659,8 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'tasks'
-                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
+                ? 'text-black dark:text-white font-bold'
+                : 'text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white font-medium'
             }`}
           >
             <div className="relative">
@@ -3688,8 +3688,8 @@ export const StaffFrontlineView: React.FC = () => {
             <span
               className={`text-xs mt-1 font-bold ${
                 activeTab === 'record'
-                  ? 'text-[#0e382c] dark:text-emerald-400 font-extrabold'
-                  : 'text-[#0e382c] dark:text-emerald-400'
+                  ? 'text-black dark:text-white font-extrabold'
+                  : 'text-black dark:text-white'
               }`}
             >
               Record
@@ -3707,8 +3707,8 @@ export const StaffFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'goats'
-                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
+                ? 'text-black dark:text-white font-bold'
+                : 'text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white font-medium'
             }`}
           >
             <GoatHeadIcon className="w-6 h-6" />

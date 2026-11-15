@@ -128,7 +128,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Overview
             </h3>
             {totalLowStockCount > 0 ? (
@@ -168,10 +168,10 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
         {/* Card 1: Stock Items Distribution (Donut Chart matching Goat Population Overview) */}
         <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Stock Distribution
             </h3>
-            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 font-mono">
+            <span className="text-[11px] font-bold text-black dark:text-white font-mono">
               5 Modules
             </span>
           </div>
@@ -242,7 +242,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToFeedSupply}
-                className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+                className="text-black dark:text-white hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
               >
                 Stock Overview <ArrowUpRight className="w-3 h-3" />
               </button>
@@ -254,14 +254,14 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
         {/* Card 2: Inventory Alerts */}
         <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Alerts
             </h3>
             {onNavigateToFeedSupply && (
               <button
                 type="button"
                 onClick={onNavigateToFeedSupply}
-                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+                className="text-xs text-black dark:text-white hover:underline font-semibold cursor-pointer"
               >
                 Stock Alerts &rarr;
               </button>
@@ -355,14 +355,14 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
         {/* Card 3: Quick Inventory Summary & Valuation */}
         <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Summary
             </h3>
             {onNavigateToFeedSupply && (
               <button
                 type="button"
                 onClick={onNavigateToFeedSupply}
-                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+                className="text-xs text-black dark:text-white hover:underline font-semibold cursor-pointer"
               >
                 View Catalog
               </button>
@@ -377,15 +377,15 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
               className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-950/60 hover:bg-stone-100 dark:hover:bg-stone-950/90 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-stone-700 dark:text-stone-300 font-semibold">
+                <span className="text-[11px] text-black dark:text-white font-semibold">
                   Total Valuation
                 </span>
-                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                <span className="text-[10px] text-black dark:text-white font-semibold">
                   Assets
                 </span>
               </div>
               <div className="mt-2">
-                <span className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 block truncate">
+                <span className="text-base font-bold font-mono text-black dark:text-white mt-0.5 block truncate">
                   {formatCurrency(totalStockValue)}
                 </span>
               </div>
@@ -400,7 +400,7 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
                 <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
                   Feeds &amp; Fodder
                 </span>
-                <span className="text-[10px] text-lime-700 dark:text-lime-400 font-semibold">
+                <span className="text-[10px] text-stone-700 dark:text-stone-300 font-semibold">
                   Forage
                 </span>
               </div>

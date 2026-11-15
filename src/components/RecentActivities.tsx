@@ -203,15 +203,15 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   const getIcon = (type: ActivityItem['type']) => {
     switch (type) {
       case 'goat':
-        return <PawPrint className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
+        return <PawPrint className="w-4 h-4 text-black dark:text-white" />;
       case 'health':
         return <Stethoscope className="w-4 h-4 text-[#A32D2D] dark:text-[#F09595]" />;
       case 'birth':
-        return <Activity className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
+        return <Activity className="w-4 h-4 text-black dark:text-white" />;
       case 'breeding':
-        return <Calendar className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
+        return <Calendar className="w-4 h-4 text-black dark:text-white" />;
       case 'milk':
-        return <Droplet className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
+        return <Droplet className="w-4 h-4 text-black dark:text-white" />;
       case 'sale':
         return <DollarSign className="w-4 h-4 text-[#854F0B] dark:text-[#EF9F27]" />;
       case 'expense':
@@ -246,14 +246,14 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
     <div className="bg-white dark:bg-[#131F1A] p-6 rounded-2xl border border-emerald-200/85 dark:border-emerald-800/60 shadow-xs transition-colors">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center">
             <Clock className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <h4 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
               <span>Recent Activities</span>
             </h4>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-stone-600 dark:text-stone-400">
               Audit log of newly logged livestock, health updates, and farm events
             </p>
           </div>
@@ -263,7 +263,7 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
           <button
             type="button"
             onClick={onNavigateToRecords}
-            className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+            className="text-xs text-black dark:text-white hover:underline font-bold flex items-center gap-1"
           >
             <span>View All</span>
             <ArrowRight className="w-3.5 h-3.5" />

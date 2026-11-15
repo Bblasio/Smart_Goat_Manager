@@ -212,7 +212,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
       {/* 1. Goat Population Overview Card (Consistent across roles) */}
       <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             Goat Population Overview
           </h3>
         </div>
@@ -240,10 +240,10 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             </ResponsiveContainer>
             {/* Center Absolute Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-              <span className="text-2xl font-extrabold font-mono text-[#0F241D] dark:text-white leading-none">
+              <span className="text-2xl font-extrabold font-mono text-black dark:text-white leading-none">
                 {totalLivingGoats}
               </span>
-              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 mt-0.5 font-medium">
+              <span className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5 font-medium">
                 Total Herds
               </span>
             </div>
@@ -279,7 +279,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             <button
               type="button"
               onClick={onNavigateToRecords}
-              className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+              className="text-black dark:text-white hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
             >
               Herd Records <ArrowUpRight className="w-3 h-3" />
             </button>
@@ -292,7 +292,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           - If Manager/Staff: Shift Priorities / Operational Status (avoids repeating Recent Activities) */}
       <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
           </h3>
           {onNavigateToHealth && (
@@ -400,19 +400,19 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           - If Managers/Staff: Quick Action card with relevant recording & restocking operations */}
       <div className="lg:col-span-4 bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 shadow-xs flex flex-col justify-between transition-colors">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-[#0F241D] dark:text-white tracking-tight">
+          <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Quick Summary' : 'Quick Actions'}
           </h3>
           {isAdminOrOwner ? (
             <button
               type="button"
               onClick={onNavigateToReports}
-              className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+              className="text-xs text-black dark:text-white hover:underline font-semibold cursor-pointer"
             >
               View Reports
             </button>
           ) : (
-            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Shift Tools</span>
+            <span className="text-xs text-black dark:text-white font-semibold">Shift Tools</span>
           )}
         </div>
 
@@ -428,7 +428,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
                 <span className="text-[11px] text-stone-700 dark:text-stone-300 font-semibold">
                   Pregnant Does
                 </span>
-                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                <span className="text-[10px] text-black dark:text-white font-semibold">
                   Gestating
                 </span>
               </div>
@@ -468,7 +468,7 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
                 <span className="text-[11px] text-stone-600 dark:text-stone-400 font-semibold">
                   Sales This Month
                 </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                <span className="text-[10px] text-black dark:text-white font-semibold">
                   Revenue
                 </span>
               </div>

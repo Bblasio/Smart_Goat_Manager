@@ -131,8 +131,8 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
         <div className="space-y-3 max-w-xl">
           {/* Farm Brand Tag */}
           <div className="flex items-center gap-2">
-            <span className="w-6 h-1 bg-emerald-400 rounded-full inline-block" />
-            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">
+            <span className="w-6 h-1 bg-white rounded-full inline-block" />
+            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">
               {farmName}
             </span>
           </div>
@@ -143,21 +143,21 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
           </h1>
 
           {/* Subtitle slogan */}
-          <p className="text-sm sm:text-base text-emerald-100/90 font-medium max-w-lg">
+          <p className="text-sm sm:text-base text-stone-100 font-medium max-w-lg">
             Healthy goats, higher productivity, a sustainable future.
           </p>
 
           {/* Metadata pill row */}
-          <div className="flex items-center gap-3 pt-3 text-xs sm:text-sm text-emerald-100/85 font-medium flex-wrap">
+          <div className="flex items-center gap-3 pt-3 text-xs sm:text-sm text-stone-100 font-medium flex-wrap">
             <div className="flex items-center gap-1.5">
-              <CalendarIcon className="w-4 h-4 text-emerald-400" />
+              <CalendarIcon className="w-4 h-4 text-white" />
               <span>{dateFormatted}</span>
             </div>
 
-            <span className="text-emerald-500/70 font-bold">|</span>
+            <span className="text-white/60 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded-full overflow-hidden bg-emerald-900 border border-emerald-400/60 flex items-center justify-center">
+              <div className="w-5 h-5 rounded-full overflow-hidden bg-stone-900 border border-white/50 flex items-center justify-center">
                 <img
                   src="/icon.svg"
                   alt="Farm"
@@ -167,10 +167,10 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
               <span>{farmName}</span>
             </div>
 
-            <span className="text-emerald-500/70 font-bold">|</span>
+            <span className="text-white/60 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-white" />
               <span>{roleDescription || roleBadgeText}</span>
             </div>
           </div>
@@ -192,17 +192,17 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
               <div className="text-xl sm:text-2xl font-bold font-mono leading-none">
                 {weather.temp}°C
               </div>
-              <div className="text-xs text-emerald-100/80 mt-1 leading-tight font-medium">
+              <div className="text-xs text-stone-200 mt-1 leading-tight font-medium">
                 {weather.condition}
               </div>
             </div>
 
             {/* Location: County & Country from farm profile */}
-            <div className="flex items-center gap-1.5 text-xs text-emerald-300">
+            <div className="flex items-center gap-1.5 text-xs text-white">
               <MapPin className="w-4 h-4 shrink-0" />
               <div className="leading-tight">
                 <div className="font-semibold text-white">{weather.city},</div>
-                <div className="text-emerald-200/80">{weather.country}</div>
+                <div className="text-stone-200">{weather.country}</div>
               </div>
             </div>
           </div>

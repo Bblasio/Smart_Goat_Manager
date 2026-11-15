@@ -745,7 +745,7 @@ export const VetFrontlineView: React.FC = () => {
       id: 'health' as const,
       label: 'Health Check',
       icon: Stethoscope,
-      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
       badge: 0,
     },
     {
@@ -759,7 +759,7 @@ export const VetFrontlineView: React.FC = () => {
       id: 'ultrasound' as const,
       label: 'Ultrasound',
       icon: Waves,
-      circleClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/60',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
       badge: 0,
     },
     {
@@ -773,14 +773,14 @@ export const VetFrontlineView: React.FC = () => {
       id: 'vaccination' as const,
       label: 'Vaccinate',
       icon: Syringe,
-      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
       badge: scheduledVaccinations.length,
     },
     {
       id: 'buck_check' as const,
       label: 'Buck Check (BSE)',
       icon: Sparkles,
-      circleClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60',
+      circleClass: 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700',
       badge: 0,
     },
   ], [goatsAwaitingVetDeath, scheduledVaccinations]);
@@ -1029,8 +1029,8 @@ export const VetFrontlineView: React.FC = () => {
         {activeTab === 'tasks' && (
           <div className="space-y-4">
             <div className="pb-1 border-b border-emerald-200/80 dark:border-emerald-800/50">
-              <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <CalendarCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <h2 className="text-base sm:text-lg font-bold text-black dark:text-white flex items-center gap-2">
+                <CalendarCheck className="w-5 h-5 text-black dark:text-white" />
                 <span>Clinical Tasks ({pendingDueCount})</span>
               </h2>
             </div>
@@ -1067,7 +1067,7 @@ export const VetFrontlineView: React.FC = () => {
             {scheduledVaccinations.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-black dark:text-white font-bold text-xs uppercase tracking-wider">
                     <Syringe className="w-4 h-4" />
                     <span>Vaccination Schedule ({scheduledVaccinations.length})</span>
                   </div>
@@ -1088,7 +1088,7 @@ export const VetFrontlineView: React.FC = () => {
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                               v.status === 'Overdue'
                                 ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                             }`}
                           >
                             {v.status}
@@ -1270,11 +1270,11 @@ export const VetFrontlineView: React.FC = () => {
             {/* 4. HEALTHY HERD EMPTY STATE: When Quarantine, Vaccinations, Flagged, and Today's Tasks are all 0 */}
             {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && vetTodayTasks.length === 0 && (
               <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  <h3 className="text-base font-bold text-black dark:text-white">
                     All Animals Are Healthy
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-sm mx-auto">
@@ -1288,11 +1288,11 @@ export const VetFrontlineView: React.FC = () => {
             <div className="bg-white dark:bg-[#131F1A] border border-emerald-200/85 dark:border-emerald-800/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-100 dark:border-emerald-800/50">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold text-sm">
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-stone-900 dark:text-white text-base">
+                    <h3 className="font-bold text-black dark:text-white text-base">
                       Scheduled Tasks
                     </h3>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -1302,7 +1302,7 @@ export const VetFrontlineView: React.FC = () => {
                 </div>
 
                 <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-bold text-black dark:text-white">
                     {vetScheduledTasks.length}
                   </span>{' '}
                   upcoming {vetScheduledTasks.length === 1 ? 'task' : 'tasks'}
@@ -1329,8 +1329,8 @@ export const VetFrontlineView: React.FC = () => {
                             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
                               {task.category || 'Clinical'}
                             </span>
-                            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 font-mono">
-                              <Calendar className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            <span className="text-[11px] font-bold text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 flex items-center gap-1 font-mono">
+                              <Calendar className="w-3 h-3 text-black dark:text-white" />
                               Due: {task.due_date} ({countdownLabel})
                             </span>
                             {task.is_important && (
@@ -1339,7 +1339,7 @@ export const VetFrontlineView: React.FC = () => {
                               </span>
                             )}
                             {task.goat_id && (
-                              <span className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                              <span className="font-mono font-bold text-xs text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700">
                                 🏷️ #{task.goat_id.replace(/^#+/, '')}
                               </span>
                             )}
@@ -1429,7 +1429,7 @@ export const VetFrontlineView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleBackFromGoatProfile}
-                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer hover:underline"
+                        className="text-xs font-semibold text-black dark:text-white flex items-center gap-1 cursor-pointer hover:underline"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Herd</span>
@@ -1449,7 +1449,7 @@ export const VetFrontlineView: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono">
+                          <h2 className="text-2xl font-bold text-black dark:text-white font-mono">
                             {selectedGoatProfile.tag_number.replace(/^#+/, '')}
                           </h2>
                           <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
@@ -1461,7 +1461,7 @@ export const VetFrontlineView: React.FC = () => {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <div className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 self-start">
+                        <div className="text-xs font-bold px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
                           Status: {selectedGoatProfile.status || 'Active'}
                         </div>
                         <button
@@ -1476,10 +1476,10 @@ export const VetFrontlineView: React.FC = () => {
                     </div>
 
                     {/* Exact Inline Weigh-in Bar */}
-                    <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl flex flex-wrap items-center gap-3">
+                    <div className="p-3 bg-stone-50 dark:bg-stone-800/50 border border-stone-300 dark:border-stone-700 rounded-xl flex flex-wrap items-center gap-3">
                       <div className="flex items-center gap-1.5">
-                        <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                        <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">New Weigh-in:</span>
+                        <Scale className="w-4 h-4 text-black dark:text-white shrink-0" />
+                        <span className="text-xs font-bold text-black dark:text-white">New Weigh-in:</span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
@@ -1518,8 +1518,8 @@ export const VetFrontlineView: React.FC = () => {
 
                     {/* Weight Record Table (NO, DATE, WEIGHT (KG), CHANGE (KG), DAILY GAIN (G)) */}
                     <div className="space-y-2 pt-2">
-                      <div className="text-xs font-bold text-[#0e382c] dark:text-emerald-400 tracking-wider flex items-center gap-1.5">
-                        <span className="w-1 h-3.5 bg-[#0e382c] inline-block rounded-xs"></span>
+                      <div className="text-xs font-bold text-black dark:text-white tracking-wider flex items-center gap-1.5">
+                        <span className="w-1 h-3.5 bg-black dark:bg-white inline-block rounded-xs"></span>
                         <span>WEIGHT RECORD</span>
                       </div>
                       {(() => {
@@ -1542,7 +1542,7 @@ export const VetFrontlineView: React.FC = () => {
                                     <span className="text-stone-600 dark:text-stone-300">
                                       Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
                                     </span>
-                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                    <span className="font-semibold text-black dark:text-white">
                                       {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
                                     </span>
                                   </div>
@@ -1605,7 +1605,7 @@ export const VetFrontlineView: React.FC = () => {
 
                     {filteredHerdGoats.length === 0 ? (
                       <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
-                        <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
+                        <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Animals Requiring Medical Care
                         </p>
@@ -1652,7 +1652,7 @@ export const VetFrontlineView: React.FC = () => {
                                       ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                                       : isQuar
                                       ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
-                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                                   }`}
                                 >
                                   {goat.status || 'Active'}
@@ -1679,7 +1679,7 @@ export const VetFrontlineView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleBackFromKidProfile}
-                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer hover:underline"
+                        className="text-xs font-semibold text-black dark:text-white flex items-center gap-1 cursor-pointer hover:underline"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Kids</span>
@@ -1699,7 +1699,7 @@ export const VetFrontlineView: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-mono">
+                          <h2 className="text-2xl font-bold text-black dark:text-white font-mono">
                             {selectedKidProfile.kid_tag.replace(/^#+/, '')}
                           </h2>
                           <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
@@ -1756,10 +1756,10 @@ export const VetFrontlineView: React.FC = () => {
                     )}
 
                     {/* Exact Inline Weigh-in Bar */}
-                    <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-xl flex flex-wrap items-center gap-3">
+                    <div className="p-3 bg-stone-50 dark:bg-stone-800/50 border border-stone-300 dark:border-stone-700 rounded-xl flex flex-wrap items-center gap-3">
                       <div className="flex items-center gap-1.5">
-                        <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                        <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">New Weigh-in:</span>
+                        <Scale className="w-4 h-4 text-black dark:text-white shrink-0" />
+                        <span className="text-xs font-bold text-black dark:text-white">New Weigh-in:</span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <label className="text-xs text-stone-600 dark:text-stone-300 font-medium flex items-center gap-1.5">
@@ -1813,7 +1813,7 @@ export const VetFrontlineView: React.FC = () => {
 
                     {filteredMedicalKids.length === 0 ? (
                       <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs space-y-2">
-                        <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-1" />
+                        <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
                         <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                           No Kids Requiring Medical Care
                         </p>
@@ -1882,7 +1882,7 @@ export const VetFrontlineView: React.FC = () => {
                                       ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                                       : isQuar
                                       ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
-                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
                                   }`}
                                 >
                                   {kid.status || 'Observation'}
@@ -1917,7 +1917,7 @@ export const VetFrontlineView: React.FC = () => {
                 />
 
                 <div className="bg-white dark:bg-[#131F1A] rounded-3xl p-5 sm:p-7 md:p-8 shadow-xs border border-emerald-200/85 dark:border-emerald-800/60">
-                  <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 mb-6">
+                  <h2 className="text-base sm:text-lg font-bold text-black dark:text-white mb-6">
                     Quick Actions
                   </h2>
 
@@ -2022,8 +2022,8 @@ export const VetFrontlineView: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-200/80 dark:border-emerald-800/50">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                  <Bell className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-base sm:text-lg font-bold text-black dark:text-white flex items-center gap-2">
+                  <Bell className="w-5 h-5 text-black dark:text-white" />
                   <span>Clinical &amp; Pharmacy Alerts ({activeAlerts.length})</span>
                 </h2>
                 <p className="text-xs text-stone-500 mt-0.5">
@@ -2034,7 +2034,7 @@ export const VetFrontlineView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDismissedAlerts(alertsList.map(a => a.id))}
-                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer self-start sm:self-auto"
+                  className="text-xs font-bold text-black dark:text-white hover:underline cursor-pointer self-start sm:self-auto"
                 >
                   Mark All Read
                 </button>
@@ -2043,7 +2043,7 @@ export const VetFrontlineView: React.FC = () => {
 
             {activeAlerts.length === 0 ? (
               <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2.5" />
+                <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2.5" />
                 <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
                   No Active Veterinary Alerts
                 </p>
@@ -2152,8 +2152,8 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'tasks'
-                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
+                ? 'text-black dark:text-white font-bold'
+                : 'text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white font-medium'
             }`}
           >
             <div className="relative">
@@ -2181,8 +2181,8 @@ export const VetFrontlineView: React.FC = () => {
             <span
               className={`text-xs mt-1 font-bold ${
                 activeTab === 'record'
-                  ? 'text-[#0e382c] dark:text-emerald-400 font-extrabold'
-                  : 'text-[#0e382c] dark:text-emerald-400'
+                  ? 'text-black dark:text-white font-extrabold'
+                  : 'text-black dark:text-white'
               }`}
             >
               Record
@@ -2200,8 +2200,8 @@ export const VetFrontlineView: React.FC = () => {
             }}
             className={`flex flex-col items-center justify-center min-w-[64px] py-1 cursor-pointer transition-colors ${
               activeTab === 'goats'
-                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                : 'text-stone-500 hover:text-emerald-700 dark:text-stone-400 font-medium'
+                ? 'text-black dark:text-white font-bold'
+                : 'text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white font-medium'
             }`}
           >
             <GoatHeadIcon className="w-6 h-6" />

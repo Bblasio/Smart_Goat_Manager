@@ -180,12 +180,12 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100 dark:border-emerald-900/50">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <span className="w-2 h-2 rounded-full bg-black dark:bg-white"></span>
+            <span className="text-xs font-bold uppercase tracking-wider text-black dark:text-white">
               Live Herd Vitality Metrics
             </span>
           </div>
-          <h3 className="text-xl font-bold text-[#0F241D] dark:text-white mt-1 tracking-tight">
+          <h3 className="text-xl font-bold text-black dark:text-white mt-1 tracking-tight">
             {role === 'Staff' ? 'Daily Shift & Herd Care' : role === 'Vet' ? 'Clinical Triage & Health Overview' : 'Executive Farm Summary'}
           </h3>
         </div>
@@ -194,10 +194,10 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-black dark:text-white border border-stone-200 dark:border-stone-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               <span>View Tasks & Schedules</span>
-              <ChevronRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <ChevronRight className="w-3.5 h-3.5 text-black dark:text-white" />
             </button>
           )}
         </div>
@@ -213,17 +213,17 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           value={livestock.remainingCount}
           unit="remaining on herd"
           icon={<PawPrint className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+          iconBgColor="bg-stone-100 dark:bg-stone-800 text-black dark:text-white"
           footer={
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[#5F5E5A] dark:text-[#B4B2A9] text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
-                <span>Active: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{livestock.activeCount}</strong></span>
-                <span>Does: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.doesCount}</strong></span>
-                <span>Bucks: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.bucksCount}</strong></span>
-                <span>Kids: <strong className="text-stone-900 dark:text-stone-100 font-mono font-bold">{livestock.kidsCount}</strong></span>
+              <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 text-xs font-normal flex-wrap gap-x-2.5 gap-y-0.5">
+                <span>Active: <strong className="text-black dark:text-white font-mono font-bold">{livestock.activeCount}</strong></span>
+                <span>Does: <strong className="text-black dark:text-white font-mono font-bold">{livestock.doesCount}</strong></span>
+                <span>Bucks: <strong className="text-black dark:text-white font-mono font-bold">{livestock.bucksCount}</strong></span>
+                <span>Kids: <strong className="text-black dark:text-white font-mono font-bold">{livestock.kidsCount}</strong></span>
               </div>
               <div className="flex items-center justify-end text-[11px]">
-                <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                <span className="text-black dark:text-white font-semibold group-hover:underline flex items-center">
                   Herd Registry <ArrowUpRight className="w-3 h-3 ml-0.5" />
                 </span>
               </div>
@@ -239,9 +239,9 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           label="Active Pregnancy"
           value={pregnantGoatsCount}
           icon={<Activity className="w-4 h-4" />}
-          iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+          iconBgColor="bg-stone-100 dark:bg-stone-800 text-black dark:text-white"
           footer={
-            <div className="flex items-center justify-between text-xs text-[#0F6E56] dark:text-[#5DCAA5] font-medium">
+            <div className="flex items-center justify-between text-xs text-black dark:text-white font-semibold">
               <span>{flushingDoesCount} doe{flushingDoesCount === 1 ? '' : 's'} in flushing</span>
               <span
                 onClick={(e) => {
@@ -265,15 +265,15 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
           value={totalHealthFlags}
           unit={totalHealthFlags > 0 ? 'active flags' : 'all healthy'}
           icon={<HeartPulse className="w-4 h-4" />}
-          iconBgColor={totalHealthFlags > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'}
+          iconBgColor={totalHealthFlags > 0 ? 'bg-[#FCEBEB] dark:bg-[#501313] text-[#A32D2D] dark:text-[#F09595]' : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'}
           footer={
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9] flex-wrap gap-x-2">
-                <span>Mortality: <strong className="text-stone-900 dark:text-white font-mono font-bold">{deceasedGoatsCount}</strong></span>
+              <div className="flex items-center justify-between text-xs font-normal text-stone-600 dark:text-stone-400 flex-wrap gap-x-2">
+                <span>Mortality: <strong className="text-black dark:text-white font-mono font-bold">{deceasedGoatsCount}</strong></span>
                 <span>Quarantine: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{quarantineGoats}</strong></span>
                 <span>Under Treatment: <strong className="text-rose-700 dark:text-rose-400 font-mono font-bold">{underTreatmentCount}</strong></span>
               </div>
-              <div className="flex items-center justify-end text-[11px] text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline">
+              <div className="flex items-center justify-end text-[11px] text-black dark:text-white font-semibold group-hover:underline">
                 Health & Vet <ArrowUpRight className="w-3 h-3 ml-0.5" />
               </div>
             </div>
@@ -290,16 +290,16 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             value={`${todayMilkTotal} L`}
             unit="milk recorded today"
             icon={<Droplet className="w-4 h-4" />}
-            iconBgColor="bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]"
+            iconBgColor="bg-stone-100 dark:bg-stone-800 text-black dark:text-white"
             footer={
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
+                <div className="flex items-center justify-between text-xs font-normal text-stone-600 dark:text-stone-400">
                   <span>Pending Tasks: <strong className="text-amber-700 dark:text-amber-400 font-mono font-bold">{pendingStaffTasksCount}</strong></span>
-                  <span>Shift: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">Active</strong></span>
+                  <span>Shift: <strong className="text-black dark:text-white font-bold">Active</strong></span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
                   <span>Field Operations</span>
-                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                  <span className="text-black dark:text-white font-semibold group-hover:underline flex items-center">
                     Shift Tasks <ArrowUpRight className="w-3 h-3 ml-0.5" />
                   </span>
                 </div>
@@ -315,16 +315,16 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             value={totalFeedsCount}
             unit="health & drug items"
             icon={<Package className="w-4 h-4" />}
-            iconBgColor="bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399]"
+            iconBgColor="bg-stone-100 dark:bg-stone-800 text-black dark:text-white"
             footer={
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
-                  <span>Low Stock: <strong className={lowFeedsCount > 0 ? "text-amber-600 font-mono font-bold" : "text-emerald-600 font-mono font-bold"}>{lowFeedsCount} items</strong></span>
-                  <span>Tasks: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{pendingStaffTasksCount} open</strong></span>
+                <div className="flex items-center justify-between text-xs font-normal text-stone-600 dark:text-stone-400">
+                  <span>Low Stock: <strong className={lowFeedsCount > 0 ? "text-amber-600 font-mono font-bold" : "text-black dark:text-white font-mono font-bold"}>{lowFeedsCount} items</strong></span>
+                  <span>Tasks: <strong className="text-black dark:text-white font-mono font-bold">{pendingStaffTasksCount} open</strong></span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
                   <span>Flock Oversight</span>
-                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                  <span className="text-black dark:text-white font-semibold group-hover:underline flex items-center">
                     Feed Supply <ArrowUpRight className="w-3 h-3 ml-0.5" />
                   </span>
                 </div>
@@ -340,16 +340,16 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
             value={formatCurrency(netFinancialBalance)}
             unit={netFinancialBalance >= 0 ? 'net balance' : 'net deficit'}
             icon={<DollarSign className="w-4 h-4" />}
-            iconBgColor="bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]"
+            iconBgColor="bg-stone-100 dark:bg-stone-800 text-black dark:text-white"
             footer={
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-normal text-[#5F5E5A] dark:text-[#B4B2A9]">
-                  <span>Sales: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
-                  <span>Expenditure: <strong className="text-stone-800 dark:text-stone-200 font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
+                <div className="flex items-center justify-between text-xs font-normal text-stone-600 dark:text-stone-400">
+                  <span>Sales: <strong className="text-black dark:text-white font-mono font-bold">{formatCurrency(totalSalesAmount)}</strong></span>
+                  <span>Expenditure: <strong className="text-black dark:text-white font-mono font-bold">{formatCurrency(totalExpensesAmount)}</strong></span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#8A897F] dark:text-[#7C7A72]">
+                <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
                   <span>{salesToUse.length} sales • {expensesToUse.length} expenses</span>
-                  <span className="text-[#0F6E56] dark:text-[#5DCAA5] font-medium group-hover:underline flex items-center">
+                  <span className="text-black dark:text-white font-semibold group-hover:underline flex items-center">
                     Reports <ArrowUpRight className="w-3 h-3 ml-0.5" />
                   </span>
                 </div>

@@ -119,12 +119,12 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#DCF3E7] dark:bg-[#04342C] text-[#059669] dark:text-[#34D399] border border-emerald-300/70 dark:border-emerald-700/60 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center shrink-0">
             <PawPrint className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-[#0F241D] dark:text-white">
+              <h4 className="text-base font-bold text-black dark:text-white">
                 Kid Nursery &amp; Gender Demographics
               </h4>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
@@ -154,12 +154,12 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Flock Average ADG */}
         <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Mean ADG</span>
-            <Scale className="w-3.5 h-3.5 text-emerald-600" />
+            <Scale className="w-3.5 h-3.5 text-black dark:text-white" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-stone-900 dark:text-white font-mono">
+            <span className="text-2xl font-black text-black dark:text-white font-mono">
               {stats.averageAdg}
             </span>
             <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">g / day</span>
@@ -168,31 +168,31 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
             <span
               className={`font-semibold ${
                 stats.averageAdg >= 160
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-black dark:text-white'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             >
               {stats.averageAdg >= 180 ? '⭐ Elite' : stats.averageAdg >= 160 ? '✓ On Target' : '⚠ Sub-Target'}
             </span>
-            <span className="text-stone-400 text-[10px]">(≥160g/d)</span>
+            <span className="text-stone-500 text-[10px]">(≥160g/d)</span>
           </div>
         </div>
 
         {/* Total Female Kids */}
         <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/60">
-          <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Female Kids (Doe)</span>
-            <span className="text-xs font-bold text-emerald-600">♀</span>
+            <span className="text-xs font-bold text-black dark:text-white">♀</span>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100 font-mono">
+            <span className="text-2xl font-black text-black dark:text-white font-mono">
               {femaleKidsCount}
             </span>
-            <span className="text-xs text-emerald-700 dark:text-emerald-300 font-medium font-mono">
+            <span className="text-xs text-stone-700 dark:text-stone-300 font-medium font-mono">
               ({femalePct}%)
             </span>
           </div>
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">
+          <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
             {nursingFemaleCount} nursing · {weanedFemaleCount} weaned
           </p>
         </div>
@@ -237,8 +237,8 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
       <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
-            <h5 className="text-xs sm:text-sm font-bold text-[#0F241D] dark:text-white flex items-center gap-1.5">
-              <PieIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h5 className="text-xs sm:text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
+              <PieIcon className="w-4 h-4 text-black dark:text-white" />
               <span>Kids Gender Distribution (Sex Ratio)</span>
             </h5>
             <p className="text-[11px] text-stone-500 dark:text-stone-400">
@@ -246,7 +246,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 font-semibold">
               Sex Ratio: {femaleKidsCount > 0 ? (maleKidsCount / femaleKidsCount).toFixed(2) : maleKidsCount} ♂ : 1.0 ♀
             </span>
           </div>
@@ -296,16 +296,16 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
             {/* Female Doe Kids Card */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800/80 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-black dark:text-white">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   Female Kids (Does)
                 </span>
-                <span className="font-mono text-xs font-black text-emerald-700 dark:text-emerald-400">
+                <span className="font-mono text-xs font-black text-black dark:text-white">
                   {femalePct}%
                 </span>
               </div>
-              <div className="text-2xl font-black text-stone-900 dark:text-white font-mono">
-                {femaleKidsCount} <span className="text-xs font-medium text-stone-400">kids</span>
+              <div className="text-2xl font-black text-black dark:text-white font-mono">
+                {femaleKidsCount} <span className="text-xs font-medium text-stone-500">kids</span>
               </div>
               <div className="text-[11px] text-stone-600 dark:text-stone-300 space-y-0.5 pt-1 border-t border-stone-100 dark:border-stone-800">
                 <div className="flex justify-between">
@@ -316,7 +316,7 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
                   <span>Weaned:</span>
                   <span className="font-semibold font-mono">{weanedFemaleCount}</span>
                 </div>
-                <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium pt-0.5">
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-medium pt-0.5">
                   ✓ Retain top gainers as future breeding does
                 </div>
               </div>

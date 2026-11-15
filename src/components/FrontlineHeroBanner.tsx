@@ -165,29 +165,29 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
           </h1>
 
           {/* Subtitle slogan */}
-          <p className="text-xs sm:text-sm text-emerald-100/90 font-medium max-w-lg leading-relaxed">
+          <p className="text-xs sm:text-sm text-stone-100 font-medium max-w-lg leading-relaxed">
             Healthy goats, higher productivity, a sustainable future.
           </p>
 
           {/* Metadata Row: Date | Farm Badge | Role */}
-          <div className="flex items-center gap-2.5 sm:gap-3 pt-2 text-xs text-emerald-100/85 font-medium flex-wrap">
+          <div className="flex items-center gap-2.5 sm:gap-3 pt-2 text-xs text-stone-100 font-medium flex-wrap">
             <div className="flex items-center gap-1.5">
               <CalendarIcon className={`w-3.5 h-3.5 ${accentColor}`} />
               <span>{dateFormatted}</span>
             </div>
 
-            <span className="text-emerald-500/70 font-bold">|</span>
+            <span className="text-white/50 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
               <div
-                className={`w-5 h-5 rounded-full ${badgeBg} text-white flex items-center justify-center font-bold text-[10px] shadow-xs ring-1 ring-emerald-300/40`}
+                className={`w-5 h-5 rounded-full ${badgeBg} text-white flex items-center justify-center font-bold text-[10px] shadow-xs ring-1 ring-white/40`}
               >
                 {farmInitials}
               </div>
               <span className="font-semibold text-white">{farmName}</span>
             </div>
 
-            <span className="text-emerald-500/70 font-bold">|</span>
+            <span className="text-white/50 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
               <ShieldCheck className={`w-3.5 h-3.5 ${accentColor}`} />
@@ -199,7 +199,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
         {/* Right Side: Frosted Weather Capsule with Carousel Dots */}
         <div className="self-start md:self-center shrink-0">
           <div className="relative">
-            <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-emerald-400/50 shadow-xl text-white transition-all">
+            <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/25 shadow-xl text-white transition-all">
               {/* Weather Icon */}
               <div className="text-amber-300 shrink-0">
                 {weather.iconType === 'sun' && <Sun className="w-6 h-6 sm:w-7 sm:h-7 animate-pulse" />}
@@ -209,11 +209,11 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
               </div>
 
               {/* Temperature & Condition */}
-              <div className="pr-3 border-r border-emerald-700/70">
+              <div className="pr-3 border-r border-white/20">
                 <div className="text-xl sm:text-2xl font-bold font-mono leading-none">
                   {weather.temp}°C
                 </div>
-                <div className="text-[11px] sm:text-xs text-emerald-100/80 mt-1 leading-tight font-medium">
+                <div className="text-[11px] sm:text-xs text-stone-200 mt-1 leading-tight font-medium">
                   {weather.condition}
                 </div>
               </div>
@@ -223,7 +223,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
                 <MapPin className="w-4 h-4 shrink-0" />
                 <div className="leading-tight">
                   <div className="font-semibold text-white">{weather.city},</div>
-                  <div className="text-emerald-200/80 text-[11px]">{weather.country}</div>
+                  <div className="text-stone-200 text-[11px]">{weather.country}</div>
                 </div>
               </div>
             </div>

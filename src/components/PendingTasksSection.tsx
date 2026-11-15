@@ -341,12 +341,12 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       <div className="p-5 sm:p-6 border-b border-emerald-200/75 dark:border-emerald-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-50/50 dark:bg-emerald-950/35">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 flex items-center justify-center text-black dark:text-white">
               <Calendar className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-white tracking-tight">
+                <h3 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                   Pending Tasks & Health Schedules
                 </h3>
                 {overdueCount > 0 && (
@@ -355,7 +355,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                     {overdueCount} Overdue
                   </span>
                 )}
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                   {totalPending} Pending
                 </span>
               </div>
@@ -386,7 +386,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
               onClick={onNavigateToHealth}
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors"
             >
-              <Stethoscope className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Stethoscope className="w-3.5 h-3.5 text-black dark:text-white" />
               <span>Health Ledger</span>
             </button>
           )}
@@ -395,12 +395,12 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
 
       {/* Action Feedback Toast */}
       {actionFeedback && (
-        <div className="px-6 py-2.5 bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between transition-all">
+        <div className="px-6 py-2.5 bg-stone-100 dark:bg-stone-800 border-b border-stone-200 dark:border-stone-700 text-black dark:text-white text-xs font-semibold flex items-center justify-between transition-all">
           <span>{actionFeedback}</span>
           <button
             type="button"
             onClick={() => setActionFeedback(null)}
-            className="text-emerald-700 dark:text-emerald-400 hover:underline"
+            className="text-black dark:text-white hover:underline font-bold"
           >
             Dismiss
           </button>
@@ -441,7 +441,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <span>Vaccinations</span>
           {vacCount > 0 && (
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeCategory === 'vaccination' ? 'bg-[#085041] text-white' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'
+              activeCategory === 'vaccination' ? 'bg-[#085041] text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {vacCount}
             </span>
@@ -483,7 +483,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <span>Hoof Trimming</span>
           {hoofCount > 0 && (
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeCategory === 'hoof' ? 'bg-teal-800 text-white' : 'bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300'
+              activeCategory === 'hoof' ? 'bg-teal-800 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {hoofCount}
             </span>
@@ -525,7 +525,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
             <Activity className="w-3.5 h-3.5" />
             <span>Gestation & Kidding</span>
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeCategory === 'breeding' ? 'bg-[#085041] text-white' : 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5]'
+              activeCategory === 'breeding' ? 'bg-[#085041] text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {breedingCount}
             </span>
@@ -537,8 +537,8 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
       <div className="p-5 sm:p-6 space-y-3">
         {filteredTasks.length === 0 ? (
           <div className="py-12 text-center text-stone-500 dark:text-stone-400 space-y-2">
-            <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-            <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+            <CheckCircle2 className="w-10 h-10 text-stone-700 dark:text-stone-300 mx-auto" />
+            <h4 className="text-sm font-bold text-black dark:text-white">
               All Tasks Completed & Up to Date!
             </h4>
             <p className="text-xs max-w-md mx-auto leading-relaxed">
@@ -551,8 +551,8 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
             const isLogging = isLoggingId === task.id;
 
             // Distinct badge icon and styling by category
-            let categoryIcon = <Syringe className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
-            let categoryBg = 'bg-[#E7F4EE] dark:bg-[#04342C] border-[#C3E6D6] dark:border-[#085041]';
+            let categoryIcon = <Syringe className="w-4 h-4 text-black dark:text-white" />;
+            let categoryBg = 'bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700';
             let categoryLabel = 'Vaccination';
 
             if (task.category === 'deworming') {
@@ -560,16 +560,16 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
               categoryBg = 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/80';
               categoryLabel = 'Deworming';
             } else if (task.category === 'hoof') {
-              categoryIcon = <Scissors className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
-              categoryBg = 'bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800/80';
+              categoryIcon = <Scissors className="w-4 h-4 text-stone-800 dark:text-stone-200" />;
+              categoryBg = 'bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700';
               categoryLabel = 'Hoof Trimming';
             } else if (task.category === 'clinical') {
               categoryIcon = <Stethoscope className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
               categoryBg = 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800/80';
               categoryLabel = 'Clinical Care';
             } else if (task.category === 'breeding') {
-              categoryIcon = <Activity className="w-4 h-4 text-[#0F6E56] dark:text-[#5DCAA5]" />;
-              categoryBg = 'bg-[#E7F4EE] dark:bg-[#04342C] border-[#C3E6D6] dark:border-[#085041]';
+              categoryIcon = <Activity className="w-4 h-4 text-black dark:text-white" />;
+              categoryBg = 'bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700';
               categoryLabel = 'Gestation';
             }
 
@@ -607,7 +607,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className={`text-sm font-bold leading-tight ${
-                          isDone ? 'line-through text-stone-500 dark:text-stone-500' : 'text-stone-900 dark:text-white'
+                          isDone ? 'line-through text-stone-500 dark:text-stone-500' : 'text-black dark:text-white'
                         }`}>
                           {task.title}
                         </h4>
@@ -629,7 +629,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                           </span>
                         )}
                         {task.urgency === 'upcoming' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                             📅 Due in {task.days_remaining}d ({task.due_date})
                           </span>
                         )}
@@ -639,7 +639,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                           </span>
                         )}
                         {isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-stone-200 dark:bg-stone-800 text-black dark:text-white">
                             ✅ Completed Today
                           </span>
                         )}
@@ -651,7 +651,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                       </p>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-stone-500 dark:text-stone-400">
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="font-semibold text-black dark:text-white">
                           Recommended: {task.recommended_treatment}
                         </span>
                         {task.goat_breed && (
@@ -712,7 +712,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <button
             type="button"
             onClick={onNavigateToBreedingEstimator}
-            className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline shrink-0 flex items-center gap-1"
+            className="text-black dark:text-white font-bold hover:underline shrink-0 flex items-center gap-1"
           >
             <span>Breeding Predictor</span>
             <ArrowRight className="w-3 h-3" />

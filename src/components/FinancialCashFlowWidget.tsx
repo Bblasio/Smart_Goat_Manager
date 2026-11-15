@@ -158,12 +158,12 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300/70 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center shrink-0">
             <Wallet className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-[#0F241D] dark:text-white">
+              <h4 className="text-base font-bold text-black dark:text-white">
                 Farm Financial Summary & Cash Flow Sparkline
               </h4>
               <span
@@ -212,62 +212,62 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         {/* Total Revenue */}
         <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
-          <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Livestock Sales</span>
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+            <TrendingUp className="w-3.5 h-3.5 text-black dark:text-white" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white font-mono">
             {formatCurrency(financialTotals.totalRevenue)}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center gap-1">
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center gap-1">
             <span>{financialTotals.salesCount} animals sold</span>
           </div>
         </div>
 
         {/* Operating Expenses */}
         <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-xs font-semibold text-stone-600 dark:text-stone-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Operating Costs</span>
             <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-stone-800 dark:text-stone-200 font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white font-mono">
             {formatCurrency(financialTotals.totalExpenses)}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center gap-1">
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center gap-1">
             <span>{financialTotals.expensesCount} logged expenses</span>
           </div>
         </div>
 
         {/* Net Farm Margin */}
         <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
-          <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Net Enterprise Margin</span>
-            <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+            <DollarSign className="w-3.5 h-3.5 text-black dark:text-white" />
           </div>
           <div
             className={`text-xl sm:text-2xl font-extrabold font-mono ${
               financialTotals.netMargin >= 0
-                ? 'text-emerald-700 dark:text-emerald-400'
+                ? 'text-black dark:text-white'
                 : 'text-rose-600 dark:text-rose-400'
             }`}
           >
             {formatCurrency(financialTotals.netMargin)}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
             {financialTotals.netMargin >= 0 ? '✓ Profitable cash position' : '⚠ Deficit period'}
           </div>
         </div>
 
         {/* Average Realized Price Per Head */}
         <div className="p-4 rounded-xl bg-emerald-50/30 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50">
-          <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+          <div className="text-xs font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
             <span>Avg Realized Price</span>
-            <Receipt className="w-3.5 h-3.5 text-emerald-600" />
+            <Receipt className="w-3.5 h-3.5 text-black dark:text-white" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#0F241D] dark:text-white font-mono">
+          <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white font-mono">
             {formatCurrency(financialTotals.averagePricePerHead)}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
             Per breeding / market head sold
           </div>
         </div>
@@ -279,14 +279,14 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         <div className="lg:col-span-8 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h5 className="text-xs font-extrabold text-[#0F241D] dark:text-emerald-100 uppercase tracking-wider flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
+              <h5 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>6-Month Cash Flow Trend (Revenue vs Expenses)</span>
               </h5>
               <p className="text-[11px] text-stone-500 dark:text-stone-400">Monthly livestock sales receipts plotted against farm running costs</p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
-              <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+              <span className="flex items-center gap-1 text-black dark:text-white">
                 <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
                 Income
               </span>
@@ -300,7 +300,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
           <div className="h-56 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={cashFlowData} barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-emerald-100 dark:text-emerald-900/40" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-stone-200 dark:text-stone-800" />
                 <XAxis dataKey="month" stroke="#64748b" fontSize={11} tickLine={false} />
                 <YAxis
                   stroke="#64748b"
@@ -337,8 +337,8 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
         {/* Expense Distribution (4 Cols) */}
         <div className="lg:col-span-4 p-4 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-emerald-200/75 dark:border-emerald-800/50 flex flex-col justify-between space-y-3">
           <div>
-            <h5 className="text-xs font-extrabold text-[#0F241D] dark:text-emerald-100 uppercase tracking-wider flex items-center gap-1.5 mb-1">
-              <PieIcon className="w-3.5 h-3.5 text-emerald-600" />
+            <h5 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider flex items-center gap-1.5 mb-1">
+              <PieIcon className="w-3.5 h-3.5 text-black dark:text-white" />
               <span>Operating Expense Distribution</span>
             </h5>
             <p className="text-[11px] text-stone-500 dark:text-stone-400">Largest cost centers on the farm</p>
@@ -378,7 +378,7 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
 
           <div className="pt-2 border-t border-stone-200/60 dark:border-stone-700/60 text-[11px] text-stone-500 dark:text-stone-400 flex items-center justify-between">
             <span>Feed Target: ≤55% total ops</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">Within Budget</span>
+            <span className="font-semibold text-black dark:text-white">Within Budget</span>
           </div>
         </div>
       </div>

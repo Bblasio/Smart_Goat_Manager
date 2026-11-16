@@ -124,8 +124,8 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
       D: 'bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border-white dark:border-stone-800',
     };
     return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-2xs ${styles[g] || styles.A}`}>
-        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+      <span className={`inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-xs font-bold border shadow-2xs ${styles[g] || styles.A}`}>
+        <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-current" />
         Group {g}
       </span>
     );
@@ -419,7 +419,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                       </div>
                       <div className="mt-0.5">
                         {goat.name && goat.name !== 'Unnamed Goat' ? (
-                          <span className="px-2 py-0.5 rounded-full border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-[11px] text-stone-700 dark:text-stone-300 font-medium inline-block">
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-full border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-[10px] sm:text-[11px] text-stone-700 dark:text-stone-300 font-medium inline-block">
                             {goat.name}
                           </span>
                         ) : (
@@ -432,19 +432,19 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                   {/* Health Status Pill (Primary Field) */}
                   <div className="flex flex-col items-end gap-1">
                     {healthInfo.status === 'Healthy' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border border-white dark:border-stone-800">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border border-white dark:border-stone-800">
+                        <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[#16a34a]" />
                         Healthy
                       </span>
                     )}
                     {healthInfo.status === 'Pregnant' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] text-black dark:bg-[#04342C] dark:text-white border border-white dark:border-stone-800">
+                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-[#E7F4EE] text-black dark:bg-[#04342C] dark:text-white border border-white dark:border-stone-800">
                         Pregnant
                       </span>
                     )}
                     {healthInfo.status === 'Sick' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#e11d48]" />
+                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                        <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[#e11d48]" />
                         Critical
                       </span>
                     )}
@@ -479,7 +479,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                         <span className="text-stone-400 text-[10px] uppercase block">Herd Status</span>
                         <div className="mt-0.5">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold ${
                               effectiveStatus === 'Active'
                                 ? 'bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border border-white'
                                 : effectiveStatus === 'Pregnant'
@@ -741,7 +741,7 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                           </div>
                           <div className="mt-1">
                             {goat.name && goat.name !== 'Unnamed Goat' ? (
-                              <span className="px-2.5 py-0.5 rounded-full border border-stone-300 dark:border-stone-700 bg-white/80 dark:bg-stone-800 text-[11px] text-stone-700 dark:text-stone-300 font-medium inline-block shadow-2xs">
+                              <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full border border-stone-300 dark:border-stone-700 bg-white/80 dark:bg-stone-800 text-[10px] sm:text-[11px] text-stone-700 dark:text-stone-300 font-medium inline-block shadow-2xs">
                                 {goat.name}
                               </span>
                             ) : (
@@ -760,20 +760,20 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                       <td className="px-6 py-[15px]">
                         <div className="flex flex-col gap-1 items-start">
                           {effectiveStatus === 'Active' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border border-white dark:border-stone-800 shadow-2xs">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white border border-white dark:border-stone-800 shadow-2xs">
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500" />
                               Active
                             </span>
                           )}
                           {effectiveStatus === 'Pregnant' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#E7F4EE] text-black dark:bg-[#04342C] dark:text-white border border-white dark:border-stone-800 shadow-none">
-                              <span className="w-2 h-2 rounded-full bg-[#0F6E56] dark:bg-white" />
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium bg-[#E7F4EE] text-black dark:bg-[#04342C] dark:text-white border border-white dark:border-stone-800 shadow-none">
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#0F6E56] dark:bg-white" />
                               Pregnant
                             </span>
                           )}
                           {effectiveStatus === 'Sold' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-2xs">
-                              <span className="w-2 h-2 rounded-full bg-amber-500" />
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-2xs">
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500" />
                               Sold
                             </span>
                           )}
@@ -781,11 +781,11 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                             const qInfo = getQuarantineProgress(goat);
                             return (
                               <div className="flex flex-col gap-1 items-start">
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-2xs">
-                                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                                <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-2xs">
+                                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500" />
                                   30-Day Quarantine
                                 </span>
-                                <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                                <span className="text-[9px] sm:text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40 px-1.5 sm:px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
                                   Day {qInfo.currentDay} of {qInfo.totalDays} ({qInfo.daysLeft}d left)
                                 </span>
                                 {qInfo.routinesCount > 0 && (
@@ -797,8 +797,8 @@ export const GoatRecordsTableTemplate: React.FC<GoatRecordsTableTemplateProps> =
                             );
                           })()}
                           {effectiveStatus === 'Dead' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shadow-2xs">
-                              <span className="w-2 h-2 rounded-full bg-rose-500" />
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shadow-2xs">
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500" />
                               Dead
                             </span>
                           )}

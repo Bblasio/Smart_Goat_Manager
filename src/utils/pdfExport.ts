@@ -4,7 +4,7 @@
  */
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { GoatRecord, SaleRecord } from '../types';
+import { GoatRecord, SaleRecord, ExpenseRecord, MortalityRecord } from '../types';
 import {
   resolveGoatTag,
   resolveGoatGroup,
@@ -1341,5 +1341,622 @@ export const exportSalesReportPDF = (options: SalesReportPDFOptions): boolean =>
     return false;
   }
 };
+
+/**
+ * Shared farm logo preloader matching Animal Profile export
+ */
+export const resolveFarmLogoDataUrl = async (farmLogo?: string): Promise<string | null> => {
+  let logoDataUrl = await loadImageAsDataUrl(farmLogo);
+  if (!logoDataUrl) {
+    logoDataUrl = await loadImageAsDataUrl('/images/nav/profile.jpg');
+  }
+  if (!logoDataUrl) {
+    logoDataUrl = await loadImageAsDataUrl('/lula-goat.png');
+  }
+  return logoDataUrl;
+};
+
+const drawBrandedDocumentHeader = (
+  doc: jsPDF,
+  opts: {
+    farmName: string;
+    userEmail: string;
+    farmLocation: string;
+    title: string;
+    formattedDate: string;
+    subtitle?: string;
+    logoDataUrl: string | null;
+    leftMargin: number;
+    rightMargin: number;
+  }
+) => {
+  const {
+    farmName,
+    userEmail,
+    farmLocation,
+    title,
+    formattedDate,
+    subtitle,
+    logoDataUrl,
+    leftMargin,
+    rightMargin,
+  } = opts;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const logoBoxX = leftMargin;
+  const logoBoxY = 10;
+  const logoBoxW = 14;
+  const logoBoxH = 14;
+
+  doc.setDrawColor(203, 213, 225); // #cbd5e1
+  doc.setFillColor(248, 250, 252); // #f8fafc
+  doc.roundedRect(logoBoxX, logoBoxY, logoBoxW, logoBoxH, 2.2, 2.2, 'FD');
+
+  if (logoDataUrl && logoDataUrl.startsWith('data:image')) {
+    try {
+      const logoFormat = logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+      doc.addImage(logoDataUrl, logoFormat, logoBoxX + 0.8, logoBoxY + 0.8, logoBoxW - 1.6, logoBoxH - 1.6);
+    } catch {
+      doc.setTextColor(71, 85, 105);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
+    }
+  } else {
+    doc.setTextColor(71, 85, 105);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Logo', logoBoxX + logoBoxW / 2, logoBoxY + 8.5, { align: 'center' });
+  }
+
+  const infoX = logoBoxX + logoBoxW + 4;
+  doc.setTextColor(15, 23, 42); // #0f172a
+  doc.setFontSize(12.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(farmName || 'Lula Farm', infoX, logoBoxY + 4.5);
+
+  doc.setTextColor(13, 148, 136); // #0d9488
+  doc.setFontSize(8.2);
+  doc.setFont('helvetica', 'bold');
+  doc.text(userEmail || 'farmlula7@gmail.com', infoX, logoBoxY + 8.8);
+
+  doc.setTextColor(100, 116, 139); // #64748b
+  doc.setFontSize(7.8);
+  doc.setFont('helvetica', 'normal');
+  doc.text(farmLocation || 'Sidindi, Kenya', infoX, logoBoxY + 12.8);
+
+  const rightX = pageWidth - rightMargin;
+  doc.setTextColor(14, 56, 44); // #0e382c
+  doc.setFontSize(12.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(title.toUpperCase(), rightX, logoBoxY + 4.5, { align: 'right' });
+
+  doc.setTextColor(71, 85, 105);
+  doc.setFontSize(8.2);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Date: ${formattedDate}`, rightX, logoBoxY + 9.2, { align: 'right' });
+
+  if (subtitle) {
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(7.8);
+    doc.text(subtitle, rightX, logoBoxY + 13.2, { align: 'right' });
+  }
+
+  // Forest green dividing bar (#0e382c)
+  doc.setDrawColor(14, 56, 44);
+  doc.setLineWidth(0.7);
+  doc.line(leftMargin, 27, rightX, 27);
+};
+
+const stampDocumentFooters = (doc: jsPDF, farmName: string, leftMargin: number, rightMargin: number) => {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalPages = (doc as any).internal.getNumberOfPages();
+  const year = new Date().getFullYear();
+
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.2);
+    doc.line(leftMargin, pageHeight - 10, pageWidth - rightMargin, pageHeight - 10);
+
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`© ${year} ${farmName || 'Lula Farm'}`, leftMargin, pageHeight - 5.5);
+    doc.text(`Page ${i} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 5.5, { align: 'right' });
+  }
+};
+
+const getSemanticCellStyle = (raw: string): { fillColor: [number, number, number]; textColor: [number, number, number] } | null => {
+  const v = raw.trim().toLowerCase();
+  if (!v || v === '—' || v === '-') return null;
+
+  if (
+    v.includes('active') ||
+    v.includes('healthy') ||
+    v.includes('recovered') ||
+    v.includes('completed') ||
+    v.includes('done') ||
+    v.includes('operational') ||
+    v.includes('preferred') ||
+    v.includes('ready') ||
+    v.includes('passed') ||
+    v.includes('delivered') ||
+    v.includes('weaned') ||
+    v.includes('confirmed') ||
+    v.includes('verified') ||
+    v.includes('available') ||
+    v.includes('in stock') ||
+    v.includes('optimal') ||
+    v.startsWith('+')
+  ) {
+    return { fillColor: [220, 252, 231], textColor: [21, 128, 61] }; // #dcfce7 / #15803d
+  }
+
+  if (
+    v.includes('critical') ||
+    v.includes('failed') ||
+    v.includes('quarant') ||
+    v.includes('expired') ||
+    v.includes('depleted') ||
+    v.includes('dead') ||
+    v.includes('deceased') ||
+    v.includes('out of stock') ||
+    v.includes('inactive') ||
+    v.includes('overdue') ||
+    v.includes('high') ||
+    v.includes('repair') ||
+    v.includes('loss') ||
+    (v.startsWith('-') && v.length > 1)
+  ) {
+    return { fillColor: [254, 226, 226], textColor: [185, 28, 28] }; // #fee2e2 / #b91c1c
+  }
+
+  if (
+    v.includes('awaiting') ||
+    v.includes('pending') ||
+    v.includes('observ') ||
+    v.includes('condition') ||
+    v.includes('ongoing') ||
+    v.includes('low') ||
+    v.includes('maintenance') ||
+    v.includes('nursing') ||
+    v.includes('warning') ||
+    v.includes('expir') ||
+    v.includes('suspected') ||
+    v.includes('due')
+  ) {
+    return { fillColor: [254, 243, 199], textColor: [146, 64, 14] }; // #fef3c7 / #92400e
+  }
+
+  if (
+    v.includes('treatment') ||
+    v.includes('pregnant') ||
+    v.includes('vet') ||
+    v.includes('staff') ||
+    v.includes('administ') ||
+    v.includes('scheduled') ||
+    v.includes('breeding')
+  ) {
+    return { fillColor: [224, 242, 254], textColor: [3, 105, 161] }; // #e0f2fe / #0369a1
+  }
+
+  return null;
+};
+
+export interface BrandedPDFSection {
+  sectionTitle?: string;
+  headers: string[];
+  rows: Array<Array<string | number>>;
+  emptyMessage?: string;
+  columnStyles?: Record<number, any>;
+  totalsRow?: Array<string | { content: string; colSpan?: number; styles?: any }>;
+  statusColumnIndexes?: number[];
+  rightAlignColumnIndexes?: number[];
+  centerAlignColumnIndexes?: number[];
+}
+
+export interface BrandedSectionPDFOptions {
+  title: string;
+  subtitle?: string;
+  orientation?: 'portrait' | 'landscape';
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  filename: string;
+  exportDateStr?: string;
+  kpis?: Array<{ label: string; value: string }>;
+  sections: BrandedPDFSection[];
+}
+
+/**
+ * Branded multi-section or single-table PDF export matching Animal Profile & Herd Registry visual standards
+ */
+export const exportBrandedSectionPDF = async (options: BrandedSectionPDFOptions): Promise<boolean> => {
+  try {
+    const {
+      title,
+      subtitle,
+      orientation = 'landscape',
+      farmName = 'Lula Farm',
+      userEmail = 'farmlula7@gmail.com',
+      farmLocation = 'Sidindi, Kenya',
+      farmLogo,
+      filename,
+      exportDateStr,
+      kpis,
+      sections,
+    } = options;
+
+    const logoDataUrl = await resolveFarmLogoDataUrl(farmLogo);
+
+    const doc = new jsPDF({
+      orientation,
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+    const contentWidth = pageWidth - leftMargin - rightMargin;
+
+    const now = new Date();
+    const formattedDate =
+      exportDateStr ||
+      now.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    const headerOpts = {
+      farmName,
+      userEmail,
+      farmLocation,
+      title,
+      formattedDate,
+      subtitle,
+      logoDataUrl,
+      leftMargin,
+      rightMargin,
+    };
+
+    drawBrandedDocumentHeader(doc, headerOpts);
+    let currentY = 31;
+
+    // Optional KPI strip matching crisp Animal Profile boxes
+    if (kpis && kpis.length > 0) {
+      const gap = 3;
+      const boxCount = Math.min(kpis.length, 4);
+      const boxWidth = (contentWidth - gap * (boxCount - 1)) / boxCount;
+      const boxHeight = 13.5;
+
+      kpis.slice(0, 4).forEach((kpi, idx) => {
+        const bx = leftMargin + idx * (boxWidth + gap);
+        doc.setDrawColor(203, 213, 225);
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(bx, currentY, boxWidth, boxHeight, 1.8, 1.8, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(kpi.label.toUpperCase(), bx + 3, currentY + 4.8);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(String(kpi.value), bx + 3, currentY + 10.6);
+      });
+
+      currentY += boxHeight + 5;
+    }
+
+    sections.forEach((sec, secIdx) => {
+      if (currentY > pageHeight - 36 && secIdx > 0) {
+        doc.addPage();
+        drawBrandedDocumentHeader(doc, headerOpts);
+        currentY = 31;
+      }
+
+      if (sec.sectionTitle) {
+        doc.setTextColor(14, 56, 44);
+        doc.setFontSize(9.5);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`| ${sec.sectionTitle.toUpperCase()}`, leftMargin, currentY);
+        currentY += 3;
+      }
+
+      const bodyRows =
+        sec.rows.length > 0
+          ? sec.rows.map(r => r.map(c => (c === undefined || c === null || c === '' ? '—' : String(c))))
+          : [[sec.emptyMessage || 'No records match the current filters.', ...Array(Math.max(0, sec.headers.length - 1)).fill('')]];
+
+      const colStyles: Record<number, any> = {
+        0: { halign: 'center', cellWidth: sec.headers[0]?.toUpperCase() === 'NO' ? 11 : undefined },
+        ...(sec.columnStyles || {}),
+      };
+      (sec.rightAlignColumnIndexes || []).forEach(cIdx => {
+        colStyles[cIdx] = { ...(colStyles[cIdx] || {}), halign: 'right' };
+      });
+      (sec.centerAlignColumnIndexes || []).forEach(cIdx => {
+        colStyles[cIdx] = { ...(colStyles[cIdx] || {}), halign: 'center' };
+      });
+
+      autoTable(doc, {
+        startY: currentY,
+        margin: { top: 31, left: leftMargin, right: rightMargin, bottom: 14 },
+        head: [sec.headers.map(h => h.toUpperCase())],
+        body: bodyRows,
+        foot: sec.totalsRow ? [sec.totalsRow as any] : undefined,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: orientation === 'portrait' ? 7.4 : 7.8,
+          cellPadding: { top: 2.1, bottom: 2.1, left: 2.2, right: 2.2 },
+          lineColor: [203, 213, 225],
+          lineWidth: 0.15,
+          valign: 'middle',
+          textColor: [15, 23, 42],
+          overflow: 'linebreak',
+        },
+        headStyles: {
+          fillColor: [14, 56, 44],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: orientation === 'portrait' ? 7.4 : 7.8,
+          lineColor: [14, 56, 44],
+          lineWidth: 0.15,
+          valign: 'middle',
+        },
+        footStyles: {
+          fillColor: [236, 253, 245], // #ecfdf5
+          textColor: [14, 56, 44],
+          fontStyle: 'bold',
+          fontSize: 8.2,
+          lineColor: [203, 213, 225],
+          lineWidth: 0.2,
+          valign: 'middle',
+        },
+        columnStyles: colStyles,
+        didParseCell: (data) => {
+          if (data.section === 'head') {
+            if ((sec.rightAlignColumnIndexes || []).includes(data.column.index)) {
+              data.cell.styles.halign = 'right';
+            } else if (
+              data.column.index === 0 && sec.headers[0]?.toUpperCase() === 'NO' ||
+              (sec.centerAlignColumnIndexes || []).includes(data.column.index)
+            ) {
+              data.cell.styles.halign = 'center';
+            }
+          }
+          if (data.section === 'body' && sec.rows.length > 0) {
+            if ((sec.statusColumnIndexes || []).includes(data.column.index)) {
+              const rawVal = String(data.cell.raw || '');
+              const semantic = getSemanticCellStyle(rawVal);
+              if (semantic) {
+                data.cell.styles.fillColor = semantic.fillColor;
+                data.cell.styles.textColor = semantic.textColor;
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          }
+        },
+        didDrawPage: (data) => {
+          if (data.pageNumber > 1) {
+            drawBrandedDocumentHeader(doc, headerOpts);
+          }
+        },
+      });
+
+      currentY = ((doc as any).lastAutoTable?.finalY || currentY + 25) + 6;
+    });
+
+    stampDocumentFooters(doc, farmName, leftMargin, rightMargin);
+
+    const dateSuffix = now.toISOString().split('T')[0];
+    const cleanBase = filename.replace(/\.pdf$/i, '');
+    doc.save(`${cleanBase}-${dateSuffix}.pdf`);
+    return true;
+  } catch (err) {
+    console.error('Failed to export Branded Section PDF:', err);
+    return false;
+  }
+};
+
+export interface MortalityPDFOptions {
+  mortalities: Array<MortalityRecord | any>;
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  filename?: string;
+  exportDateStr?: string;
+}
+
+/**
+ * Branded Landscape PDF matching downloadMortalityExcel columns & coral Cause highlights
+ */
+export const exportMortalityPDF = async (options: MortalityPDFOptions): Promise<boolean> => {
+  const {
+    mortalities,
+    farmName = 'Lula Farm',
+    userEmail = 'farmlula7@gmail.com',
+    farmLocation = 'Sidindi, Kenya',
+    farmLogo,
+    filename = 'mortality_registry',
+    exportDateStr,
+  } = options;
+
+  if (!mortalities || mortalities.length === 0) return false;
+
+  const rows = mortalities.map((m, idx) => {
+    const rawTag = String(m.goat_id || m.tag_number || '').replace(/^#+/, '').trim() || '—';
+    const causeVal = m.death_cause || m.cause || 'Unknown';
+    const ageVal = m.death_age || m.age_at_death || '—';
+    const wNum = m.death_weight_kg ?? m.weight_kg ?? m.weight;
+    const wVal = wNum !== undefined && wNum !== null && Number(wNum) > 0 ? `${wNum} kg` : '—';
+    const vetVal = m.death_examiner || m.vet_name || m.examiner || '—';
+    const notesVal = m.post_mortem_notes || m.death_notes || m.sighting_notes || '—';
+    return [
+      idx + 1,
+      rawTag,
+      m.breed || '—',
+      m.gender || '—',
+      m.death_date || '—',
+      causeVal,
+      ageVal,
+      wVal,
+      vetVal,
+      notesVal,
+    ];
+  });
+
+  return exportBrandedSectionPDF({
+    title: 'MORTALITY REGISTRY',
+    subtitle: `${mortalities.length} recorded case(s)`,
+    orientation: 'landscape',
+    farmName,
+    userEmail,
+    farmLocation,
+    farmLogo,
+    filename,
+    exportDateStr,
+    sections: [
+      {
+        headers: ['NO', 'EAR TAG', 'BREED', 'GENDER', 'DATE', 'CAUSE', 'AGE AT DEATH', 'WEIGHT', 'VET', 'POST-MORTEM NOTES'],
+        rows,
+        statusColumnIndexes: [5],
+        centerAlignColumnIndexes: [0, 4],
+        rightAlignColumnIndexes: [7],
+        columnStyles: {
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 22, fontStyle: 'bold' },
+          2: { cellWidth: 22 },
+          3: { cellWidth: 18 },
+          4: { cellWidth: 24, halign: 'center' },
+          5: { cellWidth: 42 },
+          6: { cellWidth: 24 },
+          7: { cellWidth: 18, halign: 'right' },
+          8: { cellWidth: 28 },
+          9: { cellWidth: 'auto' },
+        },
+      },
+    ],
+  });
+};
+
+export interface ExpenditurePDFOptions {
+  expenses: ExpenseRecord[];
+  mortalities?: Array<{ date: string; goatTag: string; breed: string; cause: string; loss: number }>;
+  currency?: string;
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmLogo?: string;
+  periodStr?: string;
+  filename?: string;
+  exportDateStr?: string;
+}
+
+/**
+ * Branded Portrait/Landscape PDF matching FarmReportModal Expenditure Audit & Animal Profile styling
+ */
+export const exportExpenditurePDF = async (options: ExpenditurePDFOptions): Promise<boolean> => {
+  const {
+    expenses,
+    mortalities = [],
+    currency = 'KES',
+    farmName = 'Lula Farm',
+    userEmail = 'farmlula7@gmail.com',
+    farmLocation = 'Sidindi, Kenya',
+    farmLogo,
+    periodStr,
+    filename = 'expenditure_report',
+    exportDateStr,
+  } = options;
+
+  const operatingTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const mortalityTotal = mortalities.reduce((s, m) => s + (Number(m.loss) || 0), 0);
+  const combinedTotal = operatingTotal + mortalityTotal;
+
+  const expRows = expenses.map((e, idx) => [
+    idx + 1,
+    e.date || '—',
+    e.category || 'Other',
+    e.title || '—',
+    e.receipt_number || '—',
+    e.notes || '—',
+    Number(e.amount || 0).toLocaleString(),
+  ]);
+
+  const sections: BrandedPDFSection[] = [
+    {
+      sectionTitle: 'OPERATING EXPENSES',
+      headers: ['NO', 'DATE', 'CATEGORY', 'EXPENSE TITLE', 'RECEIPT / REF #', 'NOTES', `AMOUNT (${currency})`],
+      rows: expRows,
+      emptyMessage: 'No operating expenditure records logged.',
+      rightAlignColumnIndexes: [6],
+      centerAlignColumnIndexes: [0, 1],
+      columnStyles: {
+        0: { cellWidth: 11, halign: 'center' },
+        1: { cellWidth: 25, halign: 'center' },
+        2: { cellWidth: 28 },
+        3: { cellWidth: 52, fontStyle: 'bold' },
+        4: { cellWidth: 28 },
+        5: { cellWidth: 'auto' },
+        6: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      },
+      totalsRow: [
+        { content: 'TOTAL OPERATING OUTFLOWS', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+        { content: `${currency} ${operatingTotal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+      ],
+    },
+  ];
+
+  if (mortalities.length > 0) {
+    sections.push({
+      sectionTitle: 'LIVESTOCK MORTALITY LOSS AUDIT',
+      headers: ['NO', 'DATE', 'GOAT TAG', 'BREED', 'CAUSE OF DEATH', `RECORDED LOSS (${currency})`],
+      rows: mortalities.map((m, idx) => [
+        idx + 1,
+        m.date || '—',
+        m.goatTag || '—',
+        m.breed || 'Goat',
+        m.cause || 'Unspecified',
+        Number(m.loss || 0).toLocaleString(),
+      ]),
+      statusColumnIndexes: [4],
+      rightAlignColumnIndexes: [5],
+      centerAlignColumnIndexes: [0, 1],
+      totalsRow: [
+        { content: 'TOTAL MORTALITY LOSS', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } },
+        { content: `${currency} ${mortalityTotal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+      ],
+    });
+  }
+
+  return exportBrandedSectionPDF({
+    title: 'EXPENDITURE REPORT',
+    subtitle: periodStr ? `Period: ${periodStr}` : `${expenses.length} operating expense(s)`,
+    orientation: 'landscape',
+    farmName,
+    userEmail,
+    farmLocation,
+    farmLogo,
+    filename,
+    exportDateStr,
+    kpis: [
+      { label: 'Operating Expenses', value: `${currency} ${operatingTotal.toLocaleString()}` },
+      { label: 'Mortality Losses', value: `${currency} ${mortalityTotal.toLocaleString()}` },
+      { label: 'Total Outflows', value: `${currency} ${combinedTotal.toLocaleString()}` },
+      { label: 'Entries Logged', value: String(expenses.length + mortalities.length) },
+    ],
+    sections,
+  });
+};
+
 
 

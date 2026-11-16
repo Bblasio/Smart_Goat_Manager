@@ -43,6 +43,9 @@ import {
   isIdentifierSoldOrDead,
   isGoatStatusExited,
 } from '../utils/healthMetricsHelper';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 export type TaskTab = 'today_reports' | 'scheduled' | 'history';
 export type AssigneeFilter = 'all' | 'staff' | 'vet';
@@ -1189,7 +1192,249 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {isOwner && (
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                const activeFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const commonPdf = {
+                  farmName: activeFarmName,
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                };
+                if (activeTab === 'today_reports') {
+                  const combinedToday = [
+                    ...todayStaffTasks.map(t => ({ ...t, _role: 'Staff' })),
+                    ...todayVetTasks.map(t => ({ ...t, _role: 'Vet' })),
+                  ];
+                  const taskRows = combinedToday.map((t, i) => [
+                    i + 1,
+                    t.title || '—',
+                    t._role,
+                    getCategoryLabel(t.category || 'routine'),
+                    t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                    t.is_completed ? getTaskCompletedBy(t) : 'Pending',
+                    t.is_completed ? 'Done' : 'Pending',
+                  ]);
+                  const reportRows = todayReportedActivities.map((a, i) => [
+                    i + 1,
+                    a.user_name || 'Staff',
+                    a.user_role || 'Staff',
+                    a.category || 'General',
+                    formatReportedText(a),
+                    a.timestamp ? new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today',
+                  ]);
+                  const ok = await exportBrandedSectionPDF({
+                    ...commonPdf,
+                    title: "TODAY'S TASK OPERATIONS REPORT",
+                    subtitle: `${todayStr} · ${combinedToday.length} Tasks`,
+                    filename: 'daily_tasks_today_report',
+                    kpis: [
+                      { label: 'Staff Tasks Done', value: `${staffDoneTasks.length} / ${todayStaffTasks.length}` },
+                      { label: 'Vet Tasks Done', value: `${vetDoneTasks.length} / ${todayVetTasks.length}` },
+                      { label: 'Team Members', value: String(staffWorkers.length + vetWorkers.length) },
+                      { label: 'Field Issues Logged', value: String(todayReportedActivities.length) },
+                    ],
+                    sections: [
+                      {
+                        sectionTitle: "TODAY'S OPERATIONS CHECKLIST",
+                        headers: ['NO', 'TASK TITLE', 'TEAM', 'CATEGORY', 'GOAT TAG', 'COMPLETED BY', 'STATUS'],
+                        rows: taskRows,
+                        statusColumnIndexes: [6],
+                      },
+                      ...(reportRows.length > 0
+                        ? [
+                            {
+                              sectionTitle: 'FIELD REPORTS & INCIDENTS TODAY',
+                              headers: ['NO', 'REPORTER', 'ROLE', 'MODULE', 'REPORTED DETAILS', 'TIME'],
+                              rows: reportRows,
+                            },
+                          ]
+                        : []),
+                    ],
+                  });
+                  if (ok) showToast("Exported Today's Tasks PDF report.", 'success');
+                } else if (activeTab === 'scheduled') {
+                  const rows = futureScheduledTasks.map((t, i) => [
+                    i + 1,
+                    t.title || '—',
+                    isVetTask(t) ? 'Veterinarian' : 'Farm Staff',
+                    getCategoryLabel(t.category || 'routine'),
+                    t.due_date || '—',
+                    t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                    t.is_important ? 'Important' : 'Standard',
+                    t.description || '—',
+                  ]);
+                  const ok = await exportBrandedSectionPDF({
+                    ...commonPdf,
+                    title: 'SCHEDULED TASKS',
+                    subtitle: `${futureScheduledTasks.length} upcoming task(s)`,
+                    filename: 'scheduled_tasks',
+                    sections: [
+                      {
+                        headers: ['NO', 'TASK TITLE', 'ASSIGNEE', 'CATEGORY', 'DUE DATE', 'GOAT TAG', 'PRIORITY', 'DESCRIPTION'],
+                        rows,
+                        statusColumnIndexes: [2, 6],
+                      },
+                    ],
+                  });
+                  if (ok) showToast('Exported Scheduled Tasks PDF report.', 'success');
+                } else {
+                  const rows = historyTasks.map((t, i) => [
+                    i + 1,
+                    t.title || '—',
+                    isVetTask(t) ? 'Vet' : 'Staff',
+                    getTaskCompletedBy(t),
+                    formatDateTime(t.completed_at || t.due_date),
+                    t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                    t.due_date || '—',
+                    'Completed',
+                  ]);
+                  const ok = await exportBrandedSectionPDF({
+                    ...commonPdf,
+                    title: 'TASK COMPLETION HISTORY',
+                    subtitle: `${historyTasks.length} completed task(s)`,
+                    filename: 'task_history',
+                    sections: [
+                      {
+                        headers: ['NO', 'TASK TITLE', 'ROLE', 'COMPLETED BY', 'COMPLETED AT', 'GOAT TAG', 'DUE DATE', 'STATUS'],
+                        rows,
+                        statusColumnIndexes: [7],
+                      },
+                    ],
+                  });
+                  if (ok) showToast('Exported Task History PDF report.', 'success');
+                }
+              }}
+              onExportExcel={async () => {
+                const activeFarmName = user?.farm_name || farmName || 'Lula Farm';
+                if (activeTab === 'today_reports') {
+                  const combinedToday = [
+                    ...todayStaffTasks.map(t => ({ ...t, _role: 'Staff' })),
+                    ...todayVetTasks.map(t => ({ ...t, _role: 'Vet' })),
+                  ];
+                  const ok = await downloadBrandedExcel({
+                    farmName: activeFarmName,
+                    filename: 'daily_tasks_today_report',
+                    sheets: [
+                      {
+                        sheetName: "Today's Tasks",
+                        title: "Today's Task Operations",
+                        subtitle: `Date: ${todayStr} | Staff Done: ${staffDoneTasks.length}/${todayStaffTasks.length} | Vet Done: ${vetDoneTasks.length}/${todayVetTasks.length}`,
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Task Title', width: 34, align: 'left', bold: true },
+                          { header: 'Team', width: 12, align: 'center', statusStyled: true },
+                          { header: 'Category', width: 16, align: 'left' },
+                          { header: 'Goat Tag', width: 14, align: 'left' },
+                          { header: 'Completed By', width: 20, align: 'left' },
+                          { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                        ],
+                        rows: combinedToday.map((t, i) => [
+                          i + 1,
+                          t.title || '—',
+                          t._role,
+                          getCategoryLabel(t.category || 'routine'),
+                          t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                          t.is_completed ? getTaskCompletedBy(t) : 'Pending',
+                          t.is_completed ? 'Done' : 'Pending',
+                        ]),
+                      },
+                      {
+                        sheetName: 'Reported Issues',
+                        title: "Today's Field Reports",
+                        subtitle: `${todayReportedActivities.length} issue(s) reported today`,
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Reporter', width: 20, align: 'left', bold: true },
+                          { header: 'Role', width: 12, align: 'center', statusStyled: true },
+                          { header: 'Module', width: 16, align: 'left' },
+                          { header: 'Reported Details', width: 44, align: 'left' },
+                          { header: 'Time', width: 14, align: 'center' },
+                        ],
+                        rows: todayReportedActivities.map((a, i) => [
+                          i + 1,
+                          a.user_name || 'Staff',
+                          a.user_role || 'Staff',
+                          a.category || 'General',
+                          formatReportedText(a),
+                          a.timestamp ? new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today',
+                        ]),
+                      },
+                    ],
+                  });
+                  if (ok) showToast("Exported Today's Tasks Excel workbook.", 'success');
+                } else if (activeTab === 'scheduled') {
+                  const ok = await downloadBrandedExcel({
+                    farmName: activeFarmName,
+                    filename: 'scheduled_tasks',
+                    sheets: [
+                      {
+                        sheetName: 'Scheduled Tasks',
+                        title: 'Scheduled Farm Tasks',
+                        subtitle: `${futureScheduledTasks.length} upcoming task(s)`,
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Task Title', width: 32, align: 'left', bold: true },
+                          { header: 'Assignee', width: 16, align: 'center', statusStyled: true },
+                          { header: 'Category', width: 16, align: 'left' },
+                          { header: 'Due Date', width: 15, align: 'center' },
+                          { header: 'Goat Tag', width: 14, align: 'left' },
+                          { header: 'Priority', width: 14, align: 'center', statusStyled: true },
+                          { header: 'Description', width: 38, align: 'left' },
+                        ],
+                        rows: futureScheduledTasks.map((t, i) => [
+                          i + 1,
+                          t.title || '—',
+                          isVetTask(t) ? 'Veterinarian' : 'Farm Staff',
+                          getCategoryLabel(t.category || 'routine'),
+                          t.due_date || '—',
+                          t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                          t.is_important ? 'Important' : 'Standard',
+                          t.description || '—',
+                        ]),
+                      },
+                    ],
+                  });
+                  if (ok) showToast('Exported Scheduled Tasks Excel workbook.', 'success');
+                } else {
+                  const ok = await downloadBrandedExcel({
+                    farmName: activeFarmName,
+                    filename: 'task_history',
+                    sheets: [
+                      {
+                        sheetName: 'Task History',
+                        title: 'Task Completion History',
+                        subtitle: `${historyTasks.length} completed task(s)`,
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Task Title', width: 32, align: 'left', bold: true },
+                          { header: 'Role', width: 12, align: 'center', statusStyled: true },
+                          { header: 'Completed By', width: 20, align: 'left' },
+                          { header: 'Completed At', width: 22, align: 'center' },
+                          { header: 'Goat Tag', width: 14, align: 'left' },
+                          { header: 'Due Date', width: 15, align: 'center' },
+                          { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                        ],
+                        rows: historyTasks.map((t, i) => [
+                          i + 1,
+                          t.title || '—',
+                          isVetTask(t) ? 'Vet' : 'Staff',
+                          getTaskCompletedBy(t),
+                          formatDateTime(t.completed_at || t.due_date),
+                          t.goat_id ? `#${t.goat_id.replace(/^#+/, '')}` : '—',
+                          t.due_date || '—',
+                          'Completed',
+                        ]),
+                      },
+                    ],
+                  });
+                  if (ok) showToast('Exported Task History Excel workbook.', 'success');
+                }
+              }}
+            />
+          )}
           {canAddTask && (
             <button
               type="button"
@@ -1231,7 +1476,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           }`}
         >
           <span>Scheduled</span>
-          <span className="text-xs px-1.5 py-0.2 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-mono">
+          <span className="text-[10px] sm:text-xs px-1 sm:px-1.5 py-0.2 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-mono">
             {futureScheduledCount}
           </span>
         </button>
@@ -1247,7 +1492,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
           }`}
         >
           <span>History</span>
-          <span className="text-xs px-1.5 py-0.2 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-mono">
+          <span className="text-[10px] sm:text-xs px-1 sm:px-1.5 py-0.2 rounded-md bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-mono">
             {completedCount}
           </span>
         </button>
@@ -1352,7 +1597,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                        <span className="text-[10px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
                           {getCategoryLabel(task.category)}
                         </span>
                       </div>
@@ -1391,7 +1636,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                          <span className="text-[10px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
                             {getCategoryLabel(task.category)}
                           </span>
                           <button
@@ -1558,7 +1803,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                          <span className="text-[10px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
                             {getCategoryLabel(task.category)}
                           </span>
                         </div>
@@ -1596,7 +1841,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-xs px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
+                            <span className="text-[10px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
                               {getCategoryLabel(task.category)}
                             </span>
                             <button
@@ -1831,7 +2076,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           </span>
 
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
+                            className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold flex items-center gap-1 ${
                               isVet
                                 ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800'
                                 : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
@@ -1840,25 +2085,25 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                             <span>{isVet ? '🩺 Vet Clinical' : '🧑‍🌾 Staff Chore'}</span>
                           </span>
 
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800">
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800">
                             🗓️ {countdownLabel}
                           </span>
 
                           {task.is_important && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">
+                            <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">
                               ⭐ Important
                             </span>
                           )}
 
                           {task.tag === 'Gestation' && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-white dark:border-stone-800 flex items-center gap-1">
+                            <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-white dark:border-stone-800 flex items-center gap-1">
                               <span>🤰</span>
                               <span>Gestation</span>
                             </span>
                           )}
 
                           {task.tag === 'Health Check' && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800 flex items-center gap-1">
+                            <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800 flex items-center gap-1">
                               <span>🩺</span>
                               <span>Health Check</span>
                             </span>
@@ -1871,7 +2116,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
 
                         <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-500 dark:text-stone-400 pt-1">
                           {task.goat_id && (
-                            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+                            <span className="font-mono text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 sm:px-2 py-0.5 rounded-md">
                               🏷️ {task.goat_id} {task.goat_name ? `(${task.goat_name})` : ''}
                             </span>
                           )}
@@ -2007,7 +2252,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           </span>
 
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                               isVet
                                 ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800'
                                 : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
@@ -2028,7 +2273,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                           </span>
 
                           {task.goat_id && (
-                            <span className="font-mono text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md">
+                            <span className="font-mono text-[10px] sm:text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 px-1.5 sm:px-2 py-0.5 rounded-md">
                               🏷️ #{task.goat_id.replace(/^#+/, '')}
                             </span>
                           )}
@@ -2236,7 +2481,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ onNavigate, onOpenAddModal
                         Auto Suggestion:
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium ${
                           taskSuggestion.suggestedTag === 'Gestation'
                             ? 'bg-[#E7F4EE] dark:bg-[#04342C] text-[#0F6E56] dark:text-[#5DCAA5] border border-white dark:border-stone-800'
                             : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-white'

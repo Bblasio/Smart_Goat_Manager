@@ -21,6 +21,11 @@ import {
 } from 'lucide-react';
 import { FarmInputRecord, FarmInputCategory } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
+import { useFarm } from '../../context/FarmContext';
+import { useToast } from '../../context/ToastContext';
+import { exportBrandedSectionPDF } from '../../utils/pdfExport';
+import { downloadBrandedExcel } from '../../utils/excelExport';
+import { OwnerExportMenu } from '../OwnerExportMenu';
 
 interface FarmInputsTabProps {
   farmInputs: FarmInputRecord[];
@@ -43,7 +48,9 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
   onRestockInput,
   isOwnerOrManager,
 }) => {
-  const { formatCurrency } = useUnits();
+  const { currency, formatCurrency } = useUnits();
+  const { user, farmName } = useFarm();
+  const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
@@ -126,7 +133,112 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <OwnerExportMenu
+            compact
+            onExportPDF={async () => {
+              if (filteredInputs.length === 0) {
+                showToast('No farm inputs match the current filter.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const totalVal = filteredInputs.reduce((s, i) => s + Number(i.quantity) * Number(i.cost_per_unit || 0), 0);
+              const lowCount = filteredInputs.filter(i => i.quantity <= i.min_threshold).length;
+              const ok = await exportBrandedSectionPDF({
+                title: 'FARM INPUTS REGISTRY',
+                subtitle: `${filteredInputs.length} input item(s)`,
+                orientation: 'landscape',
+                farmName: resolvedFarmName,
+                userEmail: user?.email || 'farmlula7@gmail.com',
+                farmLocation: user?.location || 'Sidindi, Kenya',
+                farmLogo: user?.logo_url,
+                filename: 'farm_inputs_registry',
+                kpis: [
+                  { label: 'Input Items', value: String(filteredInputs.length) },
+                  { label: 'Low Stock Alerts', value: String(lowCount) },
+                  { label: 'Inventory Value', value: `${currency} ${totalVal.toLocaleString()}` },
+                ],
+                sections: [
+                  {
+                    headers: ['NO', 'INPUT NAME', 'CATEGORY', 'QTY', 'MIN THRESHOLD', 'BATCH #', 'EXPIRY', 'SUPPLIER', 'TARGET PLOT', `VALUE (${currency})`],
+                    rows: filteredInputs.map((i, idx) => [
+                      idx + 1,
+                      i.name,
+                      i.category,
+                      `${i.quantity} ${i.unit}`,
+                      `${i.min_threshold} ${i.unit}`,
+                      i.batch_number || '—',
+                      i.expiry_date || '—',
+                      i.supplier || '—',
+                      i.target_crop_or_plot || '—',
+                      (Number(i.quantity) * Number(i.cost_per_unit || 0)).toLocaleString(),
+                    ]),
+                    centerAlignColumnIndexes: [0, 6],
+                    rightAlignColumnIndexes: [9],
+                    totalsRow: [
+                      { content: 'TOTAL INPUT VALUE', colSpan: 9, styles: { halign: 'right', fontStyle: 'bold' } },
+                      { content: `${currency} ${totalVal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                    ],
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${filteredInputs.length} farm input items to PDF.`, 'success');
+            }}
+            onExportExcel={async () => {
+              if (filteredInputs.length === 0) {
+                showToast('No farm inputs match the current filter.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const totalVal = filteredInputs.reduce((s, i) => s + Number(i.quantity) * Number(i.cost_per_unit || 0), 0);
+              const ok = await downloadBrandedExcel({
+                farmName: resolvedFarmName,
+                filename: 'farm_inputs_registry',
+                sheets: [
+                  {
+                    sheetName: 'Farm Inputs',
+                    title: 'Farm Inputs & Crop Care Registry',
+                    columns: [
+                      { header: 'No', width: 7, align: 'center' },
+                      { header: 'Input Name', width: 26, align: 'left', bold: true },
+                      { header: 'Category', width: 22, align: 'left' },
+                      { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                      { header: 'Unit', width: 10, align: 'center' },
+                      { header: 'Min Threshold', width: 14, align: 'right' },
+                      { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                      { header: 'Batch #', width: 15, align: 'left' },
+                      { header: 'Expiry Date', width: 14, align: 'center' },
+                      { header: 'Supplier', width: 20, align: 'left' },
+                      { header: 'Target Crop / Plot', width: 20, align: 'left' },
+                      { header: `Unit Cost (${currency})`, width: 16, align: 'right', numFmt: '#,##0' },
+                      { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                    ],
+                    rows: filteredInputs.map((i, idx) => [
+                      idx + 1,
+                      i.name,
+                      i.category,
+                      Number(i.quantity) || 0,
+                      i.unit,
+                      Number(i.min_threshold) || 0,
+                      i.quantity <= i.min_threshold ? 'Low Stock' : 'In Stock',
+                      i.batch_number || '—',
+                      i.expiry_date || '—',
+                      i.supplier || '—',
+                      i.target_crop_or_plot || '—',
+                      Number(i.cost_per_unit || 0),
+                      Number(i.quantity) * Number(i.cost_per_unit || 0),
+                    ]),
+                    totalsRow: [
+                      { colIndex: 1, colEndIndex: 12, value: 'TOTAL INPUT VALUE', align: 'right' },
+                      { colIndex: 13, value: totalVal, align: 'right', numFmt: '#,##0' },
+                    ],
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${filteredInputs.length} farm input items to Excel (.xlsx).`, 'success');
+            }}
+          />
+
           {isOwnerOrManager && (
             <button
               type="button"

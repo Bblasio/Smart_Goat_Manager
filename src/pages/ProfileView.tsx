@@ -255,18 +255,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5">
                 {user?.production_focus && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-white border border-white">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-400/20 text-white border border-white">
                     {user.production_focus}
                   </span>
                 )}
                 {user?.founded_year && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
                     Est. {user.founded_year}
                   </span>
                 )}
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
+                <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
                   Active for {formatActiveDuration(daysActive)}
                 </span>
               </div>
@@ -352,7 +352,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {profileChecklist.map(item => (
                 <span
                   key={item.key}
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium ${
                     item.done
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-700'

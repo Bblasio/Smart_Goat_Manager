@@ -149,27 +149,27 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
         type="button"
         id="btn-sync-status-indicator"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`flex items-center gap-1.5 rounded-full border text-xs font-semibold transition-all hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-stone-400/40 ${
+        className={`flex items-center gap-1 sm:gap-1.5 rounded-full border text-[10px] sm:text-xs font-semibold transition-all hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-stone-400/40 ${
           status.badgeClass
-        } ${compact ? 'px-2 py-1' : 'px-2.5 py-1'}`}
+        } ${compact ? 'px-1.5 py-0.5 sm:px-2 sm:py-1' : 'px-2 py-0.5 sm:px-2.5 sm:py-1'}`}
         title={status.tooltip}
         aria-expanded={isOpen}
       >
-        <span className="relative flex h-2 w-2 shrink-0">
+        <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0">
           {(isSyncing || status.spinning) && (
             <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${status.dotClass}`} />
           )}
-          <span className={`relative inline-flex rounded-full h-2 w-2 ${status.dotClass}`} />
+          <span className={`relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 ${status.dotClass}`} />
         </span>
 
-        <IconComponent className={`w-3 h-3 shrink-0 ${status.spinning ? 'animate-spin' : ''}`} />
+        <IconComponent className={`w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 ${status.spinning ? 'animate-spin' : ''}`} />
 
         {compact ? (
-          <span className="whitespace-nowrap font-medium text-[10px] sm:text-[11px]">
+          <span className="whitespace-nowrap font-medium text-[9px] sm:text-[11px]">
             {status.shortLabel}
           </span>
         ) : (
-          <span className="whitespace-nowrap font-medium text-[11px] sm:text-xs">
+          <span className="whitespace-nowrap font-medium text-[10px] sm:text-xs">
             {status.label}
           </span>
         )}
@@ -213,7 +213,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
                 </div>
               </div>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                   isOnline
                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                     : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
@@ -243,11 +243,11 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({ compac
                 </div>
               </div>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                   syncStatus === 'connected' && isOnline
                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                     : isSyncing || isManualSyncing
-                    ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 animate-pulse'
+                    ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300'
                     : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
                 }`}
               >

@@ -39,6 +39,9 @@ import {
   getPermittedMatingGroups,
   getGroupBadgeStyle,
 } from '../utils/breedingHelper';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 interface BreedPreset {
   name: string;
@@ -66,6 +69,8 @@ interface BreedingEstimatorViewProps {
 
 export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ onNavigate, initialTab, initialGoatTag, onBack }) => {
   const {
+    user,
+    farmName,
     goats,
     breeding,
     kidGrowthRecords,
@@ -849,6 +854,95 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     All
                   </button>
                 </div>
+
+                {isOwner && (
+                  <OwnerExportMenu
+                    compact
+                    onExportPDF={async () => {
+                      const list = displayedMatedRecords;
+                      if (list.length === 0) {
+                        showToast('No mating records match current filter.', 'info');
+                        return;
+                      }
+                      const ok = await exportBrandedSectionPDF({
+                        title: 'MATING & BREEDING ROSTER',
+                        subtitle: `${list.length} mating event(s)`,
+                        farmName: user?.farm_name || farmName || 'Lula Farm',
+                        userEmail: user?.email || 'farmlula7@gmail.com',
+                        farmLocation: user?.location || 'Sidindi, Kenya',
+                        farmLogo: user?.logo_url,
+                        filename: 'mating_breeding_roster',
+                        sections: [
+                          {
+                            headers: ['NO', 'DAM TAG', 'DAM GRP', 'BREED', 'SIRE TAG', 'SIRE GRP', 'MATED DATE', 'EXPECTED DELIVERY', 'CONCEPTION STATUS'],
+                            rows: list.map((b, i) => {
+                              const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                              const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+                              return [
+                                i + 1,
+                                b.female_id?.replace(/^#+/, '') || '—',
+                                b.dam_group || dGoat?.group || '—',
+                                dGoat?.breed || b.breed || '—',
+                                b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                b.sire_group || sGoat?.group || '—',
+                                b.mating_date || '—',
+                                b.expected_birth || '—',
+                                b.conception_status || 'Awaiting Ultrasound',
+                              ];
+                            }),
+                            statusColumnIndexes: [8],
+                          },
+                        ],
+                      });
+                      if (ok) showToast(`Exported ${list.length} mating records to PDF.`, 'success');
+                    }}
+                    onExportExcel={async () => {
+                      const list = displayedMatedRecords;
+                      if (list.length === 0) {
+                        showToast('No mating records match current filter.', 'info');
+                        return;
+                      }
+                      const ok = await downloadBrandedExcel({
+                        farmName: user?.farm_name || farmName || 'Lula Farm',
+                        filename: 'mating_breeding_roster',
+                        sheets: [
+                          {
+                            sheetName: 'Mated Roster',
+                            title: 'Mating & Breeding Roster',
+                            subtitle: `Filter: ${matingTableFilter} | Records: ${list.length}`,
+                            columns: [
+                              { header: 'No', width: 7, align: 'center' },
+                              { header: 'Dam Tag', width: 15, align: 'left', bold: true },
+                              { header: 'Dam Grp', width: 10, align: 'center' },
+                              { header: 'Breed', width: 16, align: 'left' },
+                              { header: 'Sire Tag', width: 15, align: 'left', bold: true },
+                              { header: 'Sire Grp', width: 10, align: 'center' },
+                              { header: 'Mated Date', width: 15, align: 'center' },
+                              { header: 'Expected Delivery', width: 18, align: 'center' },
+                              { header: 'Conception Status', width: 20, align: 'center', statusStyled: true },
+                            ],
+                            rows: list.map((b, i) => {
+                              const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                              const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+                              return [
+                                i + 1,
+                                b.female_id?.replace(/^#+/, '') || '—',
+                                b.dam_group || dGoat?.group || '—',
+                                dGoat?.breed || b.breed || '—',
+                                b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                b.sire_group || sGoat?.group || '—',
+                                b.mating_date || '—',
+                                b.expected_birth || '—',
+                                b.conception_status || 'Awaiting Ultrasound',
+                              ];
+                            }),
+                          },
+                        ],
+                      });
+                      if (ok) showToast(`Exported ${list.length} mating records to Excel (.xlsx).`, 'success');
+                    }}
+                  />
+                )}
               </div>
             </div>
 
@@ -1008,11 +1102,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
                             <td className="py-2.5 px-3">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
+                                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
                                   ♀ Grp {b.dam_group || dGoat?.group || '—'}
                                 </span>
                                 <span className="text-stone-400">×</span>
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">
+                                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">
                                   ♂ Grp {b.sire_group || sGoat?.group || '—'}
                                 </span>
                               </div>
@@ -1138,16 +1232,152 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 </button>
               </div>
 
-              {/* Search */}
-              <div className="relative min-w-[160px]">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400" />
-                <input
-                  type="text"
-                  value={pregnancySearchQuery}
-                  onChange={e => setPregnancySearchQuery(e.target.value)}
-                  placeholder="Search tag or breed..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/40 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
-                />
+              {/* Search & Owner Export */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative min-w-[160px]">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400" />
+                  <input
+                    type="text"
+                    value={pregnancySearchQuery}
+                    onChange={e => setPregnancySearchQuery(e.target.value)}
+                    placeholder="Search tag or breed..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/40 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  />
+                </div>
+                {isOwner && (
+                  <OwnerExportMenu
+                    compact
+                    onExportPDF={async () => {
+                      const list = displayedPregnancyRecords;
+                      if (list.length === 0) {
+                        showToast('No pregnancy or kidding records match current filter.', 'info');
+                        return;
+                      }
+                      const isDelivered = pregnancyTabFilter === 'delivered';
+                      const ok = await exportBrandedSectionPDF({
+                        title: isDelivered ? 'DELIVERED KIDDING RECORDS' : 'ACTIVE CONFIRMED PREGNANCIES',
+                        subtitle: `${list.length} record(s)`,
+                        farmName: user?.farm_name || farmName || 'Lula Farm',
+                        userEmail: user?.email || 'farmlula7@gmail.com',
+                        farmLocation: user?.location || 'Sidindi, Kenya',
+                        farmLogo: user?.logo_url,
+                        filename: isDelivered ? 'delivered_kidding_records' : 'active_pregnancies',
+                        sections: [
+                          {
+                            headers: isDelivered
+                              ? ['NO', 'DAM TAG', 'BREED', 'SIRE TAG', 'MATED DATE', 'KIDDING DATE', 'KIDS BORN', 'STATUS']
+                              : ['NO', 'DAM TAG', 'BREED', 'SIRE TAG', 'MATED DATE', 'EXPECTED BIRTH', 'PROGRESS', 'STATUS'],
+                            rows: list.map((b, i) => {
+                              const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                              const gDays = b.gestation_days || 150;
+                              const elapsed = Math.max(
+                                0,
+                                Math.floor((Date.now() - new Date(b.mating_date).getTime()) / 86400000)
+                              );
+                              const pct = Math.min(100, Math.max(0, Math.round((elapsed / gDays) * 100)));
+                              const kidsCount = b.registered_kids?.length || b.kid_tags?.length || b.kids_born || 1;
+                              return isDelivered
+                                ? [
+                                    i + 1,
+                                    b.female_id?.replace(/^#+/, '') || '—',
+                                    dGoat?.breed || b.breed || '—',
+                                    b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                    b.mating_date || '—',
+                                    b.actual_birth_date || b.expected_birth || '—',
+                                    kidsCount,
+                                    'Delivered',
+                                  ]
+                                : [
+                                    i + 1,
+                                    b.female_id?.replace(/^#+/, '') || '—',
+                                    dGoat?.breed || b.breed || '—',
+                                    b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                    b.mating_date || '—',
+                                    b.expected_birth || '—',
+                                    `Day ${elapsed}/${gDays} (${pct}%)`,
+                                    b.status || 'Pregnant',
+                                  ];
+                            }),
+                            statusColumnIndexes: [7],
+                          },
+                        ],
+                      });
+                      if (ok) showToast(`Exported ${list.length} records to PDF.`, 'success');
+                    }}
+                    onExportExcel={async () => {
+                      const list = displayedPregnancyRecords;
+                      if (list.length === 0) {
+                        showToast('No pregnancy or kidding records match current filter.', 'info');
+                        return;
+                      }
+                      const isDelivered = pregnancyTabFilter === 'delivered';
+                      const ok = await downloadBrandedExcel({
+                        farmName: user?.farm_name || farmName || 'Lula Farm',
+                        filename: isDelivered ? 'delivered_kidding_records' : 'active_pregnancies',
+                        sheets: [
+                          {
+                            sheetName: isDelivered ? 'Delivered Records' : 'Active Pregnancies',
+                            title: isDelivered ? 'Delivered Kidding Records' : 'Active Confirmed Pregnancies',
+                            subtitle: `Records: ${list.length}`,
+                            columns: isDelivered
+                              ? [
+                                  { header: 'No', width: 7, align: 'center' },
+                                  { header: 'Dam Tag', width: 15, align: 'left', bold: true },
+                                  { header: 'Breed', width: 16, align: 'left' },
+                                  { header: 'Sire Tag', width: 15, align: 'left' },
+                                  { header: 'Mated Date', width: 15, align: 'center' },
+                                  { header: 'Kidding Date', width: 16, align: 'center' },
+                                  { header: 'Kids Born', width: 12, align: 'center' },
+                                  { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                                ]
+                              : [
+                                  { header: 'No', width: 7, align: 'center' },
+                                  { header: 'Dam Tag', width: 15, align: 'left', bold: true },
+                                  { header: 'Breed', width: 16, align: 'left' },
+                                  { header: 'Sire Tag', width: 15, align: 'left' },
+                                  { header: 'Mated Date', width: 15, align: 'center' },
+                                  { header: 'Expected Birth', width: 16, align: 'center' },
+                                  { header: 'Gestation Progress', width: 20, align: 'center' },
+                                  { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                                ],
+                            rows: list.map((b, i) => {
+                              const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                              const gDays = b.gestation_days || 150;
+                              const elapsed = Math.max(
+                                0,
+                                Math.floor((Date.now() - new Date(b.mating_date).getTime()) / 86400000)
+                              );
+                              const pct = Math.min(100, Math.max(0, Math.round((elapsed / gDays) * 100)));
+                              const kidsCount = b.registered_kids?.length || b.kid_tags?.length || b.kids_born || 1;
+                              return isDelivered
+                                ? [
+                                    i + 1,
+                                    b.female_id?.replace(/^#+/, '') || '—',
+                                    dGoat?.breed || b.breed || '—',
+                                    b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                    b.mating_date || '—',
+                                    b.actual_birth_date || b.expected_birth || '—',
+                                    kidsCount,
+                                    'Delivered',
+                                  ]
+                                : [
+                                    i + 1,
+                                    b.female_id?.replace(/^#+/, '') || '—',
+                                    dGoat?.breed || b.breed || '—',
+                                    b.male_id ? b.male_id.replace(/^#+/, '') : '—',
+                                    b.mating_date || '—',
+                                    b.expected_birth || '—',
+                                    `Day ${elapsed}/${gDays} (${pct}%)`,
+                                    b.status || 'Pregnant',
+                                  ];
+                            }),
+                          },
+                        ],
+                      });
+                      if (ok) showToast(`Exported ${list.length} records to Excel (.xlsx).`, 'success');
+                    }}
+                  />
+                )}
               </div>
             </div>
 
@@ -1567,7 +1797,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                     <div key={idx} className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-sm text-stone-900 dark:text-white">{kid.tag}</span>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold ${
                           kid.gender === 'Male' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                         }`}>
                           {kid.gender === 'Male' ? '♂ Buck' : '♀ Doe'}

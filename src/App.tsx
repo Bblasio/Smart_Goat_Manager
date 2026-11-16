@@ -79,7 +79,13 @@ const MainLayout: React.FC = () => {
   const [modalDefaultType, setModalDefaultType] = useState<RecordType>('goat');
   const [modalPrefillGoatTag, setModalPrefillGoatTag] = useState<string | undefined>(undefined);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [minLaunchTimePassed, setMinLaunchTimePassed] = useState(false);
+  const [minLaunchTimePassed, setMinLaunchTimePassed] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('sgm_user') || localStorage.getItem('sgm_active_staff_user'));
+    } catch {
+      return false;
+    }
+  });
   const [profilePromptDismissed, setProfilePromptDismissed] = useState(false);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -236,11 +242,12 @@ const MainLayout: React.FC = () => {
   );
 
   useEffect(() => {
+    if (minLaunchTimePassed) return;
     const timer = setTimeout(() => {
       setMinLaunchTimePassed(true);
-    }, 1100);
+    }, 250);
     return () => clearTimeout(timer);
-  }, []);
+  }, [minLaunchTimePassed]);
 
   // Role-Based Access Control: ensure Staff stays within their operational views
   useEffect(() => {

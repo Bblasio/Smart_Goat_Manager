@@ -162,12 +162,12 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
             <Wallet className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h4 className="text-base font-bold text-black dark:text-white">
                 Farm Financial Summary & Cash Flow Sparkline
               </h4>
               <span
-                className={`px-2 py-0.5 rounded-full text-xs font-extrabold font-mono ${
+                className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold font-mono ${
                   financialTotals.netMargin >= 0
                     ? 'bg-emerald-600 text-white'
                     : 'bg-rose-600 text-white'

@@ -18,6 +18,9 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 interface ActivityLogsViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
@@ -31,7 +34,9 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
     refreshFromFirebase,
     user,
     workers,
+    activeRole,
   } = useFarm();
+  const isOwner = activeRole === 'Owner';
 
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
@@ -429,15 +434,86 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-stone-850 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors shadow-2xs cursor-pointer"
-            title="Export CSV"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export CSV</span>
-          </button>
+          {isOwner && (
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                const list = filteredActivities;
+                if (list.length === 0) {
+                  showToast('No activity logs match current filters.', 'info');
+                  return;
+                }
+                const ok = await exportBrandedSectionPDF({
+                  title: 'FARM ACTIVITY AUDIT LOGS',
+                  subtitle: `${list.length} logged event(s)`,
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'activity_logs',
+                  kpis: [
+                    { label: 'Total Logs', value: String(activities.length) },
+                    { label: 'Filtered Events', value: String(list.length) },
+                    { label: 'Today Events', value: String(todayCount) },
+                    { label: 'Team Contributors', value: String(distinctUsers.length) },
+                  ],
+                  sections: [
+                    {
+                      headers: ['NO', 'DATE & TIME', 'USER', 'ROLE', 'MODULE', 'ACTION', 'DESCRIPTION'],
+                      rows: list.map((a, i) => [
+                        i + 1,
+                        formatDateTime(a.timestamp),
+                        a.user_name || 'Farm System',
+                        a.user_role || 'Staff',
+                        getModuleName(a),
+                        getActionMeta(a).label,
+                        getDescriptionText(a),
+                      ]),
+                      statusColumnIndexes: [5],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} activity logs to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                const list = filteredActivities;
+                if (list.length === 0) {
+                  showToast('No activity logs match current filters.', 'info');
+                  return;
+                }
+                const ok = await downloadBrandedExcel({
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  filename: 'activity_logs',
+                  sheets: [
+                    {
+                      sheetName: 'Activity Logs',
+                      title: 'Farm Activity Audit Logs',
+                      subtitle: `Events: ${list.length} | Date Filter: ${dateFilter}`,
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Date & Time', width: 20, align: 'left' },
+                        { header: 'User', width: 20, align: 'left', bold: true },
+                        { header: 'Role', width: 12, align: 'center', statusStyled: true },
+                        { header: 'Module', width: 18, align: 'left' },
+                        { header: 'Action', width: 15, align: 'center', statusStyled: true },
+                        { header: 'Description', width: 46, align: 'left' },
+                      ],
+                      rows: list.map((a, i) => [
+                        i + 1,
+                        formatDateTime(a.timestamp),
+                        a.user_name || 'Farm System',
+                        a.user_role || 'Staff',
+                        getModuleName(a),
+                        getActionMeta(a).label,
+                        getDescriptionText(a),
+                      ]),
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} activity logs to Excel (.xlsx).`, 'success');
+              }}
+              onExportCSV={handleExportCSV}
+            />
+          )}
 
           <button
             type="button"

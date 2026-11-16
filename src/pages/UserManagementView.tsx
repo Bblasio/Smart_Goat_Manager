@@ -26,6 +26,9 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { ButtonLoader } from '../components/loaders';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 const ALL_PRIVILEGES = [
   { id: 'tasks', label: 'Daily Tasks', desc: 'Execute daily farm tasks & chores' },
@@ -44,6 +47,7 @@ interface UserManagementViewProps {
 
 export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNavigate }) => {
   const {
+    user,
     farmName,
     workers,
     addWorker,
@@ -318,11 +322,11 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6 animate-in fade-in duration-200">
       {/* Top Header Card */}
       <div className="rounded-2xl p-4 sm:p-5 bg-emerald-50/45 dark:bg-[#131F1A] border border-white dark:border-stone-800 flex items-center justify-between gap-3 shadow-2xs">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[22px] sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             User Management
           </h1>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+          <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
             {farmName || 'Lula Farm'}
           </span>
         </div>
@@ -389,17 +393,96 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
           )}
         </div>
 
-        {isAdmin && (
-          <button
-            type="button"
-            id="btn-add-worker-main"
-            onClick={handleOpenAddStaff}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add User</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {isOwner && (
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                const list = filteredWorkers;
+                if (list.length === 0) {
+                  showToast('No user accounts match current filters.', 'info');
+                  return;
+                }
+                const ok = await exportBrandedSectionPDF({
+                  title: 'USER ACCOUNTS & STAFF ROSTER',
+                  subtitle: `${list.length} staff/vet account(s)`,
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'user_accounts_roster',
+                  sections: [
+                    {
+                      headers: ['NO', 'FULL NAME', 'USERNAME', 'ROLE', 'PHONE', 'EMAIL', 'PERMISSIONS'],
+                      rows: list.map((w, i) => [
+                        i + 1,
+                        w.full_name || '—',
+                        w.username || '—',
+                        w.role || 'Staff',
+                        w.phone || '—',
+                        w.email || '—',
+                        Array.isArray(w.permissions) && w.permissions.length > 0
+                          ? w.permissions.join(', ')
+                          : 'Default',
+                      ]),
+                      statusColumnIndexes: [3],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} staff accounts to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                const list = filteredWorkers;
+                if (list.length === 0) {
+                  showToast('No user accounts match current filters.', 'info');
+                  return;
+                }
+                const ok = await downloadBrandedExcel({
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  filename: 'user_accounts_roster',
+                  sheets: [
+                    {
+                      sheetName: 'Staff Roster',
+                      title: 'User Accounts & Staff Roster',
+                      subtitle: `Accounts: ${list.length} (Credentials excluded for security)`,
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Full Name', width: 24, align: 'left', bold: true },
+                        { header: 'Username', width: 18, align: 'left' },
+                        { header: 'Role', width: 14, align: 'center', statusStyled: true },
+                        { header: 'Phone', width: 16, align: 'left' },
+                        { header: 'Email', width: 26, align: 'left' },
+                        { header: 'Permissions', width: 34, align: 'left' },
+                      ],
+                      rows: list.map((w, i) => [
+                        i + 1,
+                        w.full_name || '—',
+                        w.username || '—',
+                        w.role || 'Staff',
+                        w.phone || '—',
+                        w.email || '—',
+                        Array.isArray(w.permissions) && w.permissions.length > 0
+                          ? w.permissions.join(', ')
+                          : 'Default',
+                      ]),
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} staff accounts to Excel (.xlsx).`, 'success');
+              }}
+            />
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              id="btn-add-worker-main"
+              onClick={handleOpenAddStaff}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add User</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Mobile View (< 768px): Responsive Staff Cards */}
@@ -422,7 +505,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                     </div>
                   </div>
                   <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${
+                    className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-lg text-[9px] sm:text-[11px] font-bold shrink-0 ${
                       role === 'Owner'
                         ? 'bg-[#0e382c] text-white border border-transparent'
                         : role === 'Vet'
@@ -555,7 +638,7 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
                       {/* 5. Role */}
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs ${
+                          className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold shadow-2xs ${
                             role === 'Owner'
                               ? 'bg-[#0e382c] text-white dark:bg-emerald-950/90 dark:text-white border border-transparent dark:border-stone-800'
                               : role === 'Vet'

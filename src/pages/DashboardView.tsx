@@ -1155,8 +1155,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-6 p-6 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs mb-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                <div className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-600 text-white shadow-2xs mb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
                   Farm Records Ready
                 </div>
                 <h3 className="text-lg font-bold text-black dark:text-white">

@@ -884,19 +884,20 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(immediateUser);
         cacheUserProfileLocally(immediateUser, fbUser.uid);
 
-        // Load only cached records strictly belonging to this specific user's UID while RTDB snapshot loads
-        const savedGoats = getInitialSaved('goats', fbUser.uid);
-        const savedBreeding = getInitialSaved('breeding', fbUser.uid);
-        const savedHealth = getInitialSaved('health', fbUser.uid);
-        const savedSales = getInitialSaved('sales', fbUser.uid);
-        const savedExpenses = getInitialSaved('expenses', fbUser.uid);
-        const savedWorkers = getInitialSaved('workers', fbUser.uid);
-        const savedMilk = getInitialSaved('milk', fbUser.uid);
-        const savedFeeds = getInitialSaved('feeds', fbUser.uid);
-        const savedMeds = getInitialSaved('medications', fbUser.uid);
-        const savedKidGrowth = getInitialSaved('kid_growth', fbUser.uid);
-        const savedFodder = getInitialSaved('fodder', fbUser.uid);
-        const savedMortalities = getInitialSaved('mortalities', fbUser.uid);
+        // Load cached records immediately while RTDB listener syncs live updates
+        const canonicalFallback = getInitialFarmDataset();
+        const savedGoats = getInitialSaved('goats', fbUser.uid) ?? canonicalFallback.goats;
+        const savedBreeding = getInitialSaved('breeding', fbUser.uid) ?? canonicalFallback.breeding;
+        const savedHealth = getInitialSaved('health', fbUser.uid) ?? canonicalFallback.health;
+        const savedSales = getInitialSaved('sales', fbUser.uid) ?? canonicalFallback.sales;
+        const savedExpenses = getInitialSaved('expenses', fbUser.uid) ?? canonicalFallback.expenses;
+        const savedWorkers = getInitialSaved('workers', fbUser.uid) ?? canonicalFallback.workers;
+        const savedMilk = getInitialSaved('milk', fbUser.uid) ?? canonicalFallback.milk;
+        const savedFeeds = getInitialSaved('feeds', fbUser.uid) ?? canonicalFallback.feeds;
+        const savedMeds = getInitialSaved('medications', fbUser.uid) ?? canonicalFallback.medications;
+        const savedKidGrowth = getInitialSaved('kid_growth', fbUser.uid) ?? canonicalFallback.kid_growth;
+        const savedFodder = getInitialSaved('fodder', fbUser.uid) ?? canonicalFallback.fodder;
+        const savedMortalities = getInitialSaved('mortalities', fbUser.uid) ?? canonicalFallback.mortalities;
 
         setGoats(savedGoats || []);
         setBreeding(savedBreeding || []);
@@ -911,19 +912,34 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setFodder(savedFodder || []);
         setMortalities(savedMortalities || []);
 
-        // Fetch user profile from RTDB (read-only; never overwrite with blanks if fetch is slow)
+        const hasLocalData = Boolean(
+          (savedGoats && savedGoats.length > 0) ||
+          (savedBreeding && savedBreeding.length > 0) ||
+          (savedHealth && savedHealth.length > 0) ||
+          (savedFeeds && savedFeeds.length > 0) ||
+          (savedSales && savedSales.length > 0) ||
+          (savedExpenses && savedExpenses.length > 0) ||
+          (savedMilk && savedMilk.length > 0) ||
+          (savedMeds && savedMeds.length > 0) ||
+          (savedFodder && savedFodder.length > 0) ||
+          (savedMortalities && savedMortalities.length > 0)
+        );
+        if (hasLocalData) {
+          setRecordsLoaded(true);
+        }
+
+        // Fetch user profile from RTDB in parallel
         try {
-          const profileRef = ref(rtdb, `users/${fbUser.uid}/user_profile`);
-          const profileSnap = await withTimeout(get(profileRef), 3500, null);
+          const [userProfRes, altProfRes] = await Promise.allSettled([
+            withTimeout(get(ref(rtdb, `users/${fbUser.uid}/user_profile`)), 2000, null as any),
+            withTimeout(get(ref(rtdb, `users/${fbUser.uid}/profile`)), 2000, null as any),
+          ]);
 
+          const profileSnap = userProfRes.status === 'fulfilled' ? userProfRes.value : null;
+          const altSnap = altProfRes.status === 'fulfilled' ? altProfRes.value : null;
           let val = profileSnap && profileSnap.exists() ? profileSnap.val() : null;
-
-          if (!val) {
-            // Check fallback path users/{uid}/profile
-            const altSnap = await withTimeout(get(ref(rtdb, `users/${fbUser.uid}/profile`)), 2000, null);
-            if (altSnap && altSnap.exists()) {
-              val = altSnap.val();
-            }
+          if (!val && altSnap && altSnap.exists()) {
+            val = altSnap.val();
           }
 
           if (val) {
@@ -1007,22 +1023,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setRecordsLoaded(true);
           }
 
-          const initFetch = async () => {
+          const ensureAnon = async () => {
             try {
               if (!auth.currentUser) {
-                await signInAnonymously(auth).catch(() => {});
-              }
-              const snap = await withTimeout(get(ref(rtdb)), 3500, null as any);
-              if (snap && snap.exists() && snap.val()) {
-                applyDatabaseSnapshot(snap.val(), effectiveUid);
+                await withTimeout(signInAnonymously(auth), 2000, null as any).catch(() => {});
               }
             } catch (err) {
-              console.warn('Initial RTDB restore notice:', err);
-            } finally {
-              setRecordsLoaded(true);
+              console.warn('Initial RTDB auth notice:', err);
             }
           };
-          initFetch();
+          ensureAnon();
         } else {
           setFirebaseUser(null);
           setUser(null);
@@ -2564,10 +2574,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const userRootRef = ref(rtdb, `users/${uid}`);
 
     let userUnsub: (() => void) | null = null;
+    const safetyTimer = setTimeout(() => {
+      setRecordsLoaded(true);
+    }, 2500);
 
     const unsubscribeRoot = onValue(
       rootRef,
       snapshot => {
+        clearTimeout(safetyTimer);
         setSyncStatus('connected');
         setIsFirebaseActive(true);
         setSyncError(null);
@@ -2579,6 +2593,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       },
       error => {
+        clearTimeout(safetyTimer);
         console.warn('Realtime Database root listener notice:', error.message);
         if (firebaseUser?.uid) {
           userUnsub = onValue(
@@ -2598,6 +2613,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 
     return () => {
+      clearTimeout(safetyTimer);
       unsubscribeRoot();
       if (userUnsub) userUnsub();
     };
@@ -2606,12 +2622,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // AUTH ACTIONS
   const login = async (email: string, password?: string, farmName?: string): Promise<{ success: boolean; error?: string }> => {
     if (!email || !email.trim() || !password) {
-      await recordAuthActivity({
+      void recordAuthActivity({
         action: 'Failed login',
         userName: email?.trim() || 'Unknown User',
         userRole: 'Unknown',
         actionType: 'reported',
-      });
+      }).catch(() => {});
       return {
         success: false,
         error: 'Invalid login details: Email/username and password are required.',
@@ -2621,8 +2637,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanInput = email.trim();
     const cleanEmail = cleanInput.toLowerCase();
     const cleanPassword = password.trim();
-    // Trigger primary loading skeleton upon login while fetching backend data
-    setRecordsLoaded(false);
     const cleanKey = cleanEmail.replace(/[^a-z0-9_-]/g, '_');
 
     const isAdminIdentifier = (
@@ -2634,7 +2648,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 
     // 1. ADMIN / OWNER AUTHENTICATION VIA FIREBASE AUTH
-    // Must authenticate strictly against Firebase Auth. No hardcoded passwords, no length bypass.
     if (isAdminIdentifier) {
       const adminAuthEmail = (cleanEmail === 'admin' || cleanEmail === 'owner')
         ? 'ochiengblasio@gmail.com'
@@ -2651,10 +2664,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {}
 
       try {
-        setAuthLoading(true);
         const userCredential = await withTimeout(
           signInWithEmailAndPassword(auth, adminAuthEmail, cleanPassword),
-          10000,
+          8000,
           null as any
         );
 
@@ -2663,19 +2675,50 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const fbUser = userCredential.user;
-        setFirebaseUser(fbUser);
-        setActiveRole('Owner');
-        setActiveStaffUser(null);
-        setIsDemoMode(false);
-        safeSetItem('sgm_is_demo', 'false');
-        safeSetItem('sgm_active_role', 'Owner');
-        safeRemoveItem('sgm_active_staff_user');
-        safeSetItem('sgm_owner_last_login', new Date().toISOString());
-
         const effectiveOwnerUid = fbUser.uid || 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
         safeSetItem('sgm_primary_farm_uid', effectiveOwnerUid);
 
-        // Retrieve existing admin profile or build canonical
+        const canonicalFallback = getInitialFarmDataset();
+        const localGoats = getInitialSaved('goats', effectiveOwnerUid) ?? canonicalFallback.goats;
+        const localBreeding = getInitialSaved('breeding', effectiveOwnerUid) ?? canonicalFallback.breeding;
+        const localHealth = getInitialSaved('health', effectiveOwnerUid) ?? canonicalFallback.health;
+        const localMilk = getInitialSaved('milk', effectiveOwnerUid) ?? canonicalFallback.milk;
+        const localSales = getInitialSaved('sales', effectiveOwnerUid) ?? canonicalFallback.sales;
+        const localExpenses = getInitialSaved('expenses', effectiveOwnerUid) ?? canonicalFallback.expenses;
+        const localFeeds = getInitialSaved('feeds', effectiveOwnerUid) ?? canonicalFallback.feeds;
+        const localMeds = getInitialSaved('medications', effectiveOwnerUid) ?? canonicalFallback.medications;
+        const localFodder = getInitialSaved('fodder', effectiveOwnerUid) ?? canonicalFallback.fodder;
+        const localMortalities = getInitialSaved('mortalities', effectiveOwnerUid) ?? canonicalFallback.mortalities;
+        const localWorkers = getInitialSaved('workers', effectiveOwnerUid) ?? canonicalFallback.workers;
+        const localKids = getInitialSaved('kid_growth', effectiveOwnerUid) ?? canonicalFallback.kid_growth;
+
+        setGoats(localGoats || []);
+        setBreeding(localBreeding || []);
+        setHealth(localHealth || []);
+        setMilk(localMilk || []);
+        setSales(localSales || []);
+        setExpenses(localExpenses || []);
+        setFeeds(localFeeds || []);
+        setMedications(localMeds || []);
+        setFodder(localFodder || []);
+        setMortalities(localMortalities || []);
+        setWorkers(localWorkers || []);
+        setKidGrowthRecords(localKids ? sanitizeKidRecords(localKids) : []);
+
+        const hasLocalData = Boolean(
+          (localGoats && localGoats.length > 0) ||
+          (localBreeding && localBreeding.length > 0) ||
+          (localHealth && localHealth.length > 0) ||
+          (localFeeds && localFeeds.length > 0) ||
+          (localSales && localSales.length > 0) ||
+          (localExpenses && localExpenses.length > 0) ||
+          (localMilk && localMilk.length > 0) ||
+          (localMeds && localMeds.length > 0) ||
+          (localFodder && localFodder.length > 0) ||
+          (localMortalities && localMortalities.length > 0)
+        );
+        setRecordsLoaded(hasLocalData);
+
         let cachedProfile: Partial<FarmUser> = cachedOwnerProfile;
         try {
           const cached =
@@ -2707,65 +2750,40 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           created_at: cachedProfile.created_at || new Date().toISOString(),
         };
 
+        setFirebaseUser(fbUser);
+        setActiveRole('Owner');
+        setActiveStaffUser(null);
+        setIsDemoMode(false);
+        safeSetItem('sgm_is_demo', 'false');
+        safeSetItem('sgm_active_role', 'Owner');
+        safeRemoveItem('sgm_active_staff_user');
+        safeSetItem('sgm_owner_last_login', new Date().toISOString());
         setUser(adminProfile);
         cacheUserProfileLocally(adminProfile, effectiveOwnerUid);
+        setAuthLoading(false);
 
-        // Pre-hydrate from local cache immediately so state is not empty
-        const localGoats = getInitialSaved('goats', effectiveOwnerUid);
-        if (localGoats && localGoats.length > 0) setGoats(localGoats);
-        const localBreeding = getInitialSaved('breeding', effectiveOwnerUid);
-        if (localBreeding && localBreeding.length > 0) setBreeding(localBreeding);
-        const localHealth = getInitialSaved('health', effectiveOwnerUid);
-        if (localHealth && localHealth.length > 0) setHealth(localHealth);
-        const localMilk = getInitialSaved('milk', effectiveOwnerUid);
-        if (localMilk && localMilk.length > 0) setMilk(localMilk);
-        const localSales = getInitialSaved('sales', effectiveOwnerUid);
-        if (localSales && localSales.length > 0) setSales(localSales);
-        const localExpenses = getInitialSaved('expenses', effectiveOwnerUid);
-        if (localExpenses && localExpenses.length > 0) setExpenses(localExpenses);
-        const localFeeds = getInitialSaved('feeds', effectiveOwnerUid);
-        if (localFeeds && localFeeds.length > 0) setFeeds(localFeeds);
-        const localMeds = getInitialSaved('medications', effectiveOwnerUid);
-        if (localMeds && localMeds.length > 0) setMedications(localMeds);
-        const localFodder = getInitialSaved('fodder', effectiveOwnerUid);
-        if (localFodder && localFodder.length > 0) setFodder(localFodder);
-        const localMortalities = getInitialSaved('mortalities', effectiveOwnerUid);
-        if (localMortalities && localMortalities.length > 0) setMortalities(localMortalities);
-
-        // Fetch live database snapshot from RTDB with a fast 3.5s timeout before concluding login
-        try {
-          const rootSnap = await withTimeout(get(ref(rtdb)), 3500, null as any);
-          if (rootSnap && rootSnap.exists() && rootSnap.val()) {
-            applyDatabaseSnapshot(rootSnap.val(), effectiveOwnerUid);
-          }
-        } catch (fetchErr) {
-          console.warn('Owner RTDB fetch notice:', fetchErr);
-        }
-
-        await recordAuthActivity({
+        void recordAuthActivity({
           action: 'Successful login',
           userId: effectiveOwnerUid,
           userName: adminProfile.owner_name || 'Blasio Odhiambo',
           userRole: 'Owner',
           userLocation: adminProfile.location,
           actionType: 'completed',
-        });
+        }).catch(() => {});
 
-        setRecordsLoaded(true);
-        setAuthLoading(false);
         return { success: true };
       } catch (authErr: any) {
         setAuthLoading(false);
         console.warn('Firebase Auth admin verification failed:', authErr);
         const code = authErr?.code || '';
-        await recordAuthActivity({
+        void recordAuthActivity({
           action: 'Failed login',
           userId: 'owner',
           userName: cachedOwnerProfile.owner_name || adminAuthEmail,
           userRole: 'Owner',
           userLocation: cachedOwnerProfile.location,
           actionType: 'reported',
-        });
+        }).catch(() => {});
 
         if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
           return {
@@ -2792,8 +2810,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // 2. STAFF & MANAGER AUTHENTICATION VIA REALTIME DATABASE
-    // Details (username, email, role, password, assigned place/location) are stored in RTDB
+    // 2. STAFF & VET AUTHENTICATION VIA REALTIME DATABASE (PARALLEL LOOKUP)
     let localDeletedList: string[] = [];
     try {
       localDeletedList = JSON.parse(localStorage.getItem('sgm_deleted_staff_ids') || '[]');
@@ -2804,76 +2821,70 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? [cleanEmail]
       : [cleanEmail, `${cleanEmail}@farm.com`];
 
-    // A. Direct check in staff_accounts/${cleanKey}
+    const findWorkerInSnapshot = (snap: any): WorkerRecord | null => {
+      if (!snap || !snap.exists() || !snap.val()) return null;
+      const rawVal = snap.val();
+      const remoteWorkers: WorkerRecord[] = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+      return (
+        remoteWorkers.find((w: any) => {
+          if (!w || w.deleted) return false;
+          const wEmail = (w.email || '').trim().toLowerCase();
+          const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
+          const wId = (w.id || '').trim().toLowerCase();
+          return candidateEmails.some(cand => wUsername === cand || wEmail === cand || wId === cand);
+        }) || null
+      );
+    };
+
     try {
-      const staffAccountSnap = await withTimeout(get(ref(rtdb, `staff_accounts/${cleanKey}`)), 2500, null as any);
+      const [staffAccRes, farmWorkersRes, workersRes, recWorkersRes] = await Promise.allSettled([
+        withTimeout(get(ref(rtdb, `staff_accounts/${cleanKey}`)), 2500, null as any),
+        withTimeout(get(ref(rtdb, 'farm_workers')), 2500, null as any),
+        withTimeout(get(ref(rtdb, 'workers')), 2500, null as any),
+        withTimeout(get(ref(rtdb, 'records/workers')), 2500, null as any),
+      ]);
+
+      const staffAccountSnap = staffAccRes.status === 'fulfilled' ? staffAccRes.value : null;
       if (staffAccountSnap && staffAccountSnap.exists() && staffAccountSnap.val()) {
         const val = staffAccountSnap.val();
         if (!val.deleted) {
           matchedWorker = val;
         }
       }
-    } catch (err) {
-      console.warn('staff_accounts check notice:', err);
-    }
 
-    // B. Search workers in RTDB by exact username or email
-    if (!matchedWorker) {
-      try {
-        let rtdbSnap = await withTimeout(get(ref(rtdb, 'farm_workers')), 3500, null as any);
-        if (!rtdbSnap || !rtdbSnap.exists()) {
-          rtdbSnap = await withTimeout(get(ref(rtdb, 'workers')), 2500, null as any);
-        }
-        if (!rtdbSnap || !rtdbSnap.exists()) {
-          rtdbSnap = await withTimeout(get(ref(rtdb, 'records/workers')), 2500, null as any);
-        }
-        if (rtdbSnap && rtdbSnap.exists() && rtdbSnap.val()) {
-          const rawVal = rtdbSnap.val();
-          const remoteWorkers: WorkerRecord[] = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
-          matchedWorker = remoteWorkers.find((w: any) => {
-            if (!w || w.deleted) return false;
-            const wEmail = (w.email || '').trim().toLowerCase();
-            const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
-            const wId = (w.id || '').trim().toLowerCase();
-            // Strictly match username, email or ID — DO NOT loosely match full name!
-            return candidateEmails.some(cand =>
-              wUsername === cand ||
-              wEmail === cand ||
-              wId === cand
-            );
-          }) || null;
-        }
-      } catch (err) {
-        console.warn('Realtime database worker check notice:', err);
+      if (!matchedWorker && farmWorkersRes.status === 'fulfilled') {
+        matchedWorker = findWorkerInSnapshot(farmWorkersRes.value);
       }
+      if (!matchedWorker && workersRes.status === 'fulfilled') {
+        matchedWorker = findWorkerInSnapshot(workersRes.value);
+      }
+      if (!matchedWorker && recWorkersRes.status === 'fulfilled') {
+        matchedWorker = findWorkerInSnapshot(recWorkersRes.value);
+      }
+    } catch (err) {
+      console.warn('Realtime database worker lookup notice:', err);
     }
 
-    // C. Synced state lookup if RTDB read was throttled
     if (!matchedWorker && workers && workers.length > 0) {
       const foundInState = workers.find((w: WorkerRecord) => {
         if (!w || (w as any).deleted) return false;
         const wEmail = (w.email || '').trim().toLowerCase();
         const wUsername = (w.username || (w.email ? w.email.split('@')[0] : '')).trim().toLowerCase();
         const wId = (w.id || '').trim().toLowerCase();
-        return candidateEmails.some(cand =>
-          wUsername === cand ||
-          wEmail === cand ||
-          wId === cand
-        );
+        return candidateEmails.some(cand => wUsername === cand || wEmail === cand || wId === cand);
       });
       if (foundInState && !localDeletedList.includes(foundInState.id.toLowerCase())) {
         matchedWorker = foundInState;
       }
     }
 
-    // D. If not registered in the Realtime Database, reject!
     if (!matchedWorker) {
-      await recordAuthActivity({
+      void recordAuthActivity({
         action: 'Failed login',
         userName: cleanInput,
         userRole: 'Unknown',
         actionType: 'reported',
-      });
+      }).catch(() => {});
       return {
         success: false,
         error: 'Invalid login details: Account not found. Only registered users added by the administrator in database can log in.',
@@ -2883,34 +2894,63 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const matchedRole: UserRole = (matchedWorker.role as string) === 'Manager' ? 'Vet' : (matchedWorker.role || 'Staff');
     const matchedName = matchedWorker.full_name || matchedWorker.username || cleanInput;
 
-    // Verify account is not deleted
     const mId = (matchedWorker.id || '').toLowerCase();
     if (mId && localDeletedList.includes(mId)) {
-      await recordAuthActivity({
+      void recordAuthActivity({
         action: 'Failed login',
         userId: matchedWorker.id,
         userName: matchedName,
         userRole: matchedRole,
         userLocation: matchedWorker.location,
         actionType: 'reported',
-      });
+      }).catch(() => {});
       return {
         success: false,
         error: 'This account has been deleted by the farm administrator. You can no longer log in.',
       };
     }
 
+    const assignedPassword = (matchedWorker.password || '').trim();
+    if (!assignedPassword) {
+      void recordAuthActivity({
+        action: 'Failed login',
+        userId: matchedWorker.id,
+        userName: matchedName,
+        userRole: matchedRole,
+        userLocation: matchedWorker.location,
+        actionType: 'reported',
+      }).catch(() => {});
+      return {
+        success: false,
+        error: 'This account has no password configured. Please contact the farm administrator.',
+      };
+    }
+    if (cleanPassword !== assignedPassword) {
+      void recordAuthActivity({
+        action: 'Failed login',
+        userId: matchedWorker.id,
+        userName: matchedName,
+        userRole: matchedRole,
+        userLocation: matchedWorker.location,
+        actionType: 'reported',
+      }).catch(() => {});
+      return {
+        success: false,
+        error: 'Invalid password provided for this account.',
+      };
+    }
+
     try {
-      const idDelSnap = await withTimeout(get(ref(rtdb, `deleted_staff/${matchedWorker.id}`)), 2000, null as any);
+      const idDelSnap = await withTimeout(get(ref(rtdb, `deleted_staff/${matchedWorker.id}`)), 1500, null as any);
       if (idDelSnap && idDelSnap.exists()) {
-        await recordAuthActivity({
+        void recordAuthActivity({
           action: 'Failed login',
           userId: matchedWorker.id,
           userName: matchedName,
           userRole: matchedRole,
           userLocation: matchedWorker.location,
           actionType: 'reported',
-        });
+        }).catch(() => {});
         return {
           success: false,
           error: 'This account has been deleted by the farm administrator. You can no longer log in.',
@@ -2918,47 +2958,58 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch {}
 
-    // Verify password strictly against assigned password in database
-    const assignedPassword = (matchedWorker.password || '').trim();
-    if (!assignedPassword) {
-      await recordAuthActivity({
-        action: 'Failed login',
-        userId: matchedWorker.id,
-        userName: matchedName,
-        userRole: matchedRole,
-        userLocation: matchedWorker.location,
-        actionType: 'reported',
-      });
-      return {
-        success: false,
-        error: 'This account has no password configured. Please contact the farm administrator.',
-      };
-    }
-    if (cleanPassword !== assignedPassword) {
-      await recordAuthActivity({
-        action: 'Failed login',
-        userId: matchedWorker.id,
-        userName: matchedName,
-        userRole: matchedRole,
-        userLocation: matchedWorker.location,
-        actionType: 'reported',
-      });
-      return {
-        success: false,
-        error: 'Invalid password provided for this account.',
-      };
-    }
-
-    // Authenticate with Firebase anonymously if not signed in, ensuring RTDB read/write access
     if (!auth.currentUser) {
       try {
-        await signInAnonymously(auth);
+        await withTimeout(signInAnonymously(auth), 2000, null as any);
       } catch (anonErr) {
         console.warn('Anonymous staff auth notice:', anonErr);
       }
     }
 
-    // Assign specific system role from database record ('Vet' or 'Staff')
+    const effectiveWorkerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
+    safeSetItem('sgm_primary_farm_uid', effectiveWorkerUid);
+
+    const canonicalFallback = getInitialFarmDataset();
+    const localGoats = getInitialSaved('goats', effectiveWorkerUid) ?? canonicalFallback.goats;
+    const localBreeding = getInitialSaved('breeding', effectiveWorkerUid) ?? canonicalFallback.breeding;
+    const localHealth = getInitialSaved('health', effectiveWorkerUid) ?? canonicalFallback.health;
+    const localMilk = getInitialSaved('milk', effectiveWorkerUid) ?? canonicalFallback.milk;
+    const localSales = getInitialSaved('sales', effectiveWorkerUid) ?? canonicalFallback.sales;
+    const localExpenses = getInitialSaved('expenses', effectiveWorkerUid) ?? canonicalFallback.expenses;
+    const localFeeds = getInitialSaved('feeds', effectiveWorkerUid) ?? canonicalFallback.feeds;
+    const localMeds = getInitialSaved('medications', effectiveWorkerUid) ?? canonicalFallback.medications;
+    const localFodder = getInitialSaved('fodder', effectiveWorkerUid) ?? canonicalFallback.fodder;
+    const localMortalities = getInitialSaved('mortalities', effectiveWorkerUid) ?? canonicalFallback.mortalities;
+    const localWorkers = getInitialSaved('workers', effectiveWorkerUid) ?? canonicalFallback.workers;
+    const localKids = getInitialSaved('kid_growth', effectiveWorkerUid) ?? canonicalFallback.kid_growth;
+
+    setGoats(localGoats || []);
+    setBreeding(localBreeding || []);
+    setHealth(localHealth || []);
+    setMilk(localMilk || []);
+    setSales(localSales || []);
+    setExpenses(localExpenses || []);
+    setFeeds(localFeeds || []);
+    setMedications(localMeds || []);
+    setFodder(localFodder || []);
+    setMortalities(localMortalities || []);
+    setWorkers(localWorkers || []);
+    setKidGrowthRecords(localKids ? sanitizeKidRecords(localKids) : []);
+
+    const hasLocalData = Boolean(
+      (localGoats && localGoats.length > 0) ||
+      (localBreeding && localBreeding.length > 0) ||
+      (localHealth && localHealth.length > 0) ||
+      (localFeeds && localFeeds.length > 0) ||
+      (localSales && localSales.length > 0) ||
+      (localExpenses && localExpenses.length > 0) ||
+      (localMilk && localMilk.length > 0) ||
+      (localMeds && localMeds.length > 0) ||
+      (localFodder && localFodder.length > 0) ||
+      (localMortalities && localMortalities.length > 0)
+    );
+    setRecordsLoaded(hasLocalData);
+
     const assignedRole: UserRole = matchedRole;
     setActiveRole(assignedRole);
     setActiveStaffUser(assignedRole === 'Owner' ? null : matchedWorker);
@@ -2971,7 +3022,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeRemoveItem('sgm_active_staff_user');
     }
 
-    // Update last_login timestamp and online status in RTDB
     const loginTimestamp = new Date().toISOString();
     matchedWorker.last_login = loginTimestamp;
     matchedWorker.is_online = true;
@@ -3000,36 +3050,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setUser(authenticatedFarmUser);
     cacheUserProfileLocally(authenticatedFarmUser, matchedWorker.id);
+    setAuthLoading(false);
 
-    const effectiveWorkerUid = 'tqKas7ZbvKTnE0FEiGAV0IXXxv63';
-    safeSetItem('sgm_primary_farm_uid', effectiveWorkerUid);
-
-    // Pre-populate cache for worker login
-    const localGoats = getInitialSaved('goats', effectiveWorkerUid);
-    if (localGoats && localGoats.length > 0) setGoats(localGoats);
-    const localFeeds = getInitialSaved('feeds', effectiveWorkerUid);
-    if (localFeeds && localFeeds.length > 0) setFeeds(localFeeds);
-
-    try {
-      const rootSnap = await withTimeout(get(ref(rtdb)), 3500, null as any);
-      if (rootSnap && rootSnap.exists() && rootSnap.val()) {
-        applyDatabaseSnapshot(rootSnap.val(), effectiveWorkerUid);
-      }
-    } catch (fetchErr) {
-      console.warn('Worker RTDB fetch notice:', fetchErr);
-    }
-
-    await recordAuthActivity({
+    void recordAuthActivity({
       action: 'Successful login',
       userId: matchedWorker.id,
       userName: matchedName,
       userRole: assignedRole,
       userLocation: matchedWorker.location,
       actionType: 'completed',
-    });
+    }).catch(() => {});
 
-    setRecordsLoaded(true);
-    setAuthLoading(false);
     return { success: true };
   };
 

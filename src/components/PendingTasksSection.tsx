@@ -345,17 +345,17 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 <h3 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                   Pending Tasks & Health Schedules
                 </h3>
                 {overdueCount > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 animate-pulse">
-                    <AlertTriangle className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                    <AlertTriangle className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                     {overdueCount} Overdue
                   </span>
                 )}
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
+                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                   {totalPending} Pending
                 </span>
               </div>
@@ -420,7 +420,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           }`}
         >
           <span>All Pending Tasks</span>
-          <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+          <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
             activeCategory === 'all' ? 'bg-emerald-800 text-white' : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
           }`}>
             {totalPending}
@@ -440,7 +440,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <Syringe className="w-3.5 h-3.5" />
           <span>Vaccinations</span>
           {vacCount > 0 && (
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
               activeCategory === 'vaccination' ? 'bg-[#085041] text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {vacCount}
@@ -461,7 +461,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <Pill className="w-3.5 h-3.5" />
           <span>Deworming</span>
           {dewormCount > 0 && (
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
               activeCategory === 'deworming' ? 'bg-amber-800 text-white' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
             }`}>
               {dewormCount}
@@ -482,7 +482,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           <Scissors className="w-3.5 h-3.5" />
           <span>Hoof Trimming</span>
           {hoofCount > 0 && (
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
               activeCategory === 'hoof' ? 'bg-teal-800 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {hoofCount}
@@ -503,7 +503,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           >
             <Stethoscope className="w-3.5 h-3.5" />
             <span>Clinical Follow-Up</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
               activeCategory === 'clinical' ? 'bg-rose-800 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
             }`}>
               {clinicalCount}
@@ -524,7 +524,7 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
           >
             <Activity className="w-3.5 h-3.5" />
             <span>Gestation & Kidding</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+            <span className={`px-1 sm:px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] ${
               activeCategory === 'breeding' ? 'bg-[#085041] text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
             }`}>
               {breedingCount}
@@ -613,33 +613,33 @@ export const PendingTasksSection: React.FC<PendingTasksSectionProps> = ({
                         </h4>
 
                         {/* Category tag */}
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                           {categoryLabel}
                         </span>
 
                         {/* Urgency status badge */}
                         {task.urgency === 'overdue' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                             🔴 Overdue by {Math.abs(task.days_remaining)}d
                           </span>
                         )}
                         {task.urgency === 'due_today' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                             🟡 Due Today
                           </span>
                         )}
                         {task.urgency === 'upcoming' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
+                          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
                             📅 Due in {task.days_remaining}d ({task.due_date})
                           </span>
                         )}
                         {task.urgency === 'routine' && !isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
+                          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
                             🕒 Due: {task.due_date}
                           </span>
                         )}
                         {isDone && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-stone-200 dark:bg-stone-800 text-black dark:text-white">
+                          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-stone-200 dark:bg-stone-800 text-black dark:text-white">
                             ✅ Completed Today
                           </span>
                         )}

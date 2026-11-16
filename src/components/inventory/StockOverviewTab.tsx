@@ -25,6 +25,11 @@ import {
   MedicationRecord,
 } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
+import { useFarm } from '../../context/FarmContext';
+import { useToast } from '../../context/ToastContext';
+import { exportBrandedSectionPDF } from '../../utils/pdfExport';
+import { downloadBrandedExcel } from '../../utils/excelExport';
+import { OwnerExportMenu } from '../OwnerExportMenu';
 
 interface StockOverviewTabProps {
   feeds: FeedRecord[];
@@ -49,7 +54,9 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
   isOwnerOrManager,
   onOpenRestockModal,
 }) => {
-  const { formatCurrency } = useUnits();
+  const { currency, formatCurrency } = useUnits();
+  const { user, farmName } = useFarm();
+  const { showToast } = useToast();
 
   // First photo helpers for category hero showcase
   const firstFeedPhoto = feeds.find(f => Boolean(f.photo_url || f.image_url))?.photo_url || feeds.find(f => Boolean(f.photo_url || f.image_url))?.image_url;
@@ -162,15 +169,287 @@ export const StockOverviewTab: React.FC<StockOverviewTabProps> = ({
               Select any inventory category below to manage specific items, batches, and records.
             </p>
           </div>
-          <button
-            type="button"
-            id="btn-overview-add-item"
-            onClick={() => onOpenAddModal()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Add Item / Batch</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <OwnerExportMenu
+              compact
+              onExportPDF={async () => {
+                if (totalStockItemsCount === 0) {
+                  showToast('No inventory items available to export.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const ok = await exportBrandedSectionPDF({
+                  title: 'INVENTORY STOCK OVERVIEW',
+                  subtitle: `${totalStockItemsCount} items across 5 modules`,
+                  orientation: 'landscape',
+                  farmName: resolvedFarmName,
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'inventory_stock_overview',
+                  kpis: [
+                    { label: 'Total Stock Items', value: String(totalStockItemsCount) },
+                    { label: 'Low-Stock Alerts', value: String(totalLowStockCount) },
+                    { label: 'Total Stock Value', value: formatCurrency(totalStockValue) },
+                    { label: 'Machinery & Tools', value: String(machinery.length) },
+                  ],
+                  sections: [
+                    {
+                      sectionTitle: 'FEEDS & SUPPLEMENTS',
+                      headers: ['NO', 'FEED NAME', 'CATEGORY', 'QTY', 'MIN THRESHOLD', 'STATUS', `TOTAL VALUE (${currency})`],
+                      rows: feeds.map((f, idx) => [
+                        idx + 1,
+                        f.name,
+                        f.category,
+                        `${f.quantity} ${f.unit}`,
+                        `${f.min_threshold} ${f.unit}`,
+                        f.quantity <= f.min_threshold ? 'Low Stock' : 'In Stock',
+                        (Number(f.quantity) * Number(f.cost_per_unit || 0)).toLocaleString(),
+                      ]),
+                      statusColumnIndexes: [5],
+                      rightAlignColumnIndexes: [6],
+                      totalsRow: [
+                        { content: 'FEEDS SUBTOTAL', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `${currency} ${feedsValue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                    {
+                      sectionTitle: 'MACHINERY & EQUIPMENT',
+                      headers: ['NO', 'EQUIPMENT NAME', 'CATEGORY', 'SERIAL / MODEL', 'QTY', 'STATUS', `COST (${currency})`],
+                      rows: machinery.map((m, idx) => [
+                        idx + 1,
+                        m.name,
+                        m.category,
+                        m.model_or_serial || '—',
+                        m.quantity,
+                        m.status,
+                        Number(m.purchase_cost || 0).toLocaleString(),
+                      ]),
+                      statusColumnIndexes: [5],
+                      rightAlignColumnIndexes: [4, 6],
+                      totalsRow: [
+                        { content: 'MACHINERY SUBTOTAL', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `${currency} ${machineryValue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                    {
+                      sectionTitle: 'FARM INPUTS',
+                      headers: ['NO', 'INPUT NAME', 'CATEGORY', 'QTY', 'MIN THRESHOLD', 'SUPPLIER', `TOTAL VALUE (${currency})`],
+                      rows: farmInputs.map((i, idx) => [
+                        idx + 1,
+                        i.name,
+                        i.category,
+                        `${i.quantity} ${i.unit}`,
+                        `${i.min_threshold} ${i.unit}`,
+                        i.supplier || '—',
+                        (Number(i.quantity) * Number(i.cost_per_unit || 0)).toLocaleString(),
+                      ]),
+                      rightAlignColumnIndexes: [6],
+                      totalsRow: [
+                        { content: 'FARM INPUTS SUBTOTAL', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `${currency} ${inputsValue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                    {
+                      sectionTitle: 'FODDER & FORAGE',
+                      headers: ['NO', 'FORAGE NAME', 'TYPE', 'AVAILABLE QTY', 'GROWTH STAGE', 'STORAGE', `TOTAL VALUE (${currency})`],
+                      rows: fodder.map((fd, idx) => [
+                        idx + 1,
+                        fd.name,
+                        fd.fodder_type,
+                        `${fd.quantity} ${fd.unit}`,
+                        fd.growth_stage || '—',
+                        fd.storage_location || '—',
+                        (Number(fd.quantity) * Number(fd.cost_per_unit || 0)).toLocaleString(),
+                      ]),
+                      rightAlignColumnIndexes: [6],
+                      totalsRow: [
+                        { content: 'FODDER SUBTOTAL', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `${currency} ${fodderValue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                    {
+                      sectionTitle: 'MEDICATIONS & VACCINES',
+                      headers: ['NO', 'MEDICATION', 'CATEGORY', 'STOCK QTY', 'EXPIRY DATE', 'STATUS', `TOTAL VALUE (${currency})`],
+                      rows: medications.map((med, idx) => [
+                        idx + 1,
+                        med.name,
+                        med.category,
+                        `${med.quantity} ${med.unit}`,
+                        med.expiry_date || '—',
+                        med.quantity <= med.min_threshold ? 'Low Stock' : 'In Stock',
+                        (Number(med.quantity) * Number(med.cost_per_unit || 0)).toLocaleString(),
+                      ]),
+                      statusColumnIndexes: [5],
+                      rightAlignColumnIndexes: [6],
+                      totalsRow: [
+                        { content: 'MEDICATIONS SUBTOTAL', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `${currency} ${medsValue.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                  ],
+                });
+                if (ok) showToast('Exported Inventory Overview to PDF.', 'success');
+              }}
+              onExportExcel={async () => {
+                if (totalStockItemsCount === 0) {
+                  showToast('No inventory items available to export.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const ok = await downloadBrandedExcel({
+                  farmName: resolvedFarmName,
+                  filename: 'inventory_stock_overview',
+                  sheets: [
+                    {
+                      sheetName: 'Feeds & Supplements',
+                      title: 'Inventory Overview — Feeds & Supplements',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Feed Name', width: 26, align: 'left', bold: true },
+                        { header: 'Category', width: 18, align: 'left' },
+                        { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                        { header: 'Unit', width: 10, align: 'center' },
+                        { header: 'Min Threshold', width: 14, align: 'right' },
+                        { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                        { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                      ],
+                      rows: feeds.map((f, idx) => [
+                        idx + 1,
+                        f.name,
+                        f.category,
+                        Number(f.quantity) || 0,
+                        f.unit,
+                        Number(f.min_threshold) || 0,
+                        f.quantity <= f.min_threshold ? 'Low Stock' : 'In Stock',
+                        Number(f.quantity) * Number(f.cost_per_unit || 0),
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 7, value: 'FEEDS TOTAL VALUE', align: 'right' },
+                        { colIndex: 8, value: feedsValue, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                    {
+                      sheetName: 'Machinery',
+                      title: 'Inventory Overview — Machinery & Equipment',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Equipment Name', width: 26, align: 'left', bold: true },
+                        { header: 'Category', width: 22, align: 'left' },
+                        { header: 'Model / Serial', width: 18, align: 'left' },
+                        { header: 'Qty', width: 9, align: 'right' },
+                        { header: 'Status', width: 18, align: 'left', statusStyled: true },
+                        { header: `Purchase Cost (${currency})`, width: 20, align: 'right', numFmt: '#,##0', bold: true },
+                      ],
+                      rows: machinery.map((m, idx) => [
+                        idx + 1,
+                        m.name,
+                        m.category,
+                        m.model_or_serial || '—',
+                        Number(m.quantity) || 0,
+                        m.status,
+                        Number(m.purchase_cost || 0),
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 6, value: 'MACHINERY TOTAL VALUE', align: 'right' },
+                        { colIndex: 7, value: machineryValue, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                    {
+                      sheetName: 'Farm Inputs',
+                      title: 'Inventory Overview — Farm Inputs',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Input Name', width: 26, align: 'left', bold: true },
+                        { header: 'Category', width: 20, align: 'left' },
+                        { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                        { header: 'Unit', width: 10, align: 'center' },
+                        { header: 'Supplier', width: 20, align: 'left' },
+                        { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                      ],
+                      rows: farmInputs.map((i, idx) => [
+                        idx + 1,
+                        i.name,
+                        i.category,
+                        Number(i.quantity) || 0,
+                        i.unit,
+                        i.supplier || '—',
+                        Number(i.quantity) * Number(i.cost_per_unit || 0),
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 6, value: 'INPUTS TOTAL VALUE', align: 'right' },
+                        { colIndex: 7, value: inputsValue, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                    {
+                      sheetName: 'Fodder',
+                      title: 'Inventory Overview — Fodder & Forage',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Forage Name', width: 26, align: 'left', bold: true },
+                        { header: 'Type', width: 18, align: 'left' },
+                        { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                        { header: 'Unit', width: 10, align: 'center' },
+                        { header: 'Storage', width: 20, align: 'left' },
+                        { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                      ],
+                      rows: fodder.map((fd, idx) => [
+                        idx + 1,
+                        fd.name,
+                        fd.fodder_type,
+                        Number(fd.quantity) || 0,
+                        fd.unit,
+                        fd.storage_location || '—',
+                        Number(fd.quantity) * Number(fd.cost_per_unit || 0),
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 6, value: 'FODDER TOTAL VALUE', align: 'right' },
+                        { colIndex: 7, value: fodderValue, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                    {
+                      sheetName: 'Medications',
+                      title: 'Inventory Overview — Medications & Vaccines',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Medication Name', width: 26, align: 'left', bold: true },
+                        { header: 'Category', width: 20, align: 'left' },
+                        { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                        { header: 'Unit', width: 10, align: 'center' },
+                        { header: 'Expiry Date', width: 14, align: 'center' },
+                        { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                        { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                      ],
+                      rows: medications.map((med, idx) => [
+                        idx + 1,
+                        med.name,
+                        med.category,
+                        Number(med.quantity) || 0,
+                        med.unit,
+                        med.expiry_date || '—',
+                        med.quantity <= med.min_threshold ? 'Low Stock' : 'In Stock',
+                        Number(med.quantity) * Number(med.cost_per_unit || 0),
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 7, value: 'MEDICATIONS TOTAL VALUE', align: 'right' },
+                        { colIndex: 8, value: medsValue, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                  ],
+                });
+                if (ok) showToast('Exported Inventory Overview to Excel (.xlsx).', 'success');
+              }}
+            />
+            <button
+              type="button"
+              id="btn-overview-add-item"
+              onClick={() => onOpenAddModal()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Add Item / Batch</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">

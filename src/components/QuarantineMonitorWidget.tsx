@@ -11,6 +11,9 @@ import {
   ensureArray,
 } from '../utils/quarantineHelper';
 import { QuarantineActionModal } from './QuarantineActionModal';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from './OwnerExportMenu';
 import {
   MapPin,
   Calendar,
@@ -61,6 +64,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
     bulkUpdateQuarantineRoutines,
     updateGoat,
     user,
+    farmName,
     activeStaffUser,
     activeRole,
   } = useFarm();
@@ -518,8 +522,100 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           </h1>
         </div>
 
-        {/* Quick Actions: Bulk Action (Owner & Vet) + Isolate Animal (Owner) */}
+        {/* Quick Actions: Export (Owner) + Bulk Action (Owner & Vet) + Isolate Animal (Owner) */}
         <div className="flex items-center gap-2 flex-wrap">
+          <OwnerExportMenu
+            onExportPDF={async () => {
+              const list = filteredGoats.length > 0 ? filteredGoats : activeQuarantineGoats;
+              if (list.length === 0) {
+                showToast('No animals currently in quarantine to export.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const ok = await exportBrandedSectionPDF({
+                title: 'QUARANTINE & BIOSECURITY HUB',
+                subtitle: `${list.length} isolated animal(s)`,
+                orientation: 'landscape',
+                farmName: resolvedFarmName,
+                userEmail: user?.email || 'farmlula7@gmail.com',
+                farmLocation: user?.location || 'Sidindi, Kenya',
+                farmLogo: user?.logo_url,
+                filename: 'quarantine_biosecurity_registry',
+                sections: [
+                  {
+                    headers: ['NO', 'EAR TAG', 'BREED', 'GROUP', 'PEN LOCATION', 'START DATE', 'DAY PROGRESS', 'ROUTINES', 'STATUS', 'REASON'],
+                    rows: list.map((goat, idx) => {
+                      const info = getGoatQuarantineInfo(goat);
+                      return [
+                        idx + 1,
+                        (goat.tag_number || '—').replace(/^#+/, ''),
+                        goat.breed || '—',
+                        info.group,
+                        info.penLocation,
+                        info.startDateStr,
+                        `Day ${info.daysElapsed}/30 (${info.daysRemaining}d left)`,
+                        `${info.completedCount}/${info.totalCount} (${info.progressPercent}%)`,
+                        info.status,
+                        info.reason,
+                      ];
+                    }),
+                    statusColumnIndexes: [8],
+                    centerAlignColumnIndexes: [0, 3, 5, 7],
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${list.length} quarantine records to PDF.`, 'success');
+            }}
+            onExportExcel={async () => {
+              const list = filteredGoats.length > 0 ? filteredGoats : activeQuarantineGoats;
+              if (list.length === 0) {
+                showToast('No animals currently in quarantine to export.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const ok = await downloadBrandedExcel({
+                farmName: resolvedFarmName,
+                filename: 'quarantine_biosecurity_registry',
+                sheets: [
+                  {
+                    sheetName: 'Quarantine Registry',
+                    title: 'Quarantine & Biosecurity Isolation Registry',
+                    columns: [
+                      { header: 'No', width: 7, align: 'center' },
+                      { header: 'Ear Tag', width: 14, align: 'left', bold: true },
+                      { header: 'Breed', width: 16, align: 'left' },
+                      { header: 'Group', width: 10, align: 'center' },
+                      { header: 'Pen Location', width: 20, align: 'left' },
+                      { header: 'Start Date', width: 14, align: 'center' },
+                      { header: 'Days Elapsed', width: 14, align: 'center' },
+                      { header: 'Days Remaining', width: 15, align: 'center' },
+                      { header: 'Routines Done', width: 16, align: 'center' },
+                      { header: 'Status', width: 20, align: 'left', statusStyled: true },
+                      { header: 'Intake Reason', width: 30, align: 'left' },
+                    ],
+                    rows: list.map((goat, idx) => {
+                      const info = getGoatQuarantineInfo(goat);
+                      return [
+                        idx + 1,
+                        (goat.tag_number || '—').replace(/^#+/, ''),
+                        goat.breed || '—',
+                        info.group,
+                        info.penLocation,
+                        info.startDateStr,
+                        `${info.daysElapsed} / 30`,
+                        `${info.daysRemaining}d`,
+                        `${info.completedCount}/${info.totalCount} (${info.progressPercent}%)`,
+                        info.status,
+                        info.reason,
+                      ];
+                    }),
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${list.length} quarantine records to Excel (.xlsx).`, 'success');
+            }}
+          />
+
           {canPerformBulkAction && activeQuarantineGoats.length > 0 && (
             <button
               type="button"
@@ -1027,15 +1123,15 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                             {/* Column 4: Status */}
                             <td className="py-4 px-5">
                               {info.status === 'Ready for clearance' ? (
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/70 dark:text-white">
+                                <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-black dark:bg-emerald-950/70 dark:text-white">
                                   Ready for clearance
                                 </span>
                               ) : info.status === 'Under review' ? (
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                                <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
                                   Under review
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                                <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                                   In progress
                                 </span>
                               )}
@@ -1355,7 +1451,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                     {selectedGoatForClearance.breed} · {selectedGoatForClearance.gender} · Completed 30-Day Protocol
                   </span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
                   All 6 Routines Verified
                 </span>
               </div>
@@ -1742,9 +1838,9 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
           }}
           aria-label="Isolate Animal"
           title="Isolate Animal"
-          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
         >
-          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+          <Plus className="w-6 h-6 sm:w-8 sm:h-8 text-white stroke-[2.75]" />
         </button>
       )}
     </div>

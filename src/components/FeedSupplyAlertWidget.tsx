@@ -40,20 +40,20 @@ export const FeedSupplyAlertWidget: React.FC<FeedSupplyAlertWidgetProps> = ({
             <Package className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <h4 className="text-base font-bold text-black dark:text-white">
                 Feed & Veterinary Supply Status
               </h4>
               {feeds.length === 0 && medications.length === 0 ? (
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-700 text-white shadow-2xs">
+                <span className="px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold rounded-full bg-emerald-700 text-white shadow-2xs">
                   Ready for Setup
                 </span>
               ) : totalLowStock > 0 ? (
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-600 text-white shadow-2xs animate-pulse">
+                <span className="px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold rounded-full bg-amber-600 text-white shadow-2xs">
                   {totalLowStock} Low Stock Alert{totalLowStock > 1 ? 's' : ''}
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-600 text-white shadow-2xs">
+                <span className="px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold rounded-full bg-emerald-600 text-white shadow-2xs">
                   Reserves Optimal
                 </span>
               )}

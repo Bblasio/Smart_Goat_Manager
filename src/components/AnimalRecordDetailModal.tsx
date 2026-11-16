@@ -910,37 +910,37 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     switch (type) {
       case 'Quarantine':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fef3c7] text-[#92400e] border border-[#fde68a]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#fef3c7] text-[#92400e] border border-[#fde68a]">
             Quarantine
           </span>
         );
       case 'Vaccination':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
             Vaccination
           </span>
         );
       case 'Health check':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d1fae5] text-black border border-white">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#d1fae5] text-black border border-white">
             Health check
           </span>
         );
       case 'Treatment':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
             Treatment
           </span>
         );
       case 'Deworming':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f3e8ff] text-[#6b21a8] border border-[#e9d5ff]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#f3e8ff] text-[#6b21a8] border border-[#e9d5ff]">
             Deworming
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+          <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-slate-100 text-slate-700">
             {type}
           </span>
         );
@@ -952,37 +952,37 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
     switch (stage) {
       case 'Pre-breeding':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ede9fe] text-[#5b21b6] border border-[#ddd6fe]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#ede9fe] text-[#5b21b6] border border-[#ddd6fe]">
             Pre-breeding
           </span>
         );
       case 'Mated':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]">
             Mated
           </span>
         );
       case 'Pregnant':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ccfbf1] text-black border border-white">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#ccfbf1] text-black border border-white">
             Pregnant
           </span>
         );
       case 'Kidded':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-black border border-white">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#dcfce7] text-black border border-white">
             Kidded
           </span>
         );
       case 'Failed':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
+          <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-[#ffe4e6] text-[#9f1239] border border-[#fecdd3]">
             Failed
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+          <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-slate-100 text-slate-700">
             {stage}
           </span>
         );
@@ -1001,7 +1001,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
         {/* Top Control Bar with Quick Actions */}
         <div className="px-4 sm:px-6 py-2.5 bg-emerald-50/85 border-b border-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-sm text-emerald-950 bg-white px-2.5 py-1 rounded-md border border-white shadow-2xs">
+            <span className="font-mono font-bold text-xs sm:text-sm text-emerald-950 bg-white px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md border border-white shadow-2xs">
               #{currentGoat.tag_number}
             </span>
             {currentGoat.name && (
@@ -1186,7 +1186,7 @@ export const AnimalRecordDetailModal: React.FC<AnimalRecordDetailModalProps> = (
                       </td>
                       <td className="px-3 py-2">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`inline-block px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold ${
                             displayAnimalStatus === 'Active'
                               ? 'bg-emerald-100 text-black border border-white'
                               : displayAnimalStatus === 'Quarantine'

@@ -1678,7 +1678,7 @@ export const StaffFrontlineView: React.FC = () => {
               <CalendarCheck className="w-4 h-4" />
               <span>Tasks</span>
               {totalPendingDisplayCount > 0 && (
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                <span className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono tabular-nums ${
                   activeTab === 'tasks' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
                 }`}>
                   {totalPendingDisplayCount}
@@ -1701,7 +1701,7 @@ export const StaffFrontlineView: React.FC = () => {
             >
               <GoatHeadIcon className="w-4 h-4" />
               <span>Goats</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+              <span className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono tabular-nums ${
                 activeTab === 'goats' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
               }`}>
                 {activeHerdGoats.length}
@@ -1736,7 +1736,7 @@ export const StaffFrontlineView: React.FC = () => {
               <Bell className="w-4 h-4" />
               <span>Alerts</span>
               {activeAlerts.length > 0 && (
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                <span className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono tabular-nums ${
                   activeTab === 'alerts' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                 }`}>
                   {activeAlerts.length}
@@ -2106,7 +2106,7 @@ export const StaffFrontlineView: React.FC = () => {
                           {selectedGoatProfile.breed} · {selectedGoatProfile.gender} · Born {selectedGoatProfile.dob}
                         </p>
                       </div>
-                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
+                      <div className="text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
                         Status: {selectedGoatProfile.status || 'Active'}
                       </div>
                     </div>
@@ -2352,7 +2352,7 @@ export const StaffFrontlineView: React.FC = () => {
                           {selectedKidProfile.breed} · {selectedKidProfile.gender} · Born {selectedKidProfile.dob} ({formatGoatAge(selectedKidProfile.dob)})
                         </p>
                       </div>
-                      <div className="text-xs font-bold px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
+                      <div className="text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 self-start">
                         Status: {selectedKidProfile.status || 'Nursing'}
                       </div>
                     </div>
@@ -2522,9 +2522,9 @@ export const StaffFrontlineView: React.FC = () => {
                           className="flex flex-col items-center text-center group cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
                         >
                           <div
-                            className={`w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center mb-2.5 transition-all shadow-2xs group-hover:shadow-sm ${action.circleClass}`}
+                            className={`w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center mb-2 sm:mb-2.5 transition-all shadow-2xs group-hover:shadow-sm ${action.circleClass}`}
                           >
-                            <Icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+                            <Icon className="w-5 h-5 sm:w-7 sm:h-7 md:w-8 md:h-8" />
                           </div>
                           <span className="text-[11px] sm:text-xs md:text-sm font-semibold text-stone-800 dark:text-stone-200 leading-tight max-w-[100px] sm:max-w-[130px] line-clamp-2">
                             {action.label}
@@ -3755,7 +3755,7 @@ export const StaffFrontlineView: React.FC = () => {
             <div className="relative">
               <CalendarCheck className="w-6 h-6 stroke-[2.2]" />
               {totalPendingDisplayCount > 0 && (
-                <span className="absolute -top-1 -right-2 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
+                <span className="absolute -top-1 -right-1.5 sm:-right-2 px-1 sm:px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded-full bg-emerald-600 text-white leading-none">
                   {totalPendingDisplayCount}
                 </span>
               )}
@@ -3769,10 +3769,10 @@ export const StaffFrontlineView: React.FC = () => {
             onClick={() => {
               setActiveTab('record');
             }}
-            className="flex flex-col items-center justify-center -mt-6 group cursor-pointer focus:outline-none"
+            className="flex flex-col items-center justify-center -mt-5 sm:-mt-6 group cursor-pointer focus:outline-none"
           >
-            <div className="w-13 h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[3px] border-white dark:border-stone-800 transition-transform active:scale-95 group-hover:scale-105">
-              <Plus className="w-7 h-7 stroke-[2.8]" />
+            <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#0e382c] hover:bg-[#144f3e] text-white flex items-center justify-center shadow-lg border-[2.5px] sm:border-[3px] border-white dark:border-stone-800 transition-transform active:scale-95 group-hover:scale-105">
+              <Plus className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.8]" />
             </div>
             <span
               className={`text-xs mt-1 font-bold ${

@@ -31,6 +31,9 @@ import {
 } from 'lucide-react';
 import { PedigreeTreeModal } from './PedigreeTreeModal';
 import { KidGrowthTrajectoryModal } from './KidGrowthTrajectoryModal';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from './OwnerExportMenu';
 
 interface KidGrowthTrackerProps {}
 
@@ -47,6 +50,8 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
     updateBreeding,
     activeRole,
     logActivity,
+    farmName,
+    user,
   } = useFarm();
   const { runWithLoading } = useActionLoading();
   const { confirmDelete } = useConfirmDialog();
@@ -360,30 +365,30 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
   const getAdgBadge = (adg?: number) => {
     if (!adg || adg <= 0) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
+        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
           Calculating...
         </span>
       );
     }
     if (adg >= 180) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800 flex items-center gap-1">
-          <TrendingUp className="w-3 h-3" />
+        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800 flex items-center gap-1">
+          <TrendingUp className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
           <span>{adg} g/day (High Gain)</span>
         </span>
       );
     }
     if (adg >= 140) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-800 flex items-center gap-1">
-          <CheckCircle2 className="w-3 h-3" />
+        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-800 flex items-center gap-1">
+          <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
           <span>{adg} g/day (Optimal)</span>
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 flex items-center gap-1">
-        <AlertCircle className="w-3 h-3" />
+      <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 flex items-center gap-1">
+        <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
         <span>{adg} g/day (Needs Creep Feed)</span>
       </span>
     );
@@ -612,8 +617,107 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
           </div>
         </div>
 
-        {/* Add Kids Button on Kids Registry */}
-        <div className="flex items-center gap-2">
+        {/* Add Kids & Owner Export Buttons on Kids Registry */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {isOwner && (
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                const list = sortedKids;
+                if (list.length === 0) {
+                  showToast('No kid nursery records match current filters.', 'info');
+                  return;
+                }
+                const ok = await exportBrandedSectionPDF({
+                  title: 'KIDS NURSERY & GROWTH REGISTRY',
+                  subtitle: `${list.length} kid(s) tracked`,
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'kids_nursery_growth',
+                  kpis: [
+                    { label: 'Total Tracked', value: String(totalKids) },
+                    { label: 'Active Nursing', value: String(nursingKids) },
+                    { label: 'Weaned', value: String(weanedKids) },
+                    { label: 'Filtered Export', value: String(list.length) },
+                  ],
+                  sections: [
+                    {
+                      headers: ['NO', 'KID TAG', 'NAME', 'SEX', 'BREED', 'DOB / AGE', 'DAM / SIRE', 'BIRTH WT', '30D WT', 'WEAN WT', 'ADG (G/D)', 'STATUS'],
+                      rows: list.map((k, i) => [
+                        i + 1,
+                        k.kid_tag?.replace(/^#+/, '') || '—',
+                        k.kid_name || '—',
+                        k.gender || '—',
+                        k.breed || '—',
+                        k.dob ? `${k.dob} (${formatKidAgeYearsMonths(k.dob)})` : '—',
+                        `${k.dam_tag || '—'} × ${k.sire_tag || '—'}`,
+                        k.birth_weight_kg ? `${k.birth_weight_kg} kg` : '—',
+                        k.thirty_day_weight_kg ? `${k.thirty_day_weight_kg} kg` : '—',
+                        k.weaning_weight_kg ? `${k.weaning_weight_kg} kg` : '—',
+                        k.adg_grams_per_day ? `${k.adg_grams_per_day}` : '—',
+                        k.status || 'Nursing',
+                      ]),
+                      statusColumnIndexes: [11],
+                      rightAlignColumnIndexes: [7, 8, 9, 10],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} kid records to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                const list = sortedKids;
+                if (list.length === 0) {
+                  showToast('No kid nursery records match current filters.', 'info');
+                  return;
+                }
+                const ok = await downloadBrandedExcel({
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  filename: 'kids_nursery_growth',
+                  sheets: [
+                    {
+                      sheetName: 'Kids Nursery',
+                      title: 'Kids Nursery & Growth Registry',
+                      subtitle: `Status: ${statusFilter} | Breed: ${breedFilter} | Kids: ${list.length}`,
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Kid Tag', width: 14, align: 'left', bold: true },
+                        { header: 'Name', width: 16, align: 'left' },
+                        { header: 'Gender', width: 10, align: 'left' },
+                        { header: 'Breed', width: 14, align: 'left' },
+                        { header: 'DOB', width: 13, align: 'center' },
+                        { header: 'Dam Tag', width: 13, align: 'left' },
+                        { header: 'Sire Tag', width: 13, align: 'left' },
+                        { header: `Birth Wt (${weightUnit})`, width: 14, align: 'right' },
+                        { header: `30-Day Wt (${weightUnit})`, width: 14, align: 'right' },
+                        { header: `Wean Wt (${weightUnit})`, width: 14, align: 'right' },
+                        { header: 'ADG (g/day)', width: 14, align: 'right' },
+                        { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                        { header: 'Notes', width: 26, align: 'left' },
+                      ],
+                      rows: list.map((k, i) => [
+                        i + 1,
+                        k.kid_tag?.replace(/^#+/, '') || '—',
+                        k.kid_name || '—',
+                        k.gender || '—',
+                        k.breed || '—',
+                        k.dob || '—',
+                        k.dam_tag || '—',
+                        k.sire_tag || '—',
+                        k.birth_weight_kg ? Number(k.birth_weight_kg) : '—',
+                        k.thirty_day_weight_kg ? Number(k.thirty_day_weight_kg) : '—',
+                        k.weaning_weight_kg ? Number(k.weaning_weight_kg) : '—',
+                        k.adg_grams_per_day ? Number(k.adg_grams_per_day) : '—',
+                        k.status || 'Nursing',
+                        k.notes || '—',
+                      ]),
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} kid records to Excel (.xlsx).`, 'success');
+              }}
+            />
+          )}
           <button
             type="button"
             id="btn-add-kid-nursery"
@@ -746,7 +850,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                       </div>
                     </div>
                     <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                      className={`inline-block px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold shrink-0 ${
                         kid.status === 'Weaned'
                           ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white'
                           : kid.status === 'Nursing'
@@ -923,7 +1027,7 @@ export const KidGrowthTracker: React.FC<KidGrowthTrackerProps> = () => {
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            className={`inline-block px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold ${
                               kid.status === 'Weaned'
                                 ? 'bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-white'
                                 : kid.status === 'Nursing'

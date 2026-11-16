@@ -157,7 +157,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             <span className="text-white/60 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded-full overflow-hidden bg-stone-900 border border-white/50 flex items-center justify-center">
+              <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full overflow-hidden bg-stone-900 border border-white/50 flex items-center justify-center">
                 <img
                   src="/icon.svg"
                   alt="Farm"
@@ -170,7 +170,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             <span className="text-white/60 font-bold">|</span>
 
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-white" />
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
               <span>{roleDescription || roleBadgeText}</span>
             </div>
           </div>
@@ -178,13 +178,13 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
 
         {/* Right Side: Floating Frosted Weather Capsule */}
         <div className="self-start md:self-center shrink-0">
-          <div className="flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/15 shadow-xl text-white transition-all">
+          <div className="flex items-center gap-2.5 sm:gap-4 px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/15 shadow-xl text-white transition-all">
             {/* Weather icon */}
             <div className="text-amber-300">
-              {weather.iconType === 'sun' && <Sun className="w-7 h-7 animate-pulse" />}
-              {weather.iconType === 'cloud' && <Cloud className="w-7 h-7" />}
-              {weather.iconType === 'rain' && <CloudRain className="w-7 h-7" />}
-              {weather.iconType === 'wind' && <Wind className="w-7 h-7" />}
+              {weather.iconType === 'sun' && <Sun className="w-5 h-5 sm:w-7 sm:h-7" />}
+              {weather.iconType === 'cloud' && <Cloud className="w-5 h-5 sm:w-7 sm:h-7" />}
+              {weather.iconType === 'rain' && <CloudRain className="w-5 h-5 sm:w-7 sm:h-7" />}
+              {weather.iconType === 'wind' && <Wind className="w-5 h-5 sm:w-7 sm:h-7" />}
             </div>
 
             {/* Temperature & Condition */}

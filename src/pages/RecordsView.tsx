@@ -64,12 +64,18 @@ import {
   formatHealthForExcel,
   formatMilkForExcel,
   formatSalesForExcel,
-  downloadExcelFile,
   downloadCsvWithProperHeadings,
   downloadHerdRegistryExcel,
   downloadHerdRegistryCSV,
+  downloadBrandedExcel,
+  downloadSalesReportExcel,
 } from '../utils/excelExport';
-import { exportTableToPDF, exportHerdRegistryPDF } from '../utils/pdfExport';
+import {
+  exportHerdRegistryPDF,
+  exportBrandedSectionPDF,
+  exportSalesReportPDF,
+  resolveFarmLogoDataUrl,
+} from '../utils/pdfExport';
 
 export type TabType = 'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor';
 
@@ -322,33 +328,33 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     switch (s) {
       case 'Active':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white shrink-0" />
             <span>Active</span>
           </span>
         );
       case 'Pregnant':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-teal-600 text-white shadow-2xs">
             <span>Pregnant</span>
           </span>
         );
       case 'Quarantine':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
-            <AlertTriangle className="w-3.5 h-3.5 text-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-amber-500 text-white shadow-2xs">
+            <AlertTriangle className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
             <span>Quarantine</span>
           </span>
         );
       case 'Sold':
         return (
           <div className="inline-flex flex-col">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-500 text-white shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-stone-200 shrink-0" />
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-stone-500 text-white shadow-2xs">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-stone-200 shrink-0" />
               <span>Sold</span>
             </span>
             {saleInfo && (
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 font-mono mt-0.5">
+              <span className="text-[9px] sm:text-[10px] text-stone-500 dark:text-stone-400 font-mono mt-0.5">
                 {formatCurrency(saleInfo.price)}
               </span>
             )}
@@ -357,15 +363,15 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       case 'Dead':
       case 'Deceased':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-rose-600 text-white shadow-2xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white shrink-0" />
             <span>Dead / Deceased</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white shrink-0" />
             <span>{s}</span>
           </span>
         );
@@ -437,48 +443,48 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     switch (healthInfo.status) {
       case 'Healthy':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white shrink-0" />
             <span>Healthy</span>
           </span>
         );
       case 'Under Treatment':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-2xs">
-            <HeartPulse className="w-3.5 h-3.5 text-white shrink-0 animate-pulse" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-rose-600 text-white shadow-2xs">
+            <HeartPulse className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
             <span>Under Treatment</span>
           </span>
         );
       case 'Critical':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-700 text-white shadow-2xs">
-            <AlertCircle className="w-3.5 h-3.5 text-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-rose-700 text-white shadow-2xs">
+            <AlertCircle className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
             <span>Critical</span>
           </span>
         );
       case 'Observation':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">
-            <Activity className="w-3.5 h-3.5 text-white shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-amber-500 text-white shadow-2xs">
+            <Activity className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
             <span>Observation</span>
           </span>
         );
       case 'Pregnant':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-600 text-white shadow-2xs">
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-teal-600 text-white shadow-2xs">
             <span>Pregnant</span>
           </span>
         );
       case 'Deceased':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-600 text-white shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-stone-300 shrink-0" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-stone-600 text-white shadow-2xs">
+            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-stone-300 shrink-0" />
             <span>Deceased</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-stone-600 text-white shadow-2xs">
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-stone-600 text-white shadow-2xs">
             <span>{healthInfo.status}</span>
           </span>
         );
@@ -818,7 +824,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   }, [health]);
 
   // High quality Excel, CSV & PDF export with defined headings
-  const handleExportData = (
+  const handleExportData = async (
     tab: TabType | 'selected-goats',
     format: 'excel' | 'csv' | 'pdf' = 'excel',
     customData?: any[]
@@ -919,35 +925,90 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       return;
     }
 
+    const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+
+    if (tab === 'sales') {
+      const targetSales = customData || (filteredSales.length > 0 ? filteredSales : sales);
+      if (format === 'excel') {
+        await downloadSalesReportExcel(targetSales, goats, resolvedFarmName, undefined, `${targetSales.length} Sale(s)`, baseFilename);
+        showToast(`Exported ${targetSales.length} Sales records to Excel (.xlsx).`, 'success');
+        return;
+      }
+      if (format === 'pdf') {
+        const logoData = await resolveFarmLogoDataUrl(user?.logo_url);
+        exportSalesReportPDF({
+          sales: targetSales,
+          goats,
+          farmName: resolvedFarmName,
+          userEmail: user?.email || 'farmlula7@gmail.com',
+          farmLocation: user?.location || 'Sidindi, Kenya',
+          farmLogo: logoData || undefined,
+          periodStr: `${targetSales.length} Sale(s)`,
+          filename: baseFilename,
+        });
+        showToast(`Downloaded branded PDF for ${targetSales.length} Sales records.`, 'success');
+        return;
+      }
+    }
+
+    const headers = Object.keys(rows[0]);
+    const statusColIdx = headers.findIndex(h => /status|pregnant/i.test(h));
+    const numericColIndexes = headers
+      .map((h, i) => (typeof rows[0][h] === 'number' || /\(l\)|liters|\(kes\)|weight/i.test(h) ? i : -1))
+      .filter(i => i >= 0);
+
     if (format === 'excel') {
-      downloadExcelFile(rows, sheetTitle, baseFilename);
-      showToast(`Exported ${rows.length} ${sheetTitle} records to Excel (.xlsx) with defined headings.`, 'success');
+      const ok = await downloadBrandedExcel({
+        farmName: resolvedFarmName,
+        filename: baseFilename,
+        sheets: [
+          {
+            sheetName: sheetTitle,
+            title: sheetTitle,
+            columns: [
+              { header: 'No', width: 7, align: 'center' },
+              ...headers.map((h, idx) => ({
+                header: h,
+                width: Math.min(Math.max(h.length + 5, 16), 30),
+                align: (numericColIndexes.includes(idx) ? 'right' : 'left') as 'left' | 'right',
+                bold: idx === 0,
+                statusStyled: idx === statusColIdx,
+                numFmt: typeof rows[0][h] === 'number' ? '#,##0.##' : undefined,
+              })),
+            ],
+            rows: rows.map((r, idx) => [idx + 1, ...headers.map(h => r[h] ?? '—')]),
+          },
+        ],
+      });
+      if (ok) {
+        showToast(`Exported ${rows.length} ${sheetTitle} records to Excel (.xlsx).`, 'success');
+      }
     } else if (format === 'csv') {
       downloadCsvWithProperHeadings(rows, baseFilename);
-      showToast(`Exported ${rows.length} ${sheetTitle} records to CSV with defined headings.`, 'success');
+      showToast(`Exported ${rows.length} ${sheetTitle} records to CSV.`, 'success');
     } else if (format === 'pdf') {
-      const filterSummary =
-        tab === 'goats'
-          ? [
-              goatStatusFilter !== 'all' ? `Status: ${goatStatusFilter}` : '',
-              goatHealthFilter !== 'all' ? `Health: ${goatHealthFilter}` : '',
-              goatBreedFilter !== 'all' ? `Breed: ${goatBreedFilter}` : '',
-              searchQuery ? `Search: "${searchQuery}"` : '',
-            ].filter(Boolean).join(' • ')
-          : searchQuery ? `Search: "${searchQuery}"` : '';
-
-      exportTableToPDF({
-        title: `${sheetTitle} Document`,
-        subtitle: `Official Caprine Herd Registry • ${rows.length} Total Records`,
-        records: rows,
-        filename: baseFilename,
-        farmName: user?.farm_name || farmName || 'Smart Goat Manager Farm',
-        userEmail: user?.email || '',
-        farmLocation: user?.location || '',
+      const filterSummary = searchQuery ? `Filter: "${searchQuery}"` : `${rows.length} Total Records`;
+      const ok = await exportBrandedSectionPDF({
+        title: sheetTitle.toUpperCase(),
+        subtitle: filterSummary,
+        orientation: 'landscape',
+        farmName: resolvedFarmName,
+        userEmail: user?.email || 'farmlula7@gmail.com',
+        farmLocation: user?.location || 'Sidindi, Kenya',
         farmLogo: user?.logo_url,
-        filtersApplied: filterSummary,
+        filename: baseFilename,
+        sections: [
+          {
+            headers: ['NO', ...headers.map(h => h.toUpperCase())],
+            rows: rows.map((r, idx) => [idx + 1, ...headers.map(h => r[h] ?? '—')]),
+            statusColumnIndexes: statusColIdx >= 0 ? [statusColIdx + 1] : [],
+            rightAlignColumnIndexes: numericColIndexes.map(i => i + 1),
+          },
+        ],
       });
-      showToast(`Downloaded PDF for ${rows.length} ${sheetTitle} records.`, 'success');
+      if (ok) {
+        showToast(`Downloaded branded PDF for ${rows.length} ${sheetTitle} records.`, 'success');
+      }
     }
   };
 
@@ -1222,7 +1283,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold uppercase tracking-wider">Group {grp}</span>
                           {stats.quarantine > 0 && (
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                            <span className={`text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0.2 rounded-full font-bold ${
                               isSelected ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                             }`}>
                               {stats.quarantine} in 30d Q
@@ -1258,9 +1319,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   <Layers className="w-5 h-5 text-emerald-400" />
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-2">
+                  <div className="text-xs font-bold text-white flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span>Batch Selection Active</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-stone-950">
+                    <span className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-500 text-stone-950">
                       {selectedGoatIds.length} of {filteredGoats.length} Selected
                     </span>
                   </div>
@@ -1531,19 +1592,19 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </div>
                       </div>
                       {item.status === 'Delivered' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-white shrink-0">
                           Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)})
                         </span>
                       ) : isDue ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 shrink-0">
                           Due
                         </span>
                       ) : isDueSoon ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 shrink-0">
                           Due in {diffDays}d
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-white">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-white shrink-0">
                           {diffDays}d left
                         </span>
                       )}
@@ -1658,7 +1719,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px] font-mono text-xs">
                           {item.expected_birth ? (
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
+                              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium ${
                                 isDueSoon
                                   ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 font-bold'
                                   : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -1674,8 +1735,8 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px]">
                           {item.status === 'Delivered' ? (
                             <div>
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" />
+                              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
+                                <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black dark:text-white" />
                                 <span>Delivered ({item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)} kid{((item.kids_born || item.registered_kids?.length || (item.kid_tags ? item.kid_tags.length : 1)) === 1 ? '' : 's')})</span>
                               </span>
                               {item.actual_birth_date && (
@@ -1685,15 +1746,15 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                               )}
                             </div>
                           ) : isDue ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700 animate-pulse">
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
                               <span>Due for Kidding</span>
                             </span>
                           ) : isDueSoon ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
                               <span>Due in {diffDays}d</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white border border-white dark:border-stone-800">
+                            <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white border border-white dark:border-stone-800">
                               <span>In Gestation ({diffDays}d left)</span>
                             </span>
                           )}
@@ -1868,7 +1929,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </div>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold border shrink-0 ${
                           isCritical
                             ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200'
                             : isUnderTreatment
@@ -1963,7 +2024,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-stone-900 dark:text-stone-100 font-mono text-sm">{item.goat_id}</span>
                             {matchedGoat?.name ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
+                              <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold bg-emerald-50 dark:bg-emerald-950 text-black dark:text-white border border-white dark:border-stone-800">
                                 <Tag className="w-2.5 h-2.5 text-black dark:text-white" />
                                 {matchedGoat.name}
                               </span>
@@ -1972,7 +2033,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </td>
                         <td className="px-6 py-[15px]">
                           <span
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${
+                            className={`inline-flex items-center px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium border ${
                               isCritical
                                 ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                                 : isUnderTreatment
@@ -2003,11 +2064,11 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         </td>
                         <td className="px-6 py-[15px]">
                           {item.fetal_age_days ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
+                            <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
                               {item.fetal_age_days}d fetal age
                             </span>
                           ) : item.is_pregnant ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
+                            <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-[#E7F4EE] dark:bg-[#04342C] text-black dark:text-white border border-white dark:border-stone-800">
                               Pregnant
                             </span>
                           ) : (
@@ -2116,7 +2177,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                       <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">{m.goat_id}</span>
                       <span className="block font-mono text-xs text-stone-500">{m.date}</span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
+                    <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
                       {formatMilk(m.total_liters)}
                     </span>
                   </div>
@@ -2187,7 +2248,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                         <td className="px-6 py-[15px] font-mono text-xs text-stone-700 dark:text-stone-300">{formatMilk(m.morning_liters)}</td>
                         <td className="px-6 py-[15px] font-mono text-xs text-stone-700 dark:text-stone-300">{formatMilk(m.evening_liters)}</td>
                         <td className="px-6 py-[15px]">
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
+                          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-black dark:text-white font-mono">
                             {formatMilk(m.total_liters)}
                           </span>
                         </td>

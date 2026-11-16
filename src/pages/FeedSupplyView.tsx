@@ -60,6 +60,9 @@ import {
   UseRestockFarmInputModal,
   BatchDeleteConfirmModal,
 } from '../components/inventory/InventoryModals';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 export type InventoryTabType =
   | 'overview'
@@ -120,6 +123,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
     clearAllFarmInputs,
     goats,
     activeRole,
+    user,
+    farmName,
   } = useFarm();
   const isOwner = activeRole === 'Owner';
   const isOwnerOrManager = activeRole === 'Owner' || activeRole === 'Vet';
@@ -965,6 +970,419 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                   </button>
                 </div>
               )}
+
+              <OwnerExportMenu
+                onExportPDF={async () => {
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const commonInfo = {
+                    orientation: 'landscape' as const,
+                    farmName: resolvedFarmName,
+                    userEmail: user?.email || 'farmlula7@gmail.com',
+                    farmLocation: user?.location || 'Sidindi, Kenya',
+                    farmLogo: user?.logo_url,
+                  };
+
+                  if (activeTab === 'feeds') {
+                    if (filteredFeeds.length === 0) {
+                      showToast('No feed stock records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredFeeds.reduce((s, f) => s + Number(f.quantity) * Number(f.cost_per_unit || 0), 0);
+                    const ok = await exportBrandedSectionPDF({
+                      ...commonInfo,
+                      title: 'FEEDS & SUPPLEMENTS',
+                      subtitle: `${filteredFeeds.length} feed ration(s)`,
+                      filename: 'feeds_supplements_inventory',
+                      sections: [
+                        {
+                          headers: ['NO', 'FEED NAME', 'CATEGORY', 'QTY', 'MIN THRESHOLD', 'STATUS', 'BATCH #', 'SUPPLIER', 'STORAGE', `VALUE (${currency})`],
+                          rows: filteredFeeds.map((f, idx) => [
+                            idx + 1,
+                            f.name,
+                            f.category,
+                            `${f.quantity} ${f.unit}`,
+                            `${f.min_threshold} ${f.unit}`,
+                            f.quantity <= f.min_threshold ? 'Low Stock' : 'In Stock',
+                            f.batch_number || '—',
+                            f.supplier || '—',
+                            f.storage_location || '—',
+                            (Number(f.quantity) * Number(f.cost_per_unit || 0)).toLocaleString(),
+                          ]),
+                          statusColumnIndexes: [5],
+                          rightAlignColumnIndexes: [9],
+                          totalsRow: [
+                            { content: 'TOTAL FEED VALUE', colSpan: 9, styles: { halign: 'right', fontStyle: 'bold' } },
+                            { content: `${currency} ${totalVal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredFeeds.length} feed records to PDF.`, 'success');
+                  } else if (activeTab === 'fodder') {
+                    if (filteredFodder.length === 0) {
+                      showToast('No fodder records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredFodder.reduce((s, f) => s + Number(f.quantity) * Number(f.cost_per_unit || 0), 0);
+                    const ok = await exportBrandedSectionPDF({
+                      ...commonInfo,
+                      title: 'FODDER & FORAGE MANAGEMENT',
+                      subtitle: `${filteredFodder.length} forage lot(s)`,
+                      filename: 'fodder_forage_inventory',
+                      sections: [
+                        {
+                          headers: ['NO', 'FORAGE NAME', 'FODDER TYPE', 'GROWTH STAGE', 'AVAILABLE', 'PRODUCED', 'FED TO DATE', 'PLOT / FIELD', 'STORAGE', `VALUE (${currency})`],
+                          rows: filteredFodder.map((f, idx) => [
+                            idx + 1,
+                            f.name,
+                            f.fodder_type,
+                            f.growth_stage || '—',
+                            `${f.quantity} ${f.unit}`,
+                            `${f.total_produced || f.quantity} ${f.unit}`,
+                            `${f.total_used || 0} ${f.unit}`,
+                            f.plot_source || f.field_source || '—',
+                            f.storage_location || '—',
+                            (Number(f.quantity) * Number(f.cost_per_unit || 0)).toLocaleString(),
+                          ]),
+                          rightAlignColumnIndexes: [9],
+                          totalsRow: [
+                            { content: 'TOTAL FODDER VALUE', colSpan: 9, styles: { halign: 'right', fontStyle: 'bold' } },
+                            { content: `${currency} ${totalVal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredFodder.length} fodder records to PDF.`, 'success');
+                  } else if (activeTab === 'meds') {
+                    if (filteredMeds.length === 0) {
+                      showToast('No medication records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredMeds.reduce((s, m) => s + Number(m.quantity) * Number(m.cost_per_unit || 0), 0);
+                    const ok = await exportBrandedSectionPDF({
+                      ...commonInfo,
+                      title: 'MEDICAL INVENTORY',
+                      subtitle: `${filteredMeds.length} veterinary item(s)`,
+                      filename: 'medical_inventory_registry',
+                      sections: [
+                        {
+                          headers: ['NO', 'MEDICATION', 'CATEGORY', 'STOCK QTY', 'MIN', 'STATUS', 'BATCH #', 'EXPIRY DATE', 'WITHDRAWAL', `VALUE (${currency})`],
+                          rows: filteredMeds.map((m, idx) => {
+                            const isExp = m.expiry_date && m.expiry_date <= todayStr;
+                            const statusStr = isExp ? 'Expired' : m.quantity <= m.min_threshold ? 'Low Stock' : 'In Stock';
+                            return [
+                              idx + 1,
+                              m.name,
+                              m.category,
+                              `${m.quantity} ${m.unit}`,
+                              m.min_threshold,
+                              statusStr,
+                              m.batch_number || '—',
+                              m.expiry_date || '—',
+                              m.withdrawal_period_days != null ? `${m.withdrawal_period_days}d` : '—',
+                              (Number(m.quantity) * Number(m.cost_per_unit || 0)).toLocaleString(),
+                            ];
+                          }),
+                          statusColumnIndexes: [5],
+                          centerAlignColumnIndexes: [0, 7, 8],
+                          rightAlignColumnIndexes: [4, 9],
+                          totalsRow: [
+                            { content: 'TOTAL MEDICAL STOCK VALUE', colSpan: 9, styles: { halign: 'right', fontStyle: 'bold' } },
+                            { content: `${currency} ${totalVal.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredMeds.length} medical inventory items to PDF.`, 'success');
+                  } else if (activeTab === 'alerts') {
+                    if (totalAlertsCount === 0) {
+                      showToast('No low-stock or expiry alerts to export.', 'info');
+                      return;
+                    }
+                    const lowStockRows = [
+                      ...lowStockFeeds.map((f, idx) => [
+                        idx + 1,
+                        'Feed',
+                        f.name,
+                        `${f.quantity} ${f.unit}`,
+                        `${f.min_threshold} ${f.unit}`,
+                        'Low Stock',
+                        f.supplier || '—',
+                      ]),
+                      ...lowStockMeds.map((m, idx) => [
+                        lowStockFeeds.length + idx + 1,
+                        'Medication',
+                        m.name,
+                        `${m.quantity} ${m.unit}`,
+                        `${m.min_threshold} ${m.unit}`,
+                        'Low Stock',
+                        m.supplier || '—',
+                      ]),
+                    ];
+                    const ok = await exportBrandedSectionPDF({
+                      ...commonInfo,
+                      title: 'LOW-STOCK & EXPIRY ALERTS',
+                      subtitle: `${totalAlertsCount} active inventory alert(s)`,
+                      filename: 'inventory_stock_expiry_alerts',
+                      sections: [
+                        {
+                          sectionTitle: 'LOW STOCK ITEMS',
+                          headers: ['NO', 'TYPE', 'ITEM NAME', 'CURRENT QTY', 'MIN THRESHOLD', 'ALERT STATUS', 'SUPPLIER'],
+                          rows: lowStockRows,
+                          statusColumnIndexes: [5],
+                        },
+                        {
+                          sectionTitle: 'EXPIRING / EXPIRED MEDICATIONS (WITHIN 60 DAYS)',
+                          headers: ['NO', 'MEDICATION', 'CATEGORY', 'STOCK QTY', 'BATCH #', 'EXPIRY DATE', 'STATUS'],
+                          rows: expiringMeds.map((m, idx) => [
+                            idx + 1,
+                            m.name,
+                            m.category,
+                            `${m.quantity} ${m.unit}`,
+                            m.batch_number || '—',
+                            m.expiry_date || '—',
+                            m.expiry_date && m.expiry_date <= todayStr ? 'Expired' : 'Expiring Soon',
+                          ]),
+                          statusColumnIndexes: [6],
+                          centerAlignColumnIndexes: [0, 5],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${totalAlertsCount} inventory alerts to PDF.`, 'success');
+                  }
+                }}
+                onExportExcel={async () => {
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+
+                  if (activeTab === 'feeds') {
+                    if (filteredFeeds.length === 0) {
+                      showToast('No feed stock records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredFeeds.reduce((s, f) => s + Number(f.quantity) * Number(f.cost_per_unit || 0), 0);
+                    const ok = await downloadBrandedExcel({
+                      farmName: resolvedFarmName,
+                      filename: 'feeds_supplements_inventory',
+                      sheets: [
+                        {
+                          sheetName: 'Feeds & Supplements',
+                          title: 'Feeds & Supplements Inventory',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Feed Name', width: 26, align: 'left', bold: true },
+                            { header: 'Category', width: 18, align: 'left' },
+                            { header: 'Quantity', width: 12, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Unit', width: 10, align: 'center' },
+                            { header: 'Min Threshold', width: 14, align: 'right' },
+                            { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                            { header: 'Batch #', width: 14, align: 'left' },
+                            { header: 'Expiry Date', width: 14, align: 'center' },
+                            { header: 'Supplier', width: 20, align: 'left' },
+                            { header: 'Storage Location', width: 20, align: 'left' },
+                            { header: `Unit Cost (${currency})`, width: 15, align: 'right', numFmt: '#,##0' },
+                            { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                          ],
+                          rows: filteredFeeds.map((f, idx) => [
+                            idx + 1,
+                            f.name,
+                            f.category,
+                            Number(f.quantity) || 0,
+                            f.unit,
+                            Number(f.min_threshold) || 0,
+                            f.quantity <= f.min_threshold ? 'Low Stock' : 'In Stock',
+                            f.batch_number || '—',
+                            f.expiry_date || '—',
+                            f.supplier || '—',
+                            f.storage_location || '—',
+                            Number(f.cost_per_unit || 0),
+                            Number(f.quantity) * Number(f.cost_per_unit || 0),
+                          ]),
+                          totalsRow: [
+                            { colIndex: 1, colEndIndex: 12, value: 'TOTAL FEED VALUE', align: 'right' },
+                            { colIndex: 13, value: totalVal, align: 'right', numFmt: '#,##0' },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredFeeds.length} feed records to Excel (.xlsx).`, 'success');
+                  } else if (activeTab === 'fodder') {
+                    if (filteredFodder.length === 0) {
+                      showToast('No fodder records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredFodder.reduce((s, f) => s + Number(f.quantity) * Number(f.cost_per_unit || 0), 0);
+                    const ok = await downloadBrandedExcel({
+                      farmName: resolvedFarmName,
+                      filename: 'fodder_forage_inventory',
+                      sheets: [
+                        {
+                          sheetName: 'Fodder Management',
+                          title: 'Fodder & Forage Inventory',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Forage Name', width: 26, align: 'left', bold: true },
+                            { header: 'Fodder Type', width: 18, align: 'left' },
+                            { header: 'Growth Stage', width: 20, align: 'left' },
+                            { header: 'Available Qty', width: 14, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Unit', width: 10, align: 'center' },
+                            { header: 'Total Produced', width: 15, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Total Fed', width: 13, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Plot / Field', width: 18, align: 'left' },
+                            { header: 'Storage Location', width: 20, align: 'left' },
+                            { header: `Est. Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                          ],
+                          rows: filteredFodder.map((f, idx) => [
+                            idx + 1,
+                            f.name,
+                            f.fodder_type,
+                            f.growth_stage || '—',
+                            Number(f.quantity) || 0,
+                            f.unit,
+                            Number(f.total_produced || f.quantity || 0),
+                            Number(f.total_used || 0),
+                            f.plot_source || f.field_source || '—',
+                            f.storage_location || '—',
+                            Number(f.quantity) * Number(f.cost_per_unit || 0),
+                          ]),
+                          totalsRow: [
+                            { colIndex: 1, colEndIndex: 10, value: 'TOTAL FODDER VALUE', align: 'right' },
+                            { colIndex: 11, value: totalVal, align: 'right', numFmt: '#,##0' },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredFodder.length} fodder records to Excel (.xlsx).`, 'success');
+                  } else if (activeTab === 'meds') {
+                    if (filteredMeds.length === 0) {
+                      showToast('No medication records match the current filter.', 'info');
+                      return;
+                    }
+                    const totalVal = filteredMeds.reduce((s, m) => s + Number(m.quantity) * Number(m.cost_per_unit || 0), 0);
+                    const ok = await downloadBrandedExcel({
+                      farmName: resolvedFarmName,
+                      filename: 'medical_inventory_registry',
+                      sheets: [
+                        {
+                          sheetName: 'Medical Inventory',
+                          title: 'Medical & Veterinary Inventory',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Medication Name', width: 26, align: 'left', bold: true },
+                            { header: 'Category', width: 22, align: 'left' },
+                            { header: 'Stock Qty', width: 12, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Unit', width: 10, align: 'center' },
+                            { header: 'Min Threshold', width: 14, align: 'right' },
+                            { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                            { header: 'Batch #', width: 15, align: 'left' },
+                            { header: 'Expiry Date', width: 14, align: 'center' },
+                            { header: 'Withdrawal (Days)', width: 16, align: 'center' },
+                            { header: 'Target Diseases', width: 24, align: 'left' },
+                            { header: `Unit Cost (${currency})`, width: 15, align: 'right', numFmt: '#,##0' },
+                            { header: `Total Value (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+                          ],
+                          rows: filteredMeds.map((m, idx) => {
+                            const isExp = m.expiry_date && m.expiry_date <= todayStr;
+                            const statusStr = isExp ? 'Expired' : m.quantity <= m.min_threshold ? 'Low Stock' : 'In Stock';
+                            return [
+                              idx + 1,
+                              m.name,
+                              m.category,
+                              Number(m.quantity) || 0,
+                              m.unit,
+                              Number(m.min_threshold) || 0,
+                              statusStr,
+                              m.batch_number || '—',
+                              m.expiry_date || '—',
+                              m.withdrawal_period_days != null ? m.withdrawal_period_days : '—',
+                              m.target_diseases || '—',
+                              Number(m.cost_per_unit || 0),
+                              Number(m.quantity) * Number(m.cost_per_unit || 0),
+                            ];
+                          }),
+                          totalsRow: [
+                            { colIndex: 1, colEndIndex: 12, value: 'TOTAL MEDICAL STOCK VALUE', align: 'right' },
+                            { colIndex: 13, value: totalVal, align: 'right', numFmt: '#,##0' },
+                          ],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredMeds.length} medical inventory items to Excel (.xlsx).`, 'success');
+                  } else if (activeTab === 'alerts') {
+                    if (totalAlertsCount === 0) {
+                      showToast('No low-stock or expiry alerts to export.', 'info');
+                      return;
+                    }
+                    const lowStockRows = [
+                      ...lowStockFeeds.map((f, idx) => [
+                        idx + 1,
+                        'Feed',
+                        f.name,
+                        Number(f.quantity) || 0,
+                        f.unit,
+                        Number(f.min_threshold) || 0,
+                        'Low Stock',
+                        f.supplier || '—',
+                      ]),
+                      ...lowStockMeds.map((m, idx) => [
+                        lowStockFeeds.length + idx + 1,
+                        'Medication',
+                        m.name,
+                        Number(m.quantity) || 0,
+                        m.unit,
+                        Number(m.min_threshold) || 0,
+                        'Low Stock',
+                        m.supplier || '—',
+                      ]),
+                    ];
+                    const ok = await downloadBrandedExcel({
+                      farmName: resolvedFarmName,
+                      filename: 'inventory_stock_expiry_alerts',
+                      sheets: [
+                        {
+                          sheetName: 'Low Stock Alerts',
+                          title: 'Inventory Low-Stock Alerts',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Type', width: 14, align: 'left' },
+                            { header: 'Item Name', width: 26, align: 'left', bold: true },
+                            { header: 'Current Qty', width: 14, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Unit', width: 10, align: 'center' },
+                            { header: 'Min Threshold', width: 14, align: 'right' },
+                            { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                            { header: 'Supplier', width: 22, align: 'left' },
+                          ],
+                          rows: lowStockRows,
+                        },
+                        {
+                          sheetName: 'Expiring Medications',
+                          title: 'Expiring & Expired Medications',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Medication Name', width: 26, align: 'left', bold: true },
+                            { header: 'Category', width: 20, align: 'left' },
+                            { header: 'Stock Qty', width: 12, align: 'right', numFmt: '#,##0.##' },
+                            { header: 'Unit', width: 10, align: 'center' },
+                            { header: 'Batch #', width: 15, align: 'left' },
+                            { header: 'Expiry Date', width: 14, align: 'center' },
+                            { header: 'Status', width: 16, align: 'left', statusStyled: true },
+                          ],
+                          rows: expiringMeds.map((m, idx) => [
+                            idx + 1,
+                            m.name,
+                            m.category,
+                            Number(m.quantity) || 0,
+                            m.unit,
+                            m.batch_number || '—',
+                            m.expiry_date || '—',
+                            m.expiry_date && m.expiry_date <= todayStr ? 'Expired' : 'Expiring Soon',
+                          ]),
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${totalAlertsCount} inventory alerts to Excel (.xlsx).`, 'success');
+                  }
+                }}
+              />
             </div>
           </div>
 
@@ -1141,7 +1559,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                       </div>
 
                       {/* Floating status badge */}
-                      <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                      <span className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                         isDepleted
                           ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                           : isLow
@@ -1388,7 +1806,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </div>
 
                     {/* Floating status badge */}
-                    <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                    <span className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                       isDepleted
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isLow
@@ -1639,7 +2057,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
                     </div>
 
                     {/* Floating status badge */}
-                    <span className={`absolute top-2 right-2 z-10 px-2 py-0.5 text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
+                    <span className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full shadow-xs backdrop-blur-xs border ${
                       isExpired
                         ? 'bg-rose-50/95 text-rose-700 border-rose-200 dark:bg-rose-950/90 dark:text-rose-300 dark:border-rose-800'
                         : isExpiringSoon || isLow

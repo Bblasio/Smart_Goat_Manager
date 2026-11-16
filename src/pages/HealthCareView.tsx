@@ -28,13 +28,11 @@ import {
   Syringe,
   Edit2,
   RotateCcw,
-  Download,
   ShieldAlert,
   ArrowLeft,
   Store,
   ExternalLink,
   Package,
-  FileSpreadsheet,
 } from 'lucide-react';
 import { HealthRecord, GoatRecord, AppView, MortalityRecord } from '../types';
 import { Pagination } from '../components/Pagination';
@@ -42,7 +40,9 @@ import { QuarantineMonitorWidget } from '../components/QuarantineMonitorWidget';
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
 import { VaccinationScheduleModule } from '../components/vaccination/VaccinationScheduleModule';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
-import { downloadMortalityExcel } from '../utils/excelExport';
+import { downloadMortalityExcel, downloadBrandedExcel } from '../utils/excelExport';
+import { exportBrandedSectionPDF, exportMortalityPDF } from '../utils/pdfExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 import {
   getSoldOrDeadIdentifiers,
   isIdentifierSoldOrDead,
@@ -68,6 +68,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 }) => {
   const {
     farmName,
+    user,
     health,
     goats,
     deleteHealth,
@@ -1719,17 +1720,100 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </button>
               )
             ) : (
-              activeRole !== 'Vet' && (
-                <button
-                  type="button"
-                  id="btn-log-health-event"
-                  onClick={handleOpenActiveActionModal}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-white" />
-                  <span>Log Health Event</span>
-                </button>
-              )
+              <>
+                <OwnerExportMenu
+                  compact
+                  onExportPDF={async () => {
+                    if (filteredRecords.length === 0) {
+                      showToast('No health records match the current filter.', 'info');
+                      return;
+                    }
+                    const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                    const isActive = clinicalViewMode === 'active';
+                    const ok = await exportBrandedSectionPDF({
+                      title: isActive ? 'ACTIVE CLINICAL HEALTH CASES' : 'CLINICAL TREATMENT HISTORY',
+                      subtitle: `${filteredRecords.length} record(s)`,
+                      orientation: 'landscape',
+                      farmName: resolvedFarmName,
+                      userEmail: user?.email || 'farmlula7@gmail.com',
+                      farmLocation: user?.location || 'Sidindi, Kenya',
+                      farmLogo: user?.logo_url,
+                      filename: isActive ? 'active_clinical_cases' : 'health_treatment_history',
+                      sections: [
+                        {
+                          headers: ['NO', 'DATE', 'ANIMAL TAG', 'CHECKUP TYPE', 'CONDITION / DIAGNOSIS', 'TREATMENT / DRUG', 'VET / REPORTED BY', 'STATUS', 'NOTES'],
+                          rows: filteredRecords.map((r, idx) => [
+                            idx + 1,
+                            r.checkup_date || r.date || '—',
+                            String(r.goat_id || '—').replace(/^#+/, ''),
+                            r.checkup_type || r.type || 'Routine',
+                            r.condition || r.diagnosis || '—',
+                            r.treatment || '—',
+                            r.vet_name || r.veterinarian || r.reported_by || '—',
+                            r.status || 'Active',
+                            r.notes || '—',
+                          ]),
+                          statusColumnIndexes: [7],
+                          centerAlignColumnIndexes: [0, 1],
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredRecords.length} health records to PDF.`, 'success');
+                  }}
+                  onExportExcel={async () => {
+                    if (filteredRecords.length === 0) {
+                      showToast('No health records match the current filter.', 'info');
+                      return;
+                    }
+                    const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                    const isActive = clinicalViewMode === 'active';
+                    const ok = await downloadBrandedExcel({
+                      farmName: resolvedFarmName,
+                      filename: isActive ? 'active_clinical_cases' : 'health_treatment_history',
+                      sheets: [
+                        {
+                          sheetName: isActive ? 'Active Cases' : 'Treatment History',
+                          title: isActive ? 'Active Clinical Health Cases' : 'Clinical Health & Treatment History',
+                          columns: [
+                            { header: 'No', width: 7, align: 'center' },
+                            { header: 'Checkup Date', width: 14, align: 'center' },
+                            { header: 'Animal Tag', width: 16, align: 'left', bold: true },
+                            { header: 'Checkup Type', width: 18, align: 'left' },
+                            { header: 'Condition / Diagnosis', width: 28, align: 'left' },
+                            { header: 'Treatment / Medication', width: 28, align: 'left' },
+                            { header: 'Vet / Reported By', width: 22, align: 'left' },
+                            { header: 'Status', width: 16, align: 'left', statusStyled: true },
+                            { header: 'Notes', width: 32, align: 'left' },
+                          ],
+                          rows: filteredRecords.map((r, idx) => [
+                            idx + 1,
+                            r.checkup_date || r.date || '—',
+                            String(r.goat_id || '—').replace(/^#+/, ''),
+                            r.checkup_type || r.type || 'Routine',
+                            r.condition || r.diagnosis || '—',
+                            r.treatment || '—',
+                            r.vet_name || r.veterinarian || r.reported_by || '—',
+                            r.status || 'Active',
+                            r.notes || '—',
+                          ]),
+                        },
+                      ],
+                    });
+                    if (ok) showToast(`Exported ${filteredRecords.length} health records to Excel (.xlsx).`, 'success');
+                  }}
+                />
+                {activeRole !== 'Vet' && (
+                  <button
+                    type="button"
+                    id="btn-log-health-event"
+                    onClick={handleOpenActiveActionModal}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-white" />
+                    <span>Log Health Event</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -1915,7 +1999,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               <h3 className="text-base font-bold text-black dark:text-white flex items-center gap-2 flex-wrap">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <span>Mortality Registry &amp; Cause of Death Logs</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-700 font-mono font-normal">
+                <span className="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-700 font-mono font-normal">
                   {mortalityList.length} recorded
                 </span>
               </h3>
@@ -1941,35 +2025,40 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
-                  if (targetList.length === 0) {
-                    showToast('No mortality records to export.', 'info');
-                    return;
-                  }
-                  const success = await downloadMortalityExcel(targetList, farmName || 'Lula Farm');
-                  if (success) {
-                    showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#0B6B50] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer"
-                title="Export Mortality Registry to Excel"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
-                <span>Export Excel</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportMortalityCSV}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
-                title="Export Mortality Audit to CSV"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export CSV</span>
-              </button>
+              {isOwner && (
+                <OwnerExportMenu
+                  compact
+                  onExportPDF={async () => {
+                    const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
+                    if (targetList.length === 0) {
+                      showToast('No mortality records to export.', 'info');
+                      return;
+                    }
+                    const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                    const ok = await exportMortalityPDF({
+                      mortalities: targetList,
+                      farmName: resolvedFarmName,
+                      userEmail: user?.email || 'farmlula7@gmail.com',
+                      farmLocation: user?.location || 'Sidindi, Kenya',
+                      farmLogo: user?.logo_url,
+                      filename: 'mortality_registry',
+                    });
+                    if (ok) showToast(`Exported ${targetList.length} mortality records to PDF.`, 'success');
+                  }}
+                  onExportExcel={async () => {
+                    const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
+                    if (targetList.length === 0) {
+                      showToast('No mortality records to export.', 'info');
+                      return;
+                    }
+                    const success = await downloadMortalityExcel(targetList, user?.farm_name || farmName || 'Lula Farm');
+                    if (success) {
+                      showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
+                    }
+                  }}
+                  onExportCSV={handleExportMortalityCSV}
+                />
+              )}
 
               <button
                 type="button"
@@ -2169,7 +2258,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         return (
                           <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                             <td className="py-3 px-3.5 font-mono font-bold text-black dark:text-white whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-white dark:border-stone-800 text-black dark:text-white mr-1.5">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-white dark:border-stone-800 text-black dark:text-white text-[10px] sm:text-xs mr-1.5">
                                 {item.goat_id}
                               </span>
                               {item.name && item.name !== item.goat_id && (
@@ -2185,8 +2274,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                               {item.death_date}
                             </td>
                             <td className="py-3 px-3.5">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
-                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-rose-600 text-white shadow-2xs">
+                                <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white" />
                                 {item.death_cause}
                               </span>
                             </td>
@@ -2207,11 +2296,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             <td className="py-3 px-3.5 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
                                 {item.is_attended ? (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-black dark:text-white border border-white dark:border-stone-800">
+                                  <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-black dark:text-white border border-white dark:border-stone-800">
                                     Attended
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                     Awaiting Feedback
                                   </span>
                                 )}
@@ -2339,7 +2428,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <Activity className="w-4 h-4" />
                 <span>Active Cases</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                     clinicalViewMode === 'active'
                       ? 'bg-white/20 text-white'
                       : 'bg-stone-200/80 dark:bg-stone-800 text-black dark:text-white'
@@ -2364,7 +2453,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Treatment History</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                     clinicalViewMode === 'history'
                       ? 'bg-white/20 text-white'
                       : 'bg-stone-200/80 dark:bg-stone-800 text-black dark:text-white'
@@ -2587,7 +2676,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           {record.checkup_date}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-800">
+                          <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-800">
                             {record.checkup_type || 'Routine'}
                           </span>
                         </td>
@@ -2601,7 +2690,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           {record.treatment}
                         </td>
                         <td className="py-3 px-4">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
+                          <span className={`px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold text-white shadow-2xs ${
                             record.status === 'Healthy' || record.status === 'Recovered'
                               ? 'bg-emerald-600'
                               : record.status === 'Critical'
@@ -3491,7 +3580,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
                   Observation
                 </span>
                 <button
@@ -3530,7 +3619,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 {reportedSymptoms.map((sym, idx) => (
                   <span
                     key={idx}
-                    className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100/90 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200"
+                    className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium bg-amber-100/90 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200"
                   >
                     {sym}
                   </span>
@@ -3724,9 +3813,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           onClick={handleOpenAddMortality}
           aria-label="Record Mortality"
           title="Record Mortality"
-          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex items-center justify-center shadow-xl shadow-rose-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex items-center justify-center shadow-xl shadow-rose-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
         >
-          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+          <Plus className="w-6 h-6 sm:w-8 sm:h-8 text-white stroke-[2.75]" />
         </button>
       )}
 
@@ -3738,9 +3827,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           onClick={handleOpenActiveActionModal}
           aria-label="Log Health Event"
           title="Log Health Event"
-          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
         >
-          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+          <Plus className="w-6 h-6 sm:w-8 sm:h-8 text-white stroke-[2.75]" />
         </button>
       )}
       {/* Mortality Post-Mortem & Necropsy Details Modal (For Owner / Admin) */}

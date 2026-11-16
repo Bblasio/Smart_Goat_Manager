@@ -622,7 +622,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
             >
               <Bell className="w-5 h-5 stroke-[2]" />
               {notificationCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs border-2 border-[#032D24] animate-pulse">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] sm:min-w-[18px] sm:h-[18px] px-0.5 sm:px-1 rounded-full bg-rose-500 text-white text-[8px] sm:text-[10px] font-black flex items-center justify-center shadow-xs border sm:border-2 border-[#032D24]">
                   {notificationCount > 99 ? '99+' : notificationCount}
                 </span>
               )}
@@ -634,7 +634,7 @@ export const FrontlineAnimalSearchPane: React.FC<FrontlineAnimalSearchPaneProps>
                 onClick={() => setIsUserMenuOpen(prev => !prev)}
                 className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-full bg-[#095C47]/50 hover:bg-[#095C47] transition-colors cursor-pointer border border-white/15"
               >
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border-2 border-white/25 bg-[#04342C] shrink-0">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-white/25 sm:border-2 bg-[#04342C] shrink-0">
                   <img
                     src={user?.logo_url || '/app.png'}
                     alt={displayUserName}

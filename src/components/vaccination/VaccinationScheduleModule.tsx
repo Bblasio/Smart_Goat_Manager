@@ -31,6 +31,9 @@ import {
   getAnimalExitDateMap,
   normalizeAnimalKey,
 } from '../../utils/healthMetricsHelper';
+import { exportBrandedSectionPDF } from '../../utils/pdfExport';
+import { downloadBrandedExcel } from '../../utils/excelExport';
+import { OwnerExportMenu } from '../OwnerExportMenu';
 
 interface VaccinationScheduleModuleProps {
   onNavigateToTasks?: () => void;
@@ -51,6 +54,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
     mortalities,
     kidGrowthRecords,
     user,
+    farmName,
     activeStaffUser,
     activeRole,
     vaccinationEvents,
@@ -875,7 +879,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             >
               <Calendar className="w-4 h-4" />
               <span>Schedules</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              <span className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                 vaccinationSubTab === 'schedules'
                   ? 'bg-white/20 text-white'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -898,7 +902,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>History</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              <span className={`px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                 vaccinationSubTab === 'history'
                   ? 'bg-white/20 text-white'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -909,6 +913,92 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                if (filteredEvents.length === 0) {
+                  showToast('No vaccination records match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const isSched = vaccinationSubTab === 'schedules';
+                const ok = await exportBrandedSectionPDF({
+                  title: isSched ? 'VACCINATION SCHEDULES' : 'VACCINATION HISTORY',
+                  subtitle: `${filteredEvents.length} campaign(s)`,
+                  orientation: 'landscape',
+                  farmName: resolvedFarmName,
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: isSched ? 'vaccination_schedules' : 'vaccination_history',
+                  sections: [
+                    {
+                      headers: ['NO', 'DATE', 'VACCINE NAME', 'TARGET HERD / GROUP', 'ANIMALS', 'STATUS', 'BATCH #', 'DOSE & ROUTE', 'ADMINISTRATOR', 'NOTES'],
+                      rows: filteredEvents.map((evt, idx) => [
+                        idx + 1,
+                        evt.administration_date || evt.date || '—',
+                        evt.vaccine_name,
+                        getScopeBadge(evt),
+                        getEventAnimalInfo(evt).count,
+                        evt.status,
+                        evt.batch_number || '—',
+                        [evt.dose, evt.route].filter(Boolean).join(' • ') || '—',
+                        evt.administrator || '—',
+                        evt.notes || '—',
+                      ]),
+                      statusColumnIndexes: [5],
+                      centerAlignColumnIndexes: [0, 1, 4],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${filteredEvents.length} vaccination events to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                if (filteredEvents.length === 0) {
+                  showToast('No vaccination records match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const isSched = vaccinationSubTab === 'schedules';
+                const ok = await downloadBrandedExcel({
+                  farmName: resolvedFarmName,
+                  filename: isSched ? 'vaccination_schedules' : 'vaccination_history',
+                  sheets: [
+                    {
+                      sheetName: isSched ? 'Vaccination Schedules' : 'Vaccination History',
+                      title: isSched ? 'Vaccination Schedules' : 'Completed Vaccination History',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Date', width: 14, align: 'center' },
+                        { header: 'Vaccine Name', width: 24, align: 'left', bold: true },
+                        { header: 'Target Group / Scope', width: 20, align: 'left' },
+                        { header: 'Animal Count', width: 14, align: 'center' },
+                        { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                        { header: 'Batch #', width: 16, align: 'left' },
+                        { header: 'Dose', width: 14, align: 'left' },
+                        { header: 'Route', width: 16, align: 'left' },
+                        { header: 'Administrator', width: 20, align: 'left' },
+                        { header: 'Notes', width: 28, align: 'left' },
+                      ],
+                      rows: filteredEvents.map((evt, idx) => [
+                        idx + 1,
+                        evt.administration_date || evt.date || '—',
+                        evt.vaccine_name,
+                        getScopeBadge(evt),
+                        getEventAnimalInfo(evt).count,
+                        evt.status,
+                        evt.batch_number || '—',
+                        evt.dose || '—',
+                        evt.route || '—',
+                        evt.administrator || '—',
+                        evt.notes || '—',
+                      ]),
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${filteredEvents.length} vaccination events to Excel (.xlsx).`, 'success');
+              }}
+            />
+
             <button
               type="button"
               id="btn-schedule-vaccination"
@@ -1206,20 +1296,20 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       ) : (
                         <>
                           {evt.status === 'Completed' && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white border border-white dark:border-stone-800">
-                              <CheckCircle2 className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white border border-white dark:border-stone-800">
+                              <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                               <span>Completed</span>
                             </span>
                           )}
                           {evt.status === 'Scheduled' && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/50 text-black dark:text-white border border-white dark:border-stone-800">
-                              <Clock className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-teal-50 dark:bg-teal-950/50 text-black dark:text-white border border-white dark:border-stone-800">
+                              <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                               <span>Scheduled</span>
                             </span>
                           )}
                           {evt.status === 'Overdue' && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
-                              <AlertTriangle className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                              <AlertTriangle className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                               <span>Overdue</span>
                             </span>
                           )}
@@ -1934,17 +2024,17 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                       {selectedEventForView.vaccine_name}
                     </h3>
                     {selectedEventForView.status === 'Completed' && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800">
+                      <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800">
                         Completed
                       </span>
                     )}
                     {selectedEventForView.status === 'Scheduled' && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-white dark:border-stone-800">
+                      <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-white dark:border-stone-800">
                         Scheduled
                       </span>
                     )}
                     {selectedEventForView.status === 'Overdue' && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                      <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
                         Overdue
                       </span>
                     )}
@@ -2125,9 +2215,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           onClick={() => handleOpenScheduleModal('default')}
           aria-label="Schedule Vaccination"
           title="Schedule Vaccination"
-          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-14 h-14 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
+          className="fixed bottom-20 right-4 sm:bottom-8 sm:right-8 z-40 w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 text-white flex items-center justify-center shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-150 cursor-pointer"
         >
-          <Plus className="w-8 h-8 text-white stroke-[2.75]" />
+          <Plus className="w-6 h-6 sm:w-8 sm:h-8 text-white stroke-[2.75]" />
         </button>
       )}
     </div>

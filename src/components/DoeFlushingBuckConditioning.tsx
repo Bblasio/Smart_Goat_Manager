@@ -41,6 +41,9 @@ import {
 import { useToast } from '../context/ToastContext';
 import { useFarm } from '../context/FarmContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from './OwnerExportMenu';
 
 interface DoeFlushingBuckConditioningProps {
   goats: GoatRecord[];
@@ -76,6 +79,8 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     addBuckConditioningRecord,
     updateBuckConditioningRecord,
     deleteBuckConditioningRecord,
+    user,
+    farmName,
   } = useFarm();
 
   // Map goats by tag for quick lookup
@@ -580,21 +585,116 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600" />
                 <span>Doe Flushing</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-white dark:border-stone-800">
+                <span className="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold border border-white dark:border-stone-800">
                   {activeFlushingDoes.length}
                 </span>
               </h3>
             </div>
 
-            <button
-              type="button"
-              id="btn-add-doe-flushing"
-              onClick={handleOpenAddDoe}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Doe</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <OwnerExportMenu
+                compact
+                onExportPDF={async () => {
+                  if (filteredDoeRecords.length === 0) {
+                    showToast('No doe flushing records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const ok = await exportBrandedSectionPDF({
+                    title: 'DOE FLUSHING PROGRAM',
+                    subtitle: `${filteredDoeRecords.length} doe(s) enrolled`,
+                    orientation: 'landscape',
+                    farmName: resolvedFarmName,
+                    userEmail: user?.email || 'farmlula7@gmail.com',
+                    farmLocation: user?.location || 'Sidindi, Kenya',
+                    farmLogo: user?.logo_url,
+                    filename: 'doe_flushing_records',
+                    kpis: [
+                      { label: 'Total Does', value: String(filteredDoeRecords.length) },
+                      { label: 'Ongoing Flushing', value: String(ongoingDoesCount) },
+                      { label: 'Passed Conditioning', value: String(passedDoesCount) },
+                    ],
+                    sections: [
+                      {
+                        headers: ['NO', 'DOE TAG', 'BREED', 'GROUP', 'START DATE', 'END DATE', 'BCS', 'FEEDING PROGRAM', 'STATUS', 'NOTES'],
+                        rows: filteredDoeRecords.map((record, idx) => {
+                          const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
+                          return [
+                            idx + 1,
+                            record.doe_tag,
+                            goat?.breed || '—',
+                            goat?.group || record.group || '—',
+                            record.start_date,
+                            record.end_date,
+                            record.body_condition,
+                            record.feeding_program || '—',
+                            record.status === 'Complete' ? 'Passed' : record.status,
+                            record.notes || '—',
+                          ];
+                        }),
+                        statusColumnIndexes: [8],
+                        centerAlignColumnIndexes: [0, 3, 4, 5, 6],
+                      },
+                    ],
+                  });
+                  if (ok) showToast(`Exported ${filteredDoeRecords.length} doe flushing records to PDF.`, 'success');
+                }}
+                onExportExcel={async () => {
+                  if (filteredDoeRecords.length === 0) {
+                    showToast('No doe flushing records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const ok = await downloadBrandedExcel({
+                    farmName: resolvedFarmName,
+                    filename: 'doe_flushing_records',
+                    sheets: [
+                      {
+                        sheetName: 'Doe Flushing',
+                        title: 'Pre-Breeding Doe Flushing Program',
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Doe Tag', width: 14, align: 'left', bold: true },
+                          { header: 'Breed', width: 16, align: 'left' },
+                          { header: 'Group', width: 10, align: 'center' },
+                          { header: 'Start Date', width: 14, align: 'center' },
+                          { header: 'End Date', width: 14, align: 'center' },
+                          { header: 'Body Condition', width: 16, align: 'center' },
+                          { header: 'Feeding Program', width: 32, align: 'left' },
+                          { header: 'Status', width: 14, align: 'left', statusStyled: true },
+                          { header: 'Notes', width: 28, align: 'left' },
+                        ],
+                        rows: filteredDoeRecords.map((record, idx) => {
+                          const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
+                          return [
+                            idx + 1,
+                            record.doe_tag,
+                            goat?.breed || '—',
+                            goat?.group || record.group || '—',
+                            record.start_date,
+                            record.end_date,
+                            record.body_condition,
+                            record.feeding_program || '—',
+                            record.status === 'Complete' ? 'Passed' : record.status,
+                            record.notes || '—',
+                          ];
+                        }),
+                      },
+                    ],
+                  });
+                  if (ok) showToast(`Exported ${filteredDoeRecords.length} doe flushing records to Excel (.xlsx).`, 'success');
+                }}
+              />
+              <button
+                type="button"
+                id="btn-add-doe-flushing"
+                onClick={handleOpenAddDoe}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Doe</span>
+              </button>
+            </div>
           </div>
 
           {/* Search & Conditioning Status Filters */}
@@ -761,7 +861,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                                 {record.doe_tag}
                               </span>
                               {grp && grpStyle && (
-                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                                <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold border ${grpStyle.badge}`}>
                                   Group {grp}
                                 </span>
                               )}
@@ -773,22 +873,22 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                             </div>
 
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                                 Age: {age}
                               </span>
 
                               {isPassed ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
-                                  <CheckCircle2 className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
+                                  <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                   Passed Conditioning
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                                   Ongoing Flushing
                                 </span>
                               )}
 
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
                                 BCS: {record.body_condition}
                               </span>
                             </div>
@@ -876,21 +976,118 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
               <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <Activity className="w-5 h-5 text-teal-600" />
                 <span>Buck Conditioning</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold border border-white dark:border-stone-800">
+                <span className="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold border border-white dark:border-stone-800">
                   {(buckRecords || []).length}
                 </span>
               </h3>
             </div>
 
-            <button
-              type="button"
-              id="btn-add-buck-conditioning"
-              onClick={handleOpenAddBuck}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Buck</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <OwnerExportMenu
+                compact
+                onExportPDF={async () => {
+                  if (filteredBuckRecords.length === 0) {
+                    showToast('No buck conditioning records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const ok = await exportBrandedSectionPDF({
+                    title: 'BUCK CONDITIONING PROGRAM',
+                    subtitle: `${filteredBuckRecords.length} buck(s) tracked`,
+                    orientation: 'landscape',
+                    farmName: resolvedFarmName,
+                    userEmail: user?.email || 'farmlula7@gmail.com',
+                    farmLocation: user?.location || 'Sidindi, Kenya',
+                    farmLogo: user?.logo_url,
+                    filename: 'buck_conditioning_records',
+                    kpis: [
+                      { label: 'Total Bucks', value: String(filteredBuckRecords.length) },
+                      { label: 'Conditioning', value: String(conditioningBucksCount) },
+                      { label: 'Passed Conditioning', value: String(passedBucksCount) },
+                    ],
+                    sections: [
+                      {
+                        headers: ['NO', 'BUCK TAG', 'BREED', 'GROUP', 'START DATE', 'END DATE', 'BCS', 'HEALTH STATUS', 'READINESS', 'NOTES'],
+                        rows: filteredBuckRecords.map((record, idx) => {
+                          const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
+                          const isMoved = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
+                          return [
+                            idx + 1,
+                            record.buck_tag,
+                            goat?.breed || '—',
+                            goat?.group || record.group || '—',
+                            record.start_date,
+                            record.end_date,
+                            record.body_condition,
+                            record.health_status,
+                            isMoved ? 'Moved to Mating' : record.breeding_readiness,
+                            record.notes || '—',
+                          ];
+                        }),
+                        statusColumnIndexes: [7, 8],
+                        centerAlignColumnIndexes: [0, 3, 4, 5, 6],
+                      },
+                    ],
+                  });
+                  if (ok) showToast(`Exported ${filteredBuckRecords.length} buck conditioning records to PDF.`, 'success');
+                }}
+                onExportExcel={async () => {
+                  if (filteredBuckRecords.length === 0) {
+                    showToast('No buck conditioning records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const ok = await downloadBrandedExcel({
+                    farmName: resolvedFarmName,
+                    filename: 'buck_conditioning_records',
+                    sheets: [
+                      {
+                        sheetName: 'Buck Conditioning',
+                        title: 'Pre-Breeding Buck Conditioning Program',
+                        columns: [
+                          { header: 'No', width: 7, align: 'center' },
+                          { header: 'Buck Tag', width: 14, align: 'left', bold: true },
+                          { header: 'Breed', width: 16, align: 'left' },
+                          { header: 'Group', width: 10, align: 'center' },
+                          { header: 'Start Date', width: 14, align: 'center' },
+                          { header: 'End Date', width: 14, align: 'center' },
+                          { header: 'Body Condition', width: 16, align: 'center' },
+                          { header: 'Health Status', width: 18, align: 'left', statusStyled: true },
+                          { header: 'Readiness', width: 18, align: 'left', statusStyled: true },
+                          { header: 'Notes', width: 28, align: 'left' },
+                        ],
+                        rows: filteredBuckRecords.map((record, idx) => {
+                          const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
+                          const isMoved = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
+                          return [
+                            idx + 1,
+                            record.buck_tag,
+                            goat?.breed || '—',
+                            goat?.group || record.group || '—',
+                            record.start_date,
+                            record.end_date,
+                            record.body_condition,
+                            record.health_status,
+                            isMoved ? 'Moved to Mating' : record.breeding_readiness,
+                            record.notes || '—',
+                          ];
+                        }),
+                      },
+                    ],
+                  });
+                  if (ok) showToast(`Exported ${filteredBuckRecords.length} buck conditioning records to Excel (.xlsx).`, 'success');
+                }}
+              />
+              <button
+                type="button"
+                id="btn-add-buck-conditioning"
+                onClick={handleOpenAddBuck}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Buck</span>
+              </button>
+            </div>
           </div>
 
           {/* Search & Conditioning Readiness Filters */}
@@ -1059,7 +1256,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                                 {record.buck_tag}
                               </span>
                               {grp && grpStyle && (
-                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                                <span className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold border ${grpStyle.badge}`}>
                                   Group {grp}
                                 </span>
                               )}
@@ -1071,30 +1268,30 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
                             </div>
 
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                                 Age: {age}
                               </span>
 
                               {isMovedToMating ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
+                                <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-semibold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
                                   Moved to Mating
                                 </span>
                               ) : isPassed ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-black border border-white dark:bg-teal-950 dark:text-white">
-                                  <CheckCircle2 className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-teal-100 text-black border border-white dark:bg-teal-950 dark:text-white">
+                                  <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                   Passed Conditioning
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                                   Conditioning
                                 </span>
                               )}
 
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-black border-stone-200 dark:bg-stone-800 dark:text-white dark:border-stone-700">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium border bg-stone-100 text-black border-stone-200 dark:bg-stone-800 dark:text-white dark:border-stone-700">
                                 Health: {record.health_status}
                               </span>
 
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
                                 BCS: {record.body_condition}
                               </span>
                             </div>

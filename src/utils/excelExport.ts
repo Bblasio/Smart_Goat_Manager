@@ -1145,3 +1145,447 @@ export const downloadSalesReportExcel = async (
   URL.revokeObjectURL(url);
   return true;
 };
+
+export interface BrandedExcelColumn {
+  header: string;
+  width: number;
+  align?: 'left' | 'center' | 'right';
+  numFmt?: string;
+  statusStyled?: boolean;
+  bold?: boolean;
+}
+
+export interface BrandedExcelTotalsCell {
+  colIndex: number; // 1-based column index
+  colEndIndex?: number; // optional merge end column (1-based)
+  value: string | number;
+  align?: 'left' | 'center' | 'right';
+  numFmt?: string;
+}
+
+export interface BrandedExcelSheet {
+  sheetName: string;
+  title: string;
+  subtitle?: string;
+  columns: BrandedExcelColumn[];
+  rows: Array<Array<string | number>>;
+  totalsRow?: BrandedExcelTotalsCell[];
+  autoFilter?: boolean;
+}
+
+export interface BrandedExcelOptions {
+  farmName?: string;
+  filename: string;
+  dateStr?: string;
+  sheets: BrandedExcelSheet[];
+}
+
+const getExcelColLetter = (colNumber: number): string => {
+  let n = colNumber;
+  let colName = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    colName = String.fromCharCode(65 + rem) + colName;
+    n = Math.floor((n - 1) / 26);
+  }
+  return colName || 'A';
+};
+
+const getExcelSemanticFill = (raw: string): { fgColor: string; fontColor: string } | null => {
+  const v = raw.trim().toLowerCase();
+  if (!v || v === '—' || v === '-') return null;
+
+  if (
+    v.includes('active') ||
+    v.includes('healthy') ||
+    v.includes('recovered') ||
+    v.includes('completed') ||
+    v.includes('done') ||
+    v.includes('operational') ||
+    v.includes('preferred') ||
+    v.includes('ready') ||
+    v.includes('passed') ||
+    v.includes('delivered') ||
+    v.includes('weaned') ||
+    v.includes('confirmed') ||
+    v.includes('verified') ||
+    v.includes('available') ||
+    v.includes('in stock') ||
+    v.includes('optimal') ||
+    v.startsWith('+')
+  ) {
+    return { fgColor: 'FFDCFCE7', fontColor: 'FF15803D' };
+  }
+
+  if (
+    v.includes('critical') ||
+    v.includes('failed') ||
+    v.includes('quarant') ||
+    v.includes('expired') ||
+    v.includes('depleted') ||
+    v.includes('dead') ||
+    v.includes('deceased') ||
+    v.includes('out of stock') ||
+    v.includes('inactive') ||
+    v.includes('overdue') ||
+    v.includes('high') ||
+    v.includes('repair') ||
+    v.includes('loss') ||
+    (v.startsWith('-') && v.length > 1)
+  ) {
+    return { fgColor: 'FFFEE2E2', fontColor: 'FFB91C1C' };
+  }
+
+  if (
+    v.includes('awaiting') ||
+    v.includes('pending') ||
+    v.includes('observ') ||
+    v.includes('condition') ||
+    v.includes('ongoing') ||
+    v.includes('low') ||
+    v.includes('maintenance') ||
+    v.includes('nursing') ||
+    v.includes('warning') ||
+    v.includes('expir') ||
+    v.includes('suspected') ||
+    v.includes('due')
+  ) {
+    return { fgColor: 'FFFEF3C7', fontColor: 'FF92400E' };
+  }
+
+  if (
+    v.includes('treatment') ||
+    v.includes('pregnant') ||
+    v.includes('vet') ||
+    v.includes('staff') ||
+    v.includes('administ') ||
+    v.includes('scheduled') ||
+    v.includes('breeding')
+  ) {
+    return { fgColor: 'FFE0F2FE', fontColor: 'FF0369A1' };
+  }
+
+  return null;
+};
+
+/**
+ * Branded single-sheet or multi-sheet native Excel (.xlsx) exporter matching Herd Registry / Mortality / Sales style
+ */
+export const downloadBrandedExcel = async (options: BrandedExcelOptions): Promise<boolean> => {
+  try {
+    const { farmName = 'Lula Farm', filename, dateStr, sheets } = options;
+    if (!sheets || sheets.length === 0) return false;
+
+    const workbook = new ExcelJS.Workbook();
+    const now = new Date();
+    const dateFormatted =
+      dateStr ||
+      now.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    const thinBorder: any = {
+      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    };
+
+    const usedNames = new Set<string>();
+
+    sheets.forEach((sheet, idx) => {
+      const sanitized = (sheet.sheetName || `Sheet ${idx + 1}`)
+        .replace(/[*?:\\/[\]]/g, ' ')
+        .trim()
+        .slice(0, 28) || `Sheet${idx + 1}`;
+      let uniqueName = sanitized;
+      let counter = 2;
+      while (usedNames.has(uniqueName)) {
+        uniqueName = `${sanitized.slice(0, 26)} ${counter}`;
+        counter++;
+      }
+      usedNames.add(uniqueName);
+
+      const worksheet = workbook.addWorksheet(uniqueName, {
+        views: [{ showGridLines: true }],
+      });
+
+      const colCount = Math.max(sheet.columns.length, 1);
+      const lastColLetter = getExcelColLetter(colCount);
+
+      // Row 1: Merged Forest Green Title Banner
+      if (colCount > 1) {
+        worksheet.mergeCells(`A1:${lastColLetter}1`);
+      }
+      const titleCell = worksheet.getCell('A1');
+      titleCell.value = `${farmName || 'Lula Farm'} — ${sheet.title}`;
+      titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+      titleCell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF0E382C' },
+      };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      worksheet.getRow(1).height = 28;
+
+      // Row 2: Merged Light Mint Date & Filter/Summary Banner
+      if (colCount > 1) {
+        worksheet.mergeCells(`A2:${lastColLetter}2`);
+      }
+      const dateCell = worksheet.getCell('A2');
+      dateCell.value = sheet.subtitle
+        ? `Date: ${dateFormatted}    |    ${sheet.subtitle}`
+        : `Date: ${dateFormatted}    |    Records: ${sheet.rows.length}`;
+      dateCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F3D30' } };
+      dateCell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFF0FDF4' },
+      };
+      dateCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      worksheet.getRow(2).height = 20;
+
+      // Row 3: Dark Green Column Headers
+      const headerRow = worksheet.getRow(3);
+      headerRow.height = 24;
+      sheet.columns.forEach((col, cIdx) => {
+        const cell = headerRow.getCell(cIdx + 1);
+        cell.value = col.header;
+        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF0E382C' },
+        };
+        cell.alignment = { vertical: 'middle', horizontal: col.align || 'left' };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FF0E382C' } },
+          left: { style: 'thin', color: { argb: 'FF0E382C' } },
+          bottom: { style: 'thin', color: { argb: 'FF0E382C' } },
+          right: { style: 'thin', color: { argb: 'FF0E382C' } },
+        };
+      });
+
+      if (sheet.autoFilter !== false) {
+        const lastDataRow = 3 + Math.max(sheet.rows.length, 1);
+        worksheet.autoFilter = `A3:${lastColLetter}${lastDataRow}`;
+      }
+
+      // Rows 4+: Data Rows
+      if (sheet.rows.length === 0) {
+        const emptyRow = worksheet.getRow(4);
+        emptyRow.height = 22;
+        if (colCount > 1) {
+          worksheet.mergeCells(`A4:${lastColLetter}4`);
+        }
+        const cell = emptyRow.getCell(1);
+        cell.value = 'No records match the current filters.';
+        cell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF64748B' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        for (let c = 1; c <= colCount; c++) {
+          emptyRow.getCell(c).border = thinBorder;
+        }
+      } else {
+        sheet.rows.forEach((rowVals, rIdx) => {
+          const row = worksheet.getRow(4 + rIdx);
+          let maxLines = 1;
+
+          sheet.columns.forEach((col, cIdx) => {
+            const rawVal = rowVals[cIdx];
+            const val = rawVal === undefined || rawVal === null || rawVal === '' ? '—' : rawVal;
+            const cell = row.getCell(cIdx + 1);
+            cell.value = val;
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: col.align || 'left',
+              wrapText: typeof val === 'string' && (val.includes('\n') || val.length > 42),
+            };
+            cell.border = thinBorder;
+
+            if (col.numFmt && typeof val === 'number') {
+              cell.numFmt = col.numFmt;
+            }
+
+            if (col.statusStyled && typeof val === 'string') {
+              const semantic = getExcelSemanticFill(val);
+              if (semantic) {
+                cell.fill = {
+                  type: 'pattern',
+                  pattern: 'solid',
+                  fgColor: { argb: semantic.fgColor },
+                };
+                cell.font = {
+                  name: 'Calibri',
+                  size: 10,
+                  bold: true,
+                  color: { argb: semantic.fontColor },
+                };
+              } else {
+                cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+              }
+            } else {
+              cell.font = {
+                name: 'Calibri',
+                size: 10,
+                bold: Boolean(col.bold),
+                color: { argb: col.bold ? 'FF0F172A' : 'FF1E293B' },
+              };
+            }
+
+            if (typeof val === 'string') {
+              const lineCount = (val.match(/\n/g) || []).length + 1;
+              if (lineCount > maxLines) maxLines = lineCount;
+            }
+          });
+
+          row.height = Math.max(21, Math.min(84, maxLines * 16));
+        });
+      }
+
+      // Optional Totals Row
+      if (sheet.totalsRow && sheet.totalsRow.length > 0) {
+        const totalsRowNum = 4 + Math.max(sheet.rows.length, 1);
+        const tRow = worksheet.getRow(totalsRowNum);
+        tRow.height = 24;
+
+        for (let c = 1; c <= colCount; c++) {
+          const cell = tRow.getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
+          cell.border = thinBorder;
+        }
+
+        sheet.totalsRow.forEach(tc => {
+          if (tc.colEndIndex && tc.colEndIndex > tc.colIndex) {
+            const startLetter = getExcelColLetter(tc.colIndex);
+            const endLetter = getExcelColLetter(tc.colEndIndex);
+            worksheet.mergeCells(`${startLetter}${totalsRowNum}:${endLetter}${totalsRowNum}`);
+          }
+          const cell = tRow.getCell(tc.colIndex);
+          cell.value = tc.value;
+          if (tc.numFmt && typeof tc.value === 'number') {
+            cell.numFmt = tc.numFmt;
+          }
+          cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0E382C' } };
+          cell.alignment = { vertical: 'middle', horizontal: tc.align || 'right' };
+        });
+      }
+
+      // Apply column widths
+      sheet.columns.forEach((col, cIdx) => {
+        worksheet.getColumn(cIdx + 1).width = col.width;
+      });
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const dateSuffix = now.toISOString().split('T')[0];
+    const cleanBase = filename.replace(/\.xlsx$/i, '');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${cleanBase}-${dateSuffix}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return true;
+  } catch (err) {
+    console.error('Failed to export Branded Excel:', err);
+    return false;
+  }
+};
+
+export interface ExpenditureExcelOptions {
+  expenses: ExpenseRecord[];
+  mortalities?: Array<{ date: string; goatTag: string; breed: string; cause: string; loss: number }>;
+  currency?: string;
+  farmName?: string;
+  periodStr?: string;
+  filename?: string;
+}
+
+/**
+ * Branded ExcelJS Expenditure Report (Operating Expenses + optional Mortality Loss sheet)
+ */
+export const downloadExpenditureExcel = async (options: ExpenditureExcelOptions): Promise<boolean> => {
+  const {
+    expenses,
+    mortalities = [],
+    currency = 'KES',
+    farmName = 'Lula Farm',
+    periodStr,
+    filename = 'expenditure_report',
+  } = options;
+
+  const operatingTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const mortalityTotal = mortalities.reduce((s, m) => s + (Number(m.loss) || 0), 0);
+
+  const sheets: BrandedExcelSheet[] = [
+    {
+      sheetName: 'Operating Expenses',
+      title: 'Expenditure Report',
+      subtitle: periodStr ? `Period: ${periodStr}` : `Operating Expenses: ${expenses.length}`,
+      columns: [
+        { header: 'No', width: 7, align: 'center' },
+        { header: 'Date', width: 15, align: 'center' },
+        { header: 'Category', width: 18, align: 'left' },
+        { header: 'Expense Title', width: 32, align: 'left', bold: true },
+        { header: 'Receipt / Ref #', width: 18, align: 'left' },
+        { header: 'Notes', width: 30, align: 'left' },
+        { header: `Amount (${currency})`, width: 18, align: 'right', numFmt: '#,##0', bold: true },
+      ],
+      rows: expenses.map((e, idx) => [
+        idx + 1,
+        e.date || '—',
+        e.category || 'Other',
+        e.title || '—',
+        e.receipt_number || '—',
+        e.notes || '—',
+        Number(e.amount) || 0,
+      ]),
+      totalsRow: [
+        { colIndex: 1, colEndIndex: 6, value: 'TOTAL OPERATING OUTFLOWS', align: 'right' },
+        { colIndex: 7, value: operatingTotal, align: 'right', numFmt: '#,##0' },
+      ],
+    },
+  ];
+
+  if (mortalities.length > 0) {
+    sheets.push({
+      sheetName: 'Mortality Losses',
+      title: 'Livestock Mortality Loss Audit',
+      subtitle: `${mortalities.length} recorded loss(es)`,
+      columns: [
+        { header: 'No', width: 7, align: 'center' },
+        { header: 'Date', width: 15, align: 'center' },
+        { header: 'Goat Tag', width: 16, align: 'left', bold: true },
+        { header: 'Breed', width: 18, align: 'left' },
+        { header: 'Cause of Death', width: 28, align: 'left', statusStyled: true },
+        { header: `Recorded Loss (${currency})`, width: 22, align: 'right', numFmt: '#,##0', bold: true },
+      ],
+      rows: mortalities.map((m, idx) => [
+        idx + 1,
+        m.date || '—',
+        m.goatTag || '—',
+        m.breed || 'Goat',
+        m.cause || 'Unspecified',
+        Number(m.loss) || 0,
+      ]),
+      totalsRow: [
+        { colIndex: 1, colEndIndex: 5, value: 'TOTAL MORTALITY LOSS', align: 'right' },
+        { colIndex: 6, value: mortalityTotal, align: 'right', numFmt: '#,##0' },
+      ],
+    });
+  }
+
+  return downloadBrandedExcel({
+    farmName,
+    filename,
+    sheets,
+  });
+};
+

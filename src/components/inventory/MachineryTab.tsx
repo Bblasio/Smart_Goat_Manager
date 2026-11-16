@@ -21,6 +21,11 @@ import {
 } from 'lucide-react';
 import { MachineryRecord, MachineryCategory, MachineryStatus } from '../../types';
 import { useUnits } from '../../context/UnitsContext';
+import { useFarm } from '../../context/FarmContext';
+import { useToast } from '../../context/ToastContext';
+import { exportBrandedSectionPDF } from '../../utils/pdfExport';
+import { downloadBrandedExcel } from '../../utils/excelExport';
+import { OwnerExportMenu } from '../OwnerExportMenu';
 
 interface MachineryTabProps {
   machinery: MachineryRecord[];
@@ -39,7 +44,9 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
   onBulkDelete,
   isOwnerOrManager,
 }) => {
-  const { formatCurrency } = useUnits();
+  const { currency, formatCurrency } = useUnits();
+  const { user, farmName } = useFarm();
+  const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
@@ -170,7 +177,104 @@ export const MachineryTab: React.FC<MachineryTabProps> = ({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <OwnerExportMenu
+            compact
+            onExportPDF={async () => {
+              if (filteredMachinery.length === 0) {
+                showToast('No machinery records match the current filter.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const totalCost = filteredMachinery.reduce((s, m) => s + (Number(m.purchase_cost) || 0), 0);
+              const operationalCount = filteredMachinery.filter(m => m.status === 'Operational').length;
+              const ok = await exportBrandedSectionPDF({
+                title: 'MACHINERY & EQUIPMENT',
+                subtitle: `${filteredMachinery.length} asset record(s)`,
+                orientation: 'landscape',
+                farmName: resolvedFarmName,
+                userEmail: user?.email || 'farmlula7@gmail.com',
+                farmLocation: user?.location || 'Sidindi, Kenya',
+                farmLogo: user?.logo_url,
+                filename: 'machinery_equipment_registry',
+                kpis: [
+                  { label: 'Total Assets', value: String(filteredMachinery.length) },
+                  { label: 'Operational', value: String(operationalCount) },
+                  { label: 'Needs Attention', value: String(filteredMachinery.length - operationalCount) },
+                  { label: 'Total Capital Cost', value: `${currency} ${totalCost.toLocaleString()}` },
+                ],
+                sections: [
+                  {
+                    headers: ['NO', 'EQUIPMENT NAME', 'CATEGORY', 'SERIAL / MODEL', 'QTY', 'STATUS', 'LOCATION', 'ASSIGNED TO', `COST (${currency})`],
+                    rows: filteredMachinery.map((m, idx) => [
+                      idx + 1,
+                      m.name,
+                      m.category,
+                      m.model_or_serial || '—',
+                      m.quantity,
+                      m.status,
+                      m.storage_location || '—',
+                      m.assigned_to || '—',
+                      Number(m.purchase_cost || 0).toLocaleString(),
+                    ]),
+                    statusColumnIndexes: [5],
+                    rightAlignColumnIndexes: [4, 8],
+                    totalsRow: [
+                      { content: 'TOTAL CAPITAL VALUE', colSpan: 8, styles: { halign: 'right', fontStyle: 'bold' } },
+                      { content: `${currency} ${totalCost.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                    ],
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${filteredMachinery.length} machinery records to PDF.`, 'success');
+            }}
+            onExportExcel={async () => {
+              if (filteredMachinery.length === 0) {
+                showToast('No machinery records match the current filter.', 'info');
+                return;
+              }
+              const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+              const totalCost = filteredMachinery.reduce((s, m) => s + (Number(m.purchase_cost) || 0), 0);
+              const ok = await downloadBrandedExcel({
+                farmName: resolvedFarmName,
+                filename: 'machinery_equipment_registry',
+                sheets: [
+                  {
+                    sheetName: 'Machinery Registry',
+                    title: 'Machinery & Equipment Registry',
+                    columns: [
+                      { header: 'No', width: 7, align: 'center' },
+                      { header: 'Equipment Name', width: 26, align: 'left', bold: true },
+                      { header: 'Category', width: 24, align: 'left' },
+                      { header: 'Serial / Model', width: 18, align: 'left' },
+                      { header: 'Qty', width: 9, align: 'right' },
+                      { header: 'Status', width: 18, align: 'left', statusStyled: true },
+                      { header: 'Storage Location', width: 20, align: 'left' },
+                      { header: 'Assigned To', width: 18, align: 'left' },
+                      { header: `Purchase Cost (${currency})`, width: 20, align: 'right', numFmt: '#,##0', bold: true },
+                    ],
+                    rows: filteredMachinery.map((m, idx) => [
+                      idx + 1,
+                      m.name,
+                      m.category,
+                      m.model_or_serial || '—',
+                      Number(m.quantity) || 0,
+                      m.status,
+                      m.storage_location || '—',
+                      m.assigned_to || '—',
+                      Number(m.purchase_cost || 0),
+                    ]),
+                    totalsRow: [
+                      { colIndex: 1, colEndIndex: 8, value: 'TOTAL CAPITAL VALUE', align: 'right' },
+                      { colIndex: 9, value: totalCost, align: 'right', numFmt: '#,##0' },
+                    ],
+                  },
+                ],
+              });
+              if (ok) showToast(`Exported ${filteredMachinery.length} machinery records to Excel (.xlsx).`, 'success');
+            }}
+          />
+
           {isOwnerOrManager && (
             <button
               type="button"

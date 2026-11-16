@@ -16,6 +16,9 @@ import { useActionLoading } from '../context/ActionLoadingContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { SupplierRecord, SupplierCategory, AppView } from '../types';
 import { ButtonLoader } from '../components/loaders';
+import { exportBrandedSectionPDF } from '../utils/pdfExport';
+import { downloadBrandedExcel } from '../utils/excelExport';
+import { OwnerExportMenu } from '../components/OwnerExportMenu';
 
 interface SuppliersViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
@@ -30,7 +33,7 @@ const SUPPLIER_CATEGORIES: SupplierCategory[] = [
 ];
 
 export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
-  const { suppliers, addSupplier, updateSupplier, deleteSupplier, activeRole } = useFarm();
+  const { suppliers, addSupplier, updateSupplier, deleteSupplier, activeRole, farmName, user } = useFarm();
   const isOwner = activeRole === 'Owner';
 
   const { showToast } = useToast();
@@ -192,8 +195,84 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
           </h1>
         </div>
 
-        {/* Primary Action Button */}
-        <div>
+        {/* Primary Action Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {isOwner && (
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                const list = filteredSuppliers;
+                if (list.length === 0) {
+                  showToast('No suppliers match current filters to export.', 'info');
+                  return;
+                }
+                const ok = await exportBrandedSectionPDF({
+                  title: 'SUPPLIERS DIRECTORY',
+                  subtitle: `${list.length} supplier(s)`,
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'suppliers_directory',
+                  sections: [
+                    {
+                      headers: ['NO', 'SUPPLIER NAME', 'CATEGORY', 'PHONE', 'EMAIL', 'LOCATION', 'STATUS', 'NOTES'],
+                      rows: list.map((s, i) => [
+                        i + 1,
+                        s.name,
+                        s.category,
+                        s.phone || '—',
+                        s.email || '—',
+                        s.location || '—',
+                        s.status,
+                        s.notes || '—',
+                      ]),
+                      statusColumnIndexes: [6],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} suppliers to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                const list = filteredSuppliers;
+                if (list.length === 0) {
+                  showToast('No suppliers match current filters to export.', 'info');
+                  return;
+                }
+                const ok = await downloadBrandedExcel({
+                  farmName: user?.farm_name || farmName || 'Lula Farm',
+                  filename: 'suppliers_directory',
+                  sheets: [
+                    {
+                      sheetName: 'Suppliers',
+                      title: 'Suppliers Directory',
+                      subtitle: `Category: ${selectedCategory} | Status: ${selectedStatus} | Count: ${list.length}`,
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Supplier Name', width: 26, align: 'left', bold: true },
+                        { header: 'Category', width: 22, align: 'left' },
+                        { header: 'Phone', width: 16, align: 'left' },
+                        { header: 'Email', width: 24, align: 'left' },
+                        { header: 'Location', width: 20, align: 'left' },
+                        { header: 'Status', width: 14, align: 'center', statusStyled: true },
+                        { header: 'Notes', width: 30, align: 'left' },
+                      ],
+                      rows: list.map((s, i) => [
+                        i + 1,
+                        s.name,
+                        s.category,
+                        s.phone || '—',
+                        s.email || '—',
+                        s.location || '—',
+                        s.status,
+                        s.notes || '—',
+                      ]),
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${list.length} suppliers to Excel (.xlsx).`, 'success');
+              }}
+            />
+          )}
           <button
             type="button"
             id="btn-add-supplier-main"
@@ -308,13 +387,13 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       {supplier.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-white dark:border-stone-800">
+                      <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-white dark:border-stone-800">
                         {supplier.category}
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                    className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold shrink-0 ${
                       supplier.status === 'Preferred'
                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                         : supplier.status === 'Active'
@@ -429,7 +508,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
                       </td>
 
                       <td className="px-3.5 py-3 align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50/80 text-black dark:bg-emerald-950/50 dark:text-white border border-white dark:border-stone-800">
+                        <span className="inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-md text-[9px] sm:text-[11px] font-bold bg-emerald-50/80 text-black dark:bg-emerald-950/50 dark:text-white border border-white dark:border-stone-800">
                           {supplier.category}
                         </span>
                       </td>
@@ -481,7 +560,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigate }) => {
 
                       <td className="px-3.5 py-3 align-middle whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold ${
                             supplier.status === 'Preferred'
                               ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                               : supplier.status === 'Active'

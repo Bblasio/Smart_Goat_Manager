@@ -21,12 +21,23 @@ import {
   Wrench,
   Tag,
   CheckCircle2,
-  Download,
   AlertCircle,
   Wheat,
   Briefcase
 } from 'lucide-react';
 import { StatCard } from './StatCard';
+import { OwnerExportMenu } from './OwnerExportMenu';
+import {
+  exportBrandedSectionPDF,
+  exportSalesReportPDF,
+  exportExpenditurePDF,
+  resolveFarmLogoDataUrl,
+} from '../utils/pdfExport';
+import {
+  downloadBrandedExcel,
+  downloadSalesReportExcel,
+  downloadExpenditureExcel,
+} from '../utils/excelExport';
 
 interface FinancialTrackingModuleProps {
   initialView?: 'all' | 'revenue' | 'expense' | 'feed' | 'vet' | 'equipment';
@@ -37,7 +48,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   initialView = 'all',
   mode = 'full',
 }) => {
-  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, mortalities = [], farmName, activeRole } = useFarm();
+  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, mortalities = [], farmName, activeRole, user } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -293,6 +304,78 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     });
   }, [unifiedLedger, activeFilter, searchQuery]);
 
+  const filteredSalesForExport = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sales;
+    return sales.filter(
+      s =>
+        (s.goat_id || '').toLowerCase().includes(q) ||
+        (s.buyer_name || '').toLowerCase().includes(q) ||
+        (s.sale_date || '').toLowerCase().includes(q) ||
+        String(s.price || '').includes(q)
+    );
+  }, [sales, searchQuery]);
+
+  const filteredExpensesForExport = useMemo(() => {
+    const base = expenses.filter(
+      e => !e.id.startsWith('exp-mort-') && !e.title?.toLowerCase().includes('mortality outflow loss')
+    );
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      e =>
+        (e.title || '').toLowerCase().includes(q) ||
+        (e.category || '').toLowerCase().includes(q) ||
+        (e.receipt_number || '').toLowerCase().includes(q) ||
+        (e.notes || '').toLowerCase().includes(q) ||
+        (e.date || '').toLowerCase().includes(q)
+    );
+  }, [expenses, searchQuery]);
+
+  const filteredMortalityLossesForExport = useMemo(() => {
+    const handledTags = new Set<string>();
+    const rows: Array<{ date: string; goatTag: string; breed: string; cause: string; loss: number }> = [];
+    mortalities.forEach(m => {
+      const cleanTag = (m.goat_id || '').trim().toUpperCase();
+      handledTags.add(cleanTag);
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').trim().toUpperCase() === cleanTag || g.id === m.goat_id
+      );
+      const loss = Number(m.financial_loss ?? m.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+      if (loss > 0) {
+        rows.push({
+          date: m.death_date || '—',
+          goatTag: (m.goat_id || 'Goat').replace(/^#+/, ''),
+          breed: m.breed || matchedGoat?.breed || 'Goat',
+          cause: m.death_cause || 'Deceased',
+          loss,
+        });
+      }
+    });
+    goats
+      .filter(g => g.status === 'Dead' && !handledTags.has((g.tag_number || '').trim().toUpperCase()))
+      .forEach(dg => {
+        const loss = Number(dg.purchase_price || 0);
+        if (loss > 0) {
+          rows.push({
+            date: dg.death_date || (dg.created_at ? dg.created_at.split('T')[0] : '—'),
+            goatTag: (dg.tag_number || 'Goat').replace(/^#+/, ''),
+            breed: dg.breed || 'Goat',
+            cause: dg.death_cause || 'Deceased',
+            loss,
+          });
+        }
+      });
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      r =>
+        r.goatTag.toLowerCase().includes(q) ||
+        r.cause.toLowerCase().includes(q) ||
+        r.date.toLowerCase().includes(q)
+    );
+  }, [mortalities, goats, searchQuery]);
+
   // Pagination for financial transactions
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number | 'all'>(25);
@@ -484,8 +567,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const getCategoryBadge = (category: string, type: 'revenue' | 'expense') => {
     if (type === 'revenue') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border border-white dark:border-stone-800">
-          <ArrowUpRight className="w-3 h-3 text-black dark:text-white" />
+        <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border border-white dark:border-stone-800">
+          <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-black dark:text-white" />
           Revenue: {category}
         </span>
       );
@@ -493,43 +576,43 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     switch (category) {
       case 'Mortality Loss':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-            <AlertCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-rose-600 dark:text-rose-400" />
             Mortality Loss
           </span>
         );
       case 'Feed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <Wheat className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <Wheat className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-600 dark:text-amber-400" />
             Feed Expense
           </span>
         );
       case 'Vet':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-            <Stethoscope className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+            <Stethoscope className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-sky-600 dark:text-sky-400" />
             Vet Care
           </span>
         );
       case 'Equipment':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-            <Wrench className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            <Wrench className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-indigo-600 dark:text-indigo-400" />
             Equipment
           </span>
         );
       case 'Labor':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-            <Briefcase className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+            <Briefcase className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-purple-600 dark:text-purple-400" />
             Farm Labor
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-            <Tag className="w-3 h-3 text-stone-500 dark:text-stone-400" />
+          <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+            <Tag className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-stone-500 dark:text-stone-400" />
             {category || 'Operating Cost'}
           </span>
         );
@@ -559,7 +642,48 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <OwnerExportMenu
+                onExportPDF={async () => {
+                  if (filteredSalesForExport.length === 0) {
+                    showToast('No sales records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const farmLogo = await resolveFarmLogoDataUrl(user?.logo_url);
+                  const ok = exportSalesReportPDF({
+                    sales: filteredSalesForExport,
+                    goats,
+                    farmName: resolvedFarmName,
+                    userEmail: user?.email || 'farmlula7@gmail.com',
+                    farmLocation: user?.location || 'Sidindi, Kenya',
+                    farmLogo: farmLogo || undefined,
+                    periodStr: searchQuery.trim()
+                      ? `Filtered: "${searchQuery.trim()}"`
+                      : `${filteredSalesForExport.length} Sale(s)`,
+                    filename: 'sales_report',
+                  });
+                  if (ok) showToast(`Exported ${filteredSalesForExport.length} sales records to PDF.`, 'success');
+                }}
+                onExportExcel={async () => {
+                  if (filteredSalesForExport.length === 0) {
+                    showToast('No sales records match the current filter.', 'info');
+                    return;
+                  }
+                  const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                  const ok = await downloadSalesReportExcel(
+                    filteredSalesForExport,
+                    goats,
+                    resolvedFarmName,
+                    undefined,
+                    searchQuery.trim()
+                      ? `Filtered: "${searchQuery.trim()}"`
+                      : `${filteredSalesForExport.length} Sale(s)`,
+                    'sales_report'
+                  );
+                  if (ok) showToast(`Exported ${filteredSalesForExport.length} sales records to Excel (.xlsx).`, 'success');
+                }}
+              />
               <button
                 type="button"
                 id="btn-log-revenue-trigger"
@@ -608,7 +732,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               }
               badge={
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold ${
                     netSalesProfitLoss >= 0
                       ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
@@ -633,7 +757,44 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                if (filteredExpensesForExport.length === 0 && filteredMortalityLossesForExport.length === 0) {
+                  showToast('No expenditure records match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const ok = await exportExpenditurePDF({
+                  expenses: filteredExpensesForExport,
+                  mortalities: filteredMortalityLossesForExport,
+                  currency,
+                  farmName: resolvedFarmName,
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  periodStr: searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : undefined,
+                  filename: 'expenditure_report',
+                });
+                if (ok) showToast('Exported Expenditure Report to PDF.', 'success');
+              }}
+              onExportExcel={async () => {
+                if (filteredExpensesForExport.length === 0 && filteredMortalityLossesForExport.length === 0) {
+                  showToast('No expenditure records match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const ok = await downloadExpenditureExcel({
+                  expenses: filteredExpensesForExport,
+                  mortalities: filteredMortalityLossesForExport,
+                  currency,
+                  farmName: resolvedFarmName,
+                  periodStr: searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : undefined,
+                  filename: 'expenditure_report',
+                });
+                if (ok) showToast('Exported Expenditure Report to Excel (.xlsx).', 'success');
+              }}
+            />
             <button
               type="button"
               id="btn-log-expense-trigger"
@@ -678,16 +839,113 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <span>Record Sale</span>
             </button>
 
-            <button
-              type="button"
-              id="btn-export-financial-csv"
-              onClick={handleExportFinancialCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-              title="Download Financial CSV"
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>Export CSV</span>
-            </button>
+            <OwnerExportMenu
+              onExportPDF={async () => {
+                if (filteredLedger.length === 0) {
+                  showToast('No financial ledger entries match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const totalInflows = filteredLedger
+                  .filter(e => e.type === 'revenue')
+                  .reduce((s, e) => s + Number(e.amount || 0), 0);
+                const totalOutflows = filteredLedger
+                  .filter(e => e.type === 'expense')
+                  .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+                const ok = await exportBrandedSectionPDF({
+                  title: 'FINANCIAL LEDGER & CASH FLOW',
+                  subtitle: `${filteredLedger.length} transaction(s)`,
+                  orientation: 'landscape',
+                  farmName: resolvedFarmName,
+                  userEmail: user?.email || 'farmlula7@gmail.com',
+                  farmLocation: user?.location || 'Sidindi, Kenya',
+                  farmLogo: user?.logo_url,
+                  filename: 'financial_ledger_report',
+                  kpis: [
+                    { label: 'Gross Inflows', value: `${currency} ${totalInflows.toLocaleString()}` },
+                    { label: 'Total Outflows', value: `${currency} ${totalOutflows.toLocaleString()}` },
+                    { label: 'Net Sales Profit', value: `${currency} ${totalRevenue.toLocaleString()}` },
+                    { label: 'Net Farm Position', value: `${currency} ${netProfit.toLocaleString()}` },
+                  ],
+                  sections: [
+                    {
+                      headers: ['NO', 'DATE', 'TYPE', 'CATEGORY', 'DESCRIPTION', 'REFERENCE / BUYER', `INFLOW (${currency})`, `OUTFLOW (${currency})`],
+                      rows: filteredLedger.map((entry, idx) => [
+                        idx + 1,
+                        entry.date || '—',
+                        entry.type === 'revenue' ? 'Inflow' : 'Outflow',
+                        entry.category,
+                        entry.title,
+                        entry.reference,
+                        entry.type === 'revenue' ? `+${Number(entry.amount).toLocaleString()}` : '—',
+                        entry.type === 'expense' ? `-${Number(entry.amount).toLocaleString()}` : '—',
+                      ]),
+                      statusColumnIndexes: [2, 6, 7],
+                      centerAlignColumnIndexes: [0, 1],
+                      rightAlignColumnIndexes: [6, 7],
+                      totalsRow: [
+                        { content: 'FILTERED LEDGER TOTALS', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `+${totalInflows.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                        { content: `-${totalOutflows.toLocaleString()}`, styles: { halign: 'right', fontStyle: 'bold' } },
+                      ],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${filteredLedger.length} financial transactions to PDF.`, 'success');
+              }}
+              onExportExcel={async () => {
+                if (filteredLedger.length === 0) {
+                  showToast('No financial ledger entries match the current filter.', 'info');
+                  return;
+                }
+                const resolvedFarmName = user?.farm_name || farmName || 'Lula Farm';
+                const totalInflows = filteredLedger
+                  .filter(e => e.type === 'revenue')
+                  .reduce((s, e) => s + Number(e.amount || 0), 0);
+                const totalOutflows = filteredLedger
+                  .filter(e => e.type === 'expense')
+                  .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+                const ok = await downloadBrandedExcel({
+                  farmName: resolvedFarmName,
+                  filename: 'financial_ledger_report',
+                  sheets: [
+                    {
+                      sheetName: 'Financial Ledger',
+                      title: 'Financial Inflow, Cash Flow & Operational Ledger',
+                      columns: [
+                        { header: 'No', width: 7, align: 'center' },
+                        { header: 'Date', width: 14, align: 'center' },
+                        { header: 'Type', width: 12, align: 'left', statusStyled: true },
+                        { header: 'Category', width: 18, align: 'left' },
+                        { header: 'Description', width: 32, align: 'left', bold: true },
+                        { header: 'Reference / Buyer', width: 28, align: 'left' },
+                        { header: `Cash Inflow (${currency})`, width: 18, align: 'right', numFmt: '#,##0' },
+                        { header: `Cash Outflow (${currency})`, width: 18, align: 'right', numFmt: '#,##0' },
+                      ],
+                      rows: filteredLedger.map((entry, idx) => [
+                        idx + 1,
+                        entry.date || '—',
+                        entry.type === 'revenue' ? 'Inflow' : 'Outflow',
+                        entry.category,
+                        entry.title,
+                        entry.reference,
+                        entry.type === 'revenue' ? Number(entry.amount || 0) : 0,
+                        entry.type === 'expense' ? Number(entry.amount || 0) : 0,
+                      ]),
+                      totalsRow: [
+                        { colIndex: 1, colEndIndex: 6, value: 'FILTERED LEDGER TOTALS', align: 'right' },
+                        { colIndex: 7, value: totalInflows, align: 'right', numFmt: '#,##0' },
+                        { colIndex: 8, value: totalOutflows, align: 'right', numFmt: '#,##0' },
+                      ],
+                    },
+                  ],
+                });
+                if (ok) showToast(`Exported ${filteredLedger.length} financial transactions to Excel (.xlsx).`, 'success');
+              }}
+              onExportCSV={handleExportFinancialCsv}
+            />
           </div>
         </div>
       )}
@@ -732,7 +990,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 icon={<AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-300" />}
                 variant="rose"
                 badge={
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                  <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                     Loss Record
                   </span>
                 }
@@ -751,7 +1009,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               variant={netProfit >= 0 ? 'blue' : 'amber'}
               badge={
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold ${
                     netProfit >= 0
                       ? 'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800'
                       : 'bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700'
@@ -987,7 +1245,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       <span className="text-[11px] font-semibold uppercase text-stone-400">Profit / Loss:</span>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`font-bold text-xs font-mono px-2 py-0.5 rounded-full ${
+                          className={`font-bold text-[10px] sm:text-xs font-mono px-1.5 sm:px-2 py-0.5 rounded-full ${
                             (entry.profit_loss ?? 0) >= 0
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                               : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
@@ -1115,7 +1373,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                           {entry.profit_loss !== undefined ? (
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-xs ${
+                              className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full font-bold text-[10px] sm:text-xs ${
                                 entry.profit_loss >= 0
                                   ? 'bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white'
                                   : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'

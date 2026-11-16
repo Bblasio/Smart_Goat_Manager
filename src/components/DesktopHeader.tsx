@@ -127,15 +127,15 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           aria-label="Notification Centre"
         >
           <Bell className="w-5 h-5 text-white" />
-          {todayNotificationCount > 0 && (
-            <span
-              id="top-notification-badge"
-              className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white shadow-xs ring-2 ring-[#032D24] animate-pulse"
-            >
-              {todayNotificationCount > 99 ? '99+' : todayNotificationCount}
-            </span>
-          )}
-        </button>
+            {todayNotificationCount > 0 && (
+              <span
+                id="top-notification-badge"
+                className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 sm:h-5 sm:min-w-5 items-center justify-center rounded-full bg-rose-500 px-0.5 sm:px-1 text-[8px] sm:text-[11px] font-bold text-white shadow-xs ring-1 sm:ring-2 ring-[#032D24]"
+              >
+                {todayNotificationCount > 99 ? '99+' : todayNotificationCount}
+              </span>
+            )}
+          </button>
 
         {/* Profile Avatar + Active Role Badge + Chevron Down */}
         <div className="relative" ref={profileMenuRef}>
@@ -147,7 +147,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             aria-expanded={isProfileMenuOpen}
           >
             {/* Circular Avatar */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white/25 shrink-0 bg-[#04342C]">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border-2 border-white/25 shrink-0 bg-[#04342C]">
               <img
                 src={user?.logo_url || '/images/nav/profile.jpg'}
                 alt={displayName}

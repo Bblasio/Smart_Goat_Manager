@@ -180,7 +180,7 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
 
             <div className="flex items-center gap-1.5">
               <div
-                className={`w-5 h-5 rounded-full ${badgeBg} text-white flex items-center justify-center font-bold text-[10px] shadow-xs ring-1 ring-white/40`}
+                className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full ${badgeBg} text-white flex items-center justify-center font-bold text-[8px] sm:text-[10px] shadow-xs ring-1 ring-white/40`}
               >
                 {farmInitials}
               </div>
@@ -199,13 +199,13 @@ export const FrontlineHeroBanner: React.FC<FrontlineHeroBannerProps> = ({
         {/* Right Side: Frosted Weather Capsule with Carousel Dots */}
         <div className="self-start md:self-center shrink-0">
           <div className="relative">
-            <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/25 shadow-xl text-white transition-all">
+            <div className="flex items-center gap-2.5 sm:gap-4 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-[#03261E]/85 hover:bg-[#032D24]/95 backdrop-blur-md border border-white/25 shadow-xl text-white transition-all">
               {/* Weather Icon */}
               <div className="text-amber-300 shrink-0">
-                {weather.iconType === 'sun' && <Sun className="w-6 h-6 sm:w-7 sm:h-7 animate-pulse" />}
-                {weather.iconType === 'cloud' && <Cloud className="w-6 h-6 sm:w-7 sm:h-7" />}
-                {weather.iconType === 'rain' && <CloudRain className="w-6 h-6 sm:w-7 sm:h-7" />}
-                {weather.iconType === 'wind' && <Wind className="w-6 h-6 sm:w-7 sm:h-7" />}
+                {weather.iconType === 'sun' && <Sun className="w-5 h-5 sm:w-7 sm:h-7" />}
+                {weather.iconType === 'cloud' && <Cloud className="w-5 h-5 sm:w-7 sm:h-7" />}
+                {weather.iconType === 'rain' && <CloudRain className="w-5 h-5 sm:w-7 sm:h-7" />}
+                {weather.iconType === 'wind' && <Wind className="w-5 h-5 sm:w-7 sm:h-7" />}
               </div>
 
               {/* Temperature & Condition */}

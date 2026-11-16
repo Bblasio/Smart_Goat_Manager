@@ -894,9 +894,8 @@ export const VetFrontlineView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 font-sans">
+    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-24 sm:pb-10 font-sans">
       <TopProgressBar isActive={!recordsLoaded || isRefreshing || loadingState.isLoading} />
-      {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
       <FrontlineAnimalSearchPane
         role="Vet"
         title={getPageTitle()}
@@ -966,58 +965,101 @@ export const VetFrontlineView: React.FC = () => {
         }}
       />
 
-      <header className="bg-white/90 dark:bg-[#0D1A15]/90 backdrop-blur-md border-b border-white dark:border-stone-800">
+      <header className="hidden sm:block bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 sticky top-0 z-30">
+        <div className={`${contentWidthClass} max-w-6xl mx-auto py-2.5 flex items-center justify-between gap-3`}>
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-900 p-1 rounded-2xl overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('tasks');
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'tasks'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <CalendarCheck className="w-4 h-4" />
+              <span>Tasks</span>
+              {pendingDueCount > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                  activeTab === 'tasks' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
+                }`}>
+                  {pendingDueCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('goats');
+                setSelectedGoatProfile(null);
+                setSelectedKidProfile(null);
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'goats'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <Search className="w-4 h-4" />
+              <span>Goats</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                activeTab === 'goats' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
+              }`}>
+                {allHerdGoats.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('record');
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'record'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Record</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('alerts');
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'alerts'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <Bell className="w-4 h-4" />
+              <span>Alerts</span>
+              {activeAlerts.length > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                  activeTab === 'alerts' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                }`}>
+                  {activeAlerts.length}
+                </span>
+              )}
+            </button>
+          </div>
 
-        {/* Desktop / Tablet Nav Switcher (3 Pages: Tasks, Goats, Record) */}
-        <div className={`${contentWidthClass} pb-2.5 hidden sm:flex items-center gap-2 overflow-x-auto`}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('tasks')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'tasks'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <CalendarCheck className="w-4 h-4" />
-            <span>Tasks ({pendingDueCount})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('goats');
-              setSelectedGoatProfile(null);
-              setSelectedKidProfile(null);
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'goats'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Search className="w-4 h-4" />
-            <span>Goats ({allHerdGoats.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('record');
-              setActiveRecordAction(null);
-            }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === 'record'
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Record</span>
-          </button>
+          <div className="hidden md:flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+            <span className="font-semibold text-black dark:text-white">{farmName || 'Lula Farm'}</span>
+            <span>·</span>
+            <span>{vetName}</span>
+          </div>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className={`${contentWidthClass} py-4 sm:py-6`}>
+      <main className={`${contentWidthClass} max-w-6xl mx-auto py-4 sm:py-6`}>
         <PullToRefresh onRefresh={handlePullRefresh}>
         {!recordsLoaded ? (
           <PageSkeleton />
@@ -1027,355 +1069,355 @@ export const VetFrontlineView: React.FC = () => {
         {/* PAGE 1: TASKS (Quarantine, Vaccination Schedule, Flagged Animals) */}
         {/* ========================================================= */}
         {activeTab === 'tasks' && (
-          <div className="space-y-4">
-            <div className="pb-1 border-b border-white dark:border-stone-800">
-              <h2 className="text-base sm:text-lg font-bold text-black dark:text-white flex items-center gap-2">
-                <CalendarCheck className="w-5 h-5 text-black dark:text-white" />
-                <span>Clinical Tasks ({pendingDueCount})</span>
-              </h2>
+          <div className="space-y-4 sm:space-y-5">
+            <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden grid grid-cols-3 divide-x divide-stone-100 dark:divide-stone-800">
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Due Today
+                </span>
+                <span className="text-xl sm:text-2xl font-bold text-black dark:text-white font-mono tabular-nums mt-0.5 block">
+                  {pendingDueCount}
+                </span>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Quarantine
+                </span>
+                <span className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-300 font-mono tabular-nums mt-0.5 block">
+                  {quarantineGoats.length}
+                </span>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Upcoming
+                </span>
+                <span className="text-xl sm:text-2xl font-bold text-black dark:text-white font-mono tabular-nums mt-0.5 block">
+                  {vetScheduledTasks.length}
+                </span>
+              </div>
             </div>
 
-            {/* 1. QUARANTINE BOX: Only shown when quarantine count > 0 */}
-            {quarantineGoats.length > 0 && (
-              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-xs flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-                    <ShieldAlert className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                      {quarantineGoats.length} {quarantineGoats.length === 1 ? 'animal' : 'animals'} under quarantine
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleOpenRecordAction('quarantine');
-                    setActiveTab('record');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 shrink-0"
-                >
-                  <span>Action</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
-            {/* 2. VACCINATION SCHEDULE: Only shown when scheduled count > 0 */}
-            {scheduledVaccinations.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-black dark:text-white font-bold text-xs uppercase tracking-wider">
-                    <Syringe className="w-4 h-4" />
-                    <span>Vaccination Schedule ({scheduledVaccinations.length})</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  {scheduledVaccinations.map(v => (
-                    <div
-                      key={v.id}
-                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
-                    >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
+              <div className="md:col-span-7 space-y-4">
+                {quarantineGoats.length > 0 && (
+                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 shadow-2xs flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
+                        <ShieldAlert className="w-5 h-5" />
+                      </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
-                            {v.title}
-                          </span>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                              v.status === 'Overdue'
-                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
-                            }`}
-                          >
-                            {v.status}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-500 mt-0.5">
-                          Target: <strong>{v.target}</strong> ({v.animalCount} head) • Due: <strong>{v.date}</strong>
+                        <p className="text-sm font-bold text-black dark:text-white">
+                          Quarantine Ward
+                        </p>
+                        <p className="text-xs text-stone-600 dark:text-stone-300 truncate">
+                          {quarantineGoats.length} {quarantineGoats.length === 1 ? 'animal' : 'animals'} under isolation monitoring
                         </p>
                       </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleOpenRecordAction('vaccination');
-                            setActiveTab('record');
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                        >
-                          <Syringe className="w-3.5 h-3.5" />
-                          <span>Administer</span>
-                        </button>
-                        {v.taskId ? (
-                          <button
-                            type="button"
-                            onClick={() => handleMarkTaskDone(v.taskId!, v.title, v.date)}
-                            className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
-                          >
-                            Done
-                          </button>
-                        ) : null}
-                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* 3. FLAGGED ANIMALS: Only shown when flagged count > 0 */}
-            {flaggedClinicalGoats.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
-                    <HeartPulse className="w-4 h-4" />
-                    <span>Flagged Animals ({flaggedClinicalGoats.length})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleOpenRecordAction('quarantine');
+                        setActiveTab('record');
+                      }}
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                    >
+                      <span>Review</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <span className="text-[11px] text-stone-500">Reported by farm staff</span>
-                </div>
+                )}
 
-                <div className="space-y-2">
-                  {flaggedClinicalGoats.map(g => {
-                    const st = (g.status || '').toLowerCase();
-                    const isCrit = st === 'critical' || g.awaiting_vet_confirmation;
-                    const isDeathReport = g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation;
+                {scheduledVaccinations.length > 0 && (
+                  <section className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
+                    <div className="px-4 py-3 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-black dark:text-white font-bold text-sm">
+                        <Syringe className="w-4 h-4 shrink-0" />
+                        <span>Vaccination Schedule</span>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-stone-500 dark:text-stone-400">
+                        {scheduledVaccinations.length}
+                      </span>
+                    </div>
 
-                    return (
-                      <div
-                        key={g.id}
-                        className={`p-3.5 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs flex items-center justify-between gap-3 ${
-                          isCrit
-                            ? 'border-rose-300 dark:border-rose-800'
-                            : 'border-stone-200 dark:border-stone-800'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              {g.tag_number.replace(/^#+/, '')}
-                            </span>
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                isCrit
-                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                              }`}
-                            >
-                              {g.status}
-                            </span>
-                            {g.name && (
-                              <span className="text-xs text-stone-500">({g.name})</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            {g.breed} · Group {g.group || 'A'}
-                            {g.notes ? ` · ${g.notes}` : ''}
-                            {g.death_sighting_notes ? ` · Sighting: ${g.death_sighting_notes}` : ''}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isDeathReport) {
-                              setSelectedMortalityTag(g.tag_number.replace(/^#+/, ''));
-                              handleOpenRecordAction('death');
-                            } else {
-                              handleOpenRecordAction('health');
-                            }
-                            setActiveTab('record');
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {scheduledVaccinations.map(v => (
+                        <div
+                          key={v.id}
+                          className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                         >
-                          {isDeathReport ? 'Attend' : 'Examine'}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* 3.5. CLINICAL TASKS & SICK ANIMAL EXAMINATIONS DUE TODAY */}
-            {vetTodayTasks.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
-                    <Stethoscope className="w-4 h-4" />
-                    <span>Clinical Tasks & Staff Reports ({vetTodayTasks.length})</span>
-                  </div>
-                  <span className="text-[11px] text-stone-500">Due today / staff requests</span>
-                </div>
-
-                <div className="space-y-2">
-                  {vetTodayTasks.map(task => {
-                    const cleanTag = task.goat_id ? task.goat_id.replace(/^#+/, '') : '';
-                    return (
-                      <div
-                        key={task.id}
-                        className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 font-mono">
-                              {task.title}
-                            </span>
-                            {cleanTag && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                #{cleanTag}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-sm font-bold text-black dark:text-white truncate">
+                                {v.title}
                               </span>
-                            )}
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
-                              {task.urgency === 'high' || task.urgency === 'urgent' ? 'High Priority' : 'Due Today'}
-                            </span>
-                          </div>
-                          {task.description && (
-                            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
-                              {task.description}
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  v.status === 'Overdue'
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : 'text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                · {v.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {v.target} ({v.animalCount} head) · <span className="font-mono tabular-nums">{v.date}</span>
                             </p>
-                          )}
-                        </div>
+                          </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleOpenRecordAction('health');
-                              setActiveTab('record');
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                          >
-                            <Stethoscope className="w-3.5 h-3.5" />
-                            <span>Examine &amp; Treat</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
-                            className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
-                          >
-                            Done
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleOpenRecordAction('vaccination');
+                                setActiveTab('record');
+                              }}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                            >
+                              <Syringe className="w-3.5 h-3.5" />
+                              <span>Administer</span>
+                            </button>
+                            {v.taskId ? (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkTaskDone(v.taskId!, v.title, v.date)}
+                                className="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {flaggedClinicalGoats.length > 0 && (
+                  <section className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
+                    <div className="px-4 py-3 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-black dark:text-white font-bold text-sm">
+                        <HeartPulse className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>Flagged Animals</span>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                      <span className="text-xs text-stone-500 dark:text-stone-400 font-mono">
+                        {flaggedClinicalGoats.length}
+                      </span>
+                    </div>
 
-            {/* 4. HEALTHY HERD EMPTY STATE: When Quarantine, Vaccinations, Flagged, and Today's Tasks are all 0 */}
-            {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && vetTodayTasks.length === 0 && (
-              <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-black dark:text-white">
-                    All Animals Are Healthy
-                  </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-sm mx-auto">
-                    No animals under quarantine, no vaccinations due, and no clinical cases flagged by staff.
-                  </p>
-                </div>
-              </div>
-            )}
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {flaggedClinicalGoats.map(g => {
+                        const st = (g.status || '').toLowerCase();
+                        const isCrit = st === 'critical' || g.awaiting_vet_confirmation;
+                        const isDeathReport = g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation;
 
-            {/* Scheduled Tasks Section (Owner-scheduled veterinary procedures) */}
-            <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white dark:border-stone-800">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold text-sm">
-                    <Calendar className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-black dark:text-white text-base">
-                      Scheduled Tasks
+                        return (
+                          <div
+                            key={g.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-sm text-black dark:text-white font-mono">
+                                  {g.tag_number.replace(/^#+/, '')}
+                                </span>
+                                {g.name && (
+                                  <span className="text-xs text-stone-500 dark:text-stone-400">
+                                    {g.name}
+                                  </span>
+                                )}
+                                <span
+                                  className={`text-[11px] font-bold ${
+                                    isCrit
+                                      ? 'text-rose-600 dark:text-rose-400'
+                                      : 'text-amber-700 dark:text-amber-300'
+                                  }`}
+                                >
+                                  · {g.status}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
+                                {g.breed} · Group {g.group || 'A'}
+                                {g.notes ? ` · ${g.notes}` : ''}
+                                {g.death_sighting_notes ? ` · ${g.death_sighting_notes}` : ''}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isDeathReport) {
+                                  setSelectedMortalityTag(g.tag_number.replace(/^#+/, ''));
+                                  handleOpenRecordAction('death');
+                                } else {
+                                  handleOpenRecordAction('health');
+                                }
+                                setActiveTab('record');
+                              }}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                            >
+                              {isDeathReport ? 'Attend' : 'Examine'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {vetTodayTasks.length > 0 && (
+                  <section className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
+                    <div className="px-4 py-3 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-black dark:text-white font-bold text-sm">
+                        <Stethoscope className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>Clinical Tasks Due Today</span>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-stone-500 dark:text-stone-400">
+                        {vetTodayTasks.length}
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {vetTodayTasks.map(task => {
+                        const cleanTag = task.goat_id ? task.goat_id.replace(/^#+/, '') : '';
+                        return (
+                          <div
+                            key={task.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-sm font-bold text-black dark:text-white truncate">
+                                  {task.title}
+                                </span>
+                                {cleanTag && (
+                                  <span className="font-mono text-xs font-bold text-stone-600 dark:text-stone-300">
+                                    #{cleanTag}
+                                  </span>
+                                )}
+                                <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                                  · {task.urgency === 'high' || task.urgency === 'urgent' ? 'High Priority' : 'Due Today'}
+                                </span>
+                              </div>
+                              {task.description && (
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
+                                  {task.description}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleOpenRecordAction('health');
+                                  setActiveTab('record');
+                                }}
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                              >
+                                <Stethoscope className="w-3.5 h-3.5" />
+                                <span>Examine</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
+                                className="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {quarantineGoats.length === 0 && scheduledVaccinations.length === 0 && flaggedClinicalGoats.length === 0 && vetTodayTasks.length === 0 && (
+                  <div className="p-8 text-center bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs space-y-2.5">
+                    <div className="w-11 h-11 mx-auto rounded-2xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-bold text-black dark:text-white">
+                      All Animals Are Healthy
                     </h3>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Tasks scheduled by farm owner for veterinary care
+                    <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
+                      No animals under quarantine, no vaccinations due, and no clinical cases flagged by staff.
                     </p>
                   </div>
-                </div>
-
-                <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
-                  <span className="font-bold text-black dark:text-white">
-                    {vetScheduledTasks.length}
-                  </span>{' '}
-                  upcoming {vetScheduledTasks.length === 1 ? 'task' : 'tasks'}
-                </div>
+                )}
               </div>
 
-              {vetScheduledTasks.length === 0 ? (
-                <div className="text-xs text-stone-500 dark:text-stone-400 py-3 italic">
-                  No upcoming tasks scheduled by the owner.
-                </div>
-              ) : (
-                <div className="space-y-2.5 pt-1">
-                  {vetScheduledTasks.map((task, idx) => {
-                    const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
-                    const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
-
-                    return (
-                      <div
-                        key={task.id}
-                        className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 border border-white dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
-                              {task.category || 'Clinical'}
-                            </span>
-                            <span className="text-[11px] font-bold text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 flex items-center gap-1 font-mono">
-                              <Calendar className="w-3 h-3 text-black dark:text-white" />
-                              Due: {task.due_date} ({countdownLabel})
-                            </span>
-                            {task.is_important && (
-                              <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
-                                Important
-                              </span>
-                            )}
-                            {task.goat_id && (
-                              <span className="font-mono font-bold text-xs text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700">
-                                🏷️ #{task.goat_id.replace(/^#+/, '')}
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
-                            {idx + 1}. {task.title}
-                          </p>
-                          {task.description && (
-                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
-                              {task.description}
-                            </p>
-                          )}
-                          {task.created_by && (
-                            <p className="text-[11px] text-stone-400 mt-1">
-                              Scheduled by: {task.created_by}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
-                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
-                            title="Complete task on scheduled date"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Mark Done</span>
-                          </button>
-                        </div>
+              <div className="md:col-span-5">
+                <section className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Calendar className="w-4 h-4 text-black dark:text-white shrink-0" />
+                      <div>
+                        <h3 className="font-bold text-black dark:text-white text-sm">
+                          Scheduled Tasks
+                        </h3>
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                          Upcoming veterinary procedures
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    </div>
+                    <span className="text-xs font-mono font-bold text-black dark:text-white">
+                      {vetScheduledTasks.length}
+                    </span>
+                  </div>
+
+                  {vetScheduledTasks.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-xs text-stone-500 dark:text-stone-400">
+                      No upcoming tasks scheduled by the owner.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {vetScheduledTasks.map((task, idx) => {
+                        const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
+                        const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
+
+                        return (
+                          <div
+                            key={task.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-sm font-bold text-black dark:text-white truncate">
+                                  {idx + 1}. {task.title}
+                                </span>
+                                <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 font-mono">
+                                  · {countdownLabel}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                {task.category || 'Clinical'}
+                                {task.goat_id ? ` · #${task.goat_id.replace(/^#+/, '')}` : ''}
+                                {task.due_date ? ` · ${task.due_date}` : ''}
+                                {task.is_important ? ' · Important' : ''}
+                                {task.description ? ` · ${task.description}` : ''}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleMarkTaskDone(task.id, task.title, task.due_date)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
+                              title="Complete task on scheduled date"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Done</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </div>
         )}
@@ -1385,38 +1427,54 @@ export const VetFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'goats' && (
           <div className="space-y-4">
-            {/* Top Switcher: Adult Goats vs Kids */}
-            <div className="flex items-center gap-2 border-b border-white dark:border-stone-800 pb-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setGoatPageTab('goats');
-                  setSelectedGoatProfile(null);
-                  setSelectedKidProfile(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  goatPageTab === 'goats'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
-                }`}
-              >
-                Adult Goats ({allHerdGoats.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setGoatPageTab('kids');
-                  setSelectedGoatProfile(null);
-                  setSelectedKidProfile(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  goatPageTab === 'kids'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
-                }`}
-              >
-                Kids ({medicalKids.length})
-              </button>
+            <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-900 p-1 rounded-xl self-start">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoatPageTab('goats');
+                    setSelectedGoatProfile(null);
+                    setSelectedKidProfile(null);
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    goatPageTab === 'goats'
+                      ? 'bg-[#0F6E56] text-white shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  Adult Goats ({allHerdGoats.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoatPageTab('kids');
+                    setSelectedGoatProfile(null);
+                    setSelectedKidProfile(null);
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    goatPageTab === 'kids'
+                      ? 'bg-[#0F6E56] text-white shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  Kids ({medicalKids.length})
+                </button>
+              </div>
+
+              {!selectedGoatProfile && !selectedKidProfile && (
+                <div className="relative flex-1 sm:max-w-xs">
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={goatPageTab === 'goats' ? 'Search tag, breed, group...' : 'Search kid tag, breed...'}
+                    value={goatPageTab === 'goats' ? goatSearchQuery : kidSearchQuery}
+                    onChange={e =>
+                      goatPageTab === 'goats' ? setGoatSearchQuery(e.target.value) : setKidSearchQuery(e.target.value)
+                    }
+                    className="w-full min-h-[40px] pl-9 pr-4 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  />
+                </div>
+              )}
             </div>
 
             {/* ADULT GOATS SECTION */}
@@ -1531,25 +1589,22 @@ export const VetFrontlineView: React.FC = () => {
                             : [];
                         return (
                           <>
-                            <div className="md:hidden space-y-2">
+                            <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
                               {weightLogs.map((log: any, idx: number) => (
-                                <div key={log.id || idx} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1.5 text-xs">
-                                  <div className="flex items-center justify-between">
-                                    <span className="font-mono text-stone-500">#{idx + 1} · {log.date}</span>
-                                    <span className="font-bold text-stone-900 dark:text-stone-100">{log.weight_kg} kg</span>
+                                <div key={log.id || idx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                  <div className="min-w-0">
+                                    <span className="font-mono font-bold text-black dark:text-white">#{idx + 1} · {log.date}</span>
+                                    <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong> · {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                    </div>
                                   </div>
-                                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100 dark:border-stone-800">
-                                    <span className="text-stone-600 dark:text-stone-300">
-                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
-                                    </span>
-                                    <span className="font-semibold text-black dark:text-white">
-                                      {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
-                                    </span>
-                                  </div>
+                                  <span className="font-bold font-mono tabular-nums text-black dark:text-white shrink-0">
+                                    {log.weight_kg} kg
+                                  </span>
                                 </div>
                               ))}
                             </div>
-                            <div className="hidden md:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
+                            <div className="hidden lg:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
                               <table className="w-full text-xs border-collapse">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                                   <tr>
@@ -1589,24 +1644,11 @@ export const VetFrontlineView: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  /* Herd List */
-                  <div className="space-y-3">
-                    {/* Search Bar */}
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Search herd by tag #, name, breed, or group..."
-                        value={goatSearchQuery}
-                        onChange={e => setGoatSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
-                      />
-                    </div>
-
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
                     {filteredHerdGoats.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
-                        <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                        <p className="font-bold text-sm sm:text-base text-black dark:text-white">
                           No Animals Requiring Medical Care
                         </p>
                         <p className="text-xs text-stone-500 max-w-md mx-auto">
@@ -1616,7 +1658,7 @@ export const VetFrontlineView: React.FC = () => {
                         </p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y divide-stone-100 dark:divide-stone-800/80 lg:divide-y-0">
                         {filteredHerdGoats.map(goat => {
                           const st = (goat.status || 'Active').toLowerCase();
                           const isCritical = st === 'critical' || goat.awaiting_vet_confirmation;
@@ -1627,38 +1669,31 @@ export const VetFrontlineView: React.FC = () => {
                             <div
                               key={goat.id}
                               onClick={() => setFullDetailGoat(goat)}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="px-3.5 py-2.5 lg:border-b lg:border-stone-100 dark:lg:border-stone-800/70 hover:bg-stone-50 dark:hover:bg-stone-800/30 cursor-pointer transition-colors flex items-center justify-between gap-2.5"
                             >
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-sm text-black dark:text-white font-mono">
                                     {goat.tag_number.replace(/^#+/, '')}
                                   </span>
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                    Group {goat.group || 'A'}
+                                  <span
+                                    className={`text-[11px] font-bold ${
+                                      isCritical
+                                        ? 'text-rose-600 dark:text-rose-400'
+                                        : isSick || isQuar
+                                        ? 'text-amber-700 dark:text-amber-300'
+                                        : 'text-stone-500 dark:text-stone-400'
+                                    }`}
+                                  >
+                                    · {goat.status || 'Active'}
                                   </span>
                                 </div>
-                                <p className="text-xs text-stone-500 mt-0.5">
-                                  {goat.breed} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                  {goat.breed} · Group {goat.group || 'A'} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                    isCritical
-                                      ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                      : isSick
-                                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                      : isQuar
-                                      ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
-                                      : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
-                                  }`}
-                                >
-                                  {goat.status || 'Active'}
-                                </span>
-                                <ChevronRight className="w-4 h-4 text-stone-400" />
-                              </div>
+                              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
                             </div>
                           );
                         })}
@@ -1797,24 +1832,11 @@ export const VetFrontlineView: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  /* Kids List */
-                  <div className="space-y-3">
-                    {/* Search Bar */}
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Search kids needing care by tag #, name, breed..."
-                        value={kidSearchQuery}
-                        onChange={e => setKidSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-[#131F1A] border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
-                      />
-                    </div>
-
+                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden">
                     {filteredMedicalKids.length === 0 ? (
-                      <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2">
+                      <div className="p-8 sm:p-12 text-center space-y-2">
                         <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-1" />
-                        <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                        <p className="font-bold text-sm sm:text-base text-black dark:text-white">
                           No Kids Requiring Medical Care
                         </p>
                         <p className="text-xs text-stone-500 max-w-md mx-auto">
@@ -1824,13 +1846,12 @@ export const VetFrontlineView: React.FC = () => {
                         </p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y divide-stone-100 dark:divide-stone-800/80 lg:divide-y-0">
                         {filteredMedicalKids.map(kid => {
                           const currentWeight = kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg;
                           const kst = (kid.status || 'Observation').toLowerCase();
                           const isCritical = kst === 'critical';
-                          const isSick = kst.includes('treatment') || kst.includes('observation') || kst === 'sick';
-                          const isQuar = kst === 'quarantine';
+                          const isSick = kst.includes('treatment') || kst.includes('observation') || kst === 'sick' || kst === 'quarantine';
 
                           return (
                             <div
@@ -1841,7 +1862,7 @@ export const VetFrontlineView: React.FC = () => {
                                 if (matched) {
                                   setFullDetailGoat(matched);
                                 } else {
-                                   setFullDetailGoat({
+                                  setFullDetailGoat({
                                     id: kid.id,
                                     tag_number: kid.kid_tag,
                                     name: kid.kid_name || '',
@@ -1857,38 +1878,31 @@ export const VetFrontlineView: React.FC = () => {
                                   });
                                 }
                               }}
-                              className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="px-3.5 py-2.5 lg:border-b lg:border-stone-100 dark:lg:border-stone-800/70 hover:bg-stone-50 dark:hover:bg-stone-800/30 cursor-pointer transition-colors flex items-center justify-between gap-2.5"
                             >
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-sm text-black dark:text-white font-mono">
                                     {kid.kid_tag.replace(/^#+/, '')}
                                   </span>
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                    Nursery
+                                  <span
+                                    className={`text-[11px] font-bold ${
+                                      isCritical
+                                        ? 'text-rose-600 dark:text-rose-400'
+                                        : isSick
+                                        ? 'text-amber-700 dark:text-amber-300'
+                                        : 'text-stone-500 dark:text-stone-400'
+                                    }`}
+                                  >
+                                    · {kid.status || 'Observation'}
                                   </span>
                                 </div>
-                                <p className="text-xs text-stone-500 mt-0.5">
-                                  {kid.breed} · {kid.gender} {currentWeight ? `· ${currentWeight}kg` : ''} · {formatGoatAge(kid.dob)}
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                  {kid.breed} · Nursery · {kid.gender} {currentWeight ? `· ${currentWeight}kg` : ''} · {formatGoatAge(kid.dob)}
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                    isCritical
-                                      ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                      : isSick
-                                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                      : isQuar
-                                      ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'
-                                      : 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
-                                  }`}
-                                >
-                                  {kid.status || 'Observation'}
-                                </span>
-                                <ChevronRight className="w-4 h-4 text-stone-400" />
-                              </div>
+                              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
                             </div>
                           );
                         })}
@@ -1907,7 +1921,6 @@ export const VetFrontlineView: React.FC = () => {
         {activeTab === 'record' && (
           <div>
             {activeRecordAction === null ? (
-              /* Dynamic Hero Card + Quick Actions Grid matching image_6230b658.png */
               <div className="space-y-6 animate-in fade-in duration-200">
                 <FrontlineHeroBanner
                   farmName={farmName || 'Lula Farm'}
@@ -1936,7 +1949,7 @@ export const VetFrontlineView: React.FC = () => {
                           >
                             <Icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
                             {action.badge > 0 && (
-                              <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-xs border-2 border-white dark:border-stone-900">
+                              <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-[#131F1A]">
                                 {action.badge}
                               </span>
                             )}
@@ -2042,9 +2055,9 @@ export const VetFrontlineView: React.FC = () => {
             </div>
 
             {activeAlerts.length === 0 ? (
-              <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
+              <div className="p-8 sm:p-12 text-center bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs">
                 <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2.5" />
-                <p className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+                <p className="font-bold text-sm sm:text-base text-black dark:text-white">
                   No Active Veterinary Alerts
                 </p>
                 <p className="text-xs text-stone-500 max-w-md mx-auto mt-1">
@@ -2052,24 +2065,19 @@ export const VetFrontlineView: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="bg-white dark:bg-[#131F1A] rounded-2xl shadow-2xs overflow-hidden divide-y divide-stone-100 dark:divide-stone-800/80">
                 {activeAlerts.map(alert => {
                   const isMortality = alert.category === 'Mortality';
                   const isExpired = alert.category === 'Pharmacy';
-                  const isLowStock = alert.category === 'Medical Store';
 
                   return (
                     <div
                       key={alert.id}
-                      className={`p-4 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        alert.urgency === 'high'
-                          ? 'border-rose-300 dark:border-rose-900/60 bg-rose-50/20 dark:bg-rose-950/10'
-                          : 'border-amber-300 dark:border-amber-900/60 bg-amber-50/20 dark:bg-amber-950/10'
-                      }`}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                             isMortality
                               ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400'
                               : isExpired
@@ -2077,45 +2085,38 @@ export const VetFrontlineView: React.FC = () => {
                               : 'bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400'
                           }`}
                         >
-                          {isMortality && <Skull className="w-5 h-5" />}
-                          {isExpired && <AlertTriangle className="w-5 h-5" />}
-                          {isLowStock && <AlertCircle className="w-5 h-5" />}
+                          {isMortality && <Skull className="w-4 h-4" />}
+                          {isExpired && <AlertTriangle className="w-4 h-4" />}
+                          {!isMortality && !isExpired && <AlertCircle className="w-4 h-4" />}
                         </div>
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-sm font-bold text-black dark:text-white truncate">
+                              {alert.title}
+                            </span>
                             <span
-                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                                isMortality
-                                  ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300'
-                                  : isExpired
-                                  ? 'bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300'
-                                  : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300'
+                              className={`text-[11px] font-bold ${
+                                alert.urgency === 'high'
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
-                              {alert.category}
+                              · {alert.category}
                             </span>
-                            {alert.urgency === 'high' && (
-                              <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                                High Urgency
-                              </span>
-                            )}
                           </div>
-                          <p className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 mt-1">
-                            {alert.title}
-                          </p>
-                          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
                             {alert.desc}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 self-end sm:self-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-100 dark:border-stone-800 w-full sm:w-auto justify-end">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {alert.onAction && alert.actionLabel && (
                           <button
                             type="button"
                             onClick={alert.onAction}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
                           >
                             {alert.actionLabel}
                           </button>
@@ -2123,7 +2124,7 @@ export const VetFrontlineView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setDismissedAlerts(prev => [...prev, alert.id])}
-                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                          className="min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white transition-colors cursor-pointer"
                         >
                           Dismiss
                         </button>
@@ -2140,8 +2141,7 @@ export const VetFrontlineView: React.FC = () => {
         </PullToRefresh>
       </main>
 
-      {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-white dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button

@@ -18,6 +18,8 @@ import {
   Package,
   ShieldCheck,
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useFarm } from '../../context/FarmContext';
 import { useToast } from '../../context/ToastContext';
@@ -82,6 +84,11 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<string>('all');
+  const [expandedEventIds, setExpandedEventIds] = useState<Record<string, boolean>>({});
+
+  const toggleEventExpand = (id: string) => {
+    setExpandedEventIds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Modal States
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
@@ -808,58 +815,40 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* 1. TOP CARDS: 3 HERO METRICS CARDS (Hidden on Vet side to keep clean)     */}
       {/* ========================================================================= */}
       {activeRole !== 'Vet' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Card 1: Upcoming Vaccinations */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-                Upcoming
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-2xs overflow-hidden grid grid-cols-3 divide-x divide-stone-100 dark:divide-stone-800">
+          <div className="px-3 py-2.5 sm:p-4">
+            <span className="text-[10.5px] sm:text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block truncate">
+              Upcoming
+            </span>
+            <div className="flex items-baseline gap-1.5 mt-0.5">
+              <span className="text-xl sm:text-3xl font-black text-black dark:text-stone-100 font-mono tabular-nums">
+                {upcomingCount}
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                  {upcomingCount}
-                </span>
-                <span className="text-xs text-stone-500 dark:text-stone-400">scheduled</span>
-              </div>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-white dark:border-stone-800 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs text-stone-500 dark:text-stone-400">scheduled</span>
             </div>
           </div>
 
-          {/* Card 2: Due Today */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-                Due Today
+          <div className="px-3 py-2.5 sm:p-4">
+            <span className="text-[10.5px] sm:text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block truncate">
+              Due Today
+            </span>
+            <div className="flex items-baseline gap-1.5 mt-0.5">
+              <span className="text-xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 font-mono tabular-nums">
+                {dueTodayCount}
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                  {dueTodayCount}
-                </span>
-                <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">pending today</span>
-              </div>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium">pending</span>
             </div>
           </div>
 
-          {/* Card 3: Completed This Month */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block">
-                Completed (Month)
+          <div className="px-3 py-2.5 sm:p-4">
+            <span className="text-[10.5px] sm:text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block truncate">
+              Completed
+            </span>
+            <div className="flex items-baseline gap-1.5 mt-0.5">
+              <span className="text-xl sm:text-3xl font-black text-black dark:text-stone-100 font-mono tabular-nums">
+                {completedThisMonthCount}
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100 font-mono">
-                  {completedThisMonthCount}
-                </span>
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">animals immunized</span>
-              </div>
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-white dark:border-stone-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs text-stone-500 dark:text-stone-400">this month</span>
             </div>
           </div>
         </div>
@@ -870,15 +859,15 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       {/* ========================================================================= */}
       <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl shadow-xs overflow-hidden">
         {/* Subtabs Bar: Schedules vs Completed History */}
-        <div className="p-3.5 sm:p-4 bg-emerald-50/60 dark:bg-emerald-950/35 border-b border-white dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 sm:p-4 bg-stone-50/70 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => {
                 setVaccinationSubTab('schedules');
                 setStatusFilter('All');
               }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 vaccinationSubTab === 'schedules'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -901,7 +890,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 setVaccinationSubTab('history');
                 setStatusFilter('All');
               }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 vaccinationSubTab === 'history'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -919,12 +908,12 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               id="btn-schedule-vaccination"
               onClick={() => handleOpenScheduleModal('default')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Schedule Vaccination</span>
@@ -935,9 +924,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 type="button"
                 id="btn-vaccinate-herd"
                 onClick={() => handleOpenScheduleModal('mass_herd')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
               >
-                <Users className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
+                <Users className="w-4 h-4 text-black dark:text-white" />
                 <span className="hidden sm:inline">All Herds</span>
               </button>
             )}
@@ -1029,10 +1018,9 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
           </div>
         )}
 
-        {/* Mobile Card View (Matches Goat List Design - No Horizontal Scrolling) */}
-        <div className="block md:hidden p-3.5 space-y-2.5">
+        <div className="block lg:hidden divide-y divide-stone-100 dark:divide-stone-800/80">
           {paginatedEvents.length === 0 ? (
-            <div className="py-10 text-center text-stone-400 dark:text-stone-500">
+            <div className="py-10 px-4 text-center text-stone-400 dark:text-stone-500">
               <Syringe className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
               <p className="font-medium text-stone-700 dark:text-stone-300 text-xs">
                 {vaccinationSubTab === 'history' ? 'No completed vaccination history found' : 'No upcoming vaccination schedules found'}
@@ -1044,88 +1032,108 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
               </p>
             </div>
           ) : (
-            paginatedEvents.map(evt => (
-              <div
-                key={evt.id}
-                className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
-                      {evt.vaccine_name}
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                        {getScopeBadge(evt)}
-                      </span>
-                      <span className="text-xs text-stone-500 font-mono">
-                        {getEventAnimalInfo(evt).count} goats
-                      </span>
+            paginatedEvents.map(evt => {
+              const isExpanded = !!expandedEventIds[evt.id];
+              const animalInfo = getEventAnimalInfo(evt);
+              return (
+                <div
+                  key={evt.id}
+                  className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]"
+                >
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-sm text-black dark:text-white truncate">
+                          {evt.vaccine_name}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold shrink-0 ${
+                            evt.status === 'Overdue'
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : evt.status === 'Completed'
+                              ? 'text-stone-600 dark:text-stone-300'
+                              : 'text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          · {evt.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                        {getScopeBadge(evt)} · <span className="font-mono tabular-nums">{animalInfo.count} goats</span> · <span className="font-mono tabular-nums">{evt.administration_date || evt.date}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {evt.status !== 'Completed' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenRecordAdminModal(evt)}
+                          className="min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                        >
+                          Administer
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEventForView(evt)}
+                          className="min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold text-black dark:text-white bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 transition-colors cursor-pointer"
+                        >
+                          View
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => toggleEventExpand(evt.id)}
+                        aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                        className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                      >
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
 
-                  {/* Status Badge */}
-                  {evt.status === 'Completed' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-white dark:border-stone-800 shrink-0">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Completed</span>
-                    </span>
-                  )}
-                  {evt.status === 'Scheduled' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-white dark:border-stone-800 shrink-0">
-                      <Clock className="w-3 h-3" />
-                      <span>Scheduled</span>
-                    </span>
-                  )}
-                  {evt.status === 'Overdue' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 shrink-0">
-                      <AlertTriangle className="w-3 h-3" />
-                      <span>Overdue</span>
-                    </span>
+                  {isExpanded && (
+                    <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2 text-xs">
+                      <div className="grid grid-cols-2 gap-2.5 text-stone-600 dark:text-stone-300">
+                        <div>
+                          <span className="text-stone-400 text-[10px] uppercase block">Target Scope</span>
+                          <span className="font-medium text-black dark:text-white">{getScopeBadge(evt)}</span>
+                        </div>
+                        <div>
+                          <span className="text-stone-400 text-[10px] uppercase block">
+                            {evt.status === 'Completed' ? 'Administrator' : 'Eligible Goats'}
+                          </span>
+                          <span className="font-medium text-black dark:text-white">
+                            {evt.status === 'Completed' ? (evt.administrator || 'Farm Veterinarian') : `${animalInfo.count} head`}
+                          </span>
+                        </div>
+                      </div>
+                      {evt.protocol && (
+                        <div className="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-800/60 p-2.5 rounded-xl">
+                          <span className="text-stone-400 text-[10px] uppercase block mb-0.5">Protocol / Notes</span>
+                          <p className="leading-relaxed">{evt.protocol}</p>
+                        </div>
+                      )}
+                      {evt.status !== 'Completed' && (
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEventForView(evt)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-black dark:text-white bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 cursor-pointer"
+                          >
+                            View Full Details
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
-
-                {evt.protocol && (
-                  <p className="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">
-                    {evt.protocol}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800">
-                  <div className="flex items-center gap-1 font-mono text-xs text-stone-700 dark:text-stone-300">
-                    <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                    <span>{evt.date}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {evt.status !== 'Completed' ? (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenRecordAdminModal(evt)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
-                      >
-                        <Syringe className="w-3.5 h-3.5" />
-                        <span>Administer</span>
-                      </button>
-                    ) : null}
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedEventForView(evt)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
-                    >
-                      <span>Details</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
-        {/* Desktop & Tablet Table View */}
-        <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
+        <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
               <tr className="bg-[#0F6E56] text-[11px] font-bold text-white uppercase tracking-wider">
@@ -1319,384 +1327,323 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 3. SIMPLIFIED SCHEDULE HERD VACCINATION MODAL                             */}
-      {/* Focused strictly on Vaccine/Protocol, Scope, Scheduled Date, Status & Herd */}
-      {/* ========================================================================= */}
       {isScheduleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#0F6E56] dark:bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <Calendar className="w-5 h-5 text-white" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-950/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xl text-black dark:text-white max-h-[92vh] overflow-y-auto my-auto space-y-3.5">
+            <div className="flex items-center justify-between pb-2.5 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#0F6E56] flex items-center justify-center text-white shrink-0">
+                  <Calendar className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                  <h3 className="text-sm sm:text-base font-bold text-black dark:text-white leading-tight">
                     Schedule Herd Vaccination
                   </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    Plan upcoming immunization events and track herd eligibility
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    Plan immunization and select scope
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsScheduleModalOpen(false)}
-                className="p-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                className="p-1.5 text-stone-400 hover:text-black dark:hover:text-white rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEvent} className="space-y-6 text-xs sm:text-sm">
-              {/* SECTION 1: PROTOCOL & SCOPE */}
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Vaccine / Protocol */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Vaccine / Protocol <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      value={formVaccine}
-                      onChange={e => setFormVaccine(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
-                    >
-                      <option value="CD/T Booster">CD/T Booster (Clostridial / Enterotoxemia & Tetanus)</option>
-                      <option value="PPR Vaccine">PPR Vaccine (Peste des Petits Ruminants)</option>
-                      <option value="Enterotoxemia">Enterotoxemia (Overeating Disease)</option>
-                      <option value="FMD Vaccine">FMD Vaccine (Foot-and-Mouth Disease)</option>
-                      <option value="CCPP Vaccine">CCPP Vaccine (Contagious Caprine Pleuropneumonia)</option>
-                      <option value="Anthrax Vaccine">Anthrax Vaccine</option>
-                      <option value="Goat Pox Vaccine">Goat Pox Vaccine</option>
-                      <option value="Rabies Vaccine">Rabies Vaccine</option>
-                      <option value="Custom">Custom / Other Protocol</option>
-                    </select>
-                  </div>
-
-                  {/* Vaccination Scope */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Vaccination Scope <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={formScope}
-                        onChange={e => setFormScope(e.target.value as any)}
-                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
-                      >
-                        <option value="group">groups</option>
-                        <option value="all">All Herds</option>
-                        <option value="kids">kids</option>
-                        <option value="bucks">Bucks</option>
-                        <option value="breeding_does">breeding does</option>
-                        <option value="individual">Indivdual goat</option>
-                      </select>
-                      <Users className="w-4 h-4 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Custom Vaccine Name input if chosen */}
-                {formVaccine === 'Custom' && (
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Custom Vaccine / Protocol Name <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Orf Vaccine / Caseous Lymphadenitis..."
-                      value={formCustomVaccine}
-                      onChange={e => setFormCustomVaccine(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                      required
-                    />
-                  </div>
-                )}
-
-                {/* Specific Group / Pen selector */}
-                {formScope === 'group' && (
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Target Group <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      value={formTargetGroup || distinctGroups[0] || 'A'}
-                      onChange={e => setFormTargetGroup(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-bold cursor-pointer"
-                      required
-                    >
-                      {distinctGroups.map(grp => {
-                        const countInGrp = activeGoatsOnFarm.filter(g => (g.group || 'A').toUpperCase().replace(/^GROUP\s*/i, '') === grp).length;
-                        return (
-                          <option key={grp} value={grp}>
-                            Group {grp} ({countInGrp} animals in paddock)
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                )}
-
-                {/* Specific Animals Under Selected Scope (Listing specific animals to vaccinate) */}
-                <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div>
-                      <span className="text-xs font-bold text-stone-900 dark:text-stone-100 block">
-                        Specific Animals in Scope
-                      </span>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                        {formSelectedGoats.length} of {scopeCandidateGoats.length} animals selected for vaccination
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setFormSelectedGoats(scopeCandidateGoats.map(g => g.tag_number))}
-                        className="px-2.5 py-1 text-[11px] font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
-                      >
-                        Select All
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFormSelectedGoats([])}
-                        className="px-2.5 py-1 text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
-                      >
-                        Deselect All
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Search box within candidates */}
-                  {scopeCandidateGoats.length > 4 && (
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="Search animals by tag, name or breed..."
-                        value={animalSearchInModal}
-                        onChange={e => setAnimalSearchInModal(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                      />
-                      <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      {animalSearchInModal && (
-                        <button
-                          type="button"
-                          onClick={() => setAnimalSearchInModal('')}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Scrollable Animal List */}
-                  <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700">
-                    {displayedScopeGoats.length === 0 ? (
-                      <div className="py-5 text-center text-xs text-stone-400">
-                        {scopeCandidateGoats.length === 0
-                          ? `No active animals found for scope: ${formScope.replace('_', ' ')}`
-                          : 'No animals matched your search query.'}
-                      </div>
-                    ) : (
-                      displayedScopeGoats.map(g => {
-                        const isChecked = formSelectedGoats.includes(g.tag_number);
-                        return (
-                          <label
-                            key={g.id}
-                            className={`flex items-center justify-between p-2 rounded-xl border text-xs cursor-pointer transition-colors ${
-                              isChecked
-                                ? 'bg-white dark:bg-stone-900 border-white dark:border-stone-800 shadow-2xs'
-                                : 'bg-stone-100/60 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700/60 opacity-60'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <input
-                                type={formScope === 'individual' ? 'radio' : 'checkbox'}
-                                name={formScope === 'individual' ? 'individualGoatRadio' : undefined}
-                                checked={isChecked}
-                                onChange={e => {
-                                  if (formScope === 'individual') {
-                                    setFormSelectedGoats([g.tag_number]);
-                                  } else {
-                                    if (e.target.checked) {
-                                      setFormSelectedGoats(prev => [...prev, g.tag_number]);
-                                    } else {
-                                      setFormSelectedGoats(prev => prev.filter(t => t !== g.tag_number));
-                                    }
-                                  }
-                                }}
-                                className="rounded text-[#0F6E56] focus:ring-stone-400"
-                              />
-                              <div className="truncate">
-                                <span className="font-mono font-bold text-stone-900 dark:text-stone-100">
-                                  {g.tag_number}
-                                </span>
-                                {g.name && (
-                                  <span className="text-stone-700 dark:text-stone-300 font-medium ml-1">
-                                    • {g.name}
-                                  </span>
-                                )}
-                                <span className="text-stone-500 dark:text-stone-400 ml-1.5">
-                                  ({g.breed || 'Goat'} • {g.gender || 'Unknown'}{g.group ? ` • Group ${g.group.replace(/^GROUP\s*/i, '')}` : ''})
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0 text-right">
-                              {isChecked ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Enrolled</span>
-                                </span>
-                              ) : (
-                                <span className="text-[11px] text-stone-400 font-medium">Excluded</span>
-                              )}
-                            </div>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Scheduled Date */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Scheduled Planned Date <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        value={formScheduledDate}
-                        onChange={e => setFormScheduledDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
-                        required
-                      />
-                      <Calendar className="w-4 h-4 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  {/* Status to Assign Choice */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Status to Assign <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-4 py-2 px-3 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl">
-                      <label className="flex items-center gap-1.5 cursor-pointer text-xs">
-                        <input
-                          type="radio"
-                          name="eventStatus"
-                          value="Scheduled"
-                          checked={formInitialStatus === 'Scheduled'}
-                          onChange={() => setFormInitialStatus('Scheduled')}
-                          className="text-[#0F6E56] focus:ring-stone-400"
-                        />
-                        <span className="font-bold text-teal-700 dark:text-teal-400">Scheduled</span>
-                      </label>
-
-                      <label className="flex items-center gap-1.5 cursor-pointer text-xs">
-                        <input
-                          type="radio"
-                          name="eventStatus"
-                          value="Completed"
-                          checked={formInitialStatus === 'Completed'}
-                          onChange={() => setFormInitialStatus('Completed')}
-                          className="text-[#0F6E56] focus:ring-stone-400"
-                        />
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">Completed</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: HERD SUMMARY (Automatically Computed) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider">
-                    Herd Summary &amp; Eligibility
-                  </h4>
-                  <span className="text-[11px] text-stone-400">Computed from active herd registry</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  {/* Total Herd */}
-                  <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border border-white dark:border-stone-800 text-[#0F6E56] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 block leading-tight">Total Herd</span>
-                      <span className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 font-mono">{totalHerdCount}</span>
-                    </div>
-                  </div>
-
-                  {/* Eligible for this vaccine */}
-                  <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/70 border border-white dark:border-stone-800 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 block leading-tight">Eligible Scope</span>
-                      <span className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 font-mono">{eligibleCount}</span>
-                    </div>
-                  </div>
-
-                  {/* Flagged for review */}
-                  <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700/80 rounded-2xl p-3 sm:p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                      <AlertTriangle className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 block leading-tight">Quarantined</span>
-                      <span className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 font-mono">{flaggedCount}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: OPTIONAL PLANNING NOTES */}
-              <div className="space-y-3">
-                {/* Optional Planning Notes */}
+            <form onSubmit={handleSaveEvent} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                    Planning Notes / Instructions <span className="text-stone-400 font-normal">(Optional)</span>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Vaccine / Protocol <span className="text-rose-500">*</span>
                   </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Enter any reminders, fasting instructions before vaccination, or booster schedules..."
-                    value={formNotes}
-                    onChange={e => setFormNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
+                  <select
+                    value={formVaccine}
+                    onChange={e => setFormVaccine(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
+                  >
+                    <option value="CD/T Booster">CD/T Booster (Clostridial / Enterotoxemia & Tetanus)</option>
+                    <option value="PPR Vaccine">PPR Vaccine (Peste des Petits Ruminants)</option>
+                    <option value="Enterotoxemia">Enterotoxemia (Overeating Disease)</option>
+                    <option value="FMD Vaccine">FMD Vaccine (Foot-and-Mouth Disease)</option>
+                    <option value="CCPP Vaccine">CCPP Vaccine (Contagious Caprine Pleuropneumonia)</option>
+                    <option value="Anthrax Vaccine">Anthrax Vaccine</option>
+                    <option value="Goat Pox Vaccine">Goat Pox Vaccine</option>
+                    <option value="Rabies Vaccine">Rabies Vaccine</option>
+                    <option value="Custom">Custom / Other Protocol</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Scope <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formScope}
+                      onChange={e => setFormScope(e.target.value as any)}
+                      className="w-full pl-7 pr-2.5 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
+                    >
+                      <option value="group">groups</option>
+                      <option value="all">All Herds</option>
+                      <option value="kids">kids</option>
+                      <option value="bucks">Bucks</option>
+                      <option value="breeding_does">breeding does</option>
+                      <option value="individual">Indivdual goat</option>
+                    </select>
+                    <Users className="w-3.5 h-3.5 text-stone-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              {formVaccine === 'Custom' && (
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Custom Vaccine Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Orf Vaccine / Caseous Lymphadenitis..."
+                    value={formCustomVaccine}
+                    onChange={e => setFormCustomVaccine(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    required
                   />
                 </div>
+              )}
+
+              {formScope === 'group' && (
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Target Group <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={formTargetGroup || distinctGroups[0] || 'A'}
+                    onChange={e => setFormTargetGroup(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-bold cursor-pointer"
+                    required
+                  >
+                    {distinctGroups.map(grp => {
+                      const countInGrp = activeGoatsOnFarm.filter(g => (g.group || 'A').toUpperCase().replace(/^GROUP\s*/i, '') === grp).length;
+                      return (
+                        <option key={grp} value={grp}>
+                          Group {grp} ({countInGrp} animals in paddock)
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
+
+              <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-black dark:text-white block">
+                      Animals in Scope ({formSelectedGoats.length}/{scopeCandidateGoats.length})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFormSelectedGoats(scopeCandidateGoats.map(g => g.tag_number))}
+                      className="px-2 py-1 text-[11px] font-bold text-black dark:text-white bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 rounded-md cursor-pointer"
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormSelectedGoats([])}
+                      className="px-2 py-1 text-[11px] font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 rounded-md cursor-pointer"
+                    >
+                      None
+                    </button>
+                  </div>
+                </div>
+
+                {scopeCandidateGoats.length > 4 && (
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Filter by tag, name or breed..."
+                      value={animalSearchInModal}
+                      onChange={e => setAnimalSearchInModal(e.target.value)}
+                      className="w-full pl-7 pr-7 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    />
+                    <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    {animalSearchInModal && (
+                      <button
+                        type="button"
+                        onClick={() => setAnimalSearchInModal('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-black dark:hover:text-white"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="max-h-36 overflow-y-auto space-y-1 p-1.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-700">
+                  {displayedScopeGoats.length === 0 ? (
+                    <div className="py-3 text-center text-xs text-stone-400">
+                      {scopeCandidateGoats.length === 0
+                        ? `No active animals found for scope: ${formScope.replace('_', ' ')}`
+                        : 'No animals matched your search query.'}
+                    </div>
+                  ) : (
+                    displayedScopeGoats.map(g => {
+                      const isChecked = formSelectedGoats.includes(g.tag_number);
+                      return (
+                        <label
+                          key={g.id}
+                          className={`flex items-center justify-between px-2 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                            isChecked
+                              ? 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700'
+                              : 'bg-stone-100/60 dark:bg-stone-800/60 border-transparent opacity-60'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <input
+                              type={formScope === 'individual' ? 'radio' : 'checkbox'}
+                              name={formScope === 'individual' ? 'individualGoatRadio' : undefined}
+                              checked={isChecked}
+                              onChange={e => {
+                                if (formScope === 'individual') {
+                                  setFormSelectedGoats([g.tag_number]);
+                                } else {
+                                  if (e.target.checked) {
+                                    setFormSelectedGoats(prev => [...prev, g.tag_number]);
+                                  } else {
+                                    setFormSelectedGoats(prev => prev.filter(t => t !== g.tag_number));
+                                  }
+                                }
+                              }}
+                              className="rounded text-[#0F6E56] focus:ring-stone-400"
+                            />
+                            <div className="truncate">
+                              <span className="font-mono font-bold text-black dark:text-white">
+                                {g.tag_number}
+                              </span>
+                              {g.name && (
+                                <span className="text-stone-700 dark:text-stone-300 font-medium ml-1">
+                                  • {g.name}
+                                </span>
+                              )}
+                              <span className="text-stone-500 dark:text-stone-400 ml-1">
+                                ({g.breed || 'Goat'} • {g.gender || 'Unknown'}{g.group ? ` • G${g.group.replace(/^GROUP\s*/i, '')}` : ''})
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-right ml-2">
+                            {isChecked ? (
+                              <Check className="w-3.5 h-3.5 text-black dark:text-white" />
+                            ) : (
+                              <span className="text-[10px] text-stone-400">Off</span>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
               </div>
 
-              {/* Modal Actions */}
-              <div className="flex items-center justify-between pt-4 border-t border-stone-100 dark:border-stone-800">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Scheduled Date <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={formScheduledDate}
+                    onChange={e => setFormScheduledDate(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Status <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex items-center gap-3 py-1.5 px-2.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg">
+                    <label className="flex items-center gap-1 cursor-pointer text-xs">
+                      <input
+                        type="radio"
+                        name="eventStatus"
+                        value="Scheduled"
+                        checked={formInitialStatus === 'Scheduled'}
+                        onChange={() => setFormInitialStatus('Scheduled')}
+                        className="text-[#0F6E56] focus:ring-stone-400"
+                      />
+                      <span className="font-bold text-black dark:text-white">Scheduled</span>
+                    </label>
+
+                    <label className="flex items-center gap-1 cursor-pointer text-xs">
+                      <input
+                        type="radio"
+                        name="eventStatus"
+                        value="Completed"
+                        checked={formInitialStatus === 'Completed'}
+                        onChange={() => setFormInitialStatus('Completed')}
+                        className="text-[#0F6E56] focus:ring-stone-400"
+                      />
+                      <span className="font-bold text-black dark:text-white">Completed</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl p-2.5">
+                  <span className="text-[10px] text-stone-500 dark:text-stone-400 block">Total Herd</span>
+                  <span className="text-base font-bold text-black dark:text-white font-mono tabular-nums">{totalHerdCount}</span>
+                </div>
+                <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl p-2.5">
+                  <span className="text-[10px] text-stone-500 dark:text-stone-400 block">Eligible</span>
+                  <span className="text-base font-bold text-black dark:text-white font-mono tabular-nums">{eligibleCount}</span>
+                </div>
+                <div className="bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl p-2.5">
+                  <span className="text-[10px] text-stone-500 dark:text-stone-400 block">Quarantined</span>
+                  <span className="text-base font-bold text-black dark:text-white font-mono tabular-nums">{flaggedCount}</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                  Planning Notes <span className="text-stone-400 font-normal">(Optional)</span>
+                </label>
+                <textarea
+                  rows={1}
+                  placeholder="Reminders, fasting instructions, or booster schedule..."
+                  value={formNotes}
+                  onChange={e => setFormNotes(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2.5 border-t border-stone-100 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={() => setIsScheduleModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={formSelectedGoats.length === 0}
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs text-white transition-colors cursor-pointer ${
                     formSelectedGoats.length === 0
                       ? 'bg-stone-300 dark:bg-stone-700 cursor-not-allowed opacity-60'
-                      : 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700'
+                      : 'bg-[#0F6E56] hover:bg-[#085041]'
                   }`}
                 >
-                  <Calendar className="w-4 h-4" />
-                  <span>Save Vaccination Schedule ({formSelectedGoats.length} Goats)</span>
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Save Schedule ({formSelectedGoats.length})</span>
                 </button>
               </div>
             </form>
@@ -1704,56 +1651,50 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 4. RECORD ACTUAL VACCINATION ADMINISTRATION MODAL                         */}
-      {/* Retrieves product & batch from inventory, confirms dose/route, deducts stock */}
-      {/* ========================================================================= */}
       {isRecordAdminModalOpen && eventToAdminister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-stone-900 dark:text-stone-100 max-h-[92vh] overflow-y-auto my-auto space-y-6">
-            {/* Header */}
-            <div className="flex items-start justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#0F6E56] dark:bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <Syringe className="w-5 h-5 text-white" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-950/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-2xl text-black dark:text-white max-h-[92vh] overflow-y-auto my-auto space-y-3.5">
+            <div className="flex items-start justify-between pb-2.5 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#0F6E56] flex items-center justify-center text-white shrink-0">
+                  <Syringe className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                    Record Actual Vaccination
+                  <h3 className="text-sm sm:text-base font-bold text-black dark:text-white leading-tight">
+                    Record Vaccination
                   </h3>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                    Administering <strong className="text-stone-800 dark:text-stone-200">{eventToAdminister.vaccine_name}</strong> to{' '}
-                    <strong className="text-stone-800 dark:text-stone-200">{getScopeBadge(eventToAdminister)}</strong> ({getEventAnimalInfo(eventToAdminister).count} animals)
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    <strong className="text-black dark:text-white">{eventToAdminister.vaccine_name}</strong> ·{' '}
+                    <strong className="text-black dark:text-white">{getScopeBadge(eventToAdminister)}</strong> ({getEventAnimalInfo(eventToAdminister).count})
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsRecordAdminModalOpen(false)}
-                className="p-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                className="p-1.5 text-stone-400 hover:text-black dark:hover:text-white rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveActualAdministration} className="space-y-5 text-xs sm:text-sm">
-              {/* STEP 1: MEDICAL INVENTORY PRODUCT & BATCH RETRIEVAL */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Package className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400" />
-                    <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                      1. Vaccine Source &amp; Traceability
+            <form onSubmit={handleSaveActualAdministration} className="space-y-3 text-xs">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-black dark:text-white" />
+                    <h4 className="text-xs font-bold text-black dark:text-white">
+                      1. Vaccine Source
                     </h4>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 p-0.5 rounded-lg border border-stone-200 dark:border-stone-700">
+                  <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-0.5 rounded-lg border border-stone-200 dark:border-stone-700">
                     <button
                       type="button"
                       onClick={() => setAdminUseStoreMed(true)}
-                      className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
                         adminUseStoreMed
-                          ? 'bg-white dark:bg-stone-750 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'text-stone-500'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
                       Medical Store
@@ -1765,82 +1706,71 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                         setAdminInventoryId('');
                         setAdminDeductStock(false);
                       }}
-                      className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
                         !adminUseStoreMed
-                          ? 'bg-white dark:bg-stone-750 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'text-stone-500'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
-                      Manual / External
+                      Manual
                     </button>
                   </div>
                 </div>
 
                 {adminUseStoreMed ? (
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Select Vaccine from Medical Inventory (Store)
-                    </label>
-                    <select
-                      value={adminInventoryId}
-                      onChange={e => handleInventorySelectChange(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
-                    >
-                      <option value="">-- Select from Store Inventory --</option>
-                      {inventoryVaccines.length > 0 && (
-                        <optgroup label="Vaccines in Stock">
-                          {inventoryVaccines.map(med => (
+                  <select
+                    value={adminInventoryId}
+                    onChange={e => handleInventorySelectChange(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer font-medium"
+                  >
+                    <option value="">-- Select from Store Inventory --</option>
+                    {inventoryVaccines.length > 0 && (
+                      <optgroup label="Vaccines in Stock">
+                        {inventoryVaccines.map(med => (
+                          <option key={med.id} value={med.id}>
+                            {med.name} — {med.quantity} {med.unit} available {med.batch_number ? `(Batch: ${med.batch_number})` : ''} {med.expiry_date ? `(Exp: ${med.expiry_date})` : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {medications.filter(m => !inventoryVaccines.some(iv => iv.id === m.id)).length > 0 && (
+                      <optgroup label="Other Medical Supplies">
+                        {medications
+                          .filter(m => !inventoryVaccines.some(iv => iv.id === m.id))
+                          .map(med => (
                             <option key={med.id} value={med.id}>
-                              {med.name} — {med.quantity} {med.unit} available {med.batch_number ? `(Batch: ${med.batch_number})` : ''} {med.expiry_date ? `(Exp: ${med.expiry_date})` : ''}
+                              {med.name} ({med.category}) — {med.quantity} {med.unit}
                             </option>
                           ))}
-                        </optgroup>
-                      )}
-                      {medications.filter(m => !inventoryVaccines.some(iv => iv.id === m.id)).length > 0 && (
-                        <optgroup label="Other Medical Supplies">
-                          {medications
-                            .filter(m => !inventoryVaccines.some(iv => iv.id === m.id))
-                            .map(med => (
-                              <option key={med.id} value={med.id}>
-                                {med.name} ({med.category}) — {med.quantity} {med.unit}
-                              </option>
-                            ))}
-                        </optgroup>
-                      )}
-                    </select>
-                  </div>
+                      </optgroup>
+                    )}
+                  </select>
                 ) : (
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Vaccine Name <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. CD&T Clostridial Toxoid, Goat Pox Vaccine"
-                      value={adminManualVaccineName}
-                      onChange={e => setAdminManualVaccineName(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    placeholder="Vaccine name (e.g. CD&T Clostridial Toxoid)"
+                    value={adminManualVaccineName}
+                    onChange={e => setAdminManualVaccineName(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  />
                 )}
 
-                {/* Selected Inventory Product Badge */}
                 {adminUseStoreMed && selectedAdminMed && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-white dark:border-stone-800 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <div>
-                        <span className="font-bold text-emerald-900 dark:text-emerald-200">
+                  <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center justify-between text-xs gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ShieldCheck className="w-4 h-4 text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <span className="font-bold text-black dark:text-white truncate block">
                           {selectedAdminMed.name}
                         </span>
-                        <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                          Supplier: {selectedAdminMed.supplier || 'Standard'} • Batch: {selectedAdminMed.batch_number || 'N/A'} • Exp: {selectedAdminMed.expiry_date}
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                          {selectedAdminMed.supplier || 'Standard'} • Batch: {selectedAdminMed.batch_number || 'N/A'} • Exp: {selectedAdminMed.expiry_date}
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-stone-500 uppercase block">Available Stock</span>
-                      <span className="text-sm font-bold text-stone-900 dark:text-stone-100 font-mono">
+                    <div className="text-right shrink-0">
+                      <span className="text-[10px] text-stone-500 block">Stock</span>
+                      <span className="text-xs font-bold text-black dark:text-white font-mono">
                         {selectedAdminMed.quantity} {selectedAdminMed.unit}
                       </span>
                     </div>
@@ -1848,122 +1778,96 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 )}
               </div>
 
-              {/* STEP 2: DOSE & ROUTE CONFIRMATION */}
-              <div className="space-y-3 pt-2 border-t border-stone-100 dark:border-stone-800">
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                  2. Dosage &amp; Administration Route
-                </h4>
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-stone-100 dark:border-stone-800">
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Dose / Animal <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={adminDose}
+                    onChange={e => setAdminDose(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  >
+                    <option value="2 ml SQ">2 ml SQ</option>
+                    <option value="1 ml SQ">1 ml SQ</option>
+                    <option value="2 ml IM">2 ml IM</option>
+                    <option value="1 ml IM">1 ml IM</option>
+                    <option value="0.5 ml SQ">0.5 ml SQ</option>
+                    <option value="5 ml Oral">5 ml Oral</option>
+                  </select>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Dose (per animal) <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      value={adminDose}
-                      onChange={e => setAdminDose(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    >
-                      <option value="2 ml SQ">2 ml SQ</option>
-                      <option value="1 ml SQ">1 ml SQ</option>
-                      <option value="2 ml IM">2 ml IM</option>
-                      <option value="1 ml IM">1 ml IM</option>
-                      <option value="0.5 ml SQ">0.5 ml SQ</option>
-                      <option value="5 ml Oral">5 ml Oral</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Route of Administration <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      value={adminRoute}
-                      onChange={e => setAdminRoute(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    >
-                      <option value="Subcutaneous (SQ)">Subcutaneous (SQ)</option>
-                      <option value="Intramuscular (IM)">Intramuscular (IM)</option>
-                      <option value="Intranasal">Intranasal</option>
-                      <option value="Oral">Oral</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Route <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={adminRoute}
+                    onChange={e => setAdminRoute(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  >
+                    <option value="Subcutaneous (SQ)">Subcutaneous (SQ)</option>
+                    <option value="Intramuscular (IM)">Intramuscular (IM)</option>
+                    <option value="Intranasal">Intranasal</option>
+                    <option value="Oral">Oral</option>
+                  </select>
                 </div>
               </div>
 
-              {/* STEP 3: ADMINISTRATOR & ACTUAL DATE */}
-              <div className="space-y-3 pt-2 border-t border-stone-100 dark:border-stone-800">
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                  3. Administration Record
-                </h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Administrator / Attending Veterinarian
-                    </label>
-                    <div className="px-3 py-2 bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center justify-between">
-                      <span>{adminAdministrator || activeStaffUser?.full_name || 'Veterinary Officer'}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                        Verified Account
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                      Actual Administration Date <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        value={adminDate}
-                        onChange={e => setAdminDate(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
-                        required
-                      />
-                      <Calendar className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-stone-100 dark:border-stone-800">
+                <div>
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Administrator
+                  </label>
+                  <div className="px-2.5 py-1.5 bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white truncate">
+                    {adminAdministrator || activeStaffUser?.full_name || 'Veterinary Officer'}
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-                    Clinical Observations / Notes
+                  <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                    Date Given <span className="text-rose-500">*</span>
                   </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Enter any notes on vaccination storage, adverse reactions or herd behavior..."
-                    value={adminNotes}
-                    onChange={e => setAdminNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
+                  <input
+                    type="date"
+                    value={adminDate}
+                    onChange={e => setAdminDate(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
+                    required
                   />
                 </div>
               </div>
 
-              {/* STEP 4: INVENTORY STOCK DEDUCTION */}
+              <div>
+                <label className="text-[11px] font-bold text-black dark:text-white block mb-1">
+                  Clinical Notes <span className="text-stone-400 font-normal">(optional)</span>
+                </label>
+                <textarea
+                  rows={1}
+                  placeholder="Storage, adverse reactions, or herd behavior..."
+                  value={adminNotes}
+                  onChange={e => setAdminNotes(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"
+                />
+              </div>
+
               {selectedAdminMed && (
-                <div className="p-4 bg-stone-50 dark:bg-stone-850 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-stone-800 dark:text-stone-200">
-                      <input
-                        type="checkbox"
-                        checked={adminDeductStock}
-                        onChange={e => setAdminDeductStock(e.target.checked)}
-                        className="rounded-md text-[#0F6E56] focus:ring-stone-400"
-                      />
-                      <span>Deduct quantity used from Medical Inventory</span>
-                    </label>
-                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                      Auto-synchronizes stock levels
-                    </span>
-                  </div>
+                <div className="p-2.5 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-700 space-y-2">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-black dark:text-white">
+                    <input
+                      type="checkbox"
+                      checked={adminDeductStock}
+                      onChange={e => setAdminDeductStock(e.target.checked)}
+                      className="rounded text-[#0F6E56] focus:ring-stone-400"
+                    />
+                    <span>Deduct quantity used from Medical Inventory</span>
+                  </label>
 
                   {adminDeductStock && (
-                    <div className="flex items-center justify-between gap-4 pt-1">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-1.5">
                         <label className="text-xs text-stone-600 dark:text-stone-400 font-medium">
-                          Quantity to deduct:
+                          Deduct:
                         </label>
                         <input
                           type="number"
@@ -1971,17 +1875,17 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                           max={selectedAdminMed.quantity * 2}
                           value={adminDeductAmount}
                           onChange={e => setAdminDeductAmount(Math.max(1, Number(e.target.value) || 1))}
-                          className="w-20 px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-mono font-bold text-stone-900 dark:text-stone-100 text-center"
+                          className="w-16 px-2 py-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono font-bold text-black dark:text-white text-center"
                         />
                         <span className="text-xs text-stone-500">{selectedAdminMed.unit}</span>
                       </div>
 
                       <div className="text-right text-xs">
-                        <span className="text-stone-400 text-[11px] block">Stock after deduction:</span>
+                        <span className="text-stone-500 text-[11px] mr-1">Remaining:</span>
                         <span className={`font-mono font-bold ${
                           selectedAdminMed.quantity - adminDeductAmount < 0
                             ? 'text-rose-600'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-black dark:text-white'
                         }`}>
                           {Math.max(0, selectedAdminMed.quantity - adminDeductAmount)} {selectedAdminMed.unit}
                         </span>
@@ -1991,21 +1895,20 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
                 </div>
               )}
 
-              {/* Modal Actions */}
-              <div className="flex items-center justify-between pt-4 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2.5 border-t border-stone-100 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={() => setIsRecordAdminModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs bg-[#0F6E56] hover:bg-[#085041] text-white transition-colors cursor-pointer"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirm Administration &amp; Complete Event</span>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Confirm &amp; Complete</span>
                 </button>
               </div>
             </form>

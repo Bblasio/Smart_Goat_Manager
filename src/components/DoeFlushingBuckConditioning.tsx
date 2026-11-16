@@ -12,6 +12,8 @@ import {
   Scale,
   Layers,
   ShieldCheck,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   GoatRecord,
@@ -183,13 +185,12 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
     }
   }, [activeFlushingDoes, buckRecords, onCountsChange]);
 
-  // Filter State: Doe (purely by conditioning status)
   const [doeSearchQuery, setDoeSearchQuery] = useState('');
   const [doeStatusFilter, setDoeStatusFilter] = useState<'ALL' | 'Ongoing' | 'Passed'>('ALL');
-
-  // Filter State: Buck (purely by conditioning readiness)
   const [buckSearchQuery, setBuckSearchQuery] = useState('');
   const [buckStatusFilter, setBuckStatusFilter] = useState<'ALL' | 'Conditioning' | 'Passed'>('ALL');
+  const [expandedDoeIds, setExpandedDoeIds] = useState<Record<string, boolean>>({});
+  const [expandedBuckIds, setExpandedBuckIds] = useState<Record<string, boolean>>({});
 
   // Filtered Doe Records
   const filteredDoeRecords = useMemo(() => {
@@ -647,140 +648,220 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             </div>
           </div>
 
-          {/* Doe Records List */}
-          <div className="space-y-3 w-full min-w-0">
+          <div className="w-full min-w-0">
             {filteredDoeRecords.length === 0 ? (
-              <div className="py-10 text-center rounded-xl border border-dashed border-white dark:border-stone-800 p-6 space-y-2">
-                <Sparkles className="w-8 h-8 text-emerald-300 dark:text-emerald-700 mx-auto" />
+              <div className="py-10 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
+                <Sparkles className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No flushing records found
                 </p>
               </div>
             ) : (
-              filteredDoeRecords.map(record => {
-                const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
-                const grp = goat?.group || record.group;
-                const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
-                const age = formatGoatAge(goat?.dob);
-                const timeline = calculateTimeline(record.start_date, record.end_date);
-                const isPassed = record.status === 'Complete';
+              <>
+                <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+                  {filteredDoeRecords.map(record => {
+                    const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
+                    const grp = goat?.group || record.group;
+                    const age = formatGoatAge(goat?.dob);
+                    const timeline = calculateTimeline(record.start_date, record.end_date);
+                    const isPassed = record.status === 'Complete';
+                    const isExpanded = !!expandedDoeIds[record.id];
 
-                return (
-                  <div
-                    key={record.id}
-                    className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-emerald-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
-                  >
-                    {/* Top Row: Tag, Group badge, Age, Status, Actions */}
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
-                            {record.doe_tag}
-                          </span>
-                          {grp && grpStyle && (
-                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
-                              Group {grp}
-                            </span>
-                          )}
-                          {goat?.breed && (
-                            <span className="text-xs text-stone-500 dark:text-stone-400">
-                              · {goat.breed}
-                            </span>
-                          )}
+                    return (
+                      <div key={record.id} className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]">
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-sm text-black dark:text-white">
+                                {record.doe_tag}
+                              </span>
+                              <span className={`text-[11px] font-bold ${isPassed ? 'text-stone-600 dark:text-stone-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                                · {isPassed ? 'Passed' : 'Ongoing'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {goat?.breed ? `${goat.breed} · ` : ''}{grp ? `Grp ${grp} · ` : ''}BCS {record.body_condition} · {isPassed ? 'Completed' : timeline.remainingDays > 0 ? `${timeline.remainingDays}d left` : 'Ends Today'}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditDoe(record)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold cursor-pointer"
+                            >
+                              Update
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedDoeIds(prev => ({ ...prev, [record.id]: !prev[record.id] }))}
+                              aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
 
-                        {/* Badges */}
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                            Age: {age}
-                          </span>
+                        {isExpanded && (
+                          <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Age</span>
+                                <span className="font-mono font-medium text-black dark:text-white">{age}</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Window</span>
+                                <span className="font-mono text-black dark:text-white">{record.start_date} → {record.end_date}</span>
+                              </div>
+                            </div>
+                            {record.feeding_program && (
+                              <div className="text-stone-600 dark:text-stone-300">
+                                <span className="font-semibold text-black dark:text-white">Diet: </span>{record.feeding_program}
+                              </div>
+                            )}
+                            {record.notes && (
+                              <div className="text-[11px] italic text-stone-500 dark:text-stone-400">{record.notes}</div>
+                            )}
+                            <div className="flex justify-end pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDoe(record)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-                          {isPassed ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-white dark:bg-emerald-950 dark:text-emerald-300">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Passed Conditioning
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-                              Ongoing Flushing
-                            </span>
-                          )}
+                <div className="hidden lg:block space-y-3">
+                  {filteredDoeRecords.map(record => {
+                    const goat = goatMap.get(record.doe_tag.trim().toUpperCase());
+                    const grp = goat?.group || record.group;
+                    const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
+                    const age = formatGoatAge(goat?.dob);
+                    const timeline = calculateTimeline(record.start_date, record.end_date);
+                    const isPassed = record.status === 'Complete';
 
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
-                            BCS: {record.body_condition}
-                          </span>
+                    return (
+                      <div
+                        key={record.id}
+                        className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-emerald-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                      >
+                        <div className="flex items-start justify-between gap-2 flex-wrap">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
+                                {record.doe_tag}
+                              </span>
+                              {grp && grpStyle && (
+                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                                  Group {grp}
+                                </span>
+                              )}
+                              {goat?.breed && (
+                                <span className="text-xs text-stone-500 dark:text-stone-400">
+                                  · {goat.breed}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                                Age: {age}
+                              </span>
+
+                              {isPassed ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Passed Conditioning
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                  Ongoing Flushing
+                                </span>
+                              )}
+
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
+                                BCS: {record.body_condition}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditDoe(record)}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                              title="Edit"
+                              aria-label={`Edit ${record.doe_tag}`}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoe(record)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="Delete"
+                              aria-label={`Delete ${record.doe_tag}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Actions */}
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditDoe(record)}
-                          className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-                          title="Edit"
-                          aria-label={`Edit ${record.doe_tag}`}
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteDoe(record)}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="Delete"
-                          aria-label={`Delete ${record.doe_tag}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Timeline & Progress Bar */}
-                    <div className="space-y-1.5 bg-emerald-50/50 dark:bg-emerald-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-stone-400" />
-                          <span className="font-mono">{record.start_date}</span>
-                          <span className="text-stone-400">➔</span>
-                          <span className="font-mono">{record.end_date}</span>
-                        </span>
-                        <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
-                          {isPassed
-                            ? 'Completed'
-                            : timeline.remainingDays > 0
-                            ? `${timeline.remainingDays}d remaining`
-                            : 'Ends Today'}
-                        </span>
-                      </div>
-                      <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-emerald-600 h-full rounded-full transition-all"
-                          style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Feeding Program */}
-                    {record.feeding_program && (
-                      <div className="text-xs space-y-1 text-stone-700 dark:text-stone-300">
-                        <div className="flex items-start gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                          <span className="font-medium text-stone-900 dark:text-white">Diet:</span>
-                          <span className="text-stone-600 dark:text-stone-300 break-words flex-1">
-                            {record.feeding_program}
-                          </span>
+                        <div className="space-y-1.5 bg-emerald-50/50 dark:bg-emerald-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-stone-400" />
+                              <span className="font-mono">{record.start_date}</span>
+                              <span className="text-stone-400">➔</span>
+                              <span className="font-mono">{record.end_date}</span>
+                            </span>
+                            <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
+                              {isPassed
+                                ? 'Completed'
+                                : timeline.remainingDays > 0
+                                ? `${timeline.remainingDays}d remaining`
+                                : 'Ends Today'}
+                            </span>
+                          </div>
+                          <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className="bg-emerald-600 h-full rounded-full transition-all"
+                              style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    )}
 
-                    {record.notes && (
-                      <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-5">
-                        {record.notes}
+                        {record.feeding_program && (
+                          <div className="text-xs space-y-1 text-stone-700 dark:text-stone-300">
+                            <div className="flex items-start gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                              <span className="font-medium text-stone-900 dark:text-white">Diet:</span>
+                              <span className="text-stone-600 dark:text-stone-300 break-words flex-1">
+                                {record.feeding_program}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {record.notes && (
+                          <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-5">
+                            {record.notes}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -863,136 +944,218 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
             </div>
           </div>
 
-          {/* Buck Records List */}
-          <div className="space-y-3 w-full min-w-0">
+          <div className="w-full min-w-0">
             {filteredBuckRecords.length === 0 ? (
-              <div className="py-10 text-center rounded-xl border border-dashed border-white dark:border-stone-800 p-6 space-y-2">
-                <Activity className="w-8 h-8 text-teal-300 dark:text-teal-700 mx-auto" />
+              <div className="py-10 text-center rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-6 space-y-2">
+                <Activity className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
                 <p className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
                   No buck conditioning records found
                 </p>
               </div>
             ) : (
-              filteredBuckRecords.map(record => {
-                const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
-                const grp = goat?.group || record.group;
-                const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
-                const age = formatGoatAge(goat?.dob);
-                const timeline = calculateTimeline(record.start_date, record.end_date);
-                const isMovedToMating = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
-                const isPassed = record.breeding_readiness === 'Ready';
+              <>
+                <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+                  {filteredBuckRecords.map(record => {
+                    const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
+                    const grp = goat?.group || record.group;
+                    const age = formatGoatAge(goat?.dob);
+                    const timeline = calculateTimeline(record.start_date, record.end_date);
+                    const isMovedToMating = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
+                    const isPassed = record.breeding_readiness === 'Ready';
+                    const isExpanded = !!expandedBuckIds[record.id];
+                    const statusLabel = isMovedToMating ? 'Moved to Mating' : isPassed ? 'Ready' : 'Conditioning';
 
-                return (
-                  <div
-                    key={record.id}
-                    className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-teal-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
-                  >
-                    {/* Top Row: Tag, Group badge, Age, Readiness, Actions */}
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
-                            {record.buck_tag}
-                          </span>
-                          {grp && grpStyle && (
-                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
-                              Group {grp}
-                            </span>
-                          )}
-                          {goat?.breed && (
-                            <span className="text-xs text-stone-500 dark:text-stone-400">
-                              · {goat.breed}
-                            </span>
-                          )}
+                    return (
+                      <div key={record.id} className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]">
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-sm text-black dark:text-white">
+                                {record.buck_tag}
+                              </span>
+                              <span className={`text-[11px] font-bold ${isPassed || isMovedToMating ? 'text-stone-600 dark:text-stone-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                                · {statusLabel}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {goat?.breed ? `${goat.breed} · ` : ''}{grp ? `Grp ${grp} · ` : ''}{record.health_status} · BCS {record.body_condition}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditBuck(record)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold cursor-pointer"
+                            >
+                              Update
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedBuckIds(prev => ({ ...prev, [record.id]: !prev[record.id] }))}
+                              aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
 
-                        {/* Badges */}
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                            Age: {age}
-                          </span>
+                        {isExpanded && (
+                          <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Age</span>
+                                <span className="font-mono font-medium text-black dark:text-white">{age}</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Window</span>
+                                <span className="font-mono text-black dark:text-white">{record.start_date} → {record.end_date}</span>
+                              </div>
+                            </div>
+                            <div className="text-stone-600 dark:text-stone-300">
+                              <span className="font-semibold text-black dark:text-white">Status: </span>
+                              {isPassed ? 'Ready' : timeline.remainingDays > 0 ? `${timeline.remainingDays}d remaining` : 'Ends Today'}
+                            </div>
+                            {record.notes && (
+                              <div className="text-[11px] italic text-stone-500 dark:text-stone-400">{record.notes}</div>
+                            )}
+                            <div className="flex justify-end pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBuck(record)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-                          {isMovedToMating ? (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-white dark:bg-emerald-950 dark:text-emerald-300">
-                              Moved to Mating
-                            </span>
-                          ) : isPassed ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-white dark:bg-teal-950 dark:text-teal-300">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Passed Conditioning
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-                              Conditioning
-                            </span>
-                          )}
+                <div className="hidden lg:block space-y-3">
+                  {filteredBuckRecords.map(record => {
+                    const goat = goatMap.get(record.buck_tag.trim().toUpperCase());
+                    const grp = goat?.group || record.group;
+                    const grpStyle = grp ? getGroupBadgeStyle(grp) : null;
+                    const age = formatGoatAge(goat?.dob);
+                    const timeline = calculateTimeline(record.start_date, record.end_date);
+                    const isMovedToMating = matedBuckTags?.has(record.buck_tag.trim().toUpperCase());
+                    const isPassed = record.breeding_readiness === 'Ready';
 
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-50 text-emerald-800 border-white dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-stone-800">
-                            Health: {record.health_status}
-                          </span>
+                    return (
+                      <div
+                        key={record.id}
+                        className="rounded-xl border border-white dark:border-stone-800 bg-white dark:bg-teal-950/20 hover:border-stone-400 dark:hover:border-stone-600 transition-all p-3.5 sm:p-4 space-y-3 w-full min-w-0"
+                      >
+                        <div className="flex items-start justify-between gap-2 flex-wrap">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white">
+                                {record.buck_tag}
+                              </span>
+                              {grp && grpStyle && (
+                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${grpStyle.badge}`}>
+                                  Group {grp}
+                                </span>
+                              )}
+                              {goat?.breed && (
+                                <span className="text-xs text-stone-500 dark:text-stone-400">
+                                  · {goat.breed}
+                                </span>
+                              )}
+                            </div>
 
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
-                            BCS: {record.body_condition}
-                          </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                                Age: {age}
+                              </span>
+
+                              {isMovedToMating ? (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-black border border-white dark:bg-emerald-950 dark:text-white">
+                                  Moved to Mating
+                                </span>
+                              ) : isPassed ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-black border border-white dark:bg-teal-950 dark:text-white">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Passed Conditioning
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                                  Conditioning
+                                </span>
+                              )}
+
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-black border-stone-200 dark:bg-stone-800 dark:text-white dark:border-stone-700">
+                                Health: {record.health_status}
+                              </span>
+
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700">
+                                BCS: {record.body_condition}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditBuck(record)}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                              title="Edit"
+                              aria-label={`Edit ${record.buck_tag}`}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBuck(record)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="Delete"
+                              aria-label={`Delete ${record.buck_tag}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Actions */}
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditBuck(record)}
-                          className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-                          title="Edit"
-                          aria-label={`Edit ${record.buck_tag}`}
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBuck(record)}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="Delete"
-                          aria-label={`Delete ${record.buck_tag}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+                        <div className="space-y-1.5 bg-teal-50/50 dark:bg-teal-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-stone-400" />
+                              <span className="font-mono">{record.start_date}</span>
+                              <span className="text-stone-400">➔</span>
+                              <span className="font-mono">{record.end_date}</span>
+                            </span>
+                            <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
+                              {isPassed
+                                ? 'Ready'
+                                : timeline.remainingDays > 0
+                                ? `${timeline.remainingDays}d remaining`
+                                : 'Ends Today'}
+                            </span>
+                          </div>
+                          <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className="bg-teal-600 h-full rounded-full transition-all"
+                              style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
+                            />
+                          </div>
+                        </div>
 
-                    {/* Timeline & Progress Bar */}
-                    <div className="space-y-1.5 bg-teal-50/50 dark:bg-teal-950/30 p-2.5 rounded-xl border border-white dark:border-stone-800">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-stone-600 dark:text-stone-400 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-stone-400" />
-                          <span className="font-mono">{record.start_date}</span>
-                          <span className="text-stone-400">➔</span>
-                          <span className="font-mono">{record.end_date}</span>
-                        </span>
-                        <span className="font-mono font-bold text-xs text-stone-700 dark:text-stone-300">
-                          {isPassed
-                            ? 'Ready'
-                            : timeline.remainingDays > 0
-                            ? `${timeline.remainingDays}d remaining`
-                            : 'Ends Today'}
-                        </span>
+                        {record.notes && (
+                          <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-2">
+                            {record.notes}
+                          </div>
+                        )}
                       </div>
-                      <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-teal-600 h-full rounded-full transition-all"
-                          style={{ width: `${isPassed ? 100 : timeline.percent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {record.notes && (
-                      <div className="text-[11px] italic text-stone-500 dark:text-stone-400 pl-2">
-                        {record.notes}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>

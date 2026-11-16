@@ -14,6 +14,8 @@ import {
   Search,
   Check,
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   AppView,
@@ -610,10 +612,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
     }
   }, [initialGoatTag, activeBreedingTab]);
 
-  // Modal States
   const [selectedBreedingForDelivery, setSelectedBreedingForDelivery] = useState<BreedingRecord | null>(null);
   const [selectedDeliveredRecord, setSelectedDeliveredRecord] = useState<BreedingRecord | null>(null);
   const [selectedMilestoneRecord, setSelectedMilestoneRecord] = useState<BreedingRecord | null>(null);
+  const [expandedMatedIds, setExpandedMatedIds] = useState<Record<string, boolean>>({});
+  const [expandedPregnancyIds, setExpandedPregnancyIds] = useState<Record<string, boolean>>({});
 
   return (
     <div className="w-full px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-6">
@@ -859,105 +862,117 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
               </div>
             ) : (
               <>
-                {/* Mobile Card View (Matches Goat List Design - No Horizontal Scrolling) */}
-                <div className="block md:hidden space-y-2.5">
+                <div className="block lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
                   {paginatedMatedRecords.map(b => {
                     const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
                     const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+                    const isExpanded = !!expandedMatedIds[b.id];
+                    const statusText = b.conception_status === 'Pending' || !b.conception_status ? 'Awaiting Ultrasound' : b.conception_status;
 
                     return (
-                      <div
-                        key={b.id}
-                        className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                              Doe: {b.female_id?.replace(/^#+/, '')}
-                            </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                              {dGoat?.breed || b.breed || 'Doe'}
-                            </span>
+                      <div key={b.id} className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]">
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-sm text-black dark:text-white font-mono">
+                                {b.female_id?.replace(/^#+/, '')}
+                              </span>
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  b.conception_status === 'Failed'
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : b.conception_status === 'Suspected'
+                                    ? 'text-amber-700 dark:text-amber-300'
+                                    : 'text-stone-600 dark:text-stone-300'
+                                }`}
+                              >
+                                · {statusText}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {dGoat?.breed || b.breed || 'Doe'} · Sire <span className="font-mono">{b.male_id ? b.male_id.replace(/^#+/, '') : '—'}</span> · Due <span className="font-mono tabular-nums">{b.expected_birth}</span>
+                            </p>
                           </div>
 
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            b.conception_status === 'Confirmed'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-white'
-                              : b.conception_status === 'Failed'
-                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300'
-                              : b.conception_status === 'Suspected'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300'
-                              : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700'
-                          }`}>
-                            {b.conception_status === 'Pending' || !b.conception_status ? 'Awaiting Ultrasound' : b.conception_status}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
-                          <span>Sire (Buck): <strong className="text-stone-800 dark:text-stone-200 font-mono">{b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'}</strong> ({sGoat?.breed || 'Sire'})</span>
-                          <span>Mated: <strong className="font-mono text-stone-700 dark:text-stone-300">{b.mating_date}</strong></span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[11px] font-medium text-stone-500">Groups:</span>
-                            <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-[10.5px] border border-amber-200 dark:border-amber-800/50">
-                              ♀ Grp {b.dam_group || dGoat?.group || '—'}
-                            </span>
-                            <span className="text-stone-400">×</span>
-                            <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold text-[10.5px] border border-blue-200 dark:border-blue-800/50">
-                              ♂ Grp {b.sire_group || sGoat?.group || '—'}
-                            </span>
-                          </div>
-                          <span>Due: <strong className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">{b.expected_birth}</strong></span>
-                        </div>
-
-                        {/* Status update & Confirmation Actions */}
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-                          {isVetOrOwner ? (
-                            <select
-                              value={b.conception_status || 'Pending'}
-                              onChange={e => handleUpdateConceptionStatus(b.id, e.target.value as ConceptionStatus, b.female_id)}
-                              className="px-2 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-semibold text-stone-900 dark:text-white"
-                            >
-                              <option value="Pending">Awaiting Ultrasound</option>
-                              <option value="Suspected">Suspected</option>
-                              <option value="Confirmed">Confirmed</option>
-                              <option value="Failed">Failed</option>
-                            </select>
-                          ) : <div />}
-
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             {isVetOrOwner && b.conception_status !== 'Confirmed' && (
                               <button
                                 type="button"
                                 id={`btn-confirm-preg-mob-${b.id}`}
                                 onClick={() => handleConfirmPregnancy(b.id, b.female_id)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold transition-colors cursor-pointer"
                               >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Confirm Pregnancy</span>
+                                Confirm
                               </button>
                             )}
-                            {isOwner && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMatingRecord(b.id, b.female_id)}
-                                className="p-1.5 rounded-xl text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                title="Delete record"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setExpandedMatedIds(prev => ({ ...prev, [b.id]: !prev[b.id] }))}
+                              aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
                           </div>
                         </div>
+
+                        {isExpanded && (
+                          <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2.5 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Sire (Buck)</span>
+                                <span className="font-mono font-semibold text-black dark:text-white">{b.male_id ? b.male_id.replace(/^#+/, '') : '—'} ({sGoat?.breed || 'Sire'})</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Mated Date</span>
+                                <span className="font-mono font-semibold text-black dark:text-white">{b.mating_date}</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Groups</span>
+                                <span className="font-semibold text-black dark:text-white">♀ Grp {b.dam_group || dGoat?.group || '—'} × ♂ Grp {b.sire_group || sGoat?.group || '—'}</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Expected Delivery</span>
+                                <span className="font-mono font-bold text-black dark:text-white">{b.expected_birth}</span>
+                              </div>
+                            </div>
+
+                            {(isVetOrOwner || isOwner) && (
+                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                                {isVetOrOwner ? (
+                                  <select
+                                    value={b.conception_status || 'Pending'}
+                                    onChange={e => handleUpdateConceptionStatus(b.id, e.target.value as ConceptionStatus, b.female_id)}
+                                    className="px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-semibold text-black dark:text-white"
+                                  >
+                                    <option value="Pending">Awaiting Ultrasound</option>
+                                    <option value="Suspected">Suspected</option>
+                                    <option value="Confirmed">Confirmed</option>
+                                    <option value="Failed">Failed</option>
+                                  </select>
+                                ) : <div />}
+
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteMatingRecord(b.id, b.female_id)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
+                                    title="Delete record"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Delete</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Desktop & Tablet Table View */}
-                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800">
+                <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800">
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold uppercase text-[10.5px]">
                       <tr>
@@ -1147,134 +1162,258 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {paginatedPregnancyRecords.map(b => {
-                  const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
-                  const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+              <>
+                <div className="block lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+                  {paginatedPregnancyRecords.map(b => {
+                    const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                    const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+                    const cDate = new Date(b.mating_date);
+                    const gDays = b.gestation_days || 150;
+                    const tMid = new Date();
+                    tMid.setHours(0, 0, 0, 0);
+                    const cMid = new Date(cDate);
+                    cMid.setHours(0, 0, 0, 0);
+                    const elapsed = Math.max(0, Math.floor((tMid.getTime() - cMid.getTime()) / 86400000));
+                    const percent = Math.min(100, Math.max(0, Math.round((elapsed / gDays) * 100)));
+                    const daysLeft = Math.max(0, gDays - elapsed);
+                    const isExpanded = !!expandedPregnancyIds[b.id];
 
-                  const cDate = new Date(b.mating_date);
-                  const gDays = b.gestation_days || 150;
-                  const tMid = new Date();
-                  tMid.setHours(0, 0, 0, 0);
-                  const cMid = new Date(cDate);
-                  cMid.setHours(0, 0, 0, 0);
-                  const elapsed = Math.max(0, Math.floor((tMid.getTime() - cMid.getTime()) / 86400000));
-                  const percent = Math.min(100, Math.max(0, Math.round((elapsed / gDays) * 100)));
-                  const daysLeft = Math.max(0, gDays - elapsed);
-
-                  return (
-                    <div
-                      key={b.id}
-                      className="rounded-2xl border border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] p-4 space-y-3.5 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between"
-                    >
-                      <div className="space-y-3">
-                        {/* Header: Dam & Sire info */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
+                    return (
+                      <div key={b.id} className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]">
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono font-bold text-base text-stone-900 dark:text-white">
-                                {b.female_id}
+                              <span className="font-bold text-sm text-black dark:text-white font-mono">
+                                {b.female_id?.replace(/^#+/, '')}
                               </span>
-                              <span className="text-xs text-stone-500">· {dGoat?.breed || b.breed}</span>
-                            </div>
-                            <div className="text-xs text-stone-500 mt-0.5">
-                              Sire: {b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'} ({sGoat?.breed || 'Sire'})
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-[10.5px] border border-amber-200 dark:border-amber-800/50">
-                                ♀ Grp {b.dam_group || dGoat?.group || '—'}
-                              </span>
-                              <span className="text-stone-400 text-xs">×</span>
-                              <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold text-[10.5px] border border-blue-200 dark:border-blue-800/50">
-                                ♂ Grp {b.sire_group || sGoat?.group || '—'}
+                              <span className={`text-[11px] font-bold ${b.status === 'Delivered' ? 'text-stone-600 dark:text-stone-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                                · {b.status === 'Delivered' ? 'Delivered' : `${daysLeft}d left`}
                               </span>
                             </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {dGoat?.breed || b.breed} · Sire <span className="font-mono">{b.male_id ? b.male_id.replace(/^#+/, '') : '—'}</span> · Due <span className="font-mono tabular-nums">{b.expected_birth}</span>
+                              {b.status === 'Delivered' ? ` · ${b.registered_kids?.length || b.kid_tags?.length || b.kids_born || 1} kids` : ` · Day ${elapsed}/${gDays}`}
+                            </p>
                           </div>
 
-                          {isOwner && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {b.status !== 'Delivered' ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedBreedingForDelivery(b)}
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                Kidding
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDeliveredRecord(b)}
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-black dark:text-white text-xs font-bold cursor-pointer"
+                              >
+                                Details
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => handleDeleteConfirmedPregnancy(b)}
-                              className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="Delete record"
+                              onClick={() => setExpandedPregnancyIds(prev => ({ ...prev, [b.id]: !prev[b.id] }))}
+                              aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
-                          )}
-                        </div>
-
-                        {/* Dates & Countdown */}
-                        <div className="p-3 bg-emerald-50/45 dark:bg-emerald-950/30 rounded-xl border border-white dark:border-stone-800 space-y-2 text-xs">
-                          <div className="flex items-center justify-between text-stone-600 dark:text-stone-300">
-                            <span>Mated: <strong className="font-mono text-stone-900 dark:text-white">{b.mating_date}</strong></span>
-                            <span>Due: <strong className="font-mono text-emerald-700 dark:text-emerald-400">{b.expected_birth}</strong></span>
                           </div>
-
-                          {b.status !== 'Delivered' && (
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-                                <span>Day {elapsed} of {gDays}d</span>
-                                <span className="text-emerald-700 dark:text-emerald-400">{daysLeft}d left</span>
-                              </div>
-                              <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
-                                <div className="bg-emerald-600 h-full rounded-full transition-all" style={{ width: `${percent}%` }} />
-                              </div>
-                            </div>
-                          )}
                         </div>
 
-                        {/* If Delivered: Show Kids summary */}
-                        {b.status === 'Delivered' && (
-                          <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-white dark:border-stone-800 space-y-1.5 text-xs">
-                            <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-200">
-                              <span>Delivered Kids</span>
-                              <span className="font-mono font-bold text-xs">{b.registered_kids?.length || b.kid_tags?.length || b.kids_born || 1} Head</span>
+                        {isExpanded && (
+                          <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2.5 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Groups</span>
+                                <span className="font-semibold text-black dark:text-white">♀ Grp {b.dam_group || dGoat?.group || '—'} × ♂ Grp {b.sire_group || sGoat?.group || '—'}</span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Mated Date</span>
+                                <span className="font-mono font-semibold text-black dark:text-white">{b.mating_date}</span>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1 flex-wrap">
-                              {(b.registered_kids || []).map((k, kIdx) => (
-                                <span key={kIdx} className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 font-mono text-[11px] font-bold border border-white dark:border-stone-800 text-stone-900 dark:text-white">
-                                  {k.tag} {k.gender === 'Male' ? '♂' : '♀'} {k.birthWeight ? `(${k.birthWeight}kg)` : ''}
+
+                            {b.status !== 'Delivered' && (
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                                  <span>Day {elapsed} of {gDays}d</span>
+                                  <span>{percent}%</span>
+                                </div>
+                                <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
+                                  <div className="bg-[#0F6E56] h-full rounded-full transition-all" style={{ width: `${percent}%` }} />
+                                </div>
+                              </div>
+                            )}
+
+                            {b.status === 'Delivered' && (b.registered_kids || []).length > 0 && (
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {(b.registered_kids || []).map((k, kIdx) => (
+                                  <span key={kIdx} className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 font-mono text-[11px] font-bold text-black dark:text-white">
+                                    {k.tag} {k.gender === 'Male' ? '♂' : '♀'} {k.birthWeight ? `(${k.birthWeight}kg)` : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                              {b.status !== 'Delivered' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedMilestoneRecord(b)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-black dark:text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  Milestones
+                                </button>
+                              ) : <div />}
+
+                              {isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteConfirmedPregnancy(b)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden lg:grid lg:grid-cols-3 gap-4">
+                  {paginatedPregnancyRecords.map(b => {
+                    const dGoat = goatMap.get(b.female_id.trim().toUpperCase());
+                    const sGoat = goatMap.get(b.male_id.trim().toUpperCase());
+
+                    const cDate = new Date(b.mating_date);
+                    const gDays = b.gestation_days || 150;
+                    const tMid = new Date();
+                    tMid.setHours(0, 0, 0, 0);
+                    const cMid = new Date(cDate);
+                    cMid.setHours(0, 0, 0, 0);
+                    const elapsed = Math.max(0, Math.floor((tMid.getTime() - cMid.getTime()) / 86400000));
+                    const percent = Math.min(100, Math.max(0, Math.round((elapsed / gDays) * 100)));
+                    const daysLeft = Math.max(0, gDays - elapsed);
+
+                    return (
+                      <div
+                        key={b.id}
+                        className="rounded-2xl border border-white dark:border-stone-800 bg-white dark:bg-[#131F1A] p-4 space-y-3.5 shadow-2xs hover:border-stone-400 dark:hover:border-stone-600 transition-all flex flex-col justify-between"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-mono font-bold text-base text-stone-900 dark:text-white">
+                                  {b.female_id}
                                 </span>
-                              ))}
+                                <span className="text-xs text-stone-500">· {dGoat?.breed || b.breed}</span>
+                              </div>
+                              <div className="text-xs text-stone-500 mt-0.5">
+                                Sire: {b.male_id ? b.male_id.replace(/^#+/, '') : 'Sire'} ({sGoat?.breed || 'Sire'})
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                                <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-[10.5px] border border-amber-200 dark:border-amber-800/50">
+                                  ♀ Grp {b.dam_group || dGoat?.group || '—'}
+                                </span>
+                                <span className="text-stone-400 text-xs">×</span>
+                                <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold text-[10.5px] border border-blue-200 dark:border-blue-800/50">
+                                  ♂ Grp {b.sire_group || sGoat?.group || '—'}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Action buttons */}
-                      <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-100 dark:border-stone-800">
-                        {b.status !== 'Delivered' ? (
-                          <>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteConfirmedPregnancy(b)}
+                                className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="Delete record"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="p-3 bg-emerald-50/45 dark:bg-emerald-950/30 rounded-xl border border-white dark:border-stone-800 space-y-2 text-xs">
+                            <div className="flex items-center justify-between text-stone-600 dark:text-stone-300">
+                              <span>Mated: <strong className="font-mono text-stone-900 dark:text-white">{b.mating_date}</strong></span>
+                              <span>Due: <strong className="font-mono text-black dark:text-white">{b.expected_birth}</strong></span>
+                            </div>
+
+                            {b.status !== 'Delivered' && (
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                                  <span>Day {elapsed} of {gDays}d</span>
+                                  <span className="text-black dark:text-white">{daysLeft}d left</span>
+                                </div>
+                                <div className="w-full bg-stone-200 dark:bg-stone-700 rounded-full h-1.5 overflow-hidden">
+                                  <div className="bg-emerald-600 h-full rounded-full transition-all" style={{ width: `${percent}%` }} />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {b.status === 'Delivered' && (
+                            <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-white dark:border-stone-800 space-y-1.5 text-xs">
+                              <div className="flex items-center justify-between font-bold text-black dark:text-white">
+                                <span>Delivered Kids</span>
+                                <span className="font-mono font-bold text-xs">{b.registered_kids?.length || b.kid_tags?.length || b.kids_born || 1} Head</span>
+                              </div>
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {(b.registered_kids || []).map((k, kIdx) => (
+                                  <span key={kIdx} className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 font-mono text-[11px] font-bold border border-white dark:border-stone-800 text-stone-900 dark:text-white">
+                                    {k.tag} {k.gender === 'Male' ? '♂' : '♀'} {k.birthWeight ? `(${k.birthWeight}kg)` : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-100 dark:border-stone-800">
+                          {b.status !== 'Delivered' ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedBreedingForDelivery(b)}
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#0c5945] text-white text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                              >
+                                <Baby className="w-3.5 h-3.5" />
+                                <span>Record Kidding</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedMilestoneRecord(b)}
+                                className="px-2.5 py-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-medium cursor-pointer"
+                              >
+                                Milestones
+                              </button>
+                            </>
+                          ) : (
                             <button
                               type="button"
-                              onClick={() => setSelectedBreedingForDelivery(b)}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#0c5945] text-white text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                              onClick={() => setSelectedDeliveredRecord(b)}
+                              className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-bold cursor-pointer"
                             >
-                              <Baby className="w-3.5 h-3.5" />
-                              <span>Record Kidding</span>
+                              <span>View Delivered Details</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedMilestoneRecord(b)}
-                              className="px-2.5 py-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-medium cursor-pointer"
-                            >
-                              Milestones
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedDeliveredRecord(b)}
-                            className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-bold cursor-pointer"
-                          >
-                            <span>View Delivered Details</span>
-                          </button>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
 
             {/* Pregnancy Pagination */}

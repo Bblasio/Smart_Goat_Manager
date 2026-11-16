@@ -115,6 +115,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
   const [activeSubTab, setActiveSubTab] = useState<HealthSubTab>(() => normalizeTab(initialTab));
   const [isQuarantineActionModalOpen, setIsQuarantineActionModalOpen] = useState(false);
+  const [expandedMortalityIds, setExpandedMortalityIds] = useState<Record<string, boolean>>({});
+  const [expandedHealthIds, setExpandedHealthIds] = useState<Record<string, boolean>>({});
+
+  const toggleMortalityExpand = (id: string) => {
+    setExpandedMortalityIds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleHealthExpand = (id: string) => {
+    setExpandedHealthIds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Staff reported deaths pending vet verification
   const staffReportedDeaths = useMemo(() => {
@@ -1729,104 +1739,93 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* SUB-VIEW 1: MORTALITY REGISTRY & PREVENTATIVE MANAGEMENT                 */}
       {/* ========================================================================= */}
       {activeSubTab === 'mortality' && (
-        <div className="space-y-6">
-          {/* CLEAN STAT BADGES */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {/* Metric 1: Annual Mortality Rate */}
-            <div className={`p-4 rounded-2xl border shadow-2xs ${
-              annualMortalityRate <= 8.0
-                ? 'bg-white dark:bg-[#131F1A] border-white dark:border-stone-800'
-                : 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60'
-            }`}>
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+        <div className="space-y-4 sm:space-y-5">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-2xs overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-stone-100 dark:divide-stone-800">
+            <div className="px-3.5 py-2.5 sm:p-4">
+              <span className="text-[10.5px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide block">
                 Annual Mortality
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1">
+              <div className="text-lg sm:text-2xl font-black text-black dark:text-white font-mono tabular-nums mt-0.5">
                 {annualMortalityRate}%
               </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
                 {totalDeceasedCount} of {totalHerdRegistered} head
               </p>
             </div>
 
-            {/* Metric 2: Herd Survival Rate */}
-            <div className="p-4 rounded-2xl bg-emerald-50/45 dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
-              <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">
-                Herd Survival Rate
+            <div className="px-3.5 py-2.5 sm:p-4">
+              <span className="text-[10.5px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide block">
+                Herd Survival
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
+              <div className="text-lg sm:text-2xl font-black text-black dark:text-white font-mono tabular-nums mt-0.5">
                 {herdSurvivalRate}%
               </div>
-              <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
                 {activeGoats.length} active goats
               </p>
             </div>
 
-            {/* Metric 3: Adult Mortality */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <div className="px-3.5 py-2.5 sm:p-4">
+              <span className="text-[10.5px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide block">
                 Adult Mortality
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white mt-1">
-                {adultDeceasedCount} <span className="text-xs font-semibold text-stone-500">head</span>
+              <div className="text-lg sm:text-2xl font-black text-black dark:text-white font-mono tabular-nums mt-0.5">
+                {adultDeceasedCount} <span className="text-xs font-semibold text-stone-500 font-sans">head</span>
               </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
                 Mature does &amp; bucks
               </p>
             </div>
 
-            {/* Metric 4: Kid Pre-Weaning Mortality */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-                Kid Pre-Weaning Loss
+            <div className="px-3.5 py-2.5 sm:p-4">
+              <span className="text-[10.5px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide block">
+                Kid Loss
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1">
-                {kidDeceasedCount} <span className="text-xs font-semibold text-stone-500">kids</span>
+              <div className="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tabular-nums mt-0.5">
+                {kidDeceasedCount} <span className="text-xs font-semibold text-stone-500 font-sans">kids</span>
               </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                Under 90 days of age
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                Under 90 days
               </p>
             </div>
           </div>
 
-        {/* STAFF REPORTED DEATHS AWAITING VET VERIFICATION */}
         {staffReportedDeaths.length > 0 && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 shadow-sm space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                <h4 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <h4 className="font-bold text-xs sm:text-sm text-black dark:text-stone-100">
                   Staff Reported Deaths Awaiting Vet Verification ({staffReportedDeaths.length})
                 </h4>
               </div>
-              <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+              <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
                 Requires Clinical Necropsy
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="rounded-xl bg-white dark:bg-[#131F1A] border border-amber-200 dark:border-amber-800 overflow-hidden divide-y divide-stone-100 dark:divide-stone-800/80">
               {staffReportedDeaths.map(goat => (
                 <div
                   key={goat.id}
-                  className="p-3 bg-white dark:bg-[#131F1A] rounded-xl border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-sm text-stone-900 dark:text-stone-100">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono font-bold text-sm text-black dark:text-stone-100">
                         {goat.tag_number.replace(/^#+/, '')}
                       </span>
-                      <span className="text-stone-500">
-                        {goat.breed} · {goat.gender} · Group {goat.group || 'A'}
+                      <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                        · Awaiting Vet
                       </span>
                     </div>
-                    <p className="text-stone-600 dark:text-stone-400 mt-1">
-                      Reported by: <strong>{goat.death_reported_by || 'Farm Staff'}</strong>
-                      {goat.death_sighting_notes ? ` • Sighting notes: "${goat.death_sighting_notes}"` : ''}
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                      {goat.breed} · Grp {goat.group || 'A'} · By {goat.death_reported_by || 'Staff'}
+                      {goat.death_sighting_notes ? ` · ${goat.death_sighting_notes}` : ''}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    {/* Vet sees Feedback button; Owner / Admin sees Details button */}
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {isVet ? (
                       <button
                         type="button"
@@ -1854,10 +1853,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           if (goat.weight_kg) setMortalityWeight(String(goat.weight_kg));
                           setIsMortalityModalOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5"
+                        className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-2xs"
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>Attend</span>
+                        Attend
                       </button>
                     ) : (
                       <button
@@ -1881,10 +1879,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             purchase_price: goat.purchase_price,
                           });
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs cursor-pointer shadow-xs flex items-center gap-1.5 border border-stone-200 dark:border-stone-700"
+                        className="min-h-[34px] px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-stone-200 font-bold text-xs cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Details</span>
+                        Details
                       </button>
                     )}
 
@@ -1900,9 +1897,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           });
                           showToast(`False alarm cleared for ${goat.tag_number.replace(/^#+/, '')}. Goat restored to Active herd.`, 'info');
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-semibold text-xs cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 font-semibold text-xs cursor-pointer"
                       >
-                        False Alarm (Alive)
+                        Restore
                       </button>
                     )}
                   </div>
@@ -1912,89 +1909,83 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
           </div>
         )}
 
-        {/* MORTALITY REGISTRY & DETAILED AUDIT TABLE */}
-        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-black dark:text-white flex items-center gap-2 flex-wrap">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <span>Mortality Registry &amp; Cause of Death Logs</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800 font-mono font-normal">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-700 font-mono font-normal">
                   {mortalityList.length} recorded
                 </span>
               </h3>
-                
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Search in Mortality */}
-                <div className="relative min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search tag, cause, vet..."
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-emerald-50/35 dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-stone-400"
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={() => setSearchTerm('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-
-                {/* Export Excel Button matching official template image_3712698f.png */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
-                    if (targetList.length === 0) {
-                      showToast('No mortality records to export.', 'info');
-                      return;
-                    }
-                    const success = await downloadMortalityExcel(targetList, farmName || 'Lula Farm');
-                    if (success) {
-                      showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#0B6B50] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer"
-                  title="Export Mortality Registry to Excel"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
-                  <span>Export Excel</span>
-                </button>
-
-                {/* Export CSV Button */}
-                <button
-                  type="button"
-                  onClick={handleExportMortalityCSV}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
-                  title="Export Mortality Audit to CSV"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Export CSV</span>
-                </button>
-
-                {/* Add Mortality Button */}
-                <button
-                  type="button"
-                  onClick={handleOpenAddMortality}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>+ Log Mortality Event</span>
-                </button>
-              </div>
             </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="relative w-full sm:w-52">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search tag, cause, vet..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-black dark:text-white focus:outline-hidden focus:ring-2 focus:ring-stone-400"
+                />
+                {searchTerm && (
+                  <button
+                    onClick={() => setSearchTerm('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const targetList = filteredMortalityList.length > 0 ? filteredMortalityList : mortalityList;
+                  if (targetList.length === 0) {
+                    showToast('No mortality records to export.', 'info');
+                    return;
+                  }
+                  const success = await downloadMortalityExcel(targetList, farmName || 'Lula Farm');
+                  if (success) {
+                    showToast(`Exported ${targetList.length} mortality records to Excel (.xlsx) matching official template.`, 'success');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0e382c] hover:bg-[#0B6B50] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer"
+                title="Export Mortality Registry to Excel"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
+                <span>Export Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportMortalityCSV}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+                title="Export Mortality Audit to CSV"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenAddMortality}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Log Mortality Event</span>
+              </button>
+            </div>
+          </div>
 
             {filteredMortalityList.length === 0 ? (
               <div className="p-8 text-center rounded-xl bg-stone-50 dark:bg-stone-850 border border-dashed border-stone-300 dark:border-stone-700 space-y-2">
-                <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto" />
-                <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+                <ShieldCheck className="w-8 h-8 text-black dark:text-white mx-auto" />
+                <h4 className="text-sm font-bold text-black dark:text-white">
                   {searchTerm ? 'No matching mortality records found' : 'Zero Mortalities Recorded'}
                 </h4>
                 <p className="text-xs text-stone-500 max-w-md mx-auto">
@@ -2013,93 +2004,152 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
               </div>
             ) : (
               <>
-                {/* Mobile Card View (Matches Goat List Design) */}
-                <div className="block md:hidden space-y-2.5">
-                  {paginatedMortalityList.map(item => (
-                    <div
-                      key={item.id}
-                      className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                            {item.goat_id?.replace(/^#+/, '')}
-                          </span>
-                          {item.name && item.name !== item.goat_id && (
-                            <span className="text-xs text-stone-500">({item.name})</span>
-                          )}
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                            {item.breed || 'Goat'} · {item.gender}
-                          </span>
-                        </div>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white shadow-2xs">
-                          {item.death_cause}
-                        </span>
-                      </div>
+                <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+                  {paginatedMortalityList.map(item => {
+                    const isExpanded = !!expandedMortalityIds[item.id];
+                    return (
+                      <div
+                        key={item.id}
+                        className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]"
+                      >
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-sm text-black dark:text-white font-mono">
+                                {item.goat_id?.replace(/^#+/, '')}
+                              </span>
+                              {item.name && item.name !== item.goat_id ? (
+                                <span className="text-xs text-stone-500 dark:text-stone-400">
+                                  {item.name}
+                                </span>
+                              ) : null}
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  item.is_attended
+                                    ? 'text-stone-600 dark:text-stone-300'
+                                    : 'text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                · {item.is_attended ? 'Attended' : 'Pending'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {item.breed || 'Goat'} · <span className="font-mono tabular-nums">{item.death_date}</span> · <span className="text-rose-700 dark:text-rose-400 font-medium">{item.death_cause || '—'}</span>
+                            </p>
+                          </div>
 
-                      <div className="flex items-center justify-between text-xs text-stone-500 pt-1 border-t border-stone-100 dark:border-stone-800">
-                        <span>Date: <strong className="text-stone-700 dark:text-stone-300 font-mono">{item.death_date}</strong></span>
-                        {item.death_weight_kg ? (
-                          <span>Weight: <strong className="text-stone-700 dark:text-stone-300">{item.death_weight_kg}kg</strong></span>
-                        ) : null}
-                      </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isVet && !item.is_attended ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditMortality(item)}
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                              >
+                                Attend
+                              </button>
+                            ) : !isVet ? (
+                              <button
+                                type="button"
+                                onClick={() => setViewingMortalityItem(item)}
+                                className="min-h-[34px] px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white text-xs font-bold cursor-pointer"
+                              >
+                                Details
+                              </button>
+                            ) : null}
 
-                      {item.death_notes && (
-                        <p className="text-xs text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/60 p-2 rounded-xl">
-                          {item.death_notes}
-                        </p>
-                      )}
-
-                      <div className="flex items-center justify-between pt-1 border-t border-stone-100 dark:border-stone-800 text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] text-stone-400">
-                            Examiner: {item.death_examiner || '—'}
-                          </span>
-                          {item.is_attended ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-white dark:border-stone-800">
-                              Attended
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse">
-                              Awaiting Feedback
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {/* Vet Side: Only show Feedback button if unattended; button disappears once attended! */}
-                          {isVet && !item.is_attended && (
                             <button
                               type="button"
-                              onClick={() => handleOpenEditMortality(item)}
-                              className="px-2.5 py-1 rounded-lg bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs"
-                              title="Attend to Clinical Necropsy"
+                              onClick={() => toggleMortalityExpand(item.id)}
+                              aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                              className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                             >
-                              <Edit2 className="w-3 h-3" />
-                              <span>Attend</span>
+                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
-                          )}
-
-                          {/* Owner / Admin Side: Show Details button */}
-                          {!isVet && (
-                            <button
-                              type="button"
-                              onClick={() => setViewingMortalityItem(item)}
-                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs flex items-center gap-1 cursor-pointer shadow-xs border border-stone-200 dark:border-stone-700"
-                              title="View Clinical Necropsy Details"
-                            >
-                              <Eye className="w-3 h-3" />
-                              <span>Details</span>
-                            </button>
-                          )}
+                          </div>
                         </div>
+
+                        {isExpanded && (
+                          <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2.5 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Date of Death</span>
+                                <span className="font-mono font-medium text-black dark:text-white mt-0.5 block">
+                                  {item.death_date || '—'}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Age at Death</span>
+                                <span className="font-mono font-medium text-black dark:text-white mt-0.5 block">
+                                  {item.death_age || '—'}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Weight (kg)</span>
+                                <span className="font-mono font-medium text-black dark:text-white mt-0.5 block">
+                                  {item.death_weight_kg !== undefined && item.death_weight_kg !== null ? `${item.death_weight_kg} kg` : '—'}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-stone-400 text-[10px] uppercase block">Examiner / Vet</span>
+                                <span className="font-medium text-stone-800 dark:text-stone-200 mt-0.5 block truncate">
+                                  {item.death_examiner || 'Pending confirmation'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {item.death_notes && (
+                              <div className="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-800/60 p-2.5 rounded-xl">
+                                <span className="text-stone-400 text-[10px] uppercase block mb-0.5">Post-Mortem Notes</span>
+                                <p className="leading-relaxed">{item.death_notes}</p>
+                              </div>
+                            )}
+
+                            {(isOwner || !isVet) && (
+                              <div className="flex items-center justify-between gap-1 pt-2 border-t border-stone-100 dark:border-stone-800">
+                                <div className="flex items-center gap-1.5">
+                                  {!isVet && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingMortalityItem(item)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                      <span>Necropsy</span>
+                                    </button>
+                                  )}
+
+                                  {isOwner && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRestoreMortalityGoat(item)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>Restore</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteMortalityRecord(item)}
+                                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs cursor-pointer"
+                                    title="Delete Mortality Record"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
-                {/* Desktop & Tablet Table View */}
-                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800 shadow-2xs">
+                <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800 shadow-2xs">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
                       <tr className="bg-[#0F6E56] text-white font-bold">
@@ -2119,7 +2169,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                         return (
                           <tr key={item.id} className={`${idx % 2 === 0 ? 'bg-white dark:bg-[#131F1A]' : 'bg-[#F4FBF8] dark:bg-[#101B16]'} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
                             <td className="py-3 px-3.5 font-mono font-bold text-black dark:text-white whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-white dark:border-stone-800 text-black dark:text-white mr-1.5">
+                              <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-white dark:border-stone-800 text-black dark:text-white mr-1.5">
                                 {item.goat_id}
                               </span>
                               {item.name && item.name !== item.goat_id && (
@@ -2156,18 +2206,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             </td>
                             <td className="py-3 px-3.5 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
-                                {/* Attended / Awaiting Status Pill */}
                                 {item.is_attended ? (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-black dark:text-white border border-white dark:border-stone-800">
                                     Attended
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                     Awaiting Feedback
                                   </span>
                                 )}
 
-                                {/* Vet Side: Attend button only when unattended; disappears when attended! */}
                                 {isVet && !item.is_attended && (
                                   <button
                                     type="button"
@@ -2180,7 +2228,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   </button>
                                 )}
 
-                                {/* Owner / Admin Side: Details button */}
                                 {!isVet && (
                                   <button
                                     type="button"
@@ -2193,7 +2240,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   </button>
                                 )}
 
-                                {/* Restore to Active Herd Button (Owner only) */}
                                 {isOwner && (
                                   <button
                                     type="button"
@@ -2205,7 +2251,6 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                                   </button>
                                 )}
 
-                                {/* Delete Button (Owner only) */}
                                 {isOwner && (
                                   <button
                                     type="button"
@@ -2276,17 +2321,16 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* SUB-VIEW 3: CONSOLIDATED HEALTH RECORDS (ALL EVENTS & CASES)              */}
       {/* ========================================================================= */}
       {activeSubTab !== 'mortality' && activeSubTab !== 'quarantine' && activeSubTab !== 'vaccinations' && (
-        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-6 shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Subtabs Bar: Active Clinical Cases vs Treatment History & Discharged */}
-            <div className="flex items-center gap-2">
+        <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
                   setClinicalViewMode('active');
                   setFilterType('all');
                 }}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'active'
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
                     : 'bg-stone-50 dark:bg-[#101B16] text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -2298,7 +2342,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                     clinicalViewMode === 'active'
                       ? 'bg-white/20 text-white'
-                      : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
+                      : 'bg-stone-200/80 dark:bg-stone-800 text-black dark:text-white'
                   }`}
                 >
                   {activeCasesRecords.length}
@@ -2311,7 +2355,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   setClinicalViewMode('history');
                   setFilterType('all');
                 }}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   clinicalViewMode === 'history'
                     ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
                     : 'bg-stone-50 dark:bg-[#101B16] text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -2323,7 +2367,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                     clinicalViewMode === 'history'
                       ? 'bg-white/20 text-white'
-                      : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
+                      : 'bg-stone-200/80 dark:bg-stone-800 text-black dark:text-white'
                   }`}
                 >
                   {historyRecords.length}
@@ -2332,11 +2376,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {/* Filter by Case/Type Dropdown */}
               <select
                 value={filterType}
                 onChange={e => setFilterType(e.target.value)}
-                className="px-3 py-2 border border-stone-300 dark:border-stone-700 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs cursor-pointer"
+                className="px-3 py-2 border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-[#0F1B16] rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs cursor-pointer"
               >
                 {clinicalViewMode === 'active' ? (
                   <>
@@ -2358,24 +2401,23 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 )}
               </select>
 
-              {/* Search Input */}
-              <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative flex-1 sm:flex-none sm:w-60">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search tag, condition, drug..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-stone-300 dark:border-stone-700 bg-emerald-50/35 dark:bg-[#0F1B16] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
+                  className="w-full pl-8 pr-3 py-2 border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-[#0F1B16] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
                 />
               </div>
             </div>
           </div>
 
           {filteredRecords.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-emerald-50/35 dark:bg-[#0F1B16] border border-dashed border-white dark:border-stone-800 space-y-2">
-              <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-              <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+            <div className="p-8 text-center rounded-xl bg-stone-50 dark:bg-[#0F1B16] border border-dashed border-stone-300 dark:border-stone-800 space-y-2">
+              <CheckCircle2 className="w-8 h-8 text-black dark:text-white mx-auto" />
+              <h4 className="text-sm font-bold text-black dark:text-white">
                 {clinicalViewMode === 'active' ? 'No Active Clinical Cases' : 'No History Records Found'}
               </h4>
               <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto">
@@ -2386,105 +2428,141 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             </div>
           ) : (
             <>
-              {/* Mobile Card View (Matches Goat List Design) */}
-              <div className="block md:hidden space-y-2.5">
-                {paginatedHealthRecords.map(record => (
-                  <div
-                    key={record.id}
-                    className="p-3.5 bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 shadow-2xs space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-emerald-900 dark:text-emerald-300 font-mono">
-                          {record.goat_id?.replace(/^#+/, '')}
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-white dark:border-stone-800">
-                          {record.checkup_type || 'Routine'}
-                        </span>
+              <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
+                {paginatedHealthRecords.map(record => {
+                  const isExpanded = !!expandedHealthIds[record.id];
+                  const statusLabel = record.status || 'Healthy';
+                  const isHealthyStatus = statusLabel === 'Healthy' || statusLabel === 'Recovered';
+                  const isCriticalStatus = statusLabel === 'Critical' || statusLabel === 'Under Treatment';
+                  return (
+                    <div
+                      key={record.id}
+                      className="px-3.5 py-2.5 bg-white dark:bg-[#131F1A]"
+                    >
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm text-black dark:text-white font-mono">
+                              {record.goat_id?.replace(/^#+/, '')}
+                            </span>
+                            <span
+                              className={`text-[11px] font-bold ${
+                                isCriticalStatus
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : isHealthyStatus
+                                  ? 'text-stone-600 dark:text-stone-300'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              · {statusLabel}
+                            </span>
+                            <span className="text-[11px] text-stone-400 dark:text-stone-500">
+                              · {record.checkup_type || 'Routine'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                            {record.condition || 'Clinical Checkup'} · {record.treatment || (isVetExamined(record.vet_name) ? record.vet_name : 'Pending Exam')} · <span className="font-mono tabular-nums">{record.checkup_date}</span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenExamineModal(record)}
+                            className="min-h-[34px] px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                          >
+                            Examine
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleHealthExpand(record.id)}
+                            aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                            className="p-1.5 rounded-lg text-stone-500 hover:text-black dark:text-stone-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                          >
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        </div>
                       </div>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-2xs ${
-                        record.status === 'Healthy' || record.status === 'Recovered'
-                          ? 'bg-emerald-600'
-                          : record.status === 'Critical'
-                          ? 'bg-rose-700'
-                          : record.status === 'Under Treatment'
-                          ? 'bg-rose-600'
-                          : 'bg-amber-500'
-                      }`}>
-                        {record.status || 'Healthy'}
-                      </span>
-                    </div>
 
-                    <div>
-                      <p className="text-xs font-bold text-stone-900 dark:text-stone-100">{record.condition}</p>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{record.treatment}</p>
-                    </div>
+                      {isExpanded && (
+                        <div className="mt-2.5 pt-2.5 border-t border-dashed border-stone-200 dark:border-stone-800 space-y-2.5 text-xs">
+                          <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-300">
+                            <div>
+                              <span className="text-stone-400 text-[10px] uppercase block">Treatment</span>
+                              <span className="font-medium text-black dark:text-white mt-0.5 block">
+                                {record.treatment || '—'}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-stone-400 text-[10px] uppercase block">Attending Vet</span>
+                              {isVetExamined(record.vet_name) ? (
+                                <span className="font-medium text-black dark:text-white mt-0.5 block">{record.vet_name}</span>
+                              ) : (
+                                <span className="text-amber-600 dark:text-amber-400 font-semibold mt-0.5 block">Pending Exam</span>
+                              )}
+                            </div>
+                            <div>
+                              <span className="text-stone-400 text-[10px] uppercase block">Date</span>
+                              <span className="font-mono text-stone-800 dark:text-stone-200 mt-0.5 block">
+                                {record.checkup_date || '—'}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-stone-400 text-[10px] uppercase block">Checkup Type</span>
+                              <span className="font-medium text-stone-800 dark:text-stone-200 mt-0.5 block">
+                                {record.checkup_type || 'Routine'}
+                              </span>
+                            </div>
+                          </div>
 
-                    {record.notes && (
-                      <p className="text-[11px] text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-800/60 p-2 rounded-xl">
-                        {record.notes}
-                      </p>
-                    )}
+                          {record.notes && (
+                            <div className="text-xs text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-800/60 p-2.5 rounded-xl">
+                              <span className="text-stone-400 text-[10px] uppercase block mb-0.5">Symptoms / Notes</span>
+                              <p className="leading-relaxed">{record.notes}</p>
+                            </div>
+                          )}
 
-                    <div className="flex items-center justify-between text-[11px] text-stone-400 pt-1 border-t border-stone-100 dark:border-stone-800">
-                      <span>Date: <strong className="text-stone-600 dark:text-stone-400 font-mono">{record.checkup_date}</strong></span>
-                      <span>
-                        Vet:{' '}
-                        {isVetExamined(record.vet_name) ? (
-                          <strong className="text-stone-700 dark:text-stone-300 font-medium">{record.vet_name}</strong>
-                        ) : (
-                          <span className="text-amber-600 dark:text-amber-400 font-medium">Pending Exam</span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-100 dark:border-stone-800">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenExamineModal(record)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
-                      >
-                        <Stethoscope className="w-3.5 h-3.5" />
-                        <span>Examine</span>
-                      </button>
-
-                      {isOwner && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            confirmDelete({
-                              title: 'Delete Record?',
-                              itemName: `Medical Log: Goat ${record.goat_id?.replace(/^#+/, '') || 'Unknown'} (${record.treatment || record.condition || 'Clinical Treatment'})`,
-                              message: 'Are you sure you want to delete this record? This action cannot be undone.',
-                              confirmText: 'Delete',
-                              cancelText: 'Cancel',
-                              onConfirm: async () => {
-                                try {
-                                  await runWithLoading(
-                                    () => deleteHealth(record.id),
-                                    'Deleting health record...',
-                                    'Removing medical record from herd health ledger'
-                                  );
-                                  showToast('Health record removed', 'info');
-                                } catch (err: any) {
-                                  showToast(err?.message || 'Failed to delete health record', 'error');
-                                }
-                              },
-                            });
-                          }}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 transition-colors"
-                          title="Delete entry"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                          {isOwner && (
+                            <div className="flex items-center justify-end pt-2 border-t border-stone-100 dark:border-stone-800">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  confirmDelete({
+                                    title: 'Delete Record?',
+                                    itemName: `Medical Log: Goat ${record.goat_id?.replace(/^#+/, '') || 'Unknown'} (${record.treatment || record.condition || 'Clinical Treatment'})`,
+                                    message: 'Are you sure you want to delete this record? This action cannot be undone.',
+                                    confirmText: 'Delete',
+                                    cancelText: 'Cancel',
+                                    onConfirm: async () => {
+                                      try {
+                                        await runWithLoading(
+                                          () => deleteHealth(record.id),
+                                          'Deleting health record...',
+                                          'Removing medical record from herd health ledger'
+                                        );
+                                        showToast('Health record removed', 'info');
+                                      } catch (err: any) {
+                                        showToast(err?.message || 'Failed to delete health record', 'error');
+                                      }
+                                    },
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
+                                title="Delete entry"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* Desktop & Tablet Table View */}
-              <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800">
+              <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto rounded-xl border border-white dark:border-stone-800">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                   <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white">
                     <tr className="bg-[#0F6E56] text-white font-bold">
@@ -2509,7 +2587,7 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           {record.checkup_date}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-black dark:text-white border border-white dark:border-stone-800">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-white dark:border-stone-800">
                             {record.checkup_type || 'Routine'}
                           </span>
                         </td>
@@ -2617,13 +2695,13 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       {/* MODAL 1: RECORD & EDIT MORTALITY EVENT                                     */}
       {/* ========================================================================= */}
       {isMortalityModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3 my-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2.5 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-rose-600" />
-                <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  {editingMortalityItem ? `Clinical Feedback & Necropsy (${mortalityGoatTag})` : 'Record Mortality Event'}
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <h3 className="text-sm sm:text-base font-bold text-black dark:text-white">
+                  {editingMortalityItem ? `Clinical Feedback (${mortalityGoatTag})` : 'Record Mortality Event'}
                 </h3>
               </div>
               <button
@@ -2634,77 +2712,60 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 }}
                 className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveMortality} className="space-y-4 text-xs">
-              {/* Goat Selection */}
+            <form onSubmit={handleSaveMortality} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Deceased Goat Identification *
+                <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Deceased Goat *
                 </label>
                 {editingMortalityItem ? (
-                  <div className="p-3 rounded-xl bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 flex items-center justify-between">
+                  <div className="px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 flex items-center justify-between">
                     <div>
-                      <div className="font-mono font-bold text-sm text-stone-900 dark:text-white">
+                      <span className="font-mono font-bold text-xs text-black dark:text-white">
                         {mortalityGoatTag}
-                        {editingMortalityItem.name && editingMortalityItem.name !== mortalityGoatTag && (
-                          <span className="font-sans font-normal text-xs text-stone-500 ml-1.5">
-                            ({editingMortalityItem.name})
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-stone-500 text-[11px] mt-0.5">
+                      </span>
+                      <span className="text-stone-500 text-[11px] ml-2">
                         {editingMortalityItem.breed} · {editingMortalityItem.gender}
-                      </div>
+                      </span>
                     </div>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
-                      Editing Record
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                      Editing
                     </span>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
-                        Select active goat from herd:
-                      </span>
-                      <select
-                        value={goats.some(g => (g.tag_number || '').toUpperCase() === mortalityGoatTag.toUpperCase()) ? mortalityGoatTag : ''}
-                        onChange={e => {
-                          if (e.target.value) handleSelectMortalityGoat(e.target.value);
-                        }}
-                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
-                      >
-                        <option value="">-- Choose active goat from herd --</option>
-                        {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).map(g => (
-                          <option key={g.id} value={g.tag_number}>
-                            {g.tag_number} - {g.name || g.breed} ({g.gender})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
-                        Or enter/confirm goat tag number *:
-                      </span>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. LF-2024-099"
-                        value={mortalityGoatTag}
-                        onChange={e => handleSelectMortalityGoat(e.target.value.toUpperCase())}
-                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500"
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      value={goats.some(g => (g.tag_number || '').toUpperCase() === mortalityGoatTag.toUpperCase()) ? mortalityGoatTag : ''}
+                      onChange={e => {
+                        if (e.target.value) handleSelectMortalityGoat(e.target.value);
+                      }}
+                      className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white font-mono text-xs"
+                    >
+                      <option value="">-- Select from herd --</option>
+                      {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).map(g => (
+                        <option key={g.id} value={g.tag_number}>
+                          {g.tag_number} - {g.name || g.breed}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Confirm tag e.g. LF-099"
+                      value={mortalityGoatTag}
+                      onChange={e => handleSelectMortalityGoat(e.target.value.toUpperCase())}
+                      className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white font-mono text-xs"
+                    />
                   </div>
                 )}
               </div>
 
-              {/* Date & Cause */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                     Date of Death *
                   </label>
                   <input
@@ -2712,19 +2773,19 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     value={mortalityDate}
                     onChange={e => setMortalityDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
+                    className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Primary Cause of Mortality *
+                  <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Primary Cause *
                   </label>
                   <select
                     value={mortalityCause}
                     onChange={e => setMortalityCause(e.target.value)}
                     required
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white text-xs"
                   >
                     <option value="Pneumonia">Pneumonia (Respiratory)</option>
                     <option value="Enterotoxemia (Pulpy Kidney)">Enterotoxemia (Pulpy Kidney)</option>
@@ -2737,58 +2798,44 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     <option value="Caprine Arthritis Encephalitis (CAE)">Caprine Arthritis Encephalitis (CAE)</option>
                     <option value="Caseous Lymphadenitis (CL)">Caseous Lymphadenitis (CL)</option>
                     <option value="Old Age / Natural">Old Age / Natural</option>
-                    <option value="Other">Other (Custom Specification)</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
               </div>
 
-              {/* Custom Cause if "Other" is chosen */}
               {mortalityCause === 'Other' && (
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Specify Custom Cause of Death *
+                  <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Custom Cause *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Enter specific veterinary diagnosis..."
+                    placeholder="Enter diagnosis..."
                     value={mortalityCustomCause}
                     onChange={e => setMortalityCustomCause(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white text-xs"
                   />
                 </div>
               )}
 
-              {/* Age, Weight, and Examiner */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-bold text-stone-700 dark:text-stone-300 text-xs sm:text-sm">
-                      Age at Death
-                    </label>
-                    {currentMortalityGoat?.dob && (
-                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-1.5 py-0.2 rounded border border-white dark:border-stone-800">
-                        Auto
-                      </span>
-                    )}
-                  </div>
+                  <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Age at Death
+                  </label>
                   <input
                     type="text"
                     readOnly
-                    placeholder={currentMortalityGoat?.dob ? "Auto-calculating..." : "Auto-calculated from DOB"}
+                    placeholder="Auto from DOB"
                     value={mortalityAge}
-                    className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800/80 rounded-xl text-stone-900 dark:text-stone-100 font-mono text-xs cursor-not-allowed opacity-95"
+                    className="w-full px-2.5 py-2 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800/80 rounded-xl text-black dark:text-stone-100 font-mono text-xs cursor-not-allowed"
                   />
-                  <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
-                    {currentMortalityGoat?.dob
-                      ? `Calculated from DOB: ${currentMortalityGoat.dob}`
-                      : 'Auto-calculated once animal is selected.'}
-                  </p>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Weight at Death (kg)
+                  <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    Weight (kg)
                   </label>
                   <input
                     type="number"
@@ -2797,53 +2844,52 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     placeholder="e.g. 32.5"
                     value={mortalityWeight}
                     onChange={e => setMortalityWeight(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Attending Examiner / Vet
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Dr. Wekesa"
-                    value={mortalityExaminer}
-                    onChange={e => setMortalityExaminer(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white font-mono text-xs"
                   />
                 </div>
               </div>
 
-              {/* Post-Mortem Notes */}
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Post-Mortem &amp; Autopsy Observations / Biosecurity Notes
+                <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Attending Examiner / Vet
                 </label>
-                <textarea
-                  rows={3}
-                  value={mortalityNotes}
-                  onChange={e => setMortalityNotes(e.target.value)}
-                  placeholder="Record symptoms prior to death, lesions, treatments attempted, or biosecurity steps taken..."
-                  className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
+                <input
+                  type="text"
+                  placeholder="e.g. Dr. Wekesa"
+                  value={mortalityExaminer}
+                  onChange={e => setMortalityExaminer(e.target.value)}
+                  className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white text-xs"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div>
+                <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  Post-Mortem Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={mortalityNotes}
+                  onChange={e => setMortalityNotes(e.target.value)}
+                  placeholder="Symptoms, lesions, or biosecurity notes..."
+                  className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-black dark:text-white text-xs resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={() => {
                     setIsMortalityModalOpen(false);
                     setEditingMortalityItem(null);
                   }}
-                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingMortality}
-                  className={`px-5 py-2 rounded-xl text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${editingMortalityItem ? 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-700'}`}
+                  className={`px-4 py-2 rounded-xl text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${editingMortalityItem ? 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-700'}`}
                 >
                   {isSubmittingMortality
                     ? 'Saving...'
@@ -2857,52 +2903,46 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 2: VETERINARY HEALTH CHECK & TREATMENT LOG FORM                     */}
-      {/* ========================================================================= */}
       {isHealthLogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 max-h-[92vh] flex flex-col overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white dark:border-stone-800 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-                  <Stethoscope className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs select-none overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-md sm:max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3 my-4 max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between pb-2.5 border-b border-stone-100 dark:border-stone-800 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#0F6E56] text-white flex items-center justify-center shrink-0">
+                  <Stethoscope className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-white leading-tight">
+                  <h3 className="text-sm font-bold text-black dark:text-white leading-tight">
                     Log Health Check &amp; Treatment
                   </h3>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Record veterinary procedure, deworming, or medical treatment
+                    Procedure, deworming, or treatment
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsHealthLogModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-black dark:hover:text-white cursor-pointer"
                 title="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleSaveHealthLog} className="space-y-3.5 text-xs overflow-y-auto pr-1">
-              {/* 1. Target Selection */}
+            <form onSubmit={handleSaveHealthLog} className="space-y-2.5 text-xs overflow-y-auto pr-0.5">
               <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Select Target *
+                <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                  Target *
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setHealthTargetScope('all_herd')}
-                    className={`py-2 px-2 rounded-xl font-bold text-center text-xs transition-all cursor-pointer border ${
+                    className={`py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer border ${
                       healthTargetScope === 'all_herd'
-                        ? 'bg-emerald-600 text-white border-transparent shadow-xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#0F6E56] text-white border-transparent'
+                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
                     All Herd
@@ -2910,10 +2950,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setHealthTargetScope('kids')}
-                    className={`py-2 px-2 rounded-xl font-bold text-center text-xs transition-all cursor-pointer border ${
+                    className={`py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer border ${
                       healthTargetScope === 'kids'
-                        ? 'bg-emerald-600 text-white border-transparent shadow-xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#0F6E56] text-white border-transparent'
+                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
                     Kids
@@ -2921,21 +2961,21 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setHealthTargetScope('group')}
-                    className={`py-2 px-2 rounded-xl font-bold text-center text-xs transition-all cursor-pointer border ${
+                    className={`py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer border ${
                       healthTargetScope === 'group'
-                        ? 'bg-emerald-600 text-white border-transparent shadow-xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#0F6E56] text-white border-transparent'
+                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
-                    Specific Group
+                    Group
                   </button>
                   <button
                     type="button"
                     onClick={() => setHealthTargetScope('specific_goat')}
-                    className={`py-2 px-2 rounded-xl font-bold text-center text-xs transition-all cursor-pointer border ${
+                    className={`py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer border ${
                       healthTargetScope === 'specific_goat'
-                        ? 'bg-emerald-600 text-white border-transparent shadow-xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#0F6E56] text-white border-transparent'
+                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
                     Specific Goat
@@ -2943,87 +2983,86 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setHealthTargetScope('staff_reported')}
-                    className={`col-span-2 sm:col-span-1 py-2 px-2 rounded-xl font-bold text-center text-xs transition-all cursor-pointer border ${
+                    className={`py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors cursor-pointer border ${
                       healthTargetScope === 'staff_reported'
-                        ? 'bg-emerald-600 text-white border-transparent shadow-xs'
-                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                        ? 'bg-[#0F6E56] text-white border-transparent'
+                        : 'bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                     }`}
                   >
-                    Reported by Staff
+                    Staff Reported
                   </button>
                 </div>
 
-                {/* Sub-selectors and Target Context */}
-                <div className="mt-2.5">
-                  {healthTargetScope === 'kids' && (
-                    <select
-                      value={healthKidTag}
-                      onChange={e => setHealthKidTag(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    >
-                      <option value="all">All Kids ({kidGoatsList.length} head)</option>
-                      {kidGoatsList.map(kid => {
-                        const clean = kid.kid_tag.replace(/^#+/, '');
-                        const namePart = kid.name ? ` (${kid.name})` : '';
-                        const weightPart = kid.weight_kg ? ` · ${kid.weight_kg}kg` : '';
-                        const statusPart = kid.status ? ` · ${kid.status}` : '';
-                        return (
-                          <option key={kid.id} value={clean}>
-                            {clean}{namePart} — {kid.breed} ({kid.gender}{weightPart}{statusPart})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
+                {healthTargetScope !== 'all_herd' && (
+                  <div className="mt-2">
+                    {healthTargetScope === 'kids' && (
+                      <select
+                        value={healthKidTag}
+                        onChange={e => setHealthKidTag(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                      >
+                        <option value="all">All Kids ({kidGoatsList.length} head)</option>
+                        {kidGoatsList.map(kid => {
+                          const clean = kid.kid_tag.replace(/^#+/, '');
+                          const namePart = kid.name ? ` (${kid.name})` : '';
+                          const weightPart = kid.weight_kg ? ` · ${kid.weight_kg}kg` : '';
+                          const statusPart = kid.status ? ` · ${kid.status}` : '';
+                          return (
+                            <option key={kid.id} value={clean}>
+                              {clean}{namePart} — {kid.breed} ({kid.gender}{weightPart}{statusPart})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
 
-                  {healthTargetScope === 'group' && (
-                    <select
-                      value={healthTargetGroup}
-                      onChange={e => setHealthTargetGroup(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    >
-                      {availableGroups.map(grp => {
-                        const count = activeGoatsList.filter(g => (g.group || '').toLowerCase() === grp.toLowerCase()).length;
-                        return (
-                          <option key={grp} value={grp}>
-                            {grp} ({count} animals)
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
+                    {healthTargetScope === 'group' && (
+                      <select
+                        value={healthTargetGroup}
+                        onChange={e => setHealthTargetGroup(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                      >
+                        {availableGroups.map(grp => {
+                          const count = activeGoatsList.filter(g => (g.group || '').toLowerCase() === grp.toLowerCase()).length;
+                          return (
+                            <option key={grp} value={grp}>
+                              {grp} ({count} animals)
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
 
-                  {healthTargetScope === 'specific_goat' && (
-                    <select
-                      value={healthGoatTag}
-                      onChange={e => setHealthGoatTag(e.target.value)}
-                      required
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    >
-                      <option value="">-- Choose Goat from Herd --</option>
-                      {activeGoatsList.map(g => {
-                        const clean = g.tag_number.replace(/^#+/, '');
-                        return (
-                          <option key={g.id} value={clean}>
-                            {clean} — {g.name ? `${g.name} · ` : ''}{g.breed} ({g.gender} · Group {g.group || 'A'} · {g.status || 'Active'})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
+                    {healthTargetScope === 'specific_goat' && (
+                      <select
+                        value={healthGoatTag}
+                        onChange={e => setHealthGoatTag(e.target.value)}
+                        required
+                        className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                      >
+                        <option value="">-- Choose Goat from Herd --</option>
+                        {activeGoatsList.map(g => {
+                          const clean = g.tag_number.replace(/^#+/, '');
+                          return (
+                            <option key={g.id} value={clean}>
+                              {clean} — {g.name ? `${g.name} · ` : ''}{g.breed} ({g.gender} · Group {g.group || 'A'} · {g.status || 'Active'})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
 
-                  {healthTargetScope === 'staff_reported' && (
-                    <div className="space-y-1.5">
-                      {staffReportedGoatsList.length === 0 ? (
-                        <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-500 text-xs text-center">
-                          No pending sick animals currently reported by staff.
+                    {healthTargetScope === 'staff_reported' && (
+                      staffReportedGoatsList.length === 0 ? (
+                        <div className="p-2 bg-stone-50 dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-500 text-xs text-center">
+                          No pending sick animals reported by staff.
                         </div>
                       ) : (
                         <select
                           value={healthStaffReportedTag}
                           onChange={e => setHealthStaffReportedTag(e.target.value)}
                           required
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                          className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
                         >
                           <option value="">-- Choose Staff Reported Animal --</option>
                           {staffReportedGoatsList.map(g => {
@@ -3035,16 +3074,15 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                             );
                           })}
                         </select>
-                      )}
-                    </div>
-                  )}
-                </div>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
 
-              {/* 2. Date & Treatment Type (Manual Entry) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
                     Date *
                   </label>
                   <input
@@ -3052,146 +3090,139 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     required
                     value={healthCheckupDate}
                     onChange={e => setHealthCheckupDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono"
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-mono text-black dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Treatment Type * <span className="font-normal text-stone-400">(enter manually)</span>
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Treatment Type *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Deworming, Antibiotic Injection, Vaccination..."
+                    placeholder="e.g. Deworming, Antibiotic..."
                     value={healthTreatmentType}
                     onChange={e => setHealthTreatmentType(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
 
-              {/* 3. Condition / Diagnosis & Attending Vet */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Condition / Clinical Purpose
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Condition / Purpose
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Routine Prophylaxis, Helminthiasis, Foot rot..."
+                    placeholder="e.g. Helminthiasis, Foot rot..."
                     value={healthCondition}
                     onChange={e => setHealthCondition(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Attending Veterinarian *
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Attending Vet *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Doctor / Vet Officer name"
+                    placeholder="Vet Officer name"
                     value={healthVetName}
                     onChange={e => setHealthVetName(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
               </div>
 
-              {/* 4. Drug / Medicine Selection */}
-              <div className="p-3.5 bg-emerald-50/40 dark:bg-[#0F1B16] rounded-2xl border border-white dark:border-stone-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-800 dark:text-stone-200 text-xs">
-                    Medicine / Drug Administered *
+              <div className="p-3 bg-stone-50 dark:bg-[#0F1B16] rounded-xl border border-stone-200 dark:border-stone-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-black dark:text-white text-[11px]">
+                    Medicine / Drug *
                   </span>
-                  <div className="flex gap-1 p-0.5 bg-emerald-100/80 dark:bg-emerald-950/60 rounded-lg text-[10px]">
+                  <div className="flex gap-1 p-0.5 bg-stone-200/70 dark:bg-stone-800 rounded-lg text-[10px]">
                     <button
                       type="button"
                       onClick={() => setHealthMedSource('store')}
-                      className={`px-2.5 py-1 rounded font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                         healthMedSource === 'store'
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : 'text-stone-600 dark:text-stone-300 hover:text-stone-900'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
-                      From Farm Store
+                      From Store
                     </button>
                     <button
                       type="button"
                       onClick={() => setHealthMedSource('not_store')}
-                      className={`px-2.5 py-1 rounded font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded font-bold transition-colors cursor-pointer ${
                         healthMedSource === 'not_store'
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : 'text-stone-600 dark:text-stone-300 hover:text-stone-900'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
-                      Not from Store
+                      Manual
                     </button>
                   </div>
                 </div>
 
                 {healthMedSource === 'store' ? (
-                  <div className="space-y-2.5">
-                    <div>
-                      <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                        Select Medicine from Store
-                      </span>
-                      <div className="flex gap-2">
-                        <select
-                          value={healthMedId}
-                          onChange={e => {
-                            setHealthMedId(e.target.value);
-                            const m = (medications || []).find(med => med.id === e.target.value);
-                            if (m) setHealthMedDosePerAnimal(`2 ${m.unit || 'ml'}`);
-                          }}
-                          required={healthMedSource === 'store'}
-                          className="flex-1 px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
-                        >
-                          <option value="">-- Choose Medication --</option>
-                          {(medications || []).map(m => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} ({m.quantity} {m.unit || 'units'} available)
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => setIsStoreDrawerOpen(true)}
-                          className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold border border-stone-300 dark:border-stone-600 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
-                          title="Open Store Inventory"
-                        >
-                          <Store className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Go to Store</span>
-                        </button>
-                      </div>
+                  <div className="space-y-2">
+                    <div className="flex gap-1.5">
+                      <select
+                        value={healthMedId}
+                        onChange={e => {
+                          setHealthMedId(e.target.value);
+                          const m = (medications || []).find(med => med.id === e.target.value);
+                          if (m) setHealthMedDosePerAnimal(`2 ${m.unit || 'ml'}`);
+                        }}
+                        required={healthMedSource === 'store'}
+                        className="flex-1 min-w-0 px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                      >
+                        <option value="">-- Choose Medication --</option>
+                        {(medications || []).map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.quantity} {m.unit || 'units'})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setIsStoreDrawerOpen(true)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-black dark:text-white text-[11px] font-bold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1 shrink-0"
+                        title="Open Store Inventory"
+                      >
+                        <Store className="w-3.5 h-3.5" />
+                        <span>Store</span>
+                      </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                          Amount Used on Each Animal *
+                        <span className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Dose / Animal *
                         </span>
                         <input
                           type="text"
                           required
-                          placeholder="e.g. 2 ml or 1 tablet"
+                          placeholder="e.g. 2 ml"
                           value={healthMedDosePerAnimal}
                           onChange={e => setHealthMedDosePerAnimal(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-mono"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-mono text-black dark:text-white"
                         />
                       </div>
 
                       <div>
-                        <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                          Administration Route
+                        <span className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Route
                         </span>
                         <select
                           value={healthRoute}
                           onChange={e => setHealthRoute(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold cursor-pointer"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer"
                         >
                           <option value="Intramuscular (IM)">Intramuscular (IM)</option>
                           <option value="Subcutaneous (SC)">Subcutaneous (SC)</option>
@@ -3204,10 +3235,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     </div>
 
                     {selectedHealthMedication && (
-                      <div className="p-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 flex items-center justify-between text-[11px]">
+                      <div className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 flex items-center justify-between text-[11px]">
                         <span className="text-stone-600 dark:text-stone-400">
-                          Total to deduct:{' '}
-                          <strong className="text-stone-900 dark:text-stone-100 font-mono">
+                          Deduct:{' '}
+                          <strong className="text-black dark:text-white font-mono">
                             {Number(
                               ((parseFloat((healthMedDosePerAnimal || '').match(/([0-9]+(?:\.[0-9]+)?)/)?.[1] || '1')) *
                                 getTargetDetails().animalCount).toFixed(2)
@@ -3216,51 +3247,46 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                           </strong>{' '}
                           ({getTargetDetails().animalCount} head)
                         </span>
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                          {selectedHealthMedication.quantity} {selectedHealthMedication.unit} in store
+                        <span className="font-semibold text-black dark:text-white font-mono">
+                          {selectedHealthMedication.quantity} {selectedHealthMedication.unit} left
                         </span>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
-                    <div>
-                      <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                        Medicine Name * <span className="font-normal text-stone-400">(manual entry)</span>
-                      </span>
-                      <input
-                        type="text"
-                        required={healthMedSource === 'not_store'}
-                        placeholder="e.g. Albendazole 10% drench, Oxytetracycline 20%"
-                        value={healthManualMedName}
-                        onChange={e => setHealthManualMedName(e.target.value)}
-                        className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-stone-400"
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      required={healthMedSource === 'not_store'}
+                      placeholder="Medicine name (e.g. Albendazole 10%)"
+                      value={healthManualMedName}
+                      onChange={e => setHealthManualMedName(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                          Amount Used on Each Animal *
+                        <span className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Dose / Animal *
                         </span>
                         <input
                           type="text"
                           required
-                          placeholder="e.g. 3 ml per animal or 1 bolus"
+                          placeholder="e.g. 3 ml"
                           value={healthMedDosePerAnimal}
                           onChange={e => setHealthMedDosePerAnimal(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-mono"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-mono text-black dark:text-white"
                         />
                       </div>
 
                       <div>
-                        <span className="block text-[11px] font-bold text-stone-600 dark:text-stone-400 mb-1">
-                          Administration Route
+                        <span className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Route
                         </span>
                         <select
                           value={healthRoute}
                           onChange={e => setHealthRoute(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-600 rounded-xl text-xs font-semibold cursor-pointer"
+                          className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-semibold text-black dark:text-white cursor-pointer"
                         >
                           <option value="Intramuscular (IM)">Intramuscular (IM)</option>
                           <option value="Subcutaneous (SC)">Subcutaneous (SC)</option>
@@ -3275,53 +3301,52 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                 )}
               </div>
 
-              {/* 5. Animal Status Outcome */}
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Animal Status Outcome
-                </label>
-                <select
-                  value={healthStatus}
-                  onChange={e => setHealthStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 cursor-pointer"
-                >
-                  <option value="Healthy">Healthy</option>
-                  <option value="Under Treatment">Under Treatment</option>
-                  <option value="Observation">Observation</option>
-                  <option value="Critical">Critical</option>
-                  <option value="Culling">Culling</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Animal Status Outcome
+                  </label>
+                  <select
+                    value={healthStatus}
+                    onChange={e => setHealthStatus(e.target.value as any)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-bold text-black dark:text-white cursor-pointer"
+                  >
+                    <option value="Healthy">Healthy</option>
+                    <option value="Under Treatment">Under Treatment</option>
+                    <option value="Observation">Observation</option>
+                    <option value="Critical">Critical</option>
+                    <option value="Culling">Culling</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Clinical Notes <span className="font-normal text-stone-400">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Observation remarks..."
+                    value={healthNotes}
+                    onChange={e => setHealthNotes(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400"
+                  />
+                </div>
               </div>
 
-              {/* 6. Notes */}
-              <div>
-                <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  Clinical Notes <span className="font-normal text-stone-400">(optional)</span>
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Additional notes or observation remarks..."
-                  value={healthNotes}
-                  onChange={e => setHealthNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs resize-none"
-                />
-              </div>
-
-              {/* Footer */}
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={() => setIsHealthLogModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 font-bold transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingHealth}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{isSubmittingHealth ? 'Submitting...' : 'Submit'}</span>
                 </button>
               </div>
@@ -3448,109 +3473,99 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 3: VET CLINICAL TREATMENT & EXAMINATION FORM                         */}
-      {/* ========================================================================= */}
       {isExamineModalOpen && examiningRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-emerald-50/70 dark:bg-[#0D1613] border border-white dark:border-stone-800 rounded-3xl max-w-sm sm:max-w-md w-full shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden">
-            {/* Scrollable Form Body */}
-            <div className="overflow-y-auto p-4 sm:p-5 space-y-3">
-              {/* Header: Square Emerald Badge, Goat Title & Group info, Amber Status Pill & Close */}
-              <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-white dark:border-stone-800 font-black text-base flex items-center justify-center shrink-0">
-                    {cleanExamGoatTag}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                      Goat {cleanExamGoatTag}{examiningGoat?.name ? ` · ${examiningGoat.name}` : ''}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
-                      {goatGroupStr} · {goatGenderStr} · {goatWeightStr}
-                    </p>
-                  </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-2.5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100 dark:border-stone-800">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#0F6E56] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                  {cleanExamGoatTag}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#fef3c7] text-[#92400e] dark:bg-amber-950/80 dark:text-amber-300">
-                    Observation
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsExamineModalOpen(false);
-                      setExaminingRecord(null);
-                    }}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    title="Close"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-black dark:text-white truncate">
+                    Goat {cleanExamGoatTag}{examiningGoat?.name ? ` · ${examiningGoat.name}` : ''}
+                  </h3>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                    {goatGroupStr} · {goatGenderStr} · {goatWeightStr}
+                  </p>
                 </div>
               </div>
-
-              {/* Yellow Box: Reporter Name (Editable / Correctable) & Date + Symptoms */}
-              <div className="bg-[#fefce8] dark:bg-amber-950/30 border border-[#fef08a] dark:border-amber-800/60 rounded-2xl p-3.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                    <span className="text-xs font-bold text-slate-800 dark:text-amber-200 shrink-0">
-                      Reported by
-                    </span>
-                    <input
-                      type="text"
-                      value={examReportedBy}
-                      onChange={e => setExamReportedBy(e.target.value)}
-                      placeholder="Reporter name"
-                      className="w-full max-w-[170px] px-2 py-0.5 bg-white/90 dark:bg-stone-800 border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-amber-100 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                    />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-600 dark:text-amber-300/80 shrink-0">
-                    · {reportedDateStr}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {reportedSymptoms.map((sym, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#fef9c3] dark:bg-amber-900/50 text-[#854d0e] dark:text-amber-200 border border-[#fde047] dark:border-amber-700/60"
-                    >
-                      {sym}
-                    </span>
-                  ))}
-                </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
+                  Observation
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsExamineModalOpen(false);
+                    setExaminingRecord(null);
+                  }}
+                  className="p-1 rounded-lg text-stone-400 hover:text-black dark:hover:text-white cursor-pointer"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
+            </div>
 
-              <form onSubmit={handleSaveExamination} className="space-y-3">
-                {/* White Card 1: What is wrong? */}
-                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs">
-                  <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                    What is wrong?
-                  </label>
+            <div className="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <span className="text-[11px] font-bold text-black dark:text-amber-200 shrink-0">
+                    Reported by
+                  </span>
                   <input
                     type="text"
-                    required
-                    placeholder="Physical injury"
-                    value={examCondition}
-                    onChange={e => setExamCondition(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    value={examReportedBy}
+                    onChange={e => setExamReportedBy(e.target.value)}
+                    placeholder="Reporter name"
+                    className="w-full max-w-[150px] px-2 py-0.5 bg-white dark:bg-stone-800 border border-amber-200 dark:border-amber-700 rounded-md text-[11px] font-semibold text-black dark:text-amber-100 focus:outline-none focus:ring-1 focus:ring-amber-500"
                   />
                 </div>
+                <span className="text-[11px] font-mono text-stone-600 dark:text-amber-300/80 shrink-0">
+                  {reportedDateStr}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {reportedSymptoms.map((sym, idx) => (
+                  <span
+                    key={idx}
+                    className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100/90 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200"
+                  >
+                    {sym}
+                  </span>
+                ))}
+              </div>
+            </div>
 
-                {/* White Card 2: Medicine given */}
-                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs space-y-2.5">
-                  <label className="block text-sm font-bold text-slate-900 dark:text-white">
+            <form onSubmit={handleSaveExamination} className="space-y-2.5 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                  What is wrong?
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Physical injury"
+                  value={examCondition}
+                  onChange={e => setExamCondition(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-[#0F1B16] border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                />
+              </div>
+
+              <div className="p-2.5 bg-stone-50 dark:bg-[#0F1B16] rounded-xl border border-stone-200 dark:border-stone-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold text-black dark:text-white">
                     Medicine given
                   </label>
-
-                  {/* 3-segment toggle: Farm Store | Vet Provided | None */}
-                  <div className="bg-emerald-50 dark:bg-[#0F1B16] border border-white dark:border-stone-800 p-1 rounded-xl flex gap-1">
+                  <div className="bg-stone-200/70 dark:bg-stone-800 p-0.5 rounded-lg flex gap-0.5">
                     <button
                       type="button"
                       onClick={() => setMedicationSource('store')}
-                      className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
+                      className={`py-1 px-2 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                         medicationSource === 'store'
-                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-400'
                       }`}
                     >
                       Farm Store
@@ -3558,10 +3573,10 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMedicationSource('external')}
-                      className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
+                      className={`py-1 px-2 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                         medicationSource === 'external'
-                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-400'
                       }`}
                     >
                       Vet Provided
@@ -3569,134 +3584,128 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMedicationSource('none')}
-                      className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all cursor-pointer ${
+                      className={`py-1 px-2 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                         medicationSource === 'none'
-                          ? 'bg-[#0F6E56] dark:bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200'
+                          ? 'bg-[#0F6E56] text-white'
+                          : 'text-stone-600 dark:text-stone-400'
                       }`}
                     >
                       None
                     </button>
                   </div>
-
-                  {medicationSource === 'store' && (
-                    <div className="space-y-2">
-                      <div className="relative">
-                        <select
-                          value={selectedMedId}
-                          onChange={e => setSelectedMedId(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer appearance-none pr-9"
-                        >
-                          {(medications || []).map(m => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} · {m.quantity} in stock
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      </div>
-
-                      <input
-                        type="text"
-                        placeholder="Dose, e.g. 3.4 ml"
-                        value={medDoseDisplay}
-                        onChange={e => setMedDoseDisplay(e.target.value)}
-                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                      />
-                    </div>
-                  )}
-
-                  {medicationSource === 'external' && (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        placeholder="Medicine name & dose (e.g. Penicillin 5ml)"
-                        value={examTreatment}
-                        onChange={e => setExamTreatment(e.target.value)}
-                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                      />
-                    </div>
-                  )}
                 </div>
 
-                {/* White Card 3: Treatment Procedure / Clinical Action */}
-                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs">
-                  <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                    Treatment Procedure
+                {medicationSource === 'store' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="relative">
+                      <select
+                        value={selectedMedId}
+                        onChange={e => setSelectedMedId(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer appearance-none pr-7"
+                      >
+                        {(medications || []).map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} · {m.quantity} in stock
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+
+                    <input
+                      type="text"
+                      placeholder="Dose, e.g. 3.4 ml"
+                      value={medDoseDisplay}
+                      onChange={e => setMedDoseDisplay(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-mono text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    />
+                  </div>
+                )}
+
+                {medicationSource === 'external' && (
+                  <input
+                    type="text"
+                    placeholder="Medicine name & dose (e.g. Penicillin 5ml)"
+                    value={examTreatment}
+                    onChange={e => setExamTreatment(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                  Treatment Procedure
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Injected 3.4ml IM, wound cleaned"
+                  value={examTreatment}
+                  onChange={e => setExamTreatment(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-[#0F1B16] border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Goat status now
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={examStatus}
+                      onChange={e => setExamStatus(e.target.value as any)}
+                      className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-[#0F1B16] border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer appearance-none pr-7"
+                    >
+                      <option value="Under Treatment">Under Treatment</option>
+                      <option value="Under Observation">Under Observation</option>
+                      <option value="Healthy">Healthy</option>
+                      <option value="Recovered">Recovered</option>
+                      <option value="Quarantine">Quarantine</option>
+                      <option value="Critical">Critical</option>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                    Attending Vet
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Injected 3.4ml IM, wound cleaned & dressed"
-                    value={examTreatment}
-                    onChange={e => setExamTreatment(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    required
+                    placeholder="e.g. Vet Wekesa"
+                    value={examVetName}
+                    onChange={e => setExamVetName(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-[#0F1B16] border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
+              </div>
 
-                {/* White Card 4: Goat status now & Attending Vet */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs">
-                    <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                      Goat status now
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={examStatus}
-                        onChange={e => setExamStatus(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-stone-400 cursor-pointer appearance-none pr-9"
-                      >
-                        <option value="Under Treatment">Under Treatment</option>
-                        <option value="Under Observation">Under Observation</option>
-                        <option value="Healthy">Healthy</option>
-                        <option value="Recovered">Recovered</option>
-                        <option value="Quarantine">Quarantine</option>
-                        <option value="Critical">Critical</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  </div>
+              <div>
+                <label className="block text-[11px] font-bold text-black dark:text-white mb-1">
+                  Notes <span className="font-normal text-stone-400">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Advice for staff..."
+                  value={examNotes}
+                  onChange={e => setExamNotes(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-stone-50 dark:bg-[#0F1B16] border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-black dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+                />
+              </div>
 
-                  <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs">
-                    <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                      Attending Vet
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Vet Wekesa"
-                      value={examVetName}
-                      onChange={e => setExamVetName(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
-                    />
-                  </div>
-                </div>
-
-                {/* White Card 5: Notes (optional) */}
-                <div className="bg-white dark:bg-[#131F1A] rounded-2xl p-3.5 border border-white dark:border-stone-800 shadow-2xs">
-                  <label className="block text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                    Notes <span className="font-normal text-xs text-slate-400">(optional)</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Advice for staff..."
-                    value={examNotes}
-                    onChange={e => setExamNotes(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 min-h-[64px] resize-none focus:outline-none focus:ring-2 focus:ring-stone-400"
-                  />
-                </div>
-
-                {/* Save Action */}
-                <div className="pt-1 pb-1">
-                  <button
-                    type="submit"
-                    disabled={isSubmittingExam}
-                    className="w-full py-3 bg-[#0F6E56] hover:bg-[#085041] active:bg-[#063E31] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold rounded-2xl shadow-md text-base transition-all cursor-pointer disabled:opacity-50 text-center"
-                  >
-                    {isSubmittingExam ? 'Saving...' : 'Save'}
-                  </button>
-                </div>
-              </form>
-            </div>
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={isSubmittingExam}
+                  className="w-full py-2.5 bg-[#0F6E56] hover:bg-[#085041] text-white font-bold rounded-xl text-sm transition-colors cursor-pointer disabled:opacity-50 text-center"
+                >
+                  {isSubmittingExam ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

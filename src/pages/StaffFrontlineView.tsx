@@ -1600,9 +1600,8 @@ export const StaffFrontlineView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-28 md:pb-32 font-sans">
+    <div className="min-h-screen bg-stone-100 dark:bg-[#121413] text-stone-900 dark:text-stone-100 pb-24 sm:pb-10 font-sans">
       <TopProgressBar isActive={!recordsLoaded || isRefreshing || loadingState.isLoading} />
-      {/* Top Header & Sticky Animal Search Bar adopting the user's screenshot layout */}
       <FrontlineAnimalSearchPane
         role="Staff"
         title={getPageTitle()}
@@ -1661,8 +1660,100 @@ export const StaffFrontlineView: React.FC = () => {
         }}
       />
 
-      {/* Main Content Area */}
-      <main className="w-full px-3.5 sm:px-5 lg:px-6 py-5">
+      <header className="hidden sm:block bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 sticky top-0 z-30">
+        <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-5 lg:px-6 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-900 p-1 rounded-2xl overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('tasks');
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'tasks'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <CalendarCheck className="w-4 h-4" />
+              <span>Tasks</span>
+              {totalPendingDisplayCount > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                  activeTab === 'tasks' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
+                }`}>
+                  {totalPendingDisplayCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('goats');
+                setSelectedGoatProfile(null);
+                setSelectedKidProfile(null);
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'goats'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <GoatHeadIcon className="w-4 h-4" />
+              <span>Goats</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                activeTab === 'goats' ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-800 text-black dark:text-white'
+              }`}>
+                {activeHerdGoats.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('record');
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'record'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Record</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('alerts');
+                setActiveRecordAction(null);
+              }}
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'alerts'
+                  ? 'bg-[#0F6E56] text-white shadow-2xs'
+                  : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800'
+              }`}
+            >
+              <Bell className="w-4 h-4" />
+              <span>Alerts</span>
+              {activeAlerts.length > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                  activeTab === 'alerts' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                }`}>
+                  {activeAlerts.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+            <span className="font-semibold text-black dark:text-white">{farmName || 'Lula Farm'}</span>
+            <span>·</span>
+            <span>{staffName}</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="w-full max-w-6xl mx-auto px-3.5 sm:px-5 lg:px-6 py-4 sm:py-6">
         <PullToRefresh onRefresh={handlePullRefresh}>
         {!recordsLoaded ? (
           <PageSkeleton />
@@ -1695,33 +1786,44 @@ export const StaffFrontlineView: React.FC = () => {
         {/* TAB 1: TASKS (Daily Tasks Module - Clean & Simple) */}
         {/* ========================================================= */}
         {activeTab === 'tasks' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold">
-                  <CheckSquare className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-black dark:text-white flex items-center gap-2 leading-none">
-                    <span>Daily Farm Operations</span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700">
-                      {totalPendingDisplayCount} pending
-                    </span>
-                  </h2>
-                  <p className="text-xs text-stone-500 mt-1">Common morning & daily chores (marked present upon completion)</p>
-                </div>
+          <div className="space-y-4 sm:space-y-5">
+            <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden grid grid-cols-3 divide-x divide-stone-100 dark:divide-stone-800">
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Pending Today
+                </span>
+                <span className="text-xl sm:text-2xl font-bold text-black dark:text-white font-mono tabular-nums mt-0.5 block">
+                  {totalPendingDisplayCount}
+                </span>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Overdue
+                </span>
+                <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums mt-0.5 block ${
+                  totalOverdueDisplayCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-black dark:text-white'
+                }`}>
+                  {totalOverdueDisplayCount}
+                </span>
+              </div>
+              <div className="p-3.5 sm:p-4">
+                <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block">
+                  Scheduled
+                </span>
+                <span className="text-xl sm:text-2xl font-bold text-black dark:text-white font-mono tabular-nums mt-0.5 block">
+                  {staffScheduledTasks.length}
+                </span>
               </div>
             </div>
 
-            {/* Overdue Tasks Alert Banner */}
             {totalOverdueDisplayCount > 0 && (
-              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-2xl flex items-center justify-between gap-3 text-rose-800 dark:text-rose-200 shadow-2xs">
+              <div className="p-3.5 sm:p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-2xl flex items-center justify-between gap-3 text-rose-800 dark:text-rose-200 shadow-2xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 font-bold">
+                  <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 font-bold">
                     <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold leading-tight">
+                    <p className="text-xs sm:text-sm font-bold leading-tight">
                       {totalOverdueDisplayCount} Overdue Task{totalOverdueDisplayCount > 1 ? 's' : ''} Requiring Immediate Attention
                     </p>
                     <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">
@@ -1732,164 +1834,151 @@ export const StaffFrontlineView: React.FC = () => {
               </div>
             )}
 
-            {/* Task list */}
-            {sortedPendingTasks.length === 0 ? (
-              <div className="p-10 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs">
-                <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2" />
-                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">All Daily Tasks Completed!</p>
-                <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and quarantine farm chores are done for today.</p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {sortedPendingTasks.map((task, idx) => {
-                  const isOverdue = Boolean(task.due_date && task.due_date < todayStr);
-                  return (
-                    <div
-                      key={task.id}
-                      className={`p-4 bg-white dark:bg-stone-900 rounded-2xl border shadow-2xs flex items-center justify-between gap-3.5 transition-colors ${
-                        isOverdue
-                          ? 'border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20 hover:border-rose-400'
-                          : 'border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-850 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-800">
-                            {task.category}
-                          </span>
-                          {isOverdue ? (
-                            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800 flex items-center gap-1 font-mono">
-                              <AlertCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                              Overdue ({task.due_date})
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1 font-mono">
-                              <Clock className="w-3 h-3" />
-                              {task.due_date === todayStr ? 'Today' : task.due_date}
-                            </span>
-                          )}
-                          {task.urgency === 'urgent' && (
-                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
-                              Urgent
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
-                          {idx + 1}. {task.title}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
+              <div className="md:col-span-7">
+                <section className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <CheckSquare className="w-4 h-4 text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <h2 className="text-sm font-bold text-black dark:text-white leading-tight">
+                          Daily Farm Operations
+                        </h2>
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                          Routine feeding, kid care, and farm chores
                         </p>
-                        {task.description && (
-                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">{task.description}</p>
-                        )}
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTask(task)}
-                        className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95 ${
-                          isOverdue ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
-                        }`}
-                      >
-                        <Check className="w-4 h-4 stroke-[2.5]" />
-                        <span>Mark Done</span>
-                      </button>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Scheduled Tasks Section (Tasks scheduled by the owner for staff) */}
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white flex items-center justify-center font-bold text-sm">
-                    <Calendar className="w-5 h-5" />
+                    <span className="text-xs font-mono font-bold text-black dark:text-white shrink-0">
+                      {totalPendingDisplayCount}
+                    </span>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-black dark:text-white text-base">
-                      Scheduled Tasks
-                    </h3>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Tasks scheduled by farm owner for staff
-                    </p>
-                  </div>
-                </div>
 
-                <div className="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300">
-                  <span className="font-bold text-black dark:text-white">
-                    {staffScheduledTasks.length}
-                  </span>{' '}
-                  upcoming {staffScheduledTasks.length === 1 ? 'task' : 'tasks'}
-                </div>
-              </div>
-
-              {staffScheduledTasks.length === 0 ? (
-                <div className="text-xs text-stone-500 dark:text-stone-400 py-3 italic">
-                  No upcoming tasks scheduled by the owner.
-                </div>
-              ) : (
-                <div className="space-y-2.5 pt-1">
-                  {staffScheduledTasks.map((task, idx) => {
-                    const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
-                    const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
-
-                    return (
-                      <div
-                        key={task.id}
-                        className="p-3.5 sm:p-4 rounded-xl bg-stone-50/80 dark:bg-stone-850/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/60 dark:border-stone-700">
-                              {task.category || 'Routine'}
-                            </span>
-                            <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800 flex items-center gap-1 font-mono">
-                              <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
-                              Due: {task.due_date} ({countdownLabel})
-                            </span>
-                            {task.is_important && (
-                              <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
-                                Important
-                              </span>
-                            )}
-                            {task.goat_id && (
-                              <span className="font-mono font-bold text-xs text-black dark:text-white bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700">
-                                🏷️ #{task.goat_id.replace(/^#+/, '')}
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
-                            {idx + 1}. {task.title}
-                          </p>
-                          {task.description && (
-                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
-                              {task.description}
-                            </p>
-                          )}
-                          {task.created_by && (
-                            <p className="text-[11px] text-stone-400 mt-1">
-                              Scheduled by: {task.created_by}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleTask(task)}
-                            className="px-3.5 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 hover:text-black dark:hover:text-white text-xs font-semibold border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer flex items-center gap-1"
-                            title="Complete task on scheduled date"
+                  {sortedPendingTasks.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <CheckCircle2 className="w-9 h-9 text-black dark:text-white mx-auto mb-2" />
+                      <p className="font-bold text-black dark:text-white text-sm">All Daily Tasks Completed!</p>
+                      <p className="text-xs text-stone-500 mt-1">All routine feeding, cleaning, kid care, and quarantine farm chores are done for today.</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {sortedPendingTasks.map((task, idx) => {
+                        const isOverdue = Boolean(task.due_date && task.due_date < todayStr);
+                        return (
+                          <div
+                            key={task.id}
+                            className={`px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                              isOverdue ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''
+                            }`}
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Mark Done</span>
-                          </button>
-                        </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-sm font-bold text-black dark:text-white truncate">
+                                  {idx + 1}. {task.title}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-bold ${
+                                    isOverdue || task.urgency === 'urgent'
+                                      ? 'text-rose-600 dark:text-rose-400'
+                                      : 'text-amber-700 dark:text-amber-300'
+                                  }`}
+                                >
+                                  · {isOverdue ? `Overdue (${task.due_date})` : task.due_date === todayStr ? 'Today' : task.due_date}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
+                                {task.category}
+                                {task.urgency === 'urgent' ? ' · Urgent' : ''}
+                                {task.description ? ` · ${task.description}` : ''}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTask(task)}
+                              className={`min-h-[34px] px-3 py-1.5 rounded-xl text-white text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-1 shrink-0 active:scale-95 ${
+                                isOverdue ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700'
+                              }`}
+                            >
+                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                              <span>Done</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="md:col-span-5">
+                <section className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Calendar className="w-4 h-4 text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-black dark:text-white text-sm leading-tight">
+                          Scheduled Tasks
+                        </h3>
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                          Upcoming duties scheduled by owner
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    </div>
+                    <span className="text-xs font-mono font-bold text-black dark:text-white shrink-0">
+                      {staffScheduledTasks.length}
+                    </span>
+                  </div>
+
+                  {staffScheduledTasks.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-xs text-stone-500 dark:text-stone-400">
+                      No upcoming tasks scheduled by the owner.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-stone-100 dark:divide-stone-800/80">
+                      {staffScheduledTasks.map((task, idx) => {
+                        const daysRemaining = task.due_date ? getDaysDiff(task.due_date) : 0;
+                        const countdownLabel = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
+
+                        return (
+                          <div
+                            key={task.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-sm font-bold text-black dark:text-white truncate">
+                                  {idx + 1}. {task.title}
+                                </span>
+                                <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 font-mono">
+                                  · {countdownLabel}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                {task.category || 'Routine'}
+                                {task.goat_id ? ` · #${task.goat_id.replace(/^#+/, '')}` : ''}
+                                {task.due_date ? ` · ${task.due_date}` : ''}
+                                {task.is_important ? ' · Important' : ''}
+                                {task.description ? ` · ${task.description}` : ''}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTask(task)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 shrink-0"
+                              title="Complete task on scheduled date"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Done</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </div>
         )}
@@ -1899,38 +1988,94 @@ export const StaffFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'goats' && (
           <div className="space-y-4">
-            {/* Top Switcher: Adult Goats vs Kids */}
-            <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setGoatPageTab('goats');
-                  setSelectedGoatProfile(null);
-                  setSelectedKidProfile(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  goatPageTab === 'goats'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
-                }`}
-              >
-                Adult Goats ({activeHerdGoats.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setGoatPageTab('kids');
-                  setSelectedGoatProfile(null);
-                  setSelectedKidProfile(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  goatPageTab === 'kids'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-stone-100 dark:bg-stone-850 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800'
-                }`}
-              >
-                Kids ({availableKids.length})
-              </button>
+            <div className="bg-white dark:bg-stone-900 rounded-2xl p-3 sm:p-4 shadow-2xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl self-start">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGoatPageTab('goats');
+                      setSelectedGoatProfile(null);
+                      setSelectedKidProfile(null);
+                    }}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      goatPageTab === 'goats'
+                        ? 'bg-[#0F6E56] text-white shadow-2xs'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white'
+                    }`}
+                  >
+                    Adult Goats ({activeHerdGoats.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGoatPageTab('kids');
+                      setSelectedGoatProfile(null);
+                      setSelectedKidProfile(null);
+                    }}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      goatPageTab === 'kids'
+                        ? 'bg-[#0F6E56] text-white shadow-2xs'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white'
+                    }`}
+                  >
+                    Kids ({availableKids.length})
+                  </button>
+                </div>
+
+                {!selectedGoatProfile && !selectedKidProfile && (
+                  <div className="relative flex-1 sm:max-w-xs">
+                    <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder={goatPageTab === 'goats' ? 'Search tag, breed, name...' : 'Search kid tag, name, breed...'}
+                      value={goatPageTab === 'goats' ? goatSearchQuery : kidRegistrySearch}
+                      onChange={e =>
+                        goatPageTab === 'goats' ? setGoatSearchQuery(e.target.value) : setKidRegistrySearch(e.target.value)
+                      }
+                      className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {!selectedGoatProfile && !selectedKidProfile && (
+                goatPageTab === 'goats' ? (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {(['ALL', 'A', 'B', 'C', 'D'] as const).map(grp => (
+                      <button
+                        key={grp}
+                        type="button"
+                        onClick={() => setSelectedGroupFilter(grp)}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                          selectedGroupFilter === grp
+                            ? 'bg-black dark:bg-white text-white dark:text-black shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        {grp === 'ALL' ? 'All Herd' : `Group ${grp}`}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {(['All', 'Female', 'Male'] as const).map(g => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setKidGenderTabFilter(g)}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                          kidGenderTabFilter === g
+                            ? 'bg-black dark:bg-white text-white dark:text-black shadow-2xs'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                )
+              )}
             </div>
 
             {/* ADULT GOATS SECTION */}
@@ -2080,25 +2225,22 @@ export const StaffFrontlineView: React.FC = () => {
                             : [];
                         return (
                           <>
-                            <div className="md:hidden space-y-2">
+                            <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
                               {weightLogs.map((log: any, idx: number) => (
-                                <div key={log.id || idx} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-1.5 text-xs">
-                                  <div className="flex items-center justify-between">
-                                    <span className="font-mono text-stone-500">#{idx + 1} · {log.date}</span>
-                                    <span className="font-bold text-stone-900 dark:text-stone-100">{log.weight_kg} kg</span>
+                                <div key={log.id || idx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                  <div className="min-w-0">
+                                    <span className="font-mono font-bold text-black dark:text-white">#{idx + 1} · {log.date}</span>
+                                    <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong> · {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
+                                    </div>
                                   </div>
-                                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100 dark:border-stone-800">
-                                    <span className="text-stone-600 dark:text-stone-300">
-                                      Change: <strong>{log.change_kg !== undefined ? (log.change_kg >= 0 ? `+${log.change_kg} kg` : `${log.change_kg} kg`) : '—'}</strong>
-                                    </span>
-                                    <span className="font-semibold text-black dark:text-white">
-                                      {log.daily_gain_g !== undefined ? (log.daily_gain_g >= 0 ? `+${log.daily_gain_g} g/d` : `${log.daily_gain_g} g/d`) : '—'}
-                                    </span>
-                                  </div>
+                                  <span className="font-bold font-mono tabular-nums text-black dark:text-white shrink-0">
+                                    {log.weight_kg} kg
+                                  </span>
                                 </div>
                               ))}
                             </div>
-                            <div className="hidden md:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
+                            <div className="hidden lg:block overflow-x-auto max-h-72 overflow-y-auto border border-slate-300 dark:border-stone-700">
                               <table className="w-full text-xs border-collapse">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold text-[11px] uppercase tracking-wider">
                                   <tr>
@@ -2138,73 +2280,45 @@ export const StaffFrontlineView: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 max-w-sm">
-                        <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          placeholder="Search tag, breed, name..."
-                          value={goatSearchQuery}
-                          onChange={e => setGoatSearchQuery(e.target.value)}
-                          className="w-full pl-9 pr-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-medium"
-                        />
+                  <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden">
+                    {filteredGoats.length === 0 ? (
+                      <div className="p-8 sm:p-12 text-center space-y-2">
+                        <p className="font-bold text-sm text-black dark:text-white">No Goats Found</p>
+                        <p className="text-xs text-stone-500">Try adjusting your search query or group filter.</p>
                       </div>
-
-                      <div className="flex items-center gap-1.5 overflow-x-auto">
-                        {(['ALL', 'A', 'B', 'C', 'D'] as const).map(grp => (
-                          <button
-                            key={grp}
-                            type="button"
-                            onClick={() => setSelectedGroupFilter(grp)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                              selectedGroupFilter === grp
-                                ? 'bg-emerald-600 text-white shadow-2xs'
-                                : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-800'
-                            }`}
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y divide-stone-100 dark:divide-stone-800/80 lg:divide-y-0">
+                        {filteredGoats.map(goat => (
+                          <div
+                            key={goat.id}
+                            onClick={() => setFullDetailGoat(goat)}
+                            className="px-3.5 py-2.5 lg:border-b lg:border-stone-100 dark:lg:border-stone-800/70 hover:bg-stone-50 dark:hover:bg-stone-800/30 cursor-pointer transition-colors flex items-center justify-between gap-2.5"
                           >
-                            {grp === 'ALL' ? 'All Herd' : `Group ${grp}`}
-                          </button>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-sm text-black dark:text-white font-mono">
+                                  {goat.tag_number.replace(/^#+/, '')}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-bold ${
+                                    (goat.status || 'Active') === 'Active'
+                                      ? 'text-stone-500 dark:text-stone-400'
+                                      : 'text-amber-700 dark:text-amber-300'
+                                  }`}
+                                >
+                                  · {goat.status || 'Active'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                {goat.breed} · Group {goat.group || 'A'} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
+                              </p>
+                            </div>
+
+                            <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+                          </div>
                         ))}
                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {filteredGoats.map(goat => (
-                        <div
-                          key={goat.id}
-                          onClick={() => setFullDetailGoat(goat)}
-                          className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
-                                {goat.tag_number.replace(/^#+/, '')}
-                              </span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                Group {goat.group || 'A'}
-                              </span>
-                            </div>
-                            <p className="text-xs text-stone-500 mt-0.5">
-                              {goat.breed} · {goat.gender} {goat.weight_kg ? `· ${goat.weight_kg}kg` : ''}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                (goat.status || 'Active') === 'Active'
-                                  ? 'bg-stone-100 dark:bg-stone-800 text-black dark:text-white'
-                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                              }`}
-                            >
-                              {goat.status || 'Active'}
-                            </span>
-                            <ChevronRight className="w-4 h-4 text-stone-400" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -2314,43 +2428,14 @@ export const StaffFrontlineView: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 max-w-sm">
-                        <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          placeholder="Search kid tag, name, breed..."
-                          value={kidRegistrySearch}
-                          onChange={e => setKidRegistrySearch(e.target.value)}
-                          className="w-full pl-9 pr-3 py-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs font-medium"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {(['All', 'Female', 'Male'] as const).map(g => (
-                          <button
-                            key={g}
-                            type="button"
-                            onClick={() => setKidGenderTabFilter(g)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                              kidGenderTabFilter === g
-                                ? 'bg-emerald-600 text-white shadow-2xs'
-                                : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-800'
-                            }`}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
+                  <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden">
                     {filteredKids.length === 0 ? (
-                      <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
-                        <p className="text-sm font-bold text-stone-600 dark:text-stone-400">No Kids Found</p>
+                      <div className="p-8 sm:p-12 text-center space-y-2">
+                        <p className="text-sm font-bold text-black dark:text-white">No Kids Found</p>
+                        <p className="text-xs text-stone-500">Try adjusting your search query or gender filter.</p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y divide-stone-100 dark:divide-stone-800/80 lg:divide-y-0">
                         {filteredKids.map(kid => {
                           const currentWeight = kid.thirty_day_weight_kg || kid.weaning_weight_kg || kid.birth_weight_kg;
                           return (
@@ -2375,28 +2460,23 @@ export const StaffFrontlineView: React.FC = () => {
                                 };
                                 setFullDetailGoat(goatRec);
                               }}
-                              className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 shadow-2xs cursor-pointer transition-all flex items-center justify-between gap-3"
+                              className="px-3.5 py-2.5 lg:border-b lg:border-stone-100 dark:lg:border-stone-800/70 hover:bg-stone-50 dark:hover:bg-stone-800/30 cursor-pointer transition-colors flex items-center justify-between gap-2.5"
                             >
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-mono">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-sm text-black dark:text-white font-mono">
                                     {kid.kid_tag.replace(/^#+/, '')}
                                   </span>
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                                    Nursery
+                                  <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">
+                                    · {kid.status || 'Nursing'}
                                   </span>
                                 </div>
-                                <p className="text-xs text-stone-500 mt-0.5">
-                                  {kid.breed} · {kid.gender} {currentWeight ? `· ${currentWeight}kg` : ''} · {formatGoatAge(kid.dob)}
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                  {kid.breed} · Nursery · {kid.gender} {currentWeight ? `· ${currentWeight}kg` : ''} · {formatGoatAge(kid.dob)}
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-black dark:text-white">
-                                  {kid.status || 'Nursing'}
-                                </span>
-                                <ChevronRight className="w-4 h-4 text-stone-400" />
-                              </div>
+                              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
                             </div>
                           );
                         })}
@@ -2414,7 +2494,6 @@ export const StaffFrontlineView: React.FC = () => {
         {/* ========================================================= */}
         {activeTab === 'record' && (
           <div>
-            {/* If NO action selected: show the dynamic hero banner and circular quick actions */}
             {activeRecordAction === null ? (
               <div className="space-y-6 animate-in fade-in duration-200">
                 <FrontlineHeroBanner
@@ -2457,9 +2536,11 @@ export const StaffFrontlineView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              /* When an action IS selected: render the form AS A DEDICATED FULL PAGE (No buttons at bottom) */
-              <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6 shadow-2xs space-y-4">
-                {/* Back button header */}
+              <div className={`bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs space-y-3 ${
+                activeRecordAction === 'weigh' || activeRecordAction === 'pre_breeding' || activeRecordAction === 'mating' || activeRecordAction === 'birth'
+                  ? 'p-4 sm:p-6'
+                  : 'max-w-lg mx-auto p-4 sm:p-5'
+              }`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -2472,19 +2553,18 @@ export const StaffFrontlineView: React.FC = () => {
                   <span>Back to Record Actions</span>
                 </button>
 
-                {/* 1. REPORT SICK / CHECKUP */}
                 {activeRecordAction === 'sick' && (
-                  <form onSubmit={handleSubmitSickReport} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Stethoscope className="w-5 h-5 text-black dark:text-white" />
-                      <h3 className="font-bold text-base text-black dark:text-white">
-                        Report Sick & Health Checkup
+                  <form onSubmit={handleSubmitSickReport} className="space-y-3">
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-2.5 flex items-center gap-2">
+                      <Stethoscope className="w-4 h-4 text-black dark:text-white" />
+                      <h3 className="font-bold text-sm sm:text-base text-black dark:text-white">
+                        Report Sick &amp; Health Checkup
                       </h3>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Animal Tag *
                         </label>
                         <select
@@ -2492,9 +2572,9 @@ export const StaffFrontlineView: React.FC = () => {
                           required
                           value={sickTag}
                           onChange={e => setSickTag(e.target.value.replace(/^#+/, ''))}
-                          className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-sm font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-900 dark:text-stone-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-stone-400"
                         >
-                          <option value="">-- Select Sick Animal Tag --</option>
+                          <option value="">-- Select Tag --</option>
                           <optgroup label="Adult Herd">
                             {activeHerdGoats.map(g => {
                               const cleanTag = g.tag_number.replace(/^#+/, '');
@@ -2519,7 +2599,7 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Checkup Date *
                         </label>
                         <input
@@ -2527,61 +2607,71 @@ export const StaffFrontlineView: React.FC = () => {
                           required
                           value={sickCheckupDate}
                           onChange={e => setSickCheckupDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono"
                         />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Checkup Type *
+                        </label>
+                        <select
+                          value={sickCheckupType}
+                          onChange={e => setSickCheckupType(e.target.value as any)}
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                        >
+                          <option value="Illness">Illness / Injury</option>
+                          <option value="Routine">Routine Checkup</option>
+                          <option value="Deworming">Deworming Check</option>
+                          <option value="Observation">General Observation</option>
+                          <option value="Pregnancy Check">Pregnancy Check</option>
+                        </select>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Checkup Type *
-                      </label>
-                      <select
-                        value={sickCheckupType}
-                        onChange={e => setSickCheckupType(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
-                      >
-                        <option value="Illness">Illness / Injury</option>
-                        <option value="Routine">Routine Checkup</option>
-                        <option value="Deworming">Deworming Check</option>
-                        <option value="Observation">General Observation</option>
-                        <option value="Pregnancy Check">Pregnancy Check</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1.5">
                         Observed Symptoms
                       </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                        {['Coughing', 'Diarrhea', 'Limping', 'High Fever', 'Off Feed', 'Nasal Discharge', 'Pale Mucosa', 'Bloat', 'Weakness'].map(sym => (
-                          <label key={sym} className="flex items-center gap-2 p-2 rounded-lg bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={sickSymptoms.includes(sym)}
-                              onChange={() => {
-                                setSickSymptoms(prev =>
-                                  prev.includes(sym) ? prev.filter(s => s !== sym) : [...prev, sym]
-                                );
-                              }}
-                              className="rounded accent-black dark:accent-white"
-                            />
-                            <span>{sym}</span>
-                          </label>
-                        ))}
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        {['Coughing', 'Diarrhea', 'Limping', 'High Fever', 'Off Feed', 'Nasal Discharge', 'Pale Mucosa', 'Bloat', 'Weakness'].map(sym => {
+                          const checked = sickSymptoms.includes(sym);
+                          return (
+                            <label
+                              key={sym}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#0F6E56] text-white border-[#0F6E56] font-semibold'
+                                  : 'bg-stone-50 dark:bg-stone-800/60 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  setSickSymptoms(prev =>
+                                    prev.includes(sym) ? prev.filter(s => s !== sym) : [...prev, sym]
+                                  );
+                                }}
+                                className="w-3 h-3 rounded accent-white"
+                              />
+                              <span>{sym}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                       <input
                         type="text"
                         placeholder="Additional symptoms..."
                         value={sickCustomSymptoms}
                         onChange={e => setSickCustomSymptoms(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-2"
+                        className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs mt-2"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Condition / Diagnosis
                         </label>
                         <input
@@ -2589,12 +2679,12 @@ export const StaffFrontlineView: React.FC = () => {
                           placeholder="e.g. Suspected pneumonia..."
                           value={sickDiagnosis}
                           onChange={e => setSickDiagnosis(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Treatment / Action Given
                         </label>
                         <input
@@ -2602,7 +2692,7 @@ export const StaffFrontlineView: React.FC = () => {
                           placeholder="e.g. Isolated to pen 3..."
                           value={sickTreatment}
                           onChange={e => setSickTreatment(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                         />
                       </div>
                     </div>
@@ -2616,20 +2706,19 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 2. REPORT DEATH - Directly connected to Mortality Module functionality */}
                 {activeRecordAction === 'death' && (
-                  <form onSubmit={handleSubmitDeathReport} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center justify-between">
+                  <form onSubmit={handleSubmitDeathReport} className="space-y-3">
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                           <AlertTriangle className="w-4 h-4" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-base text-black dark:text-white">
+                          <h3 className="font-bold text-sm sm:text-base text-black dark:text-white leading-tight">
                             Report Deceased Goat
                           </h3>
-                          <p className="text-xs text-stone-500">
-                            Select goat to notify veterinarian for clinical cause of death and autopsy
+                          <p className="text-[11px] text-stone-500">
+                            Notifies veterinarian for cause of death entry
                           </p>
                         </div>
                       </div>
@@ -2638,92 +2727,86 @@ export const StaffFrontlineView: React.FC = () => {
                         onClick={() => setActiveRecordAction(null)}
                         className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 p-1 cursor-pointer"
                       >
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
 
                     {deathError && (
-                      <div className="p-3 bg-rose-50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
+                      <div className="p-2.5 bg-rose-50 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
                         <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                         <span>{deathError}</span>
                       </div>
                     )}
 
-                    {/* Animal Identification */}
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                        Select Deceased Animal *
-                      </label>
-                      <div className="space-y-2">
-                        <div>
-                          <select
-                            value={selectedMortalityGoat ? selectedMortalityGoat.tag : ''}
-                            onChange={e => {
-                              if (e.target.value) handleSelectMortalityGoat(e.target.value);
-                            }}
-                            className="w-full px-3 py-2.5 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
-                          >
-                            <option value="">-- Choose active animal from herd or nursery --</option>
-                            <optgroup label="Adult Herd">
-                              {goats
-                                .filter(g => !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation)
-                                .map(g => {
-                                  const cleanTag = g.tag_number.replace(/^#+/, '');
-                                  return (
-                                    <option key={g.id} value={cleanTag}>
-                                      {cleanTag} - {g.name || g.breed} ({g.gender}) · Group {g.group || 'A'}
-                                    </option>
-                                  );
-                                })}
-                            </optgroup>
-                            <optgroup label="Kids (Nursery)">
-                              {availableKids.map(k => {
-                                const cleanTag = k.kid_tag.replace(/^#+/, '');
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Select Deceased Animal *
+                        </label>
+                        <select
+                          value={selectedMortalityGoat ? selectedMortalityGoat.tag : ''}
+                          onChange={e => {
+                            if (e.target.value) handleSelectMortalityGoat(e.target.value);
+                          }}
+                          className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 font-mono text-xs"
+                        >
+                          <option value="">-- Choose animal --</option>
+                          <optgroup label="Adult Herd">
+                            {goats
+                              .filter(g => !isGoatExited(g) && g.status !== 'Awaiting Vet' && !g.awaiting_vet_confirmation)
+                              .map(g => {
+                                const cleanTag = g.tag_number.replace(/^#+/, '');
                                 return (
-                                  <option key={k.id} value={cleanTag}>
-                                    {cleanTag} - {k.kid_name || k.breed} ({k.gender}) · Nursery
+                                  <option key={g.id} value={cleanTag}>
+                                    {cleanTag} - {g.name || g.breed} ({g.gender}) · Group {g.group || 'A'}
                                   </option>
                                 );
                               })}
-                            </optgroup>
-                          </select>
-                        </div>
+                          </optgroup>
+                          <optgroup label="Kids (Nursery)">
+                            {availableKids.map(k => {
+                              const cleanTag = k.kid_tag.replace(/^#+/, '');
+                              return (
+                                <option key={k.id} value={cleanTag}>
+                                  {cleanTag} - {k.kid_name || k.breed} ({k.gender}) · Nursery
+                                </option>
+                              );
+                            })}
+                          </optgroup>
+                        </select>
+                      </div>
 
-                        <div>
-                          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mb-1">
-                            Or enter tag number manually:
-                          </span>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. LF-2024-099 or Kid tag"
-                            value={deathTag}
-                            onChange={e => handleSelectMortalityGoat(e.target.value.replace(/^#+/, '').toUpperCase())}
-                            className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500 font-semibold"
-                          />
-                        </div>
-
-                        {selectedMortalityGoat && (
-                          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
-                            <div>
-                              <span className="font-bold text-sm font-mono block">
-                                {selectedMortalityGoat.tag}
-                              </span>
-                              <span className="text-stone-600 dark:text-stone-400 text-xs">
-                                {selectedMortalityGoat.breed} · {selectedMortalityGoat.gender} · {selectedMortalityGoat.isKid ? 'Nursery Kid' : `Group ${selectedMortalityGoat.group || 'A'}`}
-                              </span>
-                            </div>
-                            <span className="text-[11px] font-mono bg-rose-100 dark:bg-rose-900/60 px-2.5 py-1 rounded-md text-rose-800 dark:text-rose-300 font-bold">
-                              {selectedMortalityGoat.status || 'Active'}
-                            </span>
-                          </div>
-                        )}
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Or Confirm Tag *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. LF-2024-099"
+                          value={deathTag}
+                          onChange={e => handleSelectMortalityGoat(e.target.value.replace(/^#+/, '').toUpperCase())}
+                          className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-rose-500 font-semibold"
+                        />
                       </div>
                     </div>
 
-                    {/* Sighting Notes (Optional) */}
+                    {selectedMortalityGoat && (
+                      <div className="px-3 py-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
+                        <div>
+                          <span className="font-bold font-mono">{selectedMortalityGoat.tag}</span>
+                          <span className="text-stone-600 dark:text-stone-400 ml-2">
+                            {selectedMortalityGoat.breed} · {selectedMortalityGoat.gender} · {selectedMortalityGoat.isKid ? 'Nursery Kid' : `Group ${selectedMortalityGoat.group || 'A'}`}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-md text-rose-800 dark:text-rose-300 font-bold">
+                          {selectedMortalityGoat.status || 'Active'}
+                        </span>
+                      </div>
+                    )}
+
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                         Sighting Notes / Location (Optional)
                       </label>
                       <textarea
@@ -2731,12 +2814,12 @@ export const StaffFrontlineView: React.FC = () => {
                         placeholder="e.g. Found in Pen B at morning feeding. No visible wounds."
                         value={deathNotes}
                         onChange={e => setDeathNotes(e.target.value)}
-                        className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
+                        className="w-full px-2.5 py-2 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 rounded-xl text-stone-900 dark:text-white focus:ring-2 focus:ring-rose-500 text-xs"
                       />
                     </div>
 
-                    <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
-                      <strong>Note:</strong> As farm staff, you only need to select the animal. The veterinary officer will conduct the clinical examination, determine the official cause of death, and record autopsy findings.
+                    <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-[11px] text-amber-800 dark:text-amber-300">
+                      <strong>Note:</strong> Only select the animal. The veterinary officer conducts the clinical examination and records cause of death.
                     </div>
 
                     <button
@@ -2826,36 +2909,54 @@ export const StaffFrontlineView: React.FC = () => {
                           </div>
                         ) : (
                           <>
-                            <div className="md:hidden space-y-2.5">
+                            <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
                               {filteredWeightGoats.map(goat => {
                                 const isEditing = editingGoatWeightId === goat.id;
                                 return (
-                                  <div key={goat.id} className="p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-2.5 text-xs">
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div>
-                                        <div className="font-bold text-sm font-mono text-stone-900 dark:text-stone-100">
-                                          #{goat.tag_number.replace(/^#+/, '')}
+                                  <div key={goat.id} className="px-3.5 py-2.5 space-y-2 text-xs">
+                                    <div className="flex items-center justify-between gap-2.5">
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="font-bold text-sm font-mono text-black dark:text-white">
+                                            {goat.tag_number.replace(/^#+/, '')}
+                                          </span>
+                                          <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 font-mono">
+                                            · {goat.weight_kg ? `${goat.weight_kg} kg` : 'No wt'}
+                                          </span>
                                         </div>
-                                        <div className="text-[11px] text-stone-500 mt-0.5">
-                                          {goat.breed || '—'} · {goat.gender} · Group {goat.group || 'A'}
+                                        <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                                          {goat.breed || '—'} · Group {goat.group || 'A'} · {goat.gender}
                                         </div>
                                       </div>
-                                      <span className="font-bold text-sm text-black dark:text-white">
-                                        {goat.weight_kg ? `${goat.weight_kg} kg` : '—'}
-                                      </span>
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        {!isEditing && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingGoatWeightId(goat.id);
+                                              setNewGoatWeightVal(0);
+                                              setNewGoatWeightDate(todayStr);
+                                            }}
+                                            className="min-h-[34px] px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                          >
+                                            <Scale className="w-3.5 h-3.5" />
+                                            <span>Log</span>
+                                          </button>
+                                        )}
+                                      </div>
                                     </div>
-                                    {isEditing ? (
-                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700">
+                                    {isEditing && (
+                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700">
                                         <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                           <Scale className="w-3.5 h-3.5" />
-                                          <span>New Weigh-in:</span>
+                                          <span>New Weigh-in</span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-2">
                                           <input
                                             type="date"
                                             value={newGoatWeightDate}
                                             onChange={e => setNewGoatWeightDate(e.target.value)}
-                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                            className="min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-mono"
                                             required
                                           />
                                           <input
@@ -2864,7 +2965,7 @@ export const StaffFrontlineView: React.FC = () => {
                                             placeholder="Weight (kg)"
                                             value={newGoatWeightVal || ''}
                                             onChange={e => setNewGoatWeightVal(parseFloat(e.target.value) || 0)}
-                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                            className="min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-bold font-mono"
                                             required
                                           />
                                         </div>
@@ -2872,41 +2973,26 @@ export const StaffFrontlineView: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setEditingGoatWeightId(null)}
-                                            className="px-2.5 py-1 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
+                                            className="min-h-[36px] px-3 py-1.5 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
                                           >
                                             Cancel
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => handleSaveGoatWeight(goat, newGoatWeightVal, newGoatWeightDate)}
-                                            className="px-3 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                            className="min-h-[36px] px-3.5 py-1.5 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                                           >
                                             <Check className="w-3.5 h-3.5" />
                                             <span>Save &amp; Calculate</span>
                                           </button>
                                         </div>
                                       </div>
-                                    ) : (
-                                      <div className="flex justify-end pt-1 border-t border-stone-100 dark:border-stone-800">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingGoatWeightId(goat.id);
-                                            setNewGoatWeightVal(0);
-                                            setNewGoatWeightDate(todayStr);
-                                          }}
-                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-emerald-600 hover:text-white text-stone-700 dark:text-stone-300 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
-                                        >
-                                          <Scale className="w-3.5 h-3.5" />
-                                          <span>Log Weight</span>
-                                        </button>
-                                      </div>
                                     )}
                                   </div>
                                 );
                               })}
                             </div>
-                            <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                            <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
                               <table className="w-full text-left text-xs">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
                                   <tr className="">
@@ -3036,38 +3122,56 @@ export const StaffFrontlineView: React.FC = () => {
                           </div>
                         ) : (
                           <>
-                            <div className="md:hidden space-y-2.5">
+                            <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] divide-y divide-stone-100 dark:divide-stone-800/80 overflow-hidden">
                               {nurseryKids.map(kid => {
                                 const isEditing = editingKidWeightId === kid.id;
                                 const matchingGoat = goats.find(g => g.tag_number.trim().toUpperCase() === kid.kid_tag.trim().toUpperCase());
                                 const currentWeight = matchingGoat?.weight_kg || kid.thirty_day_weight_kg || kid.birth_weight_kg || 0;
                                 return (
-                                  <div key={kid.id} className="p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#131F1A] shadow-2xs space-y-2.5 text-xs">
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div>
-                                        <div className="font-bold text-sm font-mono text-stone-900 dark:text-stone-100">
-                                          #{kid.kid_tag.replace(/^#+/, '')}
+                                  <div key={kid.id} className="px-3.5 py-2.5 space-y-2 text-xs">
+                                    <div className="flex items-center justify-between gap-2.5">
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="font-bold text-sm font-mono text-black dark:text-white">
+                                            {kid.kid_tag.replace(/^#+/, '')}
+                                          </span>
+                                          <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 font-mono">
+                                            · {currentWeight > 0 ? `${currentWeight} kg` : 'No wt'}
+                                          </span>
                                         </div>
-                                        <div className="text-[11px] text-stone-500 mt-0.5">
+                                        <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
                                           Dam: {kid.dam_tag ? kid.dam_tag.replace(/^#+/, '') : '—'} · {kid.gender || '—'} · Birth: {kid.birth_weight_kg ? `${kid.birth_weight_kg} kg` : '—'}
                                         </div>
                                       </div>
-                                      <span className="font-bold text-sm text-black dark:text-white">
-                                        {currentWeight > 0 ? `${currentWeight} kg` : '—'}
-                                      </span>
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        {!isEditing && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingKidWeightId(kid.id);
+                                              setNewKidWeightVal(0);
+                                              setNewKidWeightDate(todayStr);
+                                            }}
+                                            className="min-h-[34px] px-3 py-1.5 bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                          >
+                                            <Scale className="w-3.5 h-3.5" />
+                                            <span>Log</span>
+                                          </button>
+                                        )}
+                                      </div>
                                     </div>
-                                    {isEditing ? (
-                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-300 dark:border-stone-700">
+                                    {isEditing && (
+                                      <div className="flex flex-col gap-2 p-2.5 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700">
                                         <div className="flex items-center gap-1.5 text-black dark:text-white font-bold text-xs">
                                           <Scale className="w-3.5 h-3.5" />
-                                          <span>New Weigh-in:</span>
+                                          <span>New Weigh-in</span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-2">
                                           <input
                                             type="date"
                                             value={newKidWeightDate}
                                             onChange={e => setNewKidWeightDate(e.target.value)}
-                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-mono"
+                                            className="min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-mono"
                                             required
                                           />
                                           <input
@@ -3076,7 +3180,7 @@ export const StaffFrontlineView: React.FC = () => {
                                             placeholder="Weight (kg)"
                                             value={newKidWeightVal || ''}
                                             onChange={e => setNewKidWeightVal(parseFloat(e.target.value) || 0)}
-                                            className="px-2 py-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-md text-xs font-bold font-mono"
+                                            className="min-h-[38px] px-2.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs font-bold font-mono"
                                             required
                                           />
                                         </div>
@@ -3084,41 +3188,26 @@ export const StaffFrontlineView: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setEditingKidWeightId(null)}
-                                            className="px-2.5 py-1 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
+                                            className="min-h-[36px] px-3 py-1.5 text-stone-500 hover:text-stone-700 text-xs font-semibold cursor-pointer"
                                           >
                                             Cancel
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => handleSaveKidWeight(kid, newKidWeightVal, newKidWeightDate)}
-                                            className="px-3 py-1 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                            className="min-h-[36px] px-3.5 py-1.5 bg-[#0e382c] hover:bg-[#13493a] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                                           >
                                             <Check className="w-3.5 h-3.5" />
                                             <span>Save &amp; Calculate</span>
                                           </button>
                                         </div>
                                       </div>
-                                    ) : (
-                                      <div className="flex justify-end pt-1 border-t border-stone-100 dark:border-stone-800">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingKidWeightId(kid.id);
-                                            setNewKidWeightVal(0);
-                                            setNewKidWeightDate(todayStr);
-                                          }}
-                                          className="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
-                                        >
-                                          <Scale className="w-3.5 h-3.5" />
-                                          <span>Log Weight</span>
-                                        </button>
-                                      </div>
                                     )}
                                   </div>
                                 );
                               })}
                             </div>
-                            <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
+                            <div className="hidden lg:block overflow-x-auto max-h-[calc(100vh-260px)] overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-800">
                               <table className="w-full text-left text-xs">
                                 <thead className="sticky top-0 z-20 select-none bg-[#0F6E56] text-white font-bold">
                                   <tr className="">
@@ -3224,17 +3313,16 @@ export const StaffFrontlineView: React.FC = () => {
                   </div>
                 )}
 
-                {/* 7. INVENTORY & STOCK (USE OR ADD/RESTOCK) */}
                 {activeRecordAction === 'stock' && (
-                  <div className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Package className="w-5 h-5 text-black dark:text-white" />
-                      <h3 className="font-bold text-base text-black dark:text-white">
+                  <div className="space-y-3">
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-2.5 flex items-center gap-2">
+                      <Package className="w-4 h-4 text-black dark:text-white" />
+                      <h3 className="font-bold text-sm sm:text-base text-black dark:text-white">
                         Use Stock (Issue)
                       </h3>
                     </div>
 
-                    <form onSubmit={handleSubmitStockUsage} className="space-y-4">
+                    <form onSubmit={handleSubmitStockUsage} className="space-y-3">
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         {[
                           { id: 'feed', label: 'Feeds' },
@@ -3249,7 +3337,7 @@ export const StaffFrontlineView: React.FC = () => {
                               setStockCategory(t.id as any);
                               setStockItemId('');
                             }}
-                            className={`py-2 px-2.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                            className={`py-1.5 px-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                               stockCategory === t.id
                                 ? 'bg-emerald-600 text-white shadow-2xs'
                                 : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -3261,14 +3349,14 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Select Item *
                         </label>
                         <select
                           required
                           value={stockItemId}
                           onChange={e => setStockItemId(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
                         >
                           <option value="">Select Item...</option>
                           {stockCategory === 'feed' &&
@@ -3298,15 +3386,15 @@ export const StaffFrontlineView: React.FC = () => {
                         </select>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                            <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300">
                               Quantity to Deduct *
                             </label>
                             {selectedStockItemInfo && (
                               <span className="text-[11px] font-semibold text-black dark:text-white">
-                                Available: {selectedStockItemInfo.available} {selectedStockItemInfo.unit}
+                                {selectedStockItemInfo.available} {selectedStockItemInfo.unit}
                               </span>
                             )}
                           </div>
@@ -3318,7 +3406,7 @@ export const StaffFrontlineView: React.FC = () => {
                             required
                             value={stockQuantity}
                             onChange={e => setStockQuantity(parseFloat(e.target.value) || 0)}
-                            className={`w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border rounded-xl text-xs font-bold ${
+                            className={`w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border rounded-xl text-xs font-bold ${
                               selectedStockItemInfo && stockQuantity > selectedStockItemInfo.available
                                 ? 'border-rose-500 text-rose-700 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
                                 : 'border-stone-300 dark:border-stone-700'
@@ -3332,7 +3420,7 @@ export const StaffFrontlineView: React.FC = () => {
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                             Purpose / Target Pen
                           </label>
                           <input
@@ -3340,7 +3428,7 @@ export const StaffFrontlineView: React.FC = () => {
                             placeholder="e.g. Pen 2 morning feed"
                             value={stockPurpose}
                             onChange={e => setStockPurpose(e.target.value)}
-                            className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                            className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                           />
                         </div>
                       </div>
@@ -3360,26 +3448,25 @@ export const StaffFrontlineView: React.FC = () => {
                   </div>
                 )}
 
-                {/* 8. MACHINERY */}
                 {activeRecordAction === 'machinery' && (
-                  <form onSubmit={handleSubmitMachineReport} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Wrench className="w-5 h-5 text-black dark:text-white" />
-                      <h3 className="font-bold text-base text-black dark:text-white">
-                        Machinery & Equipment Log
+                  <form onSubmit={handleSubmitMachineReport} className="space-y-3">
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-2.5 flex items-center gap-2">
+                      <Wrench className="w-4 h-4 text-black dark:text-white" />
+                      <h3 className="font-bold text-sm sm:text-base text-black dark:text-white">
+                        Machinery &amp; Equipment Log
                       </h3>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Select Machine *
                         </label>
                         <select
                           required
                           value={machineId}
                           onChange={e => setMachineId(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold cursor-pointer"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold cursor-pointer"
                         >
                           <option value="">Select Equipment...</option>
                           {machinery.map(m => (
@@ -3391,51 +3478,51 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Log Type *
                         </label>
                         <select
                           value={machineActionType}
                           onChange={e => setMachineActionType(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
                         >
                           <option value="Fault">Report Fault / Breakdown</option>
                           <option value="Service">Log Service Completed</option>
-                          <option value="Usage">Operating Hours & Fuel</option>
+                          <option value="Usage">Operating Hours &amp; Fuel</option>
                         </select>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Operating Hours Run
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Hours Run
                         </label>
                         <input
                           type="number"
                           step="0.5"
                           value={machineHours}
                           onChange={e => setMachineHours(parseFloat(e.target.value))}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Fuel Added (Liters)
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Fuel Added (L)
                         </label>
                         <input
                           type="number"
                           step="0.5"
                           value={machineFuelLiters}
                           onChange={e => setMachineFuelLiters(parseFloat(e.target.value))}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                         Details
                       </label>
                       <input
@@ -3443,7 +3530,7 @@ export const StaffFrontlineView: React.FC = () => {
                         placeholder="Details..."
                         value={machineDesc}
                         onChange={e => setMachineDesc(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                        className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                       />
                     </div>
 
@@ -3456,36 +3543,35 @@ export const StaffFrontlineView: React.FC = () => {
                   </form>
                 )}
 
-                {/* 9. LOG EXPENSE */}
                 {activeRecordAction === 'expense' && (
-                  <form onSubmit={handleSubmitExpense} className="space-y-4">
-                    <div className="border-b border-stone-100 dark:border-stone-800 pb-3 flex items-center gap-2">
-                      <Receipt className="w-5 h-5 text-black dark:text-white" />
-                      <h3 className="font-bold text-base text-black dark:text-white">
+                  <form onSubmit={handleSubmitExpense} className="space-y-3">
+                    <div className="border-b border-stone-100 dark:border-stone-800 pb-2.5 flex items-center gap-2">
+                      <Receipt className="w-4 h-4 text-black dark:text-white" />
+                      <h3 className="font-bold text-sm sm:text-base text-black dark:text-white">
                         Log Farm Expense
                       </h3>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Expense Category *
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Category *
                         </label>
                         <select
                           value={expCategory}
                           onChange={e => setExpCategory(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
                         >
-                          <option value="Feed">Feed & Forage</option>
-                          <option value="Vet">Veterinary & Health</option>
-                          <option value="Equipment">Equipment & Machinery</option>
-                          <option value="Labor">Farm Staff & Labor</option>
+                          <option value="Feed">Feed &amp; Forage</option>
+                          <option value="Vet">Veterinary &amp; Health</option>
+                          <option value="Equipment">Equipment &amp; Machinery</option>
+                          <option value="Labor">Farm Staff &amp; Labor</option>
                           <option value="Other">Other Operating Cost</option>
                         </select>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Amount ({currency}) *
                         </label>
                         <input
@@ -3494,13 +3580,13 @@ export const StaffFrontlineView: React.FC = () => {
                           required
                           value={expAmount}
                           onChange={e => setExpAmount(parseFloat(e.target.value) || 0)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-bold"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                      <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                         Expense Title *
                       </label>
                       <input
@@ -3509,19 +3595,19 @@ export const StaffFrontlineView: React.FC = () => {
                         placeholder="e.g. Dairy Meal 5 bags"
                         value={expTitle}
                         onChange={e => setExpTitle(e.target.value)}
-                        className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                        className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                          Payment Method
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
+                          Payment
                         </label>
                         <select
                           value={expPaymentMethod}
                           onChange={e => setExpPaymentMethod(e.target.value as any)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs cursor-pointer font-semibold"
                         >
                           <option value="Cash">Cash</option>
                           <option value="M-Pesa">M-Pesa</option>
@@ -3530,19 +3616,19 @@ export const StaffFrontlineView: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Date
                         </label>
                         <input
                           type="date"
                           value={expDate}
                           onChange={e => setExpDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                        <label className="block text-[11px] font-bold text-stone-700 dark:text-stone-300 mb-1">
                           Vendor
                         </label>
                         <input
@@ -3550,7 +3636,7 @@ export const StaffFrontlineView: React.FC = () => {
                           placeholder="e.g. Agrovet"
                           value={expVendor}
                           onChange={e => setExpVendor(e.target.value)}
-                          className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
+                          className="w-full px-2.5 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs"
                         />
                       </div>
                     </div>
@@ -3574,8 +3660,8 @@ export const StaffFrontlineView: React.FC = () => {
         {/* TAB 4: ALERTS */}
         {/* ========================================================= */}
         {activeTab === 'alerts' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-stone-500">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-xs text-stone-500 pb-2 border-b border-white dark:border-stone-800">
               <span>{activeAlerts.length} notices</span>
               {activeAlerts.length > 0 && (
                 <button
@@ -3589,33 +3675,37 @@ export const StaffFrontlineView: React.FC = () => {
             </div>
 
             {activeAlerts.length === 0 ? (
-              <div className="p-8 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800">
+              <div className="p-8 sm:p-12 text-center bg-white dark:bg-stone-900 rounded-2xl shadow-2xs">
                 <CheckCircle2 className="w-10 h-10 text-black dark:text-white mx-auto mb-2" />
-                <p className="font-bold text-stone-800 dark:text-stone-200 text-sm">No Unread Alerts</p>
+                <p className="font-bold text-black dark:text-white text-sm">No Unread Alerts</p>
                 <p className="text-xs text-stone-500 mt-0.5">Checked alerts remain saved even after page refresh.</p>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xs overflow-hidden divide-y divide-stone-100 dark:divide-stone-800/80">
                 {activeAlerts.map(alert => (
                   <div
                     key={alert.id}
-                    className="p-3.5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs flex items-center justify-between gap-3"
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                   >
-                    <div className="min-w-0">
-                      <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                        alert.category === 'Overdue Task'
-                          ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
-                      }`}>
-                        {alert.category}
-                      </span>
-                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate mt-1">
-                        {alert.title}
-                      </p>
-                      <p className="text-xs text-stone-500 mt-0.5">{alert.desc}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-sm font-bold text-black dark:text-white truncate">
+                          {alert.title}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            alert.category === 'Overdue Task'
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          · {alert.category}
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">{alert.desc}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       {alert.taskId && (
                         <button
                           type="button"
@@ -3623,7 +3713,7 @@ export const StaffFrontlineView: React.FC = () => {
                             handleDismissAlert(alert.id);
                             setActiveTab('tasks');
                           }}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                          className="min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white transition-colors cursor-pointer"
                         >
                           Go to Task
                         </button>
@@ -3631,9 +3721,9 @@ export const StaffFrontlineView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDismissAlert(alert.id)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-black dark:text-white transition-colors cursor-pointer"
                       >
-                        Acknowledge
+                        Done
                       </button>
                     </div>
                   </div>
@@ -3647,8 +3737,7 @@ export const StaffFrontlineView: React.FC = () => {
         </PullToRefresh>
       </main>
 
-      {/* Frontline Bottom Navigation Bar adopting image_b391380a.png */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-white dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1A15]/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 py-1.5 px-4 shadow-lg pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-md mx-auto flex items-center justify-between px-6">
           {/* 1. Tasks */}
           <button

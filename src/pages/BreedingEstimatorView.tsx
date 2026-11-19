@@ -144,7 +144,12 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   const goatMap = useMemo(() => {
     const map = new Map<string, GoatRecord>();
     goats.forEach(g => {
-      if (g.tag_number) map.set(g.tag_number.trim().toUpperCase(), g);
+      if (g.tag_number) {
+        const raw = g.tag_number.trim().toUpperCase();
+        const clean = raw.replace(/^#+/, '');
+        map.set(raw, g);
+        if (clean) map.set(clean, g);
+      }
     });
     return map;
   }, [goats]);
@@ -157,8 +162,9 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   const matedDoeTags = useMemo(() => {
     return new Set(
       breeding
-        .filter(b => b.status !== 'Delivered' && b.conception_status !== 'Failed')
-        .map(b => b.female_id.trim().toUpperCase())
+        .filter(b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed')
+        .map(b => (b.female_id || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(Boolean)
     );
   }, [breeding]);
 
@@ -166,19 +172,20 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   const matedBuckTags = useMemo(() => {
     return new Set(
       breeding
-        .filter(b => b.status !== 'Delivered' && b.conception_status !== 'Failed')
-        .map(b => b.male_id.trim().toUpperCase())
+        .filter(b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed')
+        .map(b => (b.male_id || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(Boolean)
     );
   }, [breeding]);
 
   // Set of Doe tags currently in flushing
   const flushingTags = useMemo(() => {
-    return new Set(doeRecords.map(r => r.doe_tag.trim().toUpperCase()));
+    return new Set(doeRecords.map(r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase()).filter(Boolean));
   }, [doeRecords]);
 
   // Set of Buck tags currently in conditioning
   const conditioningTags = useMemo(() => {
-    return new Set(buckRecords.map(r => r.buck_tag.trim().toUpperCase()));
+    return new Set(buckRecords.map(r => (r.buck_tag || '').replace(/^#+/, '').trim().toUpperCase()).filter(Boolean));
   }, [buckRecords]);
 
   // Does available for mating: strictly from pre-breeding flushing, excluding already mated does
@@ -188,7 +195,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
     // Strictly does enrolled in pre-breeding flushing
     doeRecords.forEach(r => {
-      const tag = r.doe_tag.trim().toUpperCase();
+      const tag = (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase();
       if (!tag || matedDoeTags.has(tag) || seenTags.has(tag)) return;
       seenTags.add(tag);
       const found = goatMap.get(tag);
@@ -338,14 +345,20 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       async () => {
         await addBreeding(recordPayload);
 
-        // Remove doe from pre-breeding preparation if enrolled
-        const targetFlushing = doeRecords.find(r => r.doe_tag.trim().toUpperCase() === cleanDoe);
-        if (targetFlushing) {
+        // Remove doe from pre-breeding preparation if enrolled (all matching records)
+        const normalizedDoe = cleanDoe.replace(/^#+/, '');
+        const matchingFlushings = doeRecords.filter(
+          r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() === normalizedDoe
+        );
+        for (const targetFlushing of matchingFlushings) {
           await deleteDoeFlushingRecord(targetFlushing.id).catch(() => {});
         }
 
-        // Mark buck as Ready if currently conditioning
-        const targetCond = buckRecords.find(r => r.buck_tag.trim().toUpperCase() === cleanSire);
+        // Mark buck as Ready if currently conditioning (buck remains available to mate multiple does)
+        const normalizedSire = cleanSire.replace(/^#+/, '');
+        const targetCond = buckRecords.find(
+          r => (r.buck_tag || '').replace(/^#+/, '').trim().toUpperCase() === normalizedSire
+        );
         if (targetCond && targetCond.breeding_readiness !== 'Ready') {
           await updateBuckConditioningRecord(targetCond.id, { breeding_readiness: 'Ready' }).catch(() => {});
         }
@@ -488,7 +501,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   // Partitioned real records
   const pendingAndSuspectedMated = useMemo(() => {
     return breeding.filter(
-      b => b.status !== 'Delivered' && b.conception_status !== 'Confirmed' && (b.conception_status === 'Pending' || b.conception_status === 'Suspected' || !b.conception_status)
+      b =>
+        b.status !== 'Delivered' &&
+        b.status !== 'Failed' &&
+        b.conception_status !== 'Confirmed' &&
+        (b.conception_status === 'Pending' || b.conception_status === 'Suspected' || !b.conception_status)
     );
   }, [breeding]);
 

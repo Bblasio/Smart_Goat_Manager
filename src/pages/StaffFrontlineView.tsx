@@ -79,7 +79,9 @@ export const StaffFrontlineView: React.FC = () => {
     addBuckConditioningRecord,
     breeding,
     addBreeding,
+    updateBreeding,
     kidGrowthRecords,
+    addKidGrowthRecord,
     updateKidGrowthRecord,
     feeds,
     addFeed,
@@ -889,20 +891,31 @@ export const StaffFrontlineView: React.FC = () => {
   const [mateType, setMateType] = useState<string>('Natural Pen Mating');
   const [mateNotes, setMateNotes] = useState('');
 
+  // Active mated doe tags (excludes does currently mated or pregnant)
+  const activeMatedDoeTags = useMemo(() => {
+    return new Set(
+      breeding
+        .filter(b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed')
+        .map(b => (b.female_id || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+  }, [breeding]);
+
   // Flushing does tags & conditioned bucks tags
   const flushingDoeTags = useMemo(() => {
     return new Set(
       doeFlushingRecords
-        .filter(r => r.status === 'Ongoing')
-        .map(r => r.doe_tag.trim().toUpperCase())
+        .map(r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(tag => Boolean(tag) && !activeMatedDoeTags.has(tag))
     );
-  }, [doeFlushingRecords]);
+  }, [doeFlushingRecords, activeMatedDoeTags]);
 
   const conditionedBuckTags = useMemo(() => {
     return new Set(
       buckConditioningRecords
         .filter(r => r.breeding_readiness === 'Ready' || r.health_status === 'Healthy')
-        .map(r => r.buck_tag.trim().toUpperCase())
+        .map(r => (r.buck_tag || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(Boolean)
     );
   }, [buckConditioningRecords]);
 
@@ -912,10 +925,12 @@ export const StaffFrontlineView: React.FC = () => {
       .filter(g => {
         if (isGoatExited(g) || g.status === 'Pregnant' || g.status === 'Awaiting Vet' || g.awaiting_vet_confirmation) return false;
         if (g.gender !== 'Female') return false;
-        return flushingDoeTags.has(g.tag_number.trim().toUpperCase());
+        const cleanTag = (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase();
+        if (!cleanTag || activeMatedDoeTags.has(cleanTag)) return false;
+        return flushingDoeTags.has(cleanTag);
       })
       .sort((a, b) => a.tag_number.localeCompare(b.tag_number));
-  }, [goats, flushingDoeTags, soldAndDeadGoatKeys]);
+  }, [goats, flushingDoeTags, activeMatedDoeTags, soldAndDeadGoatKeys]);
 
   // Eligible bucks for mating: strictly from pre-breeding conditioning, excluding sold or dead bucks
   const matingEligibleBucks = useMemo(() => {
@@ -985,13 +1000,10 @@ export const StaffFrontlineView: React.FC = () => {
           mating_date: mateDate,
           expected_birth: projectedDueDate,
           status: 'Active',
+          conception_status: 'Pending',
           dam_group: selectedMateDoeGroup || doe.group || undefined,
           sire_group: selectedMateBuckGroup || buck.group || undefined,
           notes: `Mating type: ${mateType}. Handled by ${staffName}. ${mateNotes}`.trim(),
-        });
-
-        await updateGoat(doe.id, {
-          status: 'Pregnant',
         });
 
         showToast(`Mating recorded for Doe ${doe.tag_number.replace(/^#+/, '')}. Expected: ${projectedDueDate}`, 'success');
@@ -1030,30 +1042,51 @@ export const StaffFrontlineView: React.FC = () => {
 
     await runWithLoading(
       async () => {
-        await addBreeding({
-          female_id: dam.tag_number,
-          male_id: birthSireTag.trim() || 'Unknown',
-          mating_date: new Date(Date.now() - 150 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          expected_birth: birthDate,
-          actual_birth_date: birthDate,
-          delivered_date: birthDate,
-          status: 'Delivered',
-          kids_born: bornAliveCount,
-          notes: `Delivery: ${deliveryType}. Alive: ${bornAliveCount}, Stillborn: ${stillbornCount}. Recorded by ${staffName}.`,
-        });
+        const cleanDamTag = (dam.tag_number || '').replace(/^#+/, '').trim().toUpperCase();
+        const existingActiveBreeding = breeding.find(
+          b =>
+            (b.female_id || '').replace(/^#+/, '').trim().toUpperCase() === cleanDamTag &&
+            b.status !== 'Delivered' &&
+            b.status !== 'Failed'
+        );
+
+        if (existingActiveBreeding) {
+          await updateBreeding(existingActiveBreeding.id, {
+            actual_birth_date: birthDate,
+            delivered_date: birthDate,
+            status: 'Delivered',
+            kids_born: bornAliveCount,
+            kid_tags: kid1Tag.trim() ? [kid1Tag.trim().replace(/^#+/, '').toUpperCase()] : undefined,
+            notes: `Delivery: ${deliveryType}. Alive: ${bornAliveCount}, Stillborn: ${stillbornCount}. Recorded by ${staffName}.`,
+          });
+        } else {
+          await addBreeding({
+            female_id: dam.tag_number,
+            male_id: birthSireTag.trim() || 'Unknown',
+            mating_date: new Date(Date.now() - 150 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            expected_birth: birthDate,
+            actual_birth_date: birthDate,
+            delivered_date: birthDate,
+            status: 'Delivered',
+            kids_born: bornAliveCount,
+            notes: `Delivery: ${deliveryType}. Alive: ${bornAliveCount}, Stillborn: ${stillbornCount}. Recorded by ${staffName}.`,
+          });
+        }
 
         if (kid1Tag.trim()) {
-          await addGoat({
-            tag_number: kid1Tag.trim().replace(/^#+/, ''),
-            name: `Kid of ${dam.tag_number.replace(/^#+/, '')}`,
+          const cleanKidTag = kid1Tag.trim().replace(/^#+/, '').toUpperCase();
+          await addKidGrowthRecord({
+            kid_tag: cleanKidTag,
+            kid_name: `Kid of ${dam.tag_number.replace(/^#+/, '')}`,
             gender: kid1Gender,
             breed: dam.breed || 'Boer Cross',
             dob: birthDate,
             dam_tag: dam.tag_number,
             sire_tag: birthSireTag.trim() || undefined,
-            status: 'Active',
-            weight_kg: kid1Weight,
-            group: dam.group || 'A',
+            birth_weight_kg: kid1Weight > 0 ? kid1Weight : undefined,
+            target_weaning_weight_kg: 15.0,
+            status: 'Nursing',
+            notes: `Delivery: ${deliveryType}. Recorded by ${staffName}.`,
           });
         }
 

@@ -120,18 +120,19 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
   // Tags already enrolled in Pre-Breeding to prevent duplicate logging
   const enrolledDoeTags = useMemo(() => {
-    return new Set((doeRecords || []).map(r => r.doe_tag.trim().toUpperCase()));
+    return new Set((doeRecords || []).map(r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase()).filter(Boolean));
   }, [doeRecords]);
 
   const enrolledBuckTags = useMemo(() => {
-    return new Set((buckRecords || []).map(r => r.buck_tag.trim().toUpperCase()));
+    return new Set((buckRecords || []).map(r => (r.buck_tag || '').replace(/^#+/, '').trim().toUpperCase()).filter(Boolean));
   }, [buckRecords]);
 
-  // Breeding-age does available to add to Pre-Breeding (strictly Active status only, excludes already logged does)
+  // Breeding-age does available to add to Pre-Breeding (strictly Active status only, excludes already logged or mated does)
   const activeDoes = useMemo(() => {
     const isExcluded = (tag: string) => {
-      if (editingDoeRecord && editingDoeRecord.doe_tag.trim().toUpperCase() === tag) return false;
-      return enrolledDoeTags.has(tag);
+      const clean = tag.replace(/^#+/, '').trim().toUpperCase();
+      if (editingDoeRecord && (editingDoeRecord.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() === clean) return false;
+      return enrolledDoeTags.has(clean) || Boolean(matedDoeTags?.has(clean));
     };
 
     const qualified = goats.filter(g => {
@@ -149,7 +150,7 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
       const st = (g.status || 'Active').toLowerCase();
       return g.gender === 'Female' && st === 'active';
     });
-  }, [goats, enrolledDoeTags, editingDoeRecord]);
+  }, [goats, enrolledDoeTags, matedDoeTags, editingDoeRecord]);
 
   // Breeding-age bucks available to add to Pre-Breeding (strictly Active status only, excludes already logged bucks)
   const activeBucks = useMemo(() => {
@@ -178,7 +179,10 @@ export const DoeFlushingBuckConditioning: React.FC<DoeFlushingBuckConditioningPr
 
   // Active flushing does (excludes does already moved to mating)
   const activeFlushingDoes = useMemo(() => {
-    return (doeRecords || []).filter(r => !matedDoeTags?.has(r.doe_tag.trim().toUpperCase()));
+    return (doeRecords || []).filter(r => {
+      const clean = (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase();
+      return clean && !matedDoeTags?.has(clean);
+    });
   }, [doeRecords, matedDoeTags]);
 
   // Report counts to parent

@@ -95,14 +95,15 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     // Exclude does that are already mated or pregnant
     const matedTags = new Set(
       breeding
-        .filter(b => b.status === 'Active' || b.conception_status === 'Confirmed')
-        .map(b => (b.female_id || '').trim().toUpperCase())
+        .filter(b => b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed')
+        .map(b => (b.female_id || '').replace(/^#+/, '').trim().toUpperCase())
+        .filter(Boolean)
     );
 
     if (records && records.length > 0) {
       const activeFlushing = records.filter(r => {
-        const tag = (r.doe_tag || '').trim().toUpperCase();
-        if (matedTags.has(tag)) return false;
+        const tag = (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase();
+        if (!tag || matedTags.has(tag)) return false;
         if (r.status && r.status !== 'Ongoing') return false;
         return true;
       });
@@ -114,7 +115,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
       g.gender === 'Female' &&
       g.status === 'Active' &&
       g.flushing_status === 'In Progress' &&
-      !matedTags.has((g.tag_number || '').trim().toUpperCase())
+      !matedTags.has((g.tag_number || '').replace(/^#+/, '').trim().toUpperCase())
     );
     if (flushingFromGoats.length > 0) {
       return flushingFromGoats.length;

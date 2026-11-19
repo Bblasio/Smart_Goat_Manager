@@ -3,7 +3,7 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { BreedingRecord, GoatRecord, KidGrowthRecord } from '../types';
+import { BreedingRecord, KidGrowthRecord } from '../types';
 import {
   X,
   Calendar,
@@ -48,9 +48,6 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
     updateBreeding,
     deleteBreeding,
     updateGoat,
-    addGoat,
-    addMultipleGoats,
-    addKidGrowthRecord,
     addMultipleKidGrowthRecords,
     updateKidGrowthRecord,
     addHealth,
@@ -356,8 +353,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         vet_name: 'Attended Kidding',
       });
 
-      // 4. Register EVERY newborn kid into Herd Records (`goats`) AND Nursery & Growth Tracker (`kidGrowthRecords`)
-      const newGoatsToAdd: Omit<GoatRecord, 'id' | 'created_at'>[] = [];
+      // 4. Register EVERY newborn kid directly into Kids Registry (`kidGrowthRecords`) with Nursing status
       const newKidsToEnroll: Omit<KidGrowthRecord, 'id' | 'created_at'>[] = [];
 
       for (const kid of kids) {
@@ -369,36 +365,6 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         const weightKg = !isNaN(rawWeight) && rawWeight > 0
           ? (weightUnit === 'lbs' ? Number((rawWeight / 2.20462).toFixed(2)) : rawWeight)
           : undefined;
-
-        // If kid already exists in goats (e.g. pre-existing), sync pedigree & status if Owner
-        const existingGoat = goats.find(g => g.tag_number.toUpperCase() === cleanTag);
-        if (existingGoat) {
-          if (activeRole === 'Owner') {
-            await updateGoat(existingGoat.id, {
-              name: cleanName || existingGoat.name,
-              breed: kidBreed,
-              gender: kid.gender,
-              status: 'Active',
-              dob: deliveryDate,
-              weight_kg: weightKg,
-              dam_tag: femaleTag,
-              sire_tag: maleTag,
-            });
-          }
-        } else {
-          newGoatsToAdd.push({
-            tag_number: cleanTag,
-            name: cleanName,
-            breed: kidBreed,
-            gender: kid.gender,
-            status: 'Active',
-            dob: deliveryDate,
-            weight_kg: weightKg,
-            dam_tag: femaleTag,
-            sire_tag: maleTag,
-            group: kid.group,
-          });
-        }
 
         // Check if kid already exists in kidGrowthRecords
         const existingKidGrowth = kidGrowthRecords.find(k => k.kid_tag.toUpperCase() === cleanTag);
@@ -412,6 +378,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
               dam_tag: femaleTag,
               sire_tag: maleTag,
               birth_weight_kg: weightKg,
+              status: existingKidGrowth.status || 'Nursing',
               notes: kid.notes.trim() || `Born via confirmed delivery on ${deliveryDate} from Dam ${femaleTag} & Sire ${maleTag}`,
             });
           }
@@ -432,12 +399,7 @@ export const RecordKiddingModal: React.FC<RecordKiddingModalProps> = ({
         }
       }
 
-      // Add kids to herd records
-      if (newGoatsToAdd.length > 0) {
-        await addMultipleGoats(newGoatsToAdd);
-      }
-
-      // Batch enroll nursery kids
+      // Batch enroll nursery kids into Kids Registry with Nursing status
       if (newKidsToEnroll.length > 0) {
         await addMultipleKidGrowthRecords(newKidsToEnroll);
       }

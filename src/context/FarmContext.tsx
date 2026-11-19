@@ -4850,7 +4850,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (target) targetTag = target.doe_tag;
       const updated = prev.filter(r => r.id !== id);
       safeSetItem('sgm_doe_flushing_records', JSON.stringify(updated));
-      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid;
+      const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || activeStaffUser?.id || 'one_farm';
       persistRecordsLocally(activeUid, { doe_flushing: updated });
       return updated;
     });
@@ -5517,7 +5517,40 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const updatedBreeding = [newRecord, ...breeding];
     setBreeding(updatedBreeding);
-    persistRecordsLocally(activeUid, { breeding: updatedBreeding });
+
+    // Automatically remove mated female from Pre-Breeding Doe Flushing (males are retained to mate with multiple females)
+    const normalizedFemaleTag = (newRecord.female_id || '').replace(/^#+/, '').trim().toUpperCase();
+    const shouldAutoRemoveFemaleFlushing =
+      Boolean(normalizedFemaleTag) &&
+      newRecord.status !== 'Failed' &&
+      newRecord.conception_status !== 'Failed';
+
+    let removedFlushingIds: string[] = [];
+    let updatedDoeFlushing: DoeFlushingRecord[] | undefined;
+
+    if (shouldAutoRemoveFemaleFlushing) {
+      const matched = doeFlushingRecords.filter(
+        r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() === normalizedFemaleTag
+      );
+      if (matched.length > 0) {
+        removedFlushingIds = matched.map(r => r.id);
+        updatedDoeFlushing = doeFlushingRecords.filter(
+          r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() !== normalizedFemaleTag
+        );
+        setDoeFlushingRecords(prev => {
+          const next = prev.filter(
+            r => (r.doe_tag || '').replace(/^#+/, '').trim().toUpperCase() !== normalizedFemaleTag
+          );
+          safeSetItem('sgm_doe_flushing_records', JSON.stringify(next));
+          return next;
+        });
+      }
+    }
+
+    persistRecordsLocally(activeUid, {
+      breeding: updatedBreeding,
+      ...(updatedDoeFlushing !== undefined ? { doe_flushing: updatedDoeFlushing } : {}),
+    });
 
     // Explicitly mirror to local canonical storage
     try {
@@ -5526,13 +5559,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeSetItem('sgm_farm_canonical_records', JSON.stringify({
         ...canonical,
         breeding: updatedBreeding,
+        ...(updatedDoeFlushing !== undefined ? { doe_flushing: updatedDoeFlushing } : {}),
       }));
     } catch {}
 
+    if (removedFlushingIds.length > 0) {
+      for (const flushId of removedFlushingIds) {
+        syncRemoveFromRtdb('doe_flushing', flushId).catch(() => {});
+      }
+    }
+
     // If conception is confirmed, ensure the doe is marked as Pregnant in goats
     if (newRecord.conception_status === 'Confirmed' && newRecord.female_id) {
-      const cleanDam = newRecord.female_id.trim().toUpperCase();
-      const matchedGoat = goats.find(g => (g.tag_number || '').trim().toUpperCase() === cleanDam || g.id === cleanDam);
+      const cleanDam = newRecord.female_id.replace(/^#+/, '').trim().toUpperCase();
+      const matchedGoat = goats.find(
+        g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase() === cleanDam || g.id === cleanDam
+      );
       if (matchedGoat && matchedGoat.status !== 'Pregnant') {
         updateGoat(matchedGoat.id, { status: 'Pregnant' });
       }

@@ -1,17 +1,7 @@
 import React, { useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
-import {
-  PawPrint,
-  TrendingUp,
-  AlertTriangle,
-  ChevronRight,
-  Scale,
-  Calendar,
-  Wheat,
-  PieChart as PieIcon,
-  Tag
-} from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
+import { CheckCircle2, Milk, PieChart as PieIcon, Sprout } from 'lucide-react';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 
 interface KidNurseryWidgetProps {
   onNavigateToRecords?: () => void;
@@ -20,341 +10,178 @@ interface KidNurseryWidgetProps {
 
 export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
   onNavigateToRecords,
-  onNavigateToBreeding,
 }) => {
   const { kidGrowthRecords } = useFarm();
 
-  // Active nursing / young kids
-  const nursingKids = useMemo(() => {
-    return kidGrowthRecords.filter(k => k.status === 'Nursing');
-  }, [kidGrowthRecords]);
+  const {
+    totalKidsCount,
+    femaleKidsCount,
+    maleKidsCount,
+    femalePct,
+    malePct,
+    nursingCount,
+    weanedCount,
+    genderChartData,
+  } = useMemo(() => {
+    const total = kidGrowthRecords.length;
+    const females = kidGrowthRecords.filter(k => k.gender === 'Female').length;
+    const males = kidGrowthRecords.filter(k => k.gender === 'Male').length;
+    const nursing = kidGrowthRecords.filter(k => k.status === 'Nursing').length;
+    const weaned = kidGrowthRecords.filter(k => k.status === 'Weaned').length;
 
-  const allKids = useMemo(() => {
-    return kidGrowthRecords;
-  }, [kidGrowthRecords]);
+    const fPct = total > 0 ? Math.round((females / total) * 100) : 0;
+    const mPct = total > 0 ? Math.round((males / total) * 100) : 0;
 
-  // Kids Gender Distribution Breakdown
-  const maleKids = useMemo(() => allKids.filter(k => k.gender === 'Male'), [allKids]);
-  const femaleKids = useMemo(() => allKids.filter(k => k.gender === 'Female'), [allKids]);
-  const maleKidsCount = maleKids.length;
-  const femaleKidsCount = femaleKids.length;
-  const totalKidsCount = allKids.length;
-
-  const malePct = totalKidsCount > 0 ? Math.round((maleKidsCount / totalKidsCount) * 100) : 0;
-  const femalePct = totalKidsCount > 0 ? Math.round((femaleKidsCount / totalKidsCount) * 100) : 0;
-
-  const nursingMaleCount = maleKids.filter(k => k.status === 'Nursing').length;
-  const nursingFemaleCount = femaleKids.filter(k => k.status === 'Nursing').length;
-  const weanedMaleCount = maleKids.filter(k => k.status === 'Weaned').length;
-  const weanedFemaleCount = femaleKids.filter(k => k.status === 'Weaned').length;
-
-  const genderChartData = useMemo(() => [
-    { name: 'Female Kids (Doe)', value: femaleKidsCount, color: '#059669' },
-    { name: 'Male Kids (Buck)', value: maleKidsCount, color: '#0284c7' },
-  ].filter(d => d.value > 0), [femaleKidsCount, maleKidsCount]);
-
-  // Calculate Flock Average Daily Gain (ADG)
-  const stats = useMemo(() => {
-    const today = new Date();
-    
-    // Kids with calculated ADG
-    const adgValues: number[] = [];
-    const creepAlerts = [];
-    const highGainers = [];
-    const weaningDueSoon = [];
-
-    for (const kid of allKids) {
-      // Calculate age
-      const dob = new Date(kid.dob);
-      const diffTime = today.getTime() - dob.getTime();
-      const ageDays = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-      
-      const birthWeight = kid.birth_weight_kg ? Number(kid.birth_weight_kg) : 0;
-      const latestWeight = Number(kid.weaning_weight_kg || kid.thirty_day_weight_kg || birthWeight || 0);
-      
-      let effectiveAdg = kid.adg_grams_per_day || 0;
-      if (!effectiveAdg && ageDays > 0 && birthWeight > 0 && latestWeight > birthWeight) {
-        effectiveAdg = Math.round(((latestWeight - birthWeight) / ageDays) * 1000);
-      }
-
-      if (effectiveAdg > 0) {
-        adgValues.push(effectiveAdg);
-      }
-
-      // Check creep feed threshold (< 140 g/day)
-      if (kid.status === 'Nursing' && effectiveAdg > 0 && effectiveAdg < 140) {
-        creepAlerts.push(kid);
-      } else if (effectiveAdg >= 180) {
-        highGainers.push(kid);
-      }
-
-      // Weaning milestone (90 days standard)
-      if (kid.status === 'Nursing') {
-        const daysUntilWeaning = 90 - ageDays;
-        if (daysUntilWeaning <= 15) {
-          weaningDueSoon.push({ kid, ageDays, daysUntilWeaning });
-        }
-      }
-    }
-
-    const averageAdg = adgValues.length > 0 
-      ? Math.round(adgValues.reduce((a, b) => a + b, 0) / adgValues.length)
-      : 0;
+    const chartData = [
+      { name: 'Female (Doe)', value: females, color: '#059669' },
+      { name: 'Male (Buck)', value: males, color: '#0284c7' },
+    ].filter(d => d.value > 0);
 
     return {
-      averageAdg,
-      nursingCount: nursingKids.length,
-      weanedCount: allKids.filter(k => k.status === 'Weaned').length,
-      creepAlerts,
-      highGainersCount: highGainers.length,
-      weaningDueSoon,
+      totalKidsCount: total,
+      femaleKidsCount: females,
+      maleKidsCount: males,
+      femalePct: fPct,
+      malePct: mPct,
+      nursingCount: nursing,
+      weanedCount: weaned,
+      genderChartData: chartData,
     };
-  }, [allKids, nursingKids]);
+  }, [kidGrowthRecords]);
 
   return (
     <div
       id="widget-kid-nursery"
-      className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors space-y-5"
+      className="bg-white dark:bg-[#131F1A] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors"
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 flex items-center justify-center shrink-0">
-            <PawPrint className="w-5 h-5" />
+      <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x divide-stone-200/80 dark:divide-stone-800 gap-6 md:gap-0">
+        {/* Left: Kids Gender Distribution (Sex Ratio) */}
+        <div className="md:pr-6">
+          <div className="flex items-center gap-2 mb-4">
+            <PieIcon className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <h4 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white tracking-tight">
+              Kids Gender Distribution (Sex Ratio)
+            </h4>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-black dark:text-white">
-                Kid Nursery &amp; Gender Demographics
-              </h4>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-                {totalKidsCount} Total Kids ({stats.nursingCount} Nursing)
-              </span>
+
+          <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
+            {/* Donut Chart with Centered Total */}
+            <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              {genderChartData.length > 0 ? (
+                <>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={genderChartData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={44}
+                        outerRadius={66}
+                        startAngle={90}
+                        endAngle={-270}
+                        stroke="none"
+                        dataKey="value"
+                      >
+                        {genderChartData.map((entry, index) => (
+                          <Cell key={`kid-gender-cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#03261E',
+                          color: '#fff',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          border: '1px solid rgba(255, 255, 255, 0.15)',
+                        }}
+                        formatter={(val: any, name: any) => [
+                          `${val} kids (${totalKidsCount > 0 ? Math.round((Number(val) / totalKidsCount) * 100) : 0}%)`,
+                          name,
+                        ]}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-extrabold text-stone-900 dark:text-white leading-none">
+                      {totalKidsCount}
+                    </span>
+                    <span className="text-xs font-medium text-stone-500 dark:text-stone-400 mt-0.5">
+                      Kids
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="w-32 h-32 rounded-full border-[14px] border-stone-100 dark:border-stone-800 flex flex-col items-center justify-center">
+                  <span className="text-xl font-extrabold text-stone-900 dark:text-white leading-none">0</span>
+                  <span className="text-xs text-stone-400 mt-0.5">Kids</span>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Nursery progress, sex ratio demographics, and daily growth rate benchmarks
-            </p>
+
+            {/* Clean Inline Legend */}
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="w-3.5 h-3.5 rounded-sm bg-[#059669] shrink-0" />
+                <span className="font-medium text-stone-800 dark:text-stone-200">
+                  Female (Doe): <span className="font-semibold text-stone-900 dark:text-white">{femaleKidsCount}</span> ({femalePct}%)
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="w-3.5 h-3.5 rounded-sm bg-[#0284c7] shrink-0" />
+                <span className="font-medium text-stone-800 dark:text-stone-200">
+                  Male (Buck): <span className="font-semibold text-stone-900 dark:text-white">{maleKidsCount}</span> ({malePct}%)
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {onNavigateToRecords && (
-          <button
-            type="button"
-            id="btn-nursery-records"
-            onClick={onNavigateToRecords}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <span>Full Kids Registry</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
+        {/* Right: Nursery Status */}
+        <div className="md:pl-6 flex flex-col justify-center">
+          <div className="flex items-center gap-2 mb-4">
+            <Sprout className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <h4 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white tracking-tight">
+              Nursery Status
+            </h4>
+          </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Flock Average ADG */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/25 border border-white dark:border-stone-800">
-          <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Mean ADG</span>
-            <Scale className="w-3.5 h-3.5 text-black dark:text-white" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-black dark:text-white font-mono">
-              {stats.averageAdg}
-            </span>
-            <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">g / day</span>
-          </div>
-          <div className="text-[11px] mt-1 flex items-center gap-1">
-            <span
-              className={`font-semibold ${
-                stats.averageAdg >= 160
-                  ? 'text-black dark:text-white'
-                  : 'text-amber-600 dark:text-amber-400'
+          <div className="space-y-2.5">
+            <div
+              onClick={onNavigateToRecords}
+              className={`px-4 py-3.5 rounded-xl bg-stone-50/90 dark:bg-stone-900/50 border border-stone-100 dark:border-stone-800 flex items-center justify-between transition-colors ${
+                onNavigateToRecords ? 'hover:bg-stone-100/80 dark:hover:bg-stone-800/70 cursor-pointer' : ''
               }`}
             >
-              {stats.averageAdg >= 180 ? '⭐ Elite' : stats.averageAdg >= 160 ? '✓ On Target' : '⚠ Sub-Target'}
-            </span>
-            <span className="text-stone-500 text-[10px]">(≥160g/d)</span>
-          </div>
-        </div>
-
-        {/* Total Female Kids */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
-          <div className="text-[11px] font-bold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Female Kids (Doe)</span>
-            <span className="text-xs font-bold text-black dark:text-white">♀</span>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-black dark:text-white font-mono">
-              {femaleKidsCount}
-            </span>
-            <span className="text-xs text-stone-700 dark:text-stone-300 font-medium font-mono">
-              ({femalePct}%)
-            </span>
-          </div>
-          <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
-            {nursingFemaleCount} nursing · {weanedFemaleCount} weaned
-          </p>
-        </div>
-
-        {/* Total Male Kids */}
-        <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-800/60">
-          <div className="text-[11px] font-semibold text-blue-800 dark:text-blue-300 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Male Kids (Buck)</span>
-            <span className="text-xs font-bold text-blue-600">♂</span>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-black text-blue-900 dark:text-blue-100 font-mono">
-              {maleKidsCount}
-            </span>
-            <span className="text-xs text-blue-700 dark:text-blue-300 font-medium font-mono">
-              ({malePct}%)
-            </span>
-          </div>
-          <p className="text-[11px] text-blue-700 dark:text-blue-400 mt-1">
-            {nursingMaleCount} nursing · {weanedMaleCount} weaned
-          </p>
-        </div>
-
-        {/* Creep Feed Alerts */}
-        <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/60">
-          <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Creep Feed Alerts</span>
-            <Wheat className="w-3.5 h-3.5 text-amber-500" />
-          </div>
-          <div className="text-2xl font-black text-stone-900 dark:text-white font-mono">
-            {stats.creepAlerts.length}
-          </div>
-          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-            {stats.creepAlerts.length > 0
-              ? 'Kids < 140g/d needing supplement'
-              : 'All kids meeting growth thresholds'}
-          </p>
-        </div>
-      </div>
-
-      {/* KIDS GENDER DISTRIBUTION GRAPH ROW */}
-      <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div>
-            <h5 className="text-xs sm:text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
-              <PieIcon className="w-4 h-4 text-black dark:text-white" />
-              <span>Kids Gender Distribution (Sex Ratio)</span>
-            </h5>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
-              Breakdown of newborn &amp; nursery kid population by gender to plan future breeding replacement does vs meat bucks
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-black dark:text-white border border-stone-200 dark:border-stone-700 font-semibold">
-              Sex Ratio: {femaleKidsCount > 0 ? (maleKidsCount / femaleKidsCount).toFixed(2) : maleKidsCount} ♂ : 1.0 ♀
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-          {/* Donut Chart */}
-          <div className="md:col-span-5 h-48 sm:h-52 w-full flex items-center justify-center">
-            {genderChartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={genderChartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={75}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {genderChartData.map((entry, index) => (
-                      <Cell key={`kid-gender-cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#03261E',
-                      color: '#fff',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                    }}
-                    formatter={(val: any, name: any) => [`${val} kids (${totalKidsCount > 0 ? Math.round((Number(val) / totalKidsCount) * 100) : 0}%)`, name]}
-                  />
-                  <Legend verticalAlign="bottom" height={32} iconType="circle" />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="text-xs text-stone-400 dark:text-stone-500 text-center py-8">
-                No kid records registered yet.
-              </div>
-            )}
-          </div>
-
-          {/* Detailed Gender Breakdown Cards */}
-          <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Female Doe Kids Card */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-white dark:border-stone-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-black dark:text-white">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  Female Kids (Does)
-                </span>
-                <span className="font-mono text-xs font-black text-black dark:text-white">
-                  {femalePct}%
+              <div className="flex items-center gap-3">
+                <Milk className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span className="text-sm sm:text-base font-medium text-stone-800 dark:text-stone-200">
+                  Nursing Kids
                 </span>
               </div>
-              <div className="text-2xl font-black text-black dark:text-white font-mono">
-                {femaleKidsCount} <span className="text-xs font-medium text-stone-500">kids</span>
-              </div>
-              <div className="text-[11px] text-stone-600 dark:text-stone-300 space-y-0.5 pt-1 border-t border-stone-100 dark:border-stone-800">
-                <div className="flex justify-between">
-                  <span>Nursing:</span>
-                  <span className="font-semibold font-mono">{nursingFemaleCount}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Weaned:</span>
-                  <span className="font-semibold font-mono">{weanedFemaleCount}</span>
-                </div>
-                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-medium pt-0.5">
-                  ✓ Retain top gainers as future breeding does
-                </div>
-              </div>
+              <span className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tabular-nums">
+                {nursingCount}
+              </span>
             </div>
 
-            {/* Male Buck Kids Card */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-blue-200 dark:border-blue-800/80 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-800 dark:text-blue-300">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                  Male Kids (Bucks)
+            <div
+              onClick={onNavigateToRecords}
+              className={`px-4 py-3.5 rounded-xl bg-stone-50/90 dark:bg-stone-900/50 border border-stone-100 dark:border-stone-800 flex items-center justify-between transition-colors ${
+                onNavigateToRecords ? 'hover:bg-stone-100/80 dark:hover:bg-stone-800/70 cursor-pointer' : ''
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span className="text-sm sm:text-base font-medium text-stone-800 dark:text-stone-200">
+                  Weaned Kids
                 </span>
-                <span className="font-mono text-xs font-black text-blue-700 dark:text-blue-400">
-                  {malePct}%
-                </span>
               </div>
-              <div className="text-2xl font-black text-stone-900 dark:text-white font-mono">
-                {maleKidsCount} <span className="text-xs font-medium text-stone-400">kids</span>
-              </div>
-              <div className="text-[11px] text-stone-600 dark:text-stone-300 space-y-0.5 pt-1 border-t border-stone-100 dark:border-stone-800">
-                <div className="flex justify-between">
-                  <span>Nursing:</span>
-                  <span className="font-semibold font-mono">{nursingMaleCount}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Weaned:</span>
-                  <span className="font-semibold font-mono">{weanedMaleCount}</span>
-                </div>
-                <div className="text-[10px] text-blue-700 dark:text-blue-400 font-medium pt-0.5">
-                  ✓ Select top for breeding buck or meat markets
-                </div>
-              </div>
+              <span className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tabular-nums">
+                {weanedCount}
+              </span>
             </div>
           </div>
         </div>
       </div>
-
     </div>
   );
 };
-

@@ -29,6 +29,7 @@ import { PedigreeTreeModal } from './components/PedigreeTreeModal';
 import { NotificationCenterModal } from './components/NotificationCenterModal';
 import { AppLaunchLoader } from './components/AppLaunchLoader';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { MobileTabletInstallPopup } from './components/MobileTabletInstallPopup';
 import { AppFooter } from './components/AppFooter';
 import { RecordType, AppView, GoatRecord } from './types';
@@ -407,7 +408,7 @@ const MainLayout: React.FC = () => {
   const [recordsInitialTab, setRecordsInitialTab] = useState<'goats' | 'kids' | 'breeding' | 'health' | 'milk' | 'sales' | 'advisor'>('goats');
   const [healthInitialTab, setHealthInitialTab] = useState<'health_records' | 'checkups' | 'vaccinations' | 'treatments' | 'quarantine' | 'mortality'>('health_records');
   const [feedInitialTab, setFeedInitialTab] = useState<'overview' | 'feeds' | 'machinery' | 'farm_inputs' | 'fodder' | 'meds'>('overview');
-  const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics'>('sales');
+  const [reportsInitialTab, setReportsInitialTab] = useState<'sales' | 'expenses' | 'analytics' | 'farm_advisor'>('sales');
   const [selectedGoatForRecord, setSelectedGoatForRecord] = useState<GoatRecord | null>(null);
   const [isAnimalRecordModalOpen, setIsAnimalRecordModalOpen] = useState(false);
   const [recordsSearchQuery, setRecordsSearchQuery] = useState('');
@@ -463,7 +464,11 @@ const MainLayout: React.FC = () => {
     }
     if (newTab === 'reports' && subTab) {
       const normalized = subTab === 'analytical' ? 'analytics' : subTab;
-      setReportsInitialTab(normalized as any);
+      if (normalized === 'farm_advisor' && activeRole !== 'Owner') {
+        setReportsInitialTab('sales');
+      } else {
+        setReportsInitialTab(normalized as any);
+      }
     }
 
     if (newTab === activeTab) {
@@ -669,6 +674,7 @@ const MainLayout: React.FC = () => {
               <ReportsView
                 initialTab={reportsInitialTab}
                 onNavigate={handleNavigate}
+                onSelectGoatRecord={handleOpenGoatRecord}
               />
             )}
 
@@ -832,6 +838,7 @@ export default function App() {
               <ToastProvider>
                 <ConfirmDialogProvider>
                   <MainLayout />
+                  <AppUpdateBanner />
                 </ConfirmDialogProvider>
               </ToastProvider>
             </UnitsProvider>

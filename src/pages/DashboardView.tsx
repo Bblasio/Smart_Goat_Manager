@@ -17,7 +17,6 @@ import {
 import { QuarantineActionModal } from '../components/QuarantineActionModal';
 import { DashboardBanner } from '../components/DashboardBanner';
 import { DashboardInsightsRow } from '../components/DashboardInsightsRow';
-import { OneWeekWeatherForecast } from '../components/OneWeekWeatherForecast';
 import { WeightTrendsChart } from '../components/WeightTrendsChart';
 import { InventoryOverviewRow } from '../components/InventoryOverviewRow';
 import { ProgressBar } from '../components/loaders';
@@ -254,9 +253,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToFeedSupply={onNavigateToFeedSupply}
           onNavigateToTasks={onNavigateToTasks}
         />
-
-        {/* 7-Day Weather Forecast Heading & Card */}
-        <OneWeekWeatherForecast />
 
         {/* 3 Shift Priority Panels */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -684,9 +680,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToTasks={onNavigateToTasks}
         />
 
-        {/* 7-Day Weather Forecast Heading & Card */}
-        <OneWeekWeatherForecast />
-
         {/* 3 Manager Oversight KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div
@@ -1102,9 +1095,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNavigateToFeedSupply={onNavigateToFeedSupply}
         onNavigateToTasks={onNavigateToTasks}
       />
-
-      {/* 7-Day Weather Forecast Heading & Card */}
-      <OneWeekWeatherForecast />
 
       {/* Secondary Alerts & Profile Prompt if needed */}
       <div>

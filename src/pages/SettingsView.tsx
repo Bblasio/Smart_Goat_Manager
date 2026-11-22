@@ -361,7 +361,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     {
       id: 'about',
       label: 'About',
-      subtitle: 'Version 2.5 • Enterprise Caprine Edition',
+      subtitle: `Version ${typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.5.1'} • Enterprise Caprine Edition`,
       icon: Info,
       iconBgLight: 'bg-emerald-100',
       iconColorLight: 'text-emerald-700',
@@ -1016,7 +1016,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             Smart Goat Manager Pro
           </div>
           <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Version 2.5 • Enterprise Caprine Edition
+            Version {typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.5.1'} • Enterprise Caprine Edition
           </div>
         </div>
       </div>

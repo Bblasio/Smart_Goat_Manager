@@ -277,6 +277,8 @@ export interface FarmTaskItem {
   completed_by?: string;
   created_by?: string;
   created_at: string;
+  advisor_finding_key?: string;
+  outcome_notes?: string;
 }
 
 export interface DailyReportRecord {

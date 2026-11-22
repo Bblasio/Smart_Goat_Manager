@@ -1,5 +1,5 @@
 // Smart Goat Management System - Service Worker
-const CACHE_NAME = 'sgm-app-shell-v3';
+const CACHE_NAME = 'sgm-app-shell-v4';
 
 // Core assets to precache for offline resilience
 const PRECACHE_ASSETS = [
@@ -49,6 +49,13 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Allow the app update banner to immediately activate a waiting Service Worker
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 // Fetch: Network-first for navigation with offline fallback, Stale-while-revalidate for assets
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -67,6 +74,11 @@ self.addEventListener('fetch', (event) => {
     request.url.includes('?v=') ||
     request.url.includes('/src/')
   ) {
+    return;
+  }
+
+  // Always bypass version manifest checks so update detection hits the live server
+  if (request.url.includes('/version.json')) {
     return;
   }
 

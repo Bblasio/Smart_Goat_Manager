@@ -309,6 +309,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'sales', label: 'Sales' },
               { id: 'expenses', label: 'Expenses' },
               { id: 'analytical', label: 'Reports' },
+              ...(activeRole === 'Owner' ? [{ id: 'farm_advisor', label: 'Farm Advisor' }] : []),
             ],
           },
         ],

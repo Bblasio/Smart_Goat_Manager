@@ -4,9 +4,10 @@ import { useUnits } from '../context/UnitsContext';
 import { FinancialTrackingModule } from '../components/FinancialTrackingModule';
 import { FarmReportModal } from '../components/FarmReportModal';
 import { GenerateFarmReportView } from '../components/GenerateFarmReportView';
+import { FarmAdvisorView } from '../components/FarmAdvisorView';
 import { StatCard } from '../components/StatCard';
 import { Pagination } from '../components/Pagination';
-import { HealthRecord } from '../types';
+import { GoatRecord, HealthRecord } from '../types';
 import { getUnifiedMedicalTreatmentSummary, getSoldOrDeadIdentifiers } from '../utils/healthMetricsHelper';
 import {
   PawPrint,
@@ -43,24 +44,30 @@ import {
 } from 'recharts';
 
 interface ReportsViewProps {
-  initialTab?: 'sales' | 'expenses' | 'analytics' | 'analytical';
+  initialTab?: 'sales' | 'expenses' | 'analytics' | 'analytical' | 'farm_advisor';
   onNavigate?: (tab: any, subTab?: string) => void;
+  onSelectGoatRecord?: (goat: GoatRecord) => void;
 }
 
-export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }) => {
+export const ReportsView: React.FC<ReportsViewProps> = ({
+  initialTab = 'sales',
+  onNavigate,
+  onSelectGoatRecord,
+}) => {
   const { farmName, user, goats, breeding, sales, expenses, health, milk, workers, kidGrowthRecords = [], mortalities = [], feeds = [], fodder = [], medications = [], activeRole } = useFarm();
   const { currency, weightUnit, formatCurrency, formatWeight } = useUnits();
 
-  const normalizeSection = (tab?: string): 'sales' | 'expenses' | 'analytics' => {
+  const normalizeSection = (tab?: string): 'sales' | 'expenses' | 'analytics' | 'farm_advisor' => {
     if (activeRole === 'Staff') {
       return tab === 'expenses' ? 'expenses' : 'sales';
     }
+    if (tab === 'farm_advisor' && activeRole === 'Owner') return 'farm_advisor';
     if (tab === 'expenses') return 'expenses';
     if (tab === 'analytics' || tab === 'analytical') return 'analytics';
     return 'sales';
   };
 
-  const [activeSection, setActiveSection] = useState<'sales' | 'expenses' | 'analytics'>(() => normalizeSection(initialTab));
+  const [activeSection, setActiveSection] = useState<'sales' | 'expenses' | 'analytics' | 'farm_advisor'>(() => normalizeSection(initialTab));
 
   React.useEffect(() => {
     if (initialTab) {
@@ -1847,6 +1854,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ initialTab = 'sales' }
             )}
           </div>
         </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* 4. FARM ADVISOR (Owner-only)                                  */}
+      {/* ------------------------------------------------------------- */}
+      {activeSection === 'farm_advisor' && activeRole === 'Owner' && (
+        <FarmAdvisorView
+          onNavigate={onNavigate}
+          onSelectGoatRecord={onSelectGoatRecord}
+        />
       )}
 
       {/* Farm Performance, Sales, Expenditure & Operations Report Modal */}

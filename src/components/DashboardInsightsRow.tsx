@@ -4,7 +4,6 @@ import {
   HeartPulse,
   TrendingDown,
   Receipt,
-  ArrowUpRight,
   ShieldAlert,
   Stethoscope,
   Eye,
@@ -272,19 +271,6 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
             </div>
           </div>
         </div>
-
-        <div className="pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
-          <span>Active: {activeFlock.length} &bull; Quarantine: {quarantineCount}</span>
-          {onNavigateToRecords && (
-            <button
-              type="button"
-              onClick={onNavigateToRecords}
-              className="text-black dark:text-white hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
-            >
-              Herd Records <ArrowUpRight className="w-3 h-3" />
-            </button>
-          )}
-        </div>
       </div>
 
       {/* 2. Middle Card:
@@ -295,15 +281,6 @@ export const DashboardInsightsRow: React.FC<DashboardInsightsRowProps> = ({
           <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
             {isAdminOrOwner ? 'Health Alerts' : 'Shift Health Status'}
           </h3>
-          {onNavigateToHealth && (
-            <button
-              type="button"
-              onClick={() => onNavigateToHealth()}
-              className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white font-medium cursor-pointer"
-            >
-              Health &amp; Vet &rarr;
-            </button>
-          )}
         </div>
 
         {/* 4 Quadrants strictly structured like Quick Summary */}

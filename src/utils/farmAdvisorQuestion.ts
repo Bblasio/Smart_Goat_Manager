@@ -1,7 +1,8 @@
-import { AppView, GoatRecord, HealthRecord, WorkerRecord } from '../types';
+import { AppView, BreedingRecord, GoatRecord, HealthRecord, WorkerRecord } from '../types';
 import {
   addDaysIso,
   AdvisorTaskDraft,
+  buildFarmAdvisorReport,
   diffDays,
   FarmAdvisorDataset,
   getActiveUpcomingAndOverdueKiddings,
@@ -71,6 +72,9 @@ export interface AnimalSelfSearchDossier {
   vaccinationCount: number;
   latestHealth?: string;
   breedingCount: number;
+  offspringCount: number;
+  offspringSummary?: string;
+  matingHistorySummary?: string;
   activePregnancy?: string;
   milkTotalLiters: number;
   milkRecentAvgLiters?: number;
@@ -257,7 +261,68 @@ function findMentionedGoatTag(
       g => stripDashes(normalizeTag(g.tag_number)) === stripDashes(candidate)
     );
     if (matched) return { tag: normalizeTag(matched.tag_number), goat: matched };
+    const matchedKid = data.kidGrowthRecords.find(
+      k => stripDashes(normalizeTag(k.kid_tag)) === stripDashes(candidate)
+    );
+    if (matchedKid) return { tag: normalizeTag(matchedKid.kid_tag), isNurseryKid: true };
     return { tag: candidate };
+  }
+
+  // 5. Numeric or short tag references like "goat number 77", "goat 77", "doe no. 77", "breeding records for 77", or standalone "77"
+  const isThresholdQuery =
+    /\b(weight|weigh|weighs|weighing|kg|kgs|kilo|kilos|kilogram|kilograms|above|over|under|below|at\s+least|minimum|min|maximum|max|more\s+than|less\s+than|greater\s+than|older|younger|age|aged|years?|yrs?|months?|mos?|weeks?|wks?|liters?|litres?)\b/i.test(
+      query
+    ) && !/\b(?:goat|doe|buck|kid|animal|tag)\s+(?:number|no\.?|#)\s*\d+/i.test(query);
+
+  if (!isThresholdQuery) {
+    const explicitNumMatch =
+      query.match(/\b(?:goat|doe|buck|kid|animal|tag)(?:\s+(?:number|no\.?|#))?\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
+      query.match(/\b(?:number|no\.?)\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
+      query.match(/\b(?:for|of|about|check|search|find)\s+#?(\d{1,5})\b/i) ||
+      query.trim().match(/^#?(\d{1,5})$/);
+
+    if (explicitNumMatch) {
+      const rawCandidate = explicitNumMatch[1];
+      const isYear = /^20\d{2}$/.test(rawCandidate);
+      // Skip numbers that are part of date windows like "last 7 days" or "next 14 days"
+      const isDayWindow = new RegExp(`\\b(?:last|past|next)\\s+${rawCandidate}\\s*days?\\b`, 'i').test(query);
+      if (!isYear && !isDayWindow) {
+        const cleanCand = stripDashes(normalizeTag(rawCandidate));
+        const candDigits = cleanCand.replace(/^[A-Z]+/, '');
+        const candNoZero = candDigits.replace(/^0+/, '') || candDigits;
+
+        const matchingGoats = data.goats.filter(g => {
+          const t = normalizeTag(g.tag_number);
+          if (!t) return false;
+          const comp = stripDashes(t);
+          const digits = comp.replace(/^[A-Z]+/, '');
+          const noZero = digits.replace(/^0+/, '') || digits;
+          return comp === cleanCand || (candNoZero.length >= 1 && (digits === candDigits || noZero === candNoZero));
+        });
+
+        if (matchingGoats.length === 1) {
+          return { tag: normalizeTag(matchingGoats[0].tag_number), goat: matchingGoats[0] };
+        }
+
+        const matchingKids = data.kidGrowthRecords.filter(k => {
+          const t = normalizeTag(k.kid_tag);
+          if (!t) return false;
+          const comp = stripDashes(t);
+          const digits = comp.replace(/^[A-Z]+/, '');
+          const noZero = digits.replace(/^0+/, '') || digits;
+          return comp === cleanCand || (candNoZero.length >= 1 && (digits === candDigits || noZero === candNoZero));
+        });
+
+        if (matchingGoats.length === 0 && matchingKids.length === 1) {
+          return { tag: normalizeTag(matchingKids[0].kid_tag), isNurseryKid: true };
+        }
+
+        // Fallback: check if the tag appears in breeding/health/milk/sales/mortality records or was explicitly named as "goat number X"
+        if (matchingGoats.length === 0 && matchingKids.length === 0) {
+          return { tag: normalizeTag(rawCandidate) };
+        }
+      }
+    }
   }
 
   return null;
@@ -742,6 +807,281 @@ function findMatchingStockItems(query: string, allItems: UnifiedStockItem[]): Un
   return scored.sort((a, b) => b.score - a.score).map(s => s.item);
 }
 
+interface AnimalMatingEntry {
+  raw: BreedingRecord;
+  isDam: boolean;
+  damTag: string;
+  sireTag: string;
+  partnerRole: 'Sire' | 'Dam';
+  partnerTag: string;
+  matingDate: string; // YYYY-MM-DD or 'Unknown'
+  expectedBirth: string; // YYYY-MM-DD or 'Unknown'
+  actualBirth?: string;
+  statusLabel: string;
+  kidsCount: number;
+  kidTags: string[];
+  notes?: string;
+}
+
+interface AnimalOffspringEntry {
+  id: string;
+  kidTag: string;
+  gender: string;
+  dob: string; // YYYY-MM-DD or 'Unknown'
+  weight?: string;
+  status: string;
+  damTag: string;
+  sireTag: string;
+  source: 'Kids Nursery' | 'Herd Registry' | 'Breeding Record';
+}
+
+interface AnimalBreedingAndOffspringSummary {
+  matings: AnimalMatingEntry[];
+  offspring: AnimalOffspringEntry[];
+  totalKidsCount: number;
+  activePregnancy?: AnimalMatingEntry;
+  offspringSummary?: string;
+  matingHistorySummary?: string;
+}
+
+function cleanIsoOrUnknown(dateVal?: string | null): string {
+  if (!dateVal) return 'Unknown';
+  const trimmed = String(dateVal).trim();
+  if (!trimmed || trimmed === '—' || trimmed === '-' || trimmed.toLowerCase() === 'unknown' || trimmed.toLowerCase() === 'n/a') {
+    return 'Unknown';
+  }
+  return trimmed.slice(0, 10);
+}
+
+/**
+ * Mirrors AnimalRecordDetailModal's exact breeding & offspring resolution (1-to-1)
+ * across breeding records, kidGrowthRecords, main herd goats, registered_kids, and kid_tags.
+ * Any missing date or sire/dam tag is explicitly labeled "Unknown" — never fabricated.
+ */
+function collectAnimalBreedingAndOffspring(
+  cleanTag: string,
+  goat: GoatRecord | undefined,
+  data: FarmAdvisorDataset,
+  win: ParsedDateWindow
+): AnimalBreedingAndOffspringSummary {
+  const compact = cleanTag.replace(/[-\s_]/g, '');
+  const goatId = goat?.id;
+
+  const matchesAnimal = (candidate?: string | null): boolean => {
+    if (!candidate) return false;
+    if (goatId && candidate === goatId) return true;
+    const c = normalizeTag(candidate);
+    if (!c) return false;
+    return c === cleanTag || c.replace(/[-\s_]/g, '') === compact;
+  };
+
+  // 1. All mating / breeding records for this animal (as Dam or Sire)
+  const rawBreeding = (data.breeding || [])
+    .filter(b => {
+      if (!(matchesAnimal(b.female_id) || matchesAnimal(b.male_id))) return false;
+      if (!win.start && !win.end) return true;
+      return inWindow(b.mating_date || b.actual_birth_date || b.expected_birth, win);
+    })
+    .sort((a, b) => {
+      const da = a.mating_date || a.actual_birth_date || a.expected_birth || '';
+      const db = b.mating_date || b.actual_birth_date || b.expected_birth || '';
+      return db.localeCompare(da);
+    });
+
+  const resolveDisplayTag = (raw?: string | null): string => {
+    if (!raw || !String(raw).trim()) return 'Unknown';
+    if (goatId && raw === goatId) return cleanTag;
+    const matchedGoat = (data.goats || []).find(g => g.id === raw);
+    if (matchedGoat?.tag_number) return normalizeTag(matchedGoat.tag_number) || 'Unknown';
+    return normalizeTag(raw) || 'Unknown';
+  };
+
+  const matings: AnimalMatingEntry[] = rawBreeding.map(b => {
+    const isDam = matchesAnimal(b.female_id);
+    const damTag = resolveDisplayTag(b.female_id);
+    const sireTag = resolveDisplayTag(b.male_id);
+    const partnerRole: 'Sire' | 'Dam' = isDam ? 'Sire' : 'Dam';
+    const partnerTag = isDam ? sireTag : damTag;
+    const matingDate = cleanIsoOrUnknown(b.mating_date);
+    const expectedBirth = cleanIsoOrUnknown(b.expected_birth);
+    const actualBirthVal = cleanIsoOrUnknown(b.actual_birth_date);
+    const actualBirth = actualBirthVal !== 'Unknown' ? actualBirthVal : undefined;
+
+    let statusLabel = 'Active';
+    if (b.status === 'Delivered' || actualBirth) statusLabel = 'Delivered';
+    else if (b.status === 'Failed' || b.conception_status === 'Failed') statusLabel = 'Failed';
+    else if (b.conception_status) statusLabel = b.conception_status;
+    else if (b.status) statusLabel = b.status;
+
+    const kidTagSet = new Set<string>();
+    if (Array.isArray(b.registered_kids)) {
+      b.registered_kids.forEach((rk: any) => {
+        const rawT = typeof rk === 'string' ? rk : rk?.tag || rk?.kid_tag;
+        const normT = normalizeTag(rawT);
+        if (normT) kidTagSet.add(normT);
+      });
+    }
+    if (Array.isArray(b.kid_tags)) {
+      b.kid_tags.forEach(kt => {
+        const normT = normalizeTag(kt);
+        if (normT) kidTagSet.add(normT);
+      });
+    }
+    const kidTags = Array.from(kidTagSet);
+    const kidsCount = Math.max(kidTags.length, Number(b.kids_born) || 0);
+
+    return {
+      raw: b,
+      isDam,
+      damTag,
+      sireTag,
+      partnerRole,
+      partnerTag,
+      matingDate,
+      expectedBirth,
+      actualBirth,
+      statusLabel,
+      kidsCount,
+      kidTags,
+      notes: b.notes,
+    };
+  });
+
+  // 2. All kids / offspring linked to this animal across Nursery, Main Herd, and Breeding Records
+  const seenKidCompact = new Set<string>();
+  const offspring: AnimalOffspringEntry[] = [];
+
+  const addOffspring = (entry: AnimalOffspringEntry) => {
+    const key = normalizeTag(entry.kidTag).replace(/[-\s_]/g, '');
+    if (!key || seenKidCompact.has(key)) return;
+    seenKidCompact.add(key);
+    offspring.push({ ...entry, kidTag: normalizeTag(entry.kidTag) });
+  };
+
+  // Source A: Kid Nursery (kidGrowthRecords)
+  (data.kidGrowthRecords || []).forEach(k => {
+    if (matchesAnimal(k.dam_tag) || matchesAnimal(k.sire_tag)) {
+      const wt = k.weaning_weight_kg || k.thirty_day_weight_kg || k.birth_weight_kg;
+      addOffspring({
+        id: `offspring-kid-${k.id}`,
+        kidTag: k.kid_tag,
+        gender: k.gender || 'Unknown',
+        dob: cleanIsoOrUnknown(k.dob),
+        weight: wt ? `${wt} kg` : undefined,
+        status: k.status || 'Nursery',
+        damTag: normalizeTag(k.dam_tag) || 'Unknown',
+        sireTag: normalizeTag(k.sire_tag) || 'Unknown',
+        source: 'Kids Nursery',
+      });
+    }
+  });
+
+  // Source B: Main Herd (goats)
+  (data.goats || []).forEach(g => {
+    if ((goatId && g.id === goatId) || matchesAnimal(g.tag_number)) return;
+    if (matchesAnimal(g.dam_tag) || matchesAnimal(g.sire_tag)) {
+      addOffspring({
+        id: `offspring-goat-${g.id}`,
+        kidTag: g.tag_number,
+        gender: g.gender || 'Unknown',
+        dob: cleanIsoOrUnknown(g.dob),
+        weight: g.weight_kg ? `${g.weight_kg} kg` : undefined,
+        status: g.status || 'Active',
+        damTag: normalizeTag(g.dam_tag) || 'Unknown',
+        sireTag: normalizeTag(g.sire_tag) || 'Unknown',
+        source: 'Herd Registry',
+      });
+    }
+  });
+
+  // Source C: Breeding record registered_kids and kid_tags
+  let unlinkedKidsCount = 0;
+  matings.forEach(m => {
+    const b = m.raw;
+    let linkedForThisMating = 0;
+    if (Array.isArray(b.registered_kids)) {
+      b.registered_kids.forEach((rk: any, idx: number) => {
+        const rawTag = typeof rk === 'string' ? rk : rk?.tag || rk?.kid_tag;
+        const normTag = normalizeTag(rawTag);
+        if (normTag) {
+          linkedForThisMating += 1;
+          const wtVal = typeof rk === 'object' ? (rk.birthWeight || rk.weight) : undefined;
+          addOffspring({
+            id: typeof rk === 'object' && rk.id ? `offspring-reg-${rk.id}` : `offspring-reg-${b.id}-${idx}`,
+            kidTag: normTag,
+            gender: typeof rk === 'object' && rk.gender ? rk.gender : 'Unknown',
+            dob: m.actualBirth || (m.expectedBirth !== 'Unknown' ? m.expectedBirth : 'Unknown'),
+            weight: wtVal ? `${wtVal} kg` : undefined,
+            status: 'Delivered',
+            damTag: m.damTag,
+            sireTag: m.sireTag,
+            source: 'Breeding Record',
+          });
+        }
+      });
+    }
+    if (Array.isArray(b.kid_tags)) {
+      b.kid_tags.forEach((kt, idx) => {
+        const normTag = normalizeTag(kt);
+        if (normTag) {
+          linkedForThisMating += 1;
+          addOffspring({
+            id: `offspring-tag-${b.id}-${idx}`,
+            kidTag: normTag,
+            gender: 'Unknown',
+            dob: m.actualBirth || (m.expectedBirth !== 'Unknown' ? m.expectedBirth : 'Unknown'),
+            status: 'Delivered',
+            damTag: m.damTag,
+            sireTag: m.sireTag,
+            source: 'Breeding Record',
+          });
+        }
+      });
+    }
+    if (linkedForThisMating === 0 && Number(b.kids_born) > 0) {
+      unlinkedKidsCount += Number(b.kids_born) || 0;
+    }
+  });
+
+  offspring.sort((a, b) => {
+    const da = a.dob === 'Unknown' ? '' : a.dob;
+    const db = b.dob === 'Unknown' ? '' : b.dob;
+    return db.localeCompare(da);
+  });
+
+  const totalKidsCount = Math.max(offspring.length, offspring.length + (offspring.length === 0 ? unlinkedKidsCount : 0));
+  const activePregnancy = matings.find(
+    m => m.isDam && m.statusLabel !== 'Delivered' && m.statusLabel !== 'Failed'
+  );
+
+  const offspringSummary =
+    totalKidsCount > 0
+      ? offspring.length > 0
+        ? `${pluralize(totalKidsCount, 'kid')} (${offspring.slice(0, 6).map(k => `#${k.kidTag}`).join(', ')}${offspring.length > 6 ? ` +${offspring.length - 6} more` : ''})`
+        : pluralize(totalKidsCount, 'kid')
+      : undefined;
+
+  const matingHistorySummary =
+    matings.length > 0
+      ? matings
+          .slice(0, 4)
+          .map(
+            m =>
+              `${m.partnerRole} ${m.partnerTag === 'Unknown' ? 'Unknown' : `#${m.partnerTag}`} (Mated: ${m.matingDate}, ${m.statusLabel})`
+          )
+          .join('; ') + (matings.length > 4 ? `; +${matings.length - 4} more` : '')
+      : undefined;
+
+  return {
+    matings,
+    offspring,
+    totalKidsCount,
+    activePregnancy,
+    offspringSummary,
+    matingHistorySummary,
+  };
+}
+
 function buildAnimalSelfSearch(
   query: string,
   tag: string,
@@ -760,29 +1100,33 @@ function buildAnimalSelfSearch(
 
   const goat = data.goats.find(g => matchesTag(g.tag_number) || g.id === tag);
   const kid = data.kidGrowthRecords.find(k => matchesTag(k.kid_tag));
+  const matchesAnimalOrId = (candidate?: string | null) =>
+    matchesTag(candidate) || Boolean(goat?.id && candidate === goat.id);
 
   const healthEntries = data.health
-    .filter(h => matchesTag(h.goat_id) && inWindow(h.checkup_date || h.date, win))
+    .filter(h => matchesAnimalOrId(h.goat_id) && inWindow(h.checkup_date || h.date, win))
     .sort((a, b) => (b.checkup_date || b.date || '').localeCompare(a.checkup_date || a.date || ''));
-  const breedingEntries = data.breeding
-    .filter(b => (matchesTag(b.female_id) || matchesTag(b.male_id)) && inWindow(b.mating_date || b.expected_birth, win))
-    .sort((a, b) => (b.mating_date || '').localeCompare(a.mating_date || ''));
+
+  const breedingInfo = collectAnimalBreedingAndOffspring(cleanTag, goat, data, win);
+  const breedingEntries = breedingInfo.matings;
+  const offspringEntries = breedingInfo.offspring;
+
   const milkEntries = data.milk
-    .filter(m => matchesTag(m.goat_id) && inWindow(m.date, win))
+    .filter(m => matchesAnimalOrId(m.goat_id) && inWindow(m.date, win))
     .sort((a, b) => b.date.localeCompare(a.date));
   const quarantineEntries = data.quarantineRecords
-    .filter(q => matchesTag(q.goat_id) && inWindow(q.start_date, win))
+    .filter(q => matchesAnimalOrId(q.goat_id) && inWindow(q.start_date, win))
     .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
   const saleEntries = data.sales
-    .filter(s => matchesTag(s.goat_id) && inWindow(s.sale_date, win))
+    .filter(s => matchesAnimalOrId(s.goat_id) && inWindow(s.sale_date, win))
     .sort((a, b) => (b.sale_date || '').localeCompare(a.sale_date || ''));
   const mortEntries = data.mortalities
-    .filter(m => matchesTag(m.goat_id) && inWindow(m.death_date, win))
+    .filter(m => matchesAnimalOrId(m.goat_id) && inWindow(m.death_date, win))
     .sort((a, b) => (b.death_date || '').localeCompare(a.death_date || ''));
   const taskEntries = data.farmTasks
     .filter(
       t =>
-        (matchesTag(t.goat_id || t.tag) ||
+        (matchesAnimalOrId(t.goat_id || t.tag) ||
           (t.title || '').toUpperCase().includes(cleanTag) ||
           (t.description || '').toUpperCase().includes(cleanTag)) &&
         inWindow(t.due_date, win)
@@ -791,7 +1135,7 @@ function buildAnimalSelfSearch(
   const vacEntries = data.vaccinationEvents
     .filter(
       v =>
-        (v.goat_ids || []).some(id => matchesTag(id) || (goat && id === goat.id)) &&
+        (v.goat_ids || []).some(id => matchesAnimalOrId(id)) &&
         inWindow(v.date, win)
     )
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -801,13 +1145,37 @@ function buildAnimalSelfSearch(
   const openHealth = healthEntries.filter(
     h => h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation'
   );
-  const activePreg = breedingEntries.find(
-    b => matchesTag(b.female_id) && b.status !== 'Delivered' && b.status !== 'Failed' && b.conception_status !== 'Failed'
-  );
+  const activePreg = breedingInfo.activePregnancy;
   const activeQuar = quarantineEntries.find(q => q.status === 'Active');
 
   const milkDisplayed = milkEntries.slice(0, 20);
-  const timeline: QuestionRecordRow[] = [
+  const breedingTimelineRows: QuestionRecordRow[] = breedingEntries.map(m => ({
+    id: `b-${m.raw.id}`,
+    primary: `Mating: Dam ${m.damTag === 'Unknown' ? 'Unknown' : `#${m.damTag}`} × Sire ${m.sireTag === 'Unknown' ? 'Unknown' : `#${m.sireTag}`}`,
+    secondary: `Mating date: ${m.matingDate} • Expected: ${m.expectedBirth}${
+      m.actualBirth ? ` • Delivered: ${m.actualBirth}` : ''
+    }${
+      m.kidsCount > 0
+        ? ` • ${pluralize(m.kidsCount, 'kid')}${m.kidTags.length > 0 ? ` (${m.kidTags.map(t => `#${t}`).join(', ')})` : ''}`
+        : ''
+    }`,
+    date: m.matingDate,
+    status: m.statusLabel,
+    goatTag: cleanTag,
+    route: { tab: 'breeding_estimator' as AppView, subTab: 'pregnancy_kidding' },
+  }));
+
+  const offspringTimelineRows: QuestionRecordRow[] = offspringEntries.map(k => ({
+    id: k.id,
+    primary: `Kid: #${k.kidTag}${k.gender !== 'Unknown' ? ` (${k.gender})` : ''}`,
+    secondary: `DOB: ${k.dob} • Sire: ${k.sireTag === 'Unknown' ? 'Unknown' : `#${k.sireTag}`} • Dam: ${k.damTag === 'Unknown' ? 'Unknown' : `#${k.damTag}`}${k.weight ? ` • ${k.weight}` : ''}`,
+    date: k.dob,
+    status: k.status,
+    goatTag: k.kidTag,
+    route: { tab: 'records' as AppView, subTab: k.source === 'Kids Nursery' ? 'kids' : 'goats' },
+  }));
+
+  const otherTimelineRows: QuestionRecordRow[] = [
     ...healthEntries.map(h => ({
       id: `h-${h.id}`,
       primary: `Health: ${h.condition || h.diagnosis || 'Checkup'}`,
@@ -826,15 +1194,6 @@ function buildAnimalSelfSearch(
       goatTag: cleanTag,
       route: { tab: 'health_vet' as AppView, subTab: 'vaccinations' },
     })),
-    ...breedingEntries.map(b => ({
-      id: `b-${b.id}`,
-      primary: `Breeding: Dam ${normalizeTag(b.female_id)} × Sire ${normalizeTag(b.male_id)}`,
-      secondary: `Expected: ${b.expected_birth || '—'}${b.kids_born ? ` • ${pluralize(b.kids_born, 'kid')} born` : ''}`,
-      date: (b.actual_birth_date || b.mating_date || '').slice(0, 10),
-      status: b.status === 'Delivered' ? 'Delivered' : b.conception_status || b.status || 'Active',
-      goatTag: cleanTag,
-      route: { tab: 'breeding_estimator' as AppView, subTab: 'pregnancy_kidding' },
-    })),
     ...milkDisplayed.map(m => ({
       id: `m-${m.id}`,
       primary: `Milk: ${m.total_liters} L`,
@@ -846,7 +1205,7 @@ function buildAnimalSelfSearch(
     ...quarantineEntries.map(q => ({
       id: `q-${q.id}`,
       primary: `Quarantine: ${q.reason}`,
-      secondary: `${q.pen_location} • Expected end: ${q.expected_end_date || '—'}`,
+      secondary: `${q.pen_location} • Expected end: ${q.expected_end_date || 'Unknown'}`,
       date: q.start_date,
       status: q.status,
       goatTag: cleanTag,
@@ -880,12 +1239,24 @@ function buildAnimalSelfSearch(
       goatTag: cleanTag,
       route: { tab: 'tasks' as AppView },
     })),
-  ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  ].sort((a, b) => {
+    const da = !a.date || a.date === 'Unknown' ? '' : a.date;
+    const db = !b.date || b.date === 'Unknown' ? '' : b.date;
+    return db.localeCompare(da);
+  });
+
+  // Put Kids & Mating History prominently at the top of the timeline so they are never hidden behind older logs
+  const timeline: QuestionRecordRow[] = [
+    ...offspringTimelineRows,
+    ...breedingTimelineRows,
+    ...otherTimelineRows,
+  ];
 
   const totalAnimalRecords =
     healthEntries.length +
     vacEntries.length +
     breedingEntries.length +
+    breedingInfo.totalKidsCount +
     milkEntries.length +
     quarantineEntries.length +
     saleEntries.length +
@@ -893,6 +1264,12 @@ function buildAnimalSelfSearch(
     taskEntries.length;
 
   const categoryBreakdown: string[] = [];
+  if (breedingInfo.totalKidsCount > 0) {
+    categoryBreakdown.push(pluralize(breedingInfo.totalKidsCount, 'kid'));
+  }
+  if (breedingEntries.length > 0) {
+    categoryBreakdown.push(pluralize(breedingEntries.length, 'mating record'));
+  }
   if (healthEntries.length > 0) {
     categoryBreakdown.push(
       `${pluralize(healthEntries.length, 'health entry', 'health entries')}${
@@ -902,9 +1279,6 @@ function buildAnimalSelfSearch(
   }
   if (vacEntries.length > 0) {
     categoryBreakdown.push(pluralize(vacEntries.length, 'vaccination'));
-  }
-  if (breedingEntries.length > 0) {
-    categoryBreakdown.push(pluralize(breedingEntries.length, 'breeding record'));
   }
   if (milkEntries.length > 0) {
     categoryBreakdown.push(pluralize(milkEntries.length, 'milk log'));
@@ -967,8 +1341,11 @@ function buildAnimalSelfSearch(
           ? `${healthEntries[0].condition} (${(healthEntries[0].checkup_date || healthEntries[0].date || '').slice(0, 10)})`
           : undefined,
         breedingCount: breedingEntries.length,
+        offspringCount: breedingInfo.totalKidsCount,
+        offspringSummary: breedingInfo.offspringSummary,
+        matingHistorySummary: breedingInfo.matingHistorySummary,
         activePregnancy: activePreg
-          ? `${activePreg.conception_status || 'Mated'} • Due ${activePreg.expected_birth}`
+          ? `${activePreg.statusLabel} • Sire ${activePreg.sireTag === 'Unknown' ? 'Unknown' : `#${activePreg.sireTag}`} • Mated: ${activePreg.matingDate} • Due: ${activePreg.expectedBirth}`
           : undefined,
         milkTotalLiters: Number(totalMilk.toFixed(2)),
         milkRecentAvgLiters: recentMilkAvg != null ? Number(recentMilkAvg.toFixed(2)) : undefined,
@@ -982,7 +1359,7 @@ function buildAnimalSelfSearch(
   const statusLabel = goat?.status || kid?.status || 'Active';
   const breedLabel = goat?.breed || kid?.breed || 'Goat';
   const genderLabel = goat?.gender || kid?.gender || 'Unknown';
-  const label = `${cleanTag}${goat?.name ? ` (${goat.name})` : ''}`;
+  const label = `#${cleanTag}${goat?.name ? ` (${goat.name})` : ''}`;
 
   const animalBriefing: string[] = [];
   if (foundProfile) {
@@ -994,19 +1371,17 @@ function buildAnimalSelfSearch(
     );
     if (goat?.dam_tag || goat?.sire_tag || kid?.dam_tag || kid?.sire_tag) {
       animalBriefing.push(
-        `Pedigree on file: Dam ${goat?.dam_tag || kid?.dam_tag || 'not recorded'}, Sire ${goat?.sire_tag || kid?.sire_tag || 'not recorded'}.`
+        `Pedigree on file: Dam ${goat?.dam_tag || kid?.dam_tag || 'Unknown'}, Sire ${goat?.sire_tag || kid?.sire_tag || 'Unknown'}.`
       );
     }
-    if (totalAnimalRecords > 0) {
-      animalBriefing.push(
-        `Records on file: ${pluralize(totalAnimalRecords, 'total record')} — ${breakdownText}.${
-          timeline.length < totalAnimalRecords
-            ? ` Showing the ${timeline.length} most recent entries below.`
-            : ''
-        }`
-      );
-    } else {
-      animalBriefing.push(`No health, vaccination, breeding, milk, quarantine, or task records are logged for ${cleanTag} yet.`);
+    if (breedingInfo.totalKidsCount > 0 || breedingEntries.length > 0) {
+      const kidsPart = breedingInfo.offspringSummary
+        ? `Offspring: ${breedingInfo.offspringSummary}.`
+        : 'Offspring: 0 kids recorded.';
+      const matingPart = breedingInfo.matingHistorySummary
+        ? `Mating history (${pluralize(breedingEntries.length, 'record')}): ${breedingInfo.matingHistorySummary}.`
+        : 'Mating history: none recorded.';
+      animalBriefing.push(`Breeding records — ${kidsPart} ${matingPart}`);
     }
     if (activeQuar) {
       animalBriefing.push(
@@ -1027,13 +1402,6 @@ function buildAnimalSelfSearch(
       animalBriefing.push(
         `Vaccinations (${pluralize(vacEntries.length, 'record')}): ${vacSummary}${vacEntries.length > 4 ? ` and ${vacEntries.length - 4} more` : ''}.`
       );
-    }
-    if (activePreg) {
-      animalBriefing.push(
-        `Active breeding record: mated ${activePreg.mating_date} with Sire ${normalizeTag(activePreg.male_id) || '—'} (${activePreg.conception_status || activePreg.status || 'Active'}), expected kidding date ${activePreg.expected_birth || 'not set'}.`
-      );
-    } else if (breedingEntries.length > 0) {
-      animalBriefing.push(`Breeding history: ${pluralize(breedingEntries.length, 'record')} logged on file.`);
     }
     if (milkEntries.length > 0) {
       animalBriefing.push(
@@ -1056,29 +1424,51 @@ function buildAnimalSelfSearch(
     }
   } else if (totalAnimalRecords > 0) {
     animalBriefing.push(
-      `${cleanTag} is not currently listed in the active herd or nursery, but appears in ${pluralize(totalAnimalRecords, 'historical record')} (${breakdownText}).`
+      `#${cleanTag} is not currently listed in the active herd or nursery, but appears in ${pluralize(totalAnimalRecords, 'historical record')} (${breakdownText}).`
     );
   } else {
     animalBriefing.push(
-      `No saved records were found under tag ${cleanTag} across the herd registry, nursery, health, vaccinations, breeding, milk, sales, quarantine, or mortality logs.`
+      `No saved records were found under tag #${cleanTag} across the herd registry, nursery, health, vaccinations, breeding, milk, sales, quarantine, or mortality logs.`
     );
   }
 
+  // Build rich, direct natural response including breeding kids & mating history when present
+  const breedingSentenceParts: string[] = [];
+  if (breedingInfo.totalKidsCount > 0) {
+    breedingSentenceParts.push(breedingInfo.offspringSummary || pluralize(breedingInfo.totalKidsCount, 'kid'));
+  }
+  if (breedingEntries.length > 0 && breedingInfo.matingHistorySummary) {
+    breedingSentenceParts.push(
+      `${pluralize(breedingEntries.length, 'mating record')}: ${breedingInfo.matingHistorySummary}`
+    );
+  }
+  const breedingSentence =
+    breedingSentenceParts.length > 0
+      ? ` Under breeding records, it has ${breedingSentenceParts.join(' and ')}.`
+      : '';
+
   const conversationalText = foundProfile
     ? totalAnimalRecords > 0
-      ? `${label} is ${indefiniteArticle(statusLabel)} ${statusLabel} ${genderLabel} ${breedLabel}${goat?.group ? ` in Group ${goat.group}` : ''} weighing ${weightText}. I found ${pluralize(totalAnimalRecords, 'record')} on file: ${breakdownText}.`
-      : `${label} is ${indefiniteArticle(statusLabel)} ${statusLabel} ${genderLabel} ${breedLabel}${goat?.group ? ` in Group ${goat.group}` : ''} weighing ${weightText}, with no health, vaccination, breeding, or activity logs recorded yet.`
+      ? `${label} is ${indefiniteArticle(statusLabel)} ${statusLabel} ${genderLabel} ${breedLabel}${goat?.group ? ` in Group ${goat.group}` : ''} weighing ${weightText}.${breedingSentence} Total records on file: ${breakdownText}.`
+      : `${label} is ${indefiniteArticle(statusLabel)} ${statusLabel} ${genderLabel} ${breedLabel}${goat?.group ? ` in Group ${goat.group}` : ''} weighing ${weightText}, with no breeding, health, vaccination, milk, or activity logs recorded yet.`
     : totalAnimalRecords > 0
-    ? `${cleanTag} is not in the active herd or nursery, but I found ${pluralize(totalAnimalRecords, 'historical record')}: ${breakdownText}.`
-    : `I couldn't find a goat matching tag ${cleanTag}. Would you like to search by another ear tag, breed, or group?`;
+    ? `#${cleanTag} is not in the active herd or nursery, but I found ${pluralize(totalAnimalRecords, 'record')} on file (${breakdownText}).${breedingSentence}`
+    : `I couldn't find a goat matching tag #${cleanTag}. Try checking the ear tag number or searching by breed.`;
 
+  const hasBreedingOrKids = breedingInfo.totalKidsCount > 0 || breedingEntries.length > 0;
   const isFemaleOrHasMilk = genderLabel === 'Female' || milkEntries.length > 0;
   const metrics: QuestionMetric[] = [
     { label: 'Status', value: goat?.status || kid?.status || 'Not Registered' },
-    { label: 'Total Records', value: String(totalAnimalRecords) },
-    { label: 'Health Logs', value: String(healthEntries.length) },
-    isFemaleOrHasMilk
+    hasBreedingOrKids
+      ? { label: 'Kids / Offspring', value: String(breedingInfo.totalKidsCount) }
+      : { label: 'Total Records', value: String(totalAnimalRecords) },
+    hasBreedingOrKids
+      ? { label: 'Mating Records', value: String(breedingEntries.length) }
+      : { label: 'Health Logs', value: String(healthEntries.length) },
+    isFemaleOrHasMilk && totalMilk > 0
       ? { label: 'Milk Total', value: `${totalMilk.toFixed(2)} L` }
+      : hasBreedingOrKids
+      ? { label: 'Health Logs', value: String(healthEntries.length) }
       : { label: 'Vaccinations', value: String(vacEntries.length) },
   ];
 
@@ -1087,24 +1477,20 @@ function buildAnimalSelfSearch(
     headline: foundProfile
       ? `Animal Report: ${label} — ${statusLabel}`
       : totalAnimalRecords > 0
-      ? `Historical Records for ${cleanTag}`
-      : `No saved records found for tag ${cleanTag}`,
+      ? `Historical Records for #${cleanTag}`
+      : `No saved records found for tag #${cleanTag}`,
     summary: foundProfile
       ? `${breedLabel} • ${genderLabel} • Weight: ${weightText} • ${pluralize(totalAnimalRecords, 'record')}`
-      : `Checked all farm modules for ${cleanTag}.`,
+      : `Checked all farm modules for #${cleanTag}.`,
     conversationalText,
     briefing: animalBriefing,
     recommendation:
       activeQuar
-        ? `${cleanTag} is under active quarantine (${activeQuar.pen_location}). Keep feed/water utensils isolated and schedule a vet clearance check before returning to the herd.`
+        ? `#${cleanTag} is under active quarantine (${activeQuar.pen_location}). Keep feed/water utensils isolated and schedule a vet clearance check before returning to the herd.`
         : openHealth.length > 0
-        ? `Follow up on active ${healthEntries[0]?.condition || 'health'} care for ${cleanTag} using the Draft Task button above, and verify medication withdrawal dates before milking or sale.`
+        ? `Follow up on active ${healthEntries[0]?.condition || 'health'} care for #${cleanTag} using the Draft Task button above, and verify medication withdrawal dates before milking or sale.`
         : activePreg
-        ? `${cleanTag} is carrying a pregnancy (expected ${activePreg.expected_birth || 'TBD'}). Ensure late-gestation nutrition and prepare a clean maternity pen ahead of delivery.`
-        : vacEntries.length === 0 && foundProfile
-        ? `${cleanTag} has no vaccination records on file yet. Confirm vaccination coverage with your Vet to keep immunity up to date.`
-        : foundProfile
-        ? `${cleanTag} currently has no active health or quarantine flags. Keep routine weight checks and scheduled vaccinations up to date.`
+        ? `#${cleanTag} has an active pregnancy (expected ${activePreg.expectedBirth}). Ensure late-gestation nutrition and prepare a clean maternity pen ahead of delivery.`
         : undefined,
     appliedFilters: {
       domain: 'Animal Record Report',
@@ -1414,7 +1800,7 @@ export function runFarmAdvisorQuestion(
   if (
     !mentionedAnimal &&
     !mentionedWorker &&
-    /\b(farm\s+insights?|show\s+insights?|give\s+me\s+insights?|farm\s+notes?|farm\s+briefing|farm\s+summary|what\s+needs\s+attention|needs\s+attention|7[\s-]?day\s+plan|seven[\s-]?day\s+plan|record\s+gaps?|reorder\s+list|milk\s+drops?|recurring\s+illness)\b/.test(
+    /\b(farm\s+insights?|show\s+insights?|open\s+insights?|7[\s-]?day\s+plan|seven[\s-]?day\s+plan|record\s+gaps?|reorder\s+list|milk\s+drops?|recurring\s+illness)\b/.test(
       qLower
     )
   ) {
@@ -1451,6 +1837,218 @@ export function runFarmAdvisorQuestion(
         tab: targetTab,
         autoOpen: true,
       },
+    };
+  }
+
+  // =========================================================================
+  // 0.2. EXECUTIVE REASONING: FARM OVERVIEW, PROFIT/CASH FLOW, HERD VALUE & ADVICE
+  // =========================================================================
+  if (
+    !mentionedAnimal &&
+    !mentionedWorker &&
+    /\b(profit|profitability|net\s+income|net\s+cash|cash\s*flow|revenue\s+vs\s+expenses?|sales\s+vs\s+expenses?|income\s+vs\s+expenses?|making\s+money|am\s+i\s+making|financial\s+summary|financial\s+performance|finances?\s+overview|how\s+are\s+(?:my\s+|the\s+)?finances|balance\s+sheet|margin)\b/.test(
+      qLower
+    )
+  ) {
+    const finWin = win.start || win.end ? win : { start: addDaysIso(todayStr, -29), end: todayStr, label: 'Last 30 days' };
+    const matchedSales = data.sales.filter(s => inWindow(s.sale_date, finWin));
+    const matchedExpenses = data.expenses.filter(e => inWindow(e.date, finWin));
+    const totalSales = matchedSales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const totalExpenses = matchedExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const net = totalSales - totalExpenses;
+
+    const expByCat = new Map<string, number>();
+    matchedExpenses.forEach(e => {
+      const c = e.category || 'Other';
+      expByCat.set(c, (expByCat.get(c) || 0) + (Number(e.amount) || 0));
+    });
+    const topExp = Array.from(expByCat.entries()).sort((a, b) => b[1] - a[1])[0];
+
+    const groupedRows: QuestionGroupRow[] = [
+      { group: 'Sales Revenue', count: matchedSales.length, total: formatCurrency(totalSales) },
+      { group: 'Operating Expenses', count: matchedExpenses.length, total: formatCurrency(totalExpenses) },
+      {
+        group: net >= 0 ? 'Net Profit' : 'Net Deficit',
+        count: matchedSales.length + matchedExpenses.length,
+        total: `${net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(net))}`,
+      },
+    ];
+
+    const netText =
+      net > 0
+        ? `a net surplus of ${formatCurrency(net)}`
+        : net < 0
+        ? `a net deficit of ${formatCurrency(Math.abs(net))}`
+        : `a break-even balance (${formatCurrency(0)})`;
+
+    const advice =
+      net < 0 && topExp
+        ? `Expenses exceeded sales by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}, led by ${topExp[0]} (${formatCurrency(topExp[1])}). Review ${topExp[0].toLowerCase()} spending and check market-ready stock to improve cash flow.`
+        : net < 0
+        ? `Operating expenses exceeded sales revenue by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}. Review upcoming costs and planned goat sales to restore positive cash flow.`
+        : undefined;
+
+    return {
+      query,
+      headline: `Financial performance (${finWin.label})`,
+      summary: `Sales ${formatCurrency(totalSales)} vs Expenses ${formatCurrency(totalExpenses)} (${netText}).`,
+      conversationalText: `For ${finWin.label.toLowerCase()}, your farm recorded ${formatCurrency(totalSales)} in sales (${pluralize(matchedSales.length, 'sale')}) against ${formatCurrency(totalExpenses)} in operating expenses (${pluralize(matchedExpenses.length, 'entry')}), resulting in ${netText}.${topExp ? ` Your largest expense category was ${topExp[0]} at ${formatCurrency(topExp[1])}.` : ''}`,
+      recommendation: advice,
+      appliedFilters: {
+        domain: 'Finances & Cash Flow',
+        dateRangeLabel: finWin.label,
+        filters: ['Sales Revenue vs Operating Expenses'],
+        matchedCount: matchedSales.length + matchedExpenses.length,
+      },
+      metrics: [
+        { label: 'Sales Revenue', value: formatCurrency(totalSales) },
+        { label: 'Expenses', value: formatCurrency(totalExpenses) },
+        { label: net >= 0 ? 'Net Surplus' : 'Net Deficit', value: `${net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(net))}` },
+      ],
+      groupedRows,
+      records: [],
+      route: { tab: 'reports', subTab: 'expenses' },
+    };
+  }
+
+  if (
+    !mentionedAnimal &&
+    !mentionedWorker &&
+    /\b(herd\s+value|livestock\s+value|goat\s+value|how\s+much\s+(?:is|are)\s+(?:my|the)\s+(?:herd|goats?|animals?|livestock)\s+worth|total\s+(?:herd|livestock|animal)\s+value|valuation)\b/.test(
+      qLower
+    )
+  ) {
+    const soldOrDeadSet = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
+    const living = data.goats.filter(
+      g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadSet)
+    );
+    const priced = living.filter(g => Number(g.purchase_price) > 0);
+    const totalVal = priced.reduce((s, g) => s + (Number(g.purchase_price) || 0), 0);
+    const avgVal = priced.length > 0 ? totalVal / priced.length : 0;
+
+    const byBreed = new Map<string, { count: number; val: number }>();
+    living.forEach(g => {
+      const b = g.breed || 'Unknown';
+      const cur = byBreed.get(b) || { count: 0, val: 0 };
+      cur.count += 1;
+      cur.val += Number(g.purchase_price) || 0;
+      byBreed.set(b, cur);
+    });
+
+    const groupedRows: QuestionGroupRow[] = Array.from(byBreed.entries())
+      .sort((a, b) => b[1].val - a[1].val || b[1].count - a[1].count)
+      .map(([breed, info]) => ({
+        group: breed,
+        count: info.count,
+        total: formatCurrency(info.val),
+        average: info.count > 0 && info.val > 0 ? formatCurrency(Math.round(info.val / info.count)) : '—',
+      }));
+
+    return {
+      query,
+      headline: `Recorded herd value: ${formatCurrency(totalVal)}`,
+      summary: `${priced.length} of ${living.length} living animals have recorded purchase values.`,
+      conversationalText:
+        priced.length > 0
+          ? `Your living herd of ${pluralize(living.length, 'animal')} has a total recorded purchase value of ${formatCurrency(totalVal)} across ${priced.length} priced ${priced.length === 1 ? 'animal' : 'animals'} (averaging ${formatCurrency(Math.round(avgVal))} each)${priced.length < living.length ? `. ${pluralize(living.length - priced.length, 'animal')} do not have a purchase price recorded yet.` : '.'}`
+          : `None of your ${pluralize(living.length, 'living animal')} currently have a purchase price recorded.`,
+      appliedFilters: {
+        domain: 'Herd Valuation',
+        dateRangeLabel: 'Current living herd',
+        filters: ['Living herd purchase valuation'],
+        matchedCount: living.length,
+      },
+      metrics: [
+        { label: 'Recorded Value', value: formatCurrency(totalVal) },
+        { label: 'Priced Animals', value: `${priced.length}/${living.length}` },
+        { label: 'Avg per Animal', value: avgVal > 0 ? formatCurrency(Math.round(avgVal)) : '—' },
+      ],
+      groupedRows,
+      records: [],
+      route: { tab: 'records', subTab: 'goats' },
+    };
+  }
+
+  if (
+    !mentionedAnimal &&
+    !mentionedWorker &&
+    /\b(how\s+is\s+(?:my|the)\s+farm|how(?:'s|\s+is)\s+everything|farm\s+status|farm\s+overview|farm\s+summary|farm\s+briefing|farm\s+health|what\s+needs\s+(?:my\s+)?attention|needs\s+attention|any\s+urgent|urgent\s+issues?|what\s+should\s+i\s+(?:do|focus|check)|give\s+me\s+(?:an?\s+)?(?:advice|overview|update|summary)|any\s+advice|what\s+do\s+you\s+recommend|how\s+can\s+i\s+improve|priority|priorities)\b/.test(
+      qLower
+    )
+  ) {
+    const report = buildFarmAdvisorReport(data, 30, 5);
+    const soldOrDeadSet = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
+    const living = data.goats.filter(
+      g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadSet)
+    );
+    const activeQuarantine = getActiveQuarantineEntries(data.goats, data.quarantineRecords, data.sales, todayStr);
+    const tasksSnap = buildDailyTasksSnapshot(data, todayStr);
+    const openTodayCount = tasksSnap.todayAllTasks.filter(t => !t.is_completed).length;
+    const overdueCount = tasksSnap.allDailyBoardTasks.filter(
+      t => !t.is_completed && Boolean(t.due_date) && t.due_date < todayStr && !isAutoDailyChoreId(t.id)
+    ).length;
+    const urgentFindings = report.needsAttention.filter(f => f.severity === 'critical' || f.severity === 'warning');
+    const lowStockCount = report.reorderDraft.length;
+    const upcomingKiddings = getActiveUpcomingAndOverdueKiddings(
+      data.breeding,
+      data.goats,
+      data.farmTasks,
+      data.activities,
+      data.dailyReports,
+      todayStr,
+      14
+    );
+
+    const statusLine =
+      urgentFindings.length === 0
+        ? `Your farm is in solid shape today. You have ${pluralize(living.length, 'living goat')}${data.kidGrowthRecords.length > 0 ? ` and ${pluralize(data.kidGrowthRecords.length, 'kid')} in the nursery` : ''}, ${pluralize(activeQuarantine.length, 'animal')} on quarantine, and ${pluralize(openTodayCount, 'open task')} for today with no critical alerts.`
+        : `You have ${pluralize(living.length, 'living goat')}${data.kidGrowthRecords.length > 0 ? ` and ${pluralize(data.kidGrowthRecords.length, 'kid')} in the nursery` : ''}, with ${pluralize(urgentFindings.length, 'item')} that ${urgentFindings.length === 1 ? 'needs' : 'need'} attention right now: ${urgentFindings.slice(0, 3).map(f => f.title).join('; ')}.`;
+
+    const topFindingTitlesLower = urgentFindings.slice(0, 2).map(f => f.title.toLowerCase()).join(' ');
+    const adviceLines: string[] = [];
+    if (urgentFindings.length > 0) {
+      adviceLines.push(`Prioritize ${urgentFindings[0].title.toLowerCase()}${urgentFindings[1] ? ` and ${urgentFindings[1].title.toLowerCase()}` : ''}.`);
+    }
+    if (overdueCount > 0 && !topFindingTitlesLower.includes('overdue')) {
+      adviceLines.push(`Follow up on ${pluralize(overdueCount, 'overdue daily task')} with your team.`);
+    }
+    if (lowStockCount > 0 && !topFindingTitlesLower.includes('stock')) {
+      adviceLines.push(`Review ${pluralize(lowStockCount, 'low or empty stock item')} before they run out.`);
+    }
+    if (upcomingKiddings.filter(k => k.daysUntilDue <= 7).length > 0 && !topFindingTitlesLower.includes('kidding')) {
+      const due7 = upcomingKiddings.filter(k => k.daysUntilDue <= 7).length;
+      adviceLines.push(`Prepare kidding pens for ${pluralize(due7, 'doe')} due within 7 days.`);
+    }
+
+    return {
+      query,
+      headline: urgentFindings.length > 0 ? `${pluralize(urgentFindings.length, 'priority item')} on the farm` : 'Farm is running smoothly',
+      summary: `${living.length} living goats · ${openTodayCount} open tasks today · ${urgentFindings.length} alerts.`,
+      conversationalText: statusLine,
+      recommendation:
+        adviceLines.length > 0
+          ? adviceLines.slice(0, 3).join(' ')
+          : undefined,
+      appliedFilters: {
+        domain: 'Farm Overview',
+        dateRangeLabel: 'Live farm snapshot',
+        filters: ['Herd, Health, Quarantine, Tasks, Stock & Kidding'],
+        matchedCount: urgentFindings.length,
+      },
+      metrics: [
+        { label: 'Living Herd', value: String(living.length) },
+        { label: 'On Quarantine', value: String(activeQuarantine.length) },
+        { label: 'Open Today Tasks', value: String(openTodayCount) },
+        { label: 'Priority Alerts', value: String(urgentFindings.length) },
+      ],
+      records: urgentFindings.slice(0, 8).map(f => ({
+        id: f.id,
+        primary: f.title,
+        secondary: f.summary,
+        status: f.severity === 'critical' ? 'Urgent' : 'Attention',
+        route: f.route,
+      })),
+      insightsAction: urgentFindings.length > 0 ? { label: 'Open Farm Insights', tab: 'attention', autoOpen: false } : undefined,
     };
   }
 
@@ -2323,7 +2921,8 @@ export function runFarmAdvisorQuestion(
   // 1. UPCOMING KIDDING / PREGNANCY / BREEDING (Shares exact built-in rule!)
   // =========================================================================
   if (
-    /\b(upcoming\s+kid|kidding|due\s+doe|expected\s+birth|pregnant|pregnancy|mating|gestat|deliver)\b/.test(qLower) &&
+    (/\b(upcoming\s+kid|kidding|due\s+doe|expected\s+birth|pregnant|pregnancy|breeding|breedings|mating|matings|gestat|deliver|offspring|sire)\b/.test(qLower) ||
+      (Boolean(mentionedAnimal) && /\b(kids?|offspring|mated|mate|dam|sire)\b/.test(qLower))) &&
     !(/\bmilk\b/.test(qLower))
   ) {
     const horizon = win.isFuture && win.end ? Math.max(1, diffDays(win.end, todayStr)) : 14;
@@ -2492,19 +3091,102 @@ export function runFarmAdvisorQuestion(
       };
     }
 
-    // General breeding/pregnancy lookup
-    let list = data.breeding.filter(b => inWindow(b.mating_date || b.expected_birth, win));
+    // Specific animal breeding, mating history, & offspring lookup (e.g. "breeding records for goat 77", "kids of 77")
     if (mentionedAnimal) {
-      list = list.filter(
-        b => normalizeTag(b.female_id) === mentionedAnimal.tag || normalizeTag(b.male_id) === mentionedAnimal.tag
-      );
+      const info = collectAnimalBreedingAndOffspring(mentionedAnimal.tag, mentionedAnimal.goat, data, win);
+      const filteredMatings = /\bpregnant|confirmed\b/.test(qLower)
+        ? info.matings.filter(m => m.statusLabel === 'Confirmed' || m.statusLabel === 'Pregnant')
+        : /\bdelivered\b/.test(qLower)
+        ? info.matings.filter(m => m.statusLabel === 'Delivered')
+        : info.matings;
+
+      const offspringRows: QuestionRecordRow[] = info.offspring.map(k => ({
+        id: k.id,
+        primary: `Kid: #${k.kidTag}${k.gender !== 'Unknown' ? ` (${k.gender})` : ''}`,
+        secondary: `DOB: ${k.dob} • Sire: ${k.sireTag === 'Unknown' ? 'Unknown' : `#${k.sireTag}`} • Dam: ${k.damTag === 'Unknown' ? 'Unknown' : `#${k.damTag}`}${k.weight ? ` • ${k.weight}` : ''}`,
+        date: k.dob,
+        status: k.status,
+        goatTag: k.kidTag,
+        route: { tab: 'records', subTab: k.source === 'Kids Nursery' ? 'kids' : 'goats' },
+      }));
+
+      const matingRows: QuestionRecordRow[] = filteredMatings.map(m => ({
+        id: `b-${m.raw.id}`,
+        primary: `Mating: Dam ${m.damTag === 'Unknown' ? 'Unknown' : `#${m.damTag}`} × Sire ${m.sireTag === 'Unknown' ? 'Unknown' : `#${m.sireTag}`}`,
+        secondary: `Mating date: ${m.matingDate} • Expected: ${m.expectedBirth}${
+          m.actualBirth ? ` • Delivered: ${m.actualBirth}` : ''
+        }${
+          m.kidsCount > 0
+            ? ` • ${pluralize(m.kidsCount, 'kid')}${m.kidTags.length > 0 ? ` (${m.kidTags.map(t => `#${t}`).join(', ')})` : ''}`
+            : ''
+        }`,
+        date: m.matingDate,
+        status: m.statusLabel,
+        goatTag: mentionedAnimal.tag,
+        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
+      }));
+
+      const combinedRows = [...offspringRows, ...matingRows];
+      const tagLabel = `#${mentionedAnimal.tag}${mentionedAnimal.goat?.name ? ` (${mentionedAnimal.goat.name})` : ''}`;
+
+      const parts: string[] = [];
+      if (info.totalKidsCount > 0) {
+        parts.push(info.offspringSummary || pluralize(info.totalKidsCount, 'kid'));
+      }
+      if (filteredMatings.length > 0) {
+        parts.push(
+          `${pluralize(filteredMatings.length, 'mating record')}: ${filteredMatings
+            .slice(0, 5)
+            .map(
+              m =>
+                `${m.partnerRole} ${m.partnerTag === 'Unknown' ? 'Unknown' : `#${m.partnerTag}`} (Mated: ${m.matingDate}, ${m.statusLabel})`
+            )
+            .join('; ')}${filteredMatings.length > 5 ? `; +${filteredMatings.length - 5} more` : ''}`
+        );
+      }
+
+      const firstCount = info.totalKidsCount > 0 ? info.totalKidsCount : filteredMatings.length;
+      const conversationalText =
+        parts.length > 0
+          ? `Under breeding records for ${tagLabel}, there ${firstCount === 1 ? 'is' : 'are'} ${parts.join(' and ')}.`
+          : `No breeding records, mating history, or kids are logged for ${tagLabel} yet.`;
+
+      return {
+        query,
+        headline: `Breeding Records for ${tagLabel}`,
+        summary: `${pluralize(info.totalKidsCount, 'kid')} • ${pluralize(filteredMatings.length, 'mating record')}`,
+        conversationalText,
+        appliedFilters: {
+          domain: 'Breeding',
+          dateRangeLabel: win.label,
+          startDate: win.start,
+          endDate: win.end,
+          filters: [`Tag = ${mentionedAnimal.tag}`],
+          matchedCount: combinedRows.length,
+        },
+        metrics: [
+          { label: 'Kids / Offspring', value: String(info.totalKidsCount) },
+          { label: 'Mating Records', value: String(filteredMatings.length) },
+          { label: 'Active Pregnancy', value: info.activePregnancy ? 'Yes' : 'No' },
+        ],
+        records: combinedRows,
+        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
+      };
     }
+
+    // General breeding/pregnancy lookup
+    let list = data.breeding.filter(b =>
+      !win.start && !win.end ? true : inWindow(b.mating_date || b.actual_birth_date || b.expected_birth, win)
+    );
     if (/\bpregnant|confirmed\b/.test(qLower)) {
       list = list.filter(b => b.conception_status === 'Confirmed' && b.status !== 'Delivered' && b.status !== 'Failed');
     } else if (/\bdelivered\b/.test(qLower)) {
       list = list.filter(b => b.status === 'Delivered');
     }
-    const totalKids = list.reduce((s, b) => s + (Number(b.kids_born) || 0), 0);
+    const totalKids = list.reduce(
+      (s, b) => s + Math.max(b.registered_kids?.length || 0, b.kid_tags?.length || 0, Number(b.kids_born) || 0),
+      0
+    );
     return {
       query,
       headline: `${pluralize(list.length, 'matching breeding record')}`,
@@ -2519,7 +3201,6 @@ export function runFarmAdvisorQuestion(
         startDate: win.start,
         endDate: win.end,
         filters: [
-          ...(mentionedAnimal ? [`Tag = ${mentionedAnimal.tag}`] : []),
           ...(/\bpregnant|confirmed\b/.test(qLower) ? ['Conception = Confirmed (Active)'] : []),
         ],
         matchedCount: list.length,
@@ -2528,15 +3209,21 @@ export function runFarmAdvisorQuestion(
         { label: 'Matched Records', value: String(list.length) },
         { label: 'Kids Born', value: String(totalKids) },
       ],
-      records: list.map(b => ({
-        id: b.id,
-        primary: `Dam ${normalizeTag(b.female_id)} × Sire ${normalizeTag(b.male_id)}`,
-        secondary: `Mated ${b.mating_date} • Expected ${b.expected_birth}`,
-        date: b.expected_birth || b.mating_date,
-        status: b.status === 'Delivered' ? 'Delivered' : b.conception_status || b.status || 'Active',
-        goatTag: normalizeTag(b.female_id),
-        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
-      })),
+      records: list.map(b => {
+        const damTag = normalizeTag(b.female_id) || 'Unknown';
+        const sireTag = normalizeTag(b.male_id) || 'Unknown';
+        const matedDate = cleanIsoOrUnknown(b.mating_date);
+        const expectedDate = cleanIsoOrUnknown(b.expected_birth);
+        return {
+          id: b.id,
+          primary: `Dam ${damTag === 'Unknown' ? 'Unknown' : `#${damTag}`} × Sire ${sireTag === 'Unknown' ? 'Unknown' : `#${sireTag}`}`,
+          secondary: `Mating date: ${matedDate} • Expected: ${expectedDate}`,
+          date: matedDate,
+          status: b.status === 'Delivered' ? 'Delivered' : b.conception_status || b.status || 'Active',
+          goatTag: damTag === 'Unknown' ? undefined : damTag,
+          route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
+        };
+      }),
       route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
     };
   }
@@ -5341,12 +6028,37 @@ export function runFarmAdvisorQuestion(
     g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDead)
   );
 
-  if (/\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|male|breed|group|active|healthy)\b/.test(qLower)) {
+  // Detect any specific breed or herd group mentioned in the query
+  const uniqueBreeds = Array.from(
+    new Set(data.goats.map(g => (g.breed || '').trim()).filter(Boolean))
+  ).sort((a, b) => b.length - a.length);
+  const matchedBreed = uniqueBreeds.find(b =>
+    new RegExp(`\\b${b.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(qLower)
+  );
+  const matchedGroupMatch = qLower.match(/\bgroup\s*([a-d])\b/i);
+  const matchedGroup = matchedGroupMatch ? matchedGroupMatch[1].toUpperCase() : null;
+  const asksBreedBreakdown = /\b(breed\s+distribution|which\s+breed|most\s+common\s+breed|breeds?\s+(?:do\s+i\s+have|breakdown|list|count))\b/.test(qLower);
+
+  if (
+    matchedBreed ||
+    matchedGroup ||
+    asksBreedBreakdown ||
+    /\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|male|breed|group|active|healthy)\b/.test(qLower)
+  ) {
     const asksStrictlyActive = /\b(active|healthy)\b/.test(qLower) && !/\ball\b/.test(qLower);
     let list = asksStrictlyActive
       ? livingGoats.filter(g => (g.status || 'Active') === 'Active')
       : livingGoats;
     const filters: string[] = [asksStrictlyActive ? 'Status = Active (Healthy living herd)' : 'Living herd on farm'];
+
+    if (matchedBreed) {
+      list = list.filter(g => (g.breed || '').trim().toLowerCase() === matchedBreed.toLowerCase());
+      filters.push(`Breed = ${matchedBreed}`);
+    }
+    if (matchedGroup) {
+      list = list.filter(g => (g.group || 'A').toUpperCase() === matchedGroup);
+      filters.push(`Group = ${matchedGroup}`);
+    }
 
     if (/\bfemale|doe|does\b/.test(qLower)) {
       list = list.filter(g => g.gender === 'Female');
@@ -5356,14 +6068,15 @@ export function runFarmAdvisorQuestion(
       filters.push('Gender = Male');
     }
 
+    const effectiveGroupDim = asksBreedBreakdown ? 'breed' : groupDim;
     let groupedRows: QuestionGroupRow[] | undefined;
-    if (groupDim === 'breed' || groupDim === 'status' || groupDim === 'group') {
+    if (effectiveGroupDim === 'breed' || effectiveGroupDim === 'status' || effectiveGroupDim === 'group') {
       const map = new Map<string, number>();
       list.forEach(g => {
         const k =
-          groupDim === 'breed'
+          effectiveGroupDim === 'breed'
             ? g.breed || 'Unknown'
-            : groupDim === 'status'
+            : effectiveGroupDim === 'status'
             ? g.status || 'Active'
             : g.group
             ? `Group ${g.group}`
@@ -5383,35 +6096,40 @@ export function runFarmAdvisorQuestion(
     const nonActiveLiving = livingGoats.length - livingGoats.filter(g => (g.status || 'Active') === 'Active').length;
     const missingWeights = list.filter(g => !g.weight_kg || Number(g.weight_kg) <= 0).length;
 
+    const scopeLabel = [
+      asksStrictlyActive ? 'active' : '',
+      matchedBreed || '',
+      /\bfemale|doe|does\b/.test(qLower) ? 'female' : /\bmale|buck|bucks\b/.test(qLower) ? 'male' : '',
+      matchedGroup ? `Group ${matchedGroup}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     const herdAdvice =
-      list.length === 0
-        ? `No animals matched this filter. Ask "Show all animal statuses" to see every animal across Active, Pregnant, Quarantine, Under Treatment, Sold, and Dead.`
-        : males > 0 && females / males > 30
+      list.length > 0 && males > 0 && females / males > 30
         ? `Your buck-to-doe ratio is 1:${Math.round(females / males)} (${males} bucks to ${females} does). Consider adding a breeding buck to keep conception rates high.`
-        : missingWeights > Math.max(2, Math.floor(list.length * 0.3))
-        ? `${pluralize(missingWeights, 'animal')} are missing recorded weights. Schedule a herd weigh-in so medication dosages and feed rations stay accurate.`
-        : asksStrictlyActive && nonActiveLiving > 0
-        ? `${list.length} animals are in Active status (${nonActiveLiving} other living animals are currently Pregnant, Under Treatment, or in Quarantine). Ask "All animal statuses" for the full breakdown.`
-        : `Herd balance looks healthy (${females} females, ${males} males${avgWeight > 0 ? `, avg ${avgWeight.toFixed(1)} kg` : ''}). Keep routine vaccinations and quarterly deworming on schedule.`;
+        : list.length > 0 && missingWeights > Math.max(2, Math.floor(list.length * 0.3))
+        ? `${pluralize(missingWeights, 'animal')} are missing recorded weights. Schedule a herd weigh-in so dosages and feed rations stay accurate.`
+        : undefined;
+
+    const topBreedLine =
+      asksBreedBreakdown && groupedRows && groupedRows.length > 0
+        ? `Your living herd of ${pluralize(list.length, 'goat')} spans ${pluralize(groupedRows.length, 'breed')}, led by ${groupedRows[0].group} (${groupedRows[0].count}).`
+        : null;
 
     return {
       query,
-      headline: asksStrictlyActive
-        ? `${pluralize(list.length, 'active animal')} on farm`
-        : `${pluralize(list.length, 'matching animal')} on farm`,
+      headline: scopeLabel
+        ? `${pluralize(list.length, `${scopeLabel} animal`)} on farm`
+        : `${pluralize(list.length, 'living animal')} on farm`,
       summary: `${females} females, ${males} males${avgWeight > 0 ? `, average weight ${avgWeight.toFixed(1)} kg` : ''}.`,
-      conversationalText: asksStrictlyActive
-        ? `You currently have ${pluralize(list.length, 'active animal')} on the farm (${females} females, ${males} males)${nonActiveLiving > 0 ? `, plus ${nonActiveLiving} other living animals in Pregnant, Treatment, or Quarantine status` : ''}.`
-        : `I found ${pluralize(list.length, 'living animal')} on the farm (${females} females, ${males} males${avgWeight > 0 ? `, avg weight ${avgWeight.toFixed(1)} kg` : ''}).`,
-      briefing: [
-        `Your herd currently has ${pluralize(list.length, asksStrictlyActive ? 'active animal' : 'living animal')}: ${females} female and ${males} male${avgWeight > 0 ? `, with an average recorded weight of ${avgWeight.toFixed(1)} kg` : ''}.`,
-        ...(asksStrictlyActive && nonActiveLiving > 0
-          ? [`Note: ${pluralize(nonActiveLiving, 'additional living animal')} are currently in Pregnant, Under Treatment, Quarantine, or Observation status.`]
-          : []),
-        ...(groupedRows && groupedRows.length > 0
-          ? [`Breakdown: ${groupedRows.slice(0, 5).map(r => `${r.group} (${r.count})`).join(', ')}.`]
-          : []),
-      ],
+      conversationalText:
+        topBreedLine ||
+        (list.length === 0
+          ? `There are no ${scopeLabel || 'living'} animals matching that filter on the farm.`
+          : asksStrictlyActive && !matchedBreed && !matchedGroup
+          ? `You currently have ${pluralize(list.length, 'active animal')} on the farm (${females} females, ${males} males)${nonActiveLiving > 0 ? `, plus ${nonActiveLiving} other living animals in Pregnant, Treatment, or Quarantine status` : ''}.`
+          : `You have ${pluralize(list.length, scopeLabel ? `${scopeLabel} animal` : 'living animal')} on the farm (${females} females, ${males} males${avgWeight > 0 ? `, average weight ${avgWeight.toFixed(1)} kg` : ''}).`),
       recommendation: herdAdvice,
       appliedFilters: { domain: 'Herd Registry', dateRangeLabel: 'Current active herd', filters, matchedCount: list.length },
       metrics: [
@@ -5602,31 +6320,29 @@ export function runFarmAdvisorQuestion(
         : `No records matched "${query}"`,
     summary:
       hits.length > 0
-        ? 'Searched inventory, herd, kids, health, vaccinations, quarantine, expenses, sales, suppliers, tasks, and activity logs.'
-        : 'Try asking about all animal statuses, quarantine, under treatment, sold or dead animals, stock levels, or tasks for today.',
+        ? `Matched across your farm records.`
+        : 'Try asking about your herd, quarantine list, animals under treatment, stock levels, finances, or tasks for today.',
     conversationalText:
       hits.length > 0
-        ? `I found ${pluralize(hits.length, 'saved record')} matching "${query}".`
-        : `I couldn't find any saved records matching "${query}". Try asking about all animal statuses, animals on quarantine, under treatment, sold or dead animals, stock levels, or tasks for today.`,
-    recommendation:
-      hits.length > 0
-        ? `Expand supporting details below to inspect all ${pluralize(hits.length, 'matched record')}, or ask a specific question about an ear tag, staff member, or animal status for tailored advice.`
-        : `Try asking "All animal statuses", "Animals on quarantine", "Animals under treatment", "Sold animals", "Dead animals", or "Show tasks for today".`,
+        ? `I found ${pluralize(hits.length, 'record')} matching "${query}".`
+        : `I couldn't find any farm records matching "${query}". You can ask me about your herd statuses, quarantine list, upcoming kidding, milk yields, stock levels, daily tasks, or finances.`,
     appliedFilters: {
       domain: 'All Farm Records',
       dateRangeLabel: win.label,
       filters: [`Keyword = "${effectiveTerms.join(' ')}"`],
       matchedCount: hits.length,
     },
-    metrics: [{ label: 'Matches', value: String(hits.length) }],
+    metrics: hits.length > 0 ? [{ label: 'Matches', value: String(hits.length) }] : [],
     records: hits.slice(0, 40),
   };
 }
 
 export function buildExampleQuestions(_data: FarmAdvisorDataset): string[] {
   return [
+    'How is my farm doing?',
+    'Show tasks for today',
+    'Animals on quarantine',
     'Upcoming kidding?',
     'What is my current stock level?',
-    'Show tasks for today',
   ];
 }

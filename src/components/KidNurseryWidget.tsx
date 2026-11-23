@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { CheckCircle2, Milk, PieChart as PieIcon, Sprout } from 'lucide-react';
+import { CheckCircle2, Milk, PieChart as PieIcon } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 
 interface KidNurseryWidgetProps {
@@ -139,7 +139,6 @@ export const KidNurseryWidget: React.FC<KidNurseryWidgetProps> = ({
         {/* Right: Nursery Status */}
         <div className="md:pl-6 flex flex-col justify-center">
           <div className="flex items-center gap-2 mb-4">
-            <Sprout className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <h4 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white tracking-tight">
               Nursery Status
             </h4>

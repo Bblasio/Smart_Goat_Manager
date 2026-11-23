@@ -1,9 +1,5 @@
 import React, { useMemo } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import {
-  ArrowRight,
-  ArrowUpRight,
-} from 'lucide-react';
 import { useUnits } from '../context/UnitsContext';
 import {
   FeedRecord,
@@ -124,45 +120,6 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-xs transition-colors">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
-              Inventory Overview
-            </h3>
-            {totalLowStockCount > 0 ? (
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-white shadow-2xs">
-                {totalLowStockCount} Low-Stock Alert{totalLowStockCount > 1 ? 's' : ''}
-              </span>
-            ) : totalStockItemsCount > 0 ? (
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white shadow-2xs">
-                Reserves Optimal
-              </span>
-            ) : (
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-700 text-white shadow-2xs">
-                Ready for Setup
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Stock composition, reorder thresholds, equipment status, and asset valuation across 5 farm modules
-          </p>
-        </div>
-
-        {onNavigateToFeedSupply && (
-          <button
-            type="button"
-            id="btn-inventory-overview-open"
-            onClick={onNavigateToFeedSupply}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200/80 dark:border-stone-700 text-xs font-bold transition-all shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto"
-          >
-            <span>Open Inventory Hub</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-
       {/* 3-Card Grid Matching First Page Row (DashboardInsightsRow) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
         {/* Card 1: Stock Items Distribution (Donut Chart matching Goat Population Overview) */}
@@ -238,15 +195,6 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
 
           <div className="pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mt-2">
             <span>Aggregated catalog records</span>
-            {onNavigateToFeedSupply && (
-              <button
-                type="button"
-                onClick={onNavigateToFeedSupply}
-                className="text-black dark:text-white hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
-              >
-                Stock Overview <ArrowUpRight className="w-3 h-3" />
-              </button>
-            )}
           </div>
         </div>
 
@@ -257,15 +205,6 @@ export const InventoryOverviewRow: React.FC<InventoryOverviewRowProps> = ({
             <h3 className="text-base font-bold text-black dark:text-white tracking-tight">
               Inventory Alerts
             </h3>
-            {onNavigateToFeedSupply && (
-              <button
-                type="button"
-                onClick={onNavigateToFeedSupply}
-                className="text-xs text-black dark:text-white hover:underline font-semibold cursor-pointer"
-              >
-                Stock Alerts &rarr;
-              </button>
-            )}
           </div>
 
           {/* 4 Quadrants strictly structured without icons or emojis */}

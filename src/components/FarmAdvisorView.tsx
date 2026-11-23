@@ -27,23 +27,24 @@ import { exportBrandedSectionPDF } from '../utils/pdfExport';
 import { downloadBrandedExcel } from '../utils/excelExport';
 import {
   ArrowLeft,
+  ArrowUp,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
   ClipboardList,
   Clock,
+  Copy,
   Droplets,
   FileWarning,
   HeartPulse,
   History,
-  Lightbulb,
   MessageSquarePlus,
   Package,
   Plus,
   Search,
-  Send,
   ShoppingCart,
   Stethoscope,
   Trash2,
@@ -108,6 +109,7 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
   const [activeThread, setActiveThread] = useState<AdvisorThread>(() => createEmptyThread());
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [expandedMessageIds, setExpandedMessageIds] = useState<Record<string, boolean>>({});
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Expanded underlying records state (Farm Insights)
@@ -361,11 +363,67 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
     }
   };
 
-  const handleClearContext = () => {
-    persistThreadUpdate({
-      ...activeThread,
-      context: {},
-    });
+  const formatMessagePlainText = (msg: AdvisorMessage): string => {
+    if (msg.role === 'user') return msg.text;
+    const lines: string[] = [msg.text];
+    const res = msg.result;
+    if (res?.animalDossier) {
+      const a = res.animalDossier;
+      lines.push(
+        `Profile: ${a.breed} (${a.gender}) · Weight: ${a.weight}${a.group ? ` · ${a.group}` : ''} · Status: ${a.status}`
+      );
+      if (a.pedigree) lines.push(`Pedigree: ${a.pedigree}`);
+      if (a.offspringSummary) lines.push(`Kids / Offspring: ${a.offspringSummary}`);
+      if (a.matingHistorySummary || a.activePregnancy) {
+        lines.push(`Breeding & Mating History: ${a.matingHistorySummary || a.activePregnancy}`);
+      }
+      if (a.quarantineStatus || a.latestHealth) {
+        lines.push(`Health / Quarantine: ${a.quarantineStatus || a.latestHealth}`);
+      }
+    }
+    if (res?.staffDossier) {
+      const s = res.staffDossier;
+      lines.push(`Role: ${s.role}${s.phone ? ` · ${s.phone}` : ''}`);
+      lines.push(
+        `Tasks: ${s.tasksCompleted}/${s.tasksAssigned} completed${s.tasksOverdue > 0 ? ` (${s.tasksOverdue} overdue)` : ''} · Reports: ${s.reportsUnacknowledged} unreviewed of ${s.reportsSubmitted}`
+      );
+    }
+    if (res?.groupedRows && res.groupedRows.length > 0) {
+      res.groupedRows.forEach((row, idx) => {
+        const extras = [
+          `${row.count}`,
+          row.total ? `Total: ${row.total}` : '',
+          row.average ? `Avg: ${row.average}` : '',
+          row.extra || '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        lines.push(`${idx + 1}. ${row.group} — ${extras}`);
+      });
+    }
+    if (res?.records && res.records.length > 0) {
+      res.records.forEach((rec, idx) => {
+        const details = [rec.secondary, rec.date, rec.value, rec.status].filter(Boolean).join(' · ');
+        lines.push(`${idx + 1}. ${rec.primary}${details ? ` — ${details}` : ''}`);
+      });
+    }
+    if (res?.recommendation) {
+      lines.push(`Advice: ${res.recommendation}`);
+    }
+    return lines.join('\n');
+  };
+
+  const handleCopyMessage = async (msg: AdvisorMessage) => {
+    try {
+      const text = formatMessagePlainText(msg);
+      await navigator.clipboard.writeText(text);
+      setCopiedMessageId(msg.id);
+      setTimeout(() => {
+        setCopiedMessageId(curr => (curr === msg.id ? null : curr));
+      }, 1800);
+    } catch {
+      showToast('Could not copy text to clipboard.', 'error');
+    }
   };
 
   const handleCreateFullReorderTask = () => {
@@ -651,418 +709,408 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
       </div>
 
       {/* =================================================================== */}
-      {/* ASK ADVISOR VIEW (CONVERSATIONAL THREAD + CONTEXT + HISTORY)        */}
+      {/* ASK ADVISOR VIEW (PLAIN CONVERSATIONAL LAYOUT — NO GRIDS OR CARDS)  */}
       {/* =================================================================== */}
       {!showInsights && (
-        <div className="space-y-3">
-          {/* Saved Conversation History Drawer */}
+        <div className="bg-white dark:bg-[#0E1512] rounded-2xl border border-stone-200/70 dark:border-stone-800/80 min-h-[calc(100vh-11.5rem)] flex flex-col">
+          {/* Saved Conversation History Drawer (inline, plain) */}
           {showHistory && (
-            <div className="bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wide text-stone-600 dark:text-stone-300">
-                  Saved Conversations ({threads.length})
+            <div className="border-b border-stone-200/80 dark:border-stone-800 px-4 sm:px-6 py-3.5">
+              <div className="max-w-3xl mx-auto space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                    Saved Conversations ({threads.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHistory(false)}
+                    className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                    aria-label="Close history"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHistory(false)}
-                  className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
-                  aria-label="Close history"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                {threads.length === 0 ? (
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Your conversations with Farm Advisor will be saved here so you can reopen them anytime.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-stone-100 dark:divide-stone-800/80 max-h-56 overflow-y-auto">
+                    {threads.map(t => {
+                      const isCurrent = t.id === activeThread.id;
+                      return (
+                        <div
+                          key={t.id}
+                          className={`py-2 flex items-center justify-between gap-2 text-xs ${
+                            isCurrent ? 'text-[#0F6E56] dark:text-emerald-300' : ''
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleReopenThread(t)}
+                            className="text-left min-w-0 flex-1 cursor-pointer hover:opacity-80"
+                          >
+                            <div className="font-medium text-stone-900 dark:text-white truncate">
+                              {t.title}
+                            </div>
+                            <div className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                              {Math.ceil(t.messages.length / 2)} turn(s) · {t.updatedAt.slice(0, 10)}
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteThread(t.id)}
+                            aria-label="Delete conversation"
+                            className="p-1.5 text-stone-400 hover:text-rose-600 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-              {threads.length === 0 ? (
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Your conversations with Farm Advisor will be saved here so you can reopen and continue them anytime.
-                </p>
-              ) : (
-                <div className="divide-y divide-stone-100 dark:divide-stone-800 max-h-60 overflow-y-auto">
-                  {threads.map(t => {
-                    const isCurrent = t.id === activeThread.id;
-                    return (
-                      <div
-                        key={t.id}
-                        className={`py-2 flex items-center justify-between gap-2 text-xs ${
-                          isCurrent ? 'bg-emerald-50/50 dark:bg-emerald-950/20 -mx-2 px-2 rounded-lg' : ''
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleReopenThread(t)}
-                          className="text-left min-w-0 flex-1 cursor-pointer"
-                        >
-                          <div className="font-semibold text-stone-900 dark:text-white truncate">
-                            {t.title}
-                          </div>
-                          <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                            {Math.ceil(t.messages.length / 2)} turn(s) · {t.updatedAt.slice(0, 10)}
-                            {t.context.activeGoatTag ? ` · Goat ${t.context.activeGoatTag}` : ''}
-                            {t.context.activeStaffName ? ` · ${t.context.activeStaffName}` : ''}
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteThread(t.id)}
-                          aria-label="Delete conversation"
-                          className="p-1.5 text-stone-400 hover:text-rose-600 cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           )}
 
-          {/* Main Conversational Card */}
-          <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
-            {/* Continuous Message Thread */}
-            {activeThread.messages.length > 0 && (
-              <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-                {activeThread.messages.map((msg, msgIdx) => {
-                  const isLatestAdvisor =
-                    msg.role === 'advisor' && msgIdx === activeThread.messages.length - 1;
+          {/* Conversation Scroll Area */}
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 sm:py-8">
+            <div className="max-w-3xl mx-auto">
+              {activeThread.messages.length === 0 ? (
+                <div className="py-10 sm:py-16 space-y-6">
+                  <div className="text-center space-y-1.5">
+                    <h3 className="text-xl sm:text-2xl font-semibold text-stone-900 dark:text-stone-100 tracking-tight">
+                      How can I assist you today?
+                    </h3>
+                    <p className="text-sm text-stone-500 dark:text-stone-400">
+                      Ask about any animal, breeding records, quarantine, daily tasks, stock, or finances.
+                    </p>
+                  </div>
 
-                  if (msg.role === 'user') {
-                    return (
-                      <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-[85%] sm:max-w-[75%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#0F6E56] text-white text-xs sm:text-sm leading-relaxed shadow-xs">
-                          {msg.text}
-                        </div>
-                      </div>
-                    );
-                  }
+                  {/* Common Questions — shown only on new chats before conversation starts */}
+                  <div className="pt-2 space-y-2.5">
+                    <div className="text-xs font-medium text-[#0F6E56]/80 dark:text-emerald-400/80 text-center">
+                      Common questions
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {exampleQuestions.map(q => {
+                        const isInsightsBtn = q.toLowerCase() === 'farm insights';
+                        return (
+                          <button
+                            key={q}
+                            type="button"
+                            onClick={() => {
+                              if (isInsightsBtn) {
+                                setActiveTab('attention');
+                                setShowInsights(true);
+                              } else {
+                                runLookup(q);
+                              }
+                            }}
+                            className="text-xs sm:text-[13px] px-3.5 py-2 rounded-xl border border-[#0F6E56]/25 dark:border-emerald-800/70 text-stone-700 dark:text-stone-200 hover:border-[#0F6E56] hover:bg-[#E6F4EF]/60 hover:text-[#0F6E56] dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+                          >
+                            {isInsightsBtn && report.needsAttention.length > 0
+                              ? `Farm insights (${report.needsAttention.length})`
+                              : q}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-7">
+                  {activeThread.messages.map((msg, msgIdx) => {
+                    const isLatestAdvisor =
+                      msg.role === 'advisor' && msgIdx === activeThread.messages.length - 1;
+                    const isCopied = copiedMessageId === msg.id;
 
-                  const res = msg.result;
-                  const hasDetails = Boolean(
-                    res &&
-                      (res.records.length > 0 ||
-                        (res.groupedRows && res.groupedRows.length > 0) ||
-                        (res.briefing && res.briefing.length > 0) ||
-                        res.animalDossier ||
-                        res.staffDossier)
-                  );
-                  const autoExpand = Boolean(
-                    res &&
-                      ((res.animalDossier || res.staffDossier) ||
-                        (res.groupedRows && res.groupedRows.length > 0) ||
-                        (res.records.length > 0 && res.records.length <= 3))
-                  );
-                  const isDetailsOpen =
-                    expandedMessageIds[msg.id] !== undefined
-                      ? expandedMessageIds[msg.id]
-                      : autoExpand;
-
-                  return (
-                    <div key={msg.id} className="flex justify-start">
-                      <div className="w-full sm:max-w-[94%] rounded-2xl rounded-bl-sm bg-stone-50/90 dark:bg-stone-900/70 border border-stone-200/90 dark:border-stone-800 p-3.5 sm:p-4 space-y-3">
-                        {/* Natural Conversational Reply + Primary Actions */}
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <p className="text-xs sm:text-sm font-medium text-stone-900 dark:text-stone-100 leading-relaxed">
-                              {msg.text}
-                            </p>
-                            {msg.resolvedQuery && (
-                              <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                                Interpreted as: <span className="font-medium text-stone-700 dark:text-stone-300">{msg.resolvedQuery}</span>
-                              </div>
-                            )}
+                    if (msg.role === 'user') {
+                      return (
+                        <div key={msg.id} className="flex flex-col items-end gap-1.5">
+                          <div className="max-w-[85%] sm:max-w-[76%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-[#0F6E56] text-white text-[15px] leading-relaxed shadow-xs">
+                            {msg.text}
                           </div>
-
-                          {res && (res.draftTask || res.insightsAction) && (
-                            <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                              {res.insightsAction && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveTab(res.insightsAction!.tab);
-                                    setShowInsights(true);
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0F6E56] border border-emerald-200 text-xs font-semibold cursor-pointer"
-                                >
-                                  <ClipboardList className="w-3.5 h-3.5" />
-                                  <span>{res.insightsAction.label}</span>
-                                </button>
+                          <div className="flex items-center gap-1 pr-1">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyMessage(msg)}
+                              aria-label="Copy message"
+                              title="Copy"
+                              className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
+                            >
+                              {isCopied ? (
+                                <Check className="w-3.5 h-3.5 text-[#0F6E56] dark:text-emerald-400" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
                               )}
-                              {res.draftTask && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    openDraftTaskModal(res.draftTask!, res.staffDossier?.name)
-                                  }
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F6E56] hover:bg-[#085041] text-white text-xs font-semibold cursor-pointer"
-                                >
-                                  <Plus className="w-3.5 h-3.5" />
-                                  <span>Draft Task</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
+                            </button>
+                          </div>
                         </div>
+                      );
+                    }
 
-                        {/* Clarification Options when multiple records match */}
+                    const res = msg.result;
+                    const isExpandedAll = Boolean(expandedMessageIds[msg.id]);
+                    const visibleRecords = res
+                      ? isExpandedAll
+                        ? res.records
+                        : res.records.slice(0, 10)
+                      : [];
+                    const hasMoreRecords = Boolean(res && res.records.length > 10);
+                    const hasStructuredDetail = Boolean(
+                      res &&
+                        (res.animalDossier ||
+                          res.staffDossier ||
+                          (res.groupedRows && res.groupedRows.length > 0) ||
+                          res.records.length > 0)
+                    );
+
+                    return (
+                      <div key={msg.id} className="w-full space-y-3 text-[15px] leading-7 text-stone-900 dark:text-stone-100">
+                        {/* Primary Plain-Text Response */}
+                        <p className="whitespace-pre-line">{msg.text}</p>
+
+                        {/* Clarification Options (plain interactive list when multiple records match) */}
                         {msg.clarification && msg.clarification.options.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            {msg.clarification.options.map(opt => (
+                          <div className="space-y-1.5 pt-1">
+                            {msg.clarification.options.map((opt, idx) => (
                               <button
                                 key={opt.id}
                                 type="button"
                                 onClick={() => runLookup(opt.resolveQuery, opt, opt.label)}
-                                className="text-left px-3 py-2 rounded-xl bg-white dark:bg-[#131F1A] border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                                className="block w-full text-left py-1.5 px-2 -mx-2 rounded-lg hover:bg-stone-100/80 dark:hover:bg-stone-900/70 transition-colors cursor-pointer"
                               >
-                                <div className="text-xs font-bold text-[#0F6E56] dark:text-emerald-300">
-                                  {opt.label}
-                                </div>
+                                <span className="font-medium text-[#0F6E56] dark:text-emerald-400">
+                                  {idx + 1}. {opt.label}
+                                </span>
                                 {opt.sublabel && (
-                                  <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                                    {opt.sublabel}
-                                  </div>
+                                  <span className="text-sm text-stone-500 dark:text-stone-400">
+                                    {' '}— {opt.sublabel}
+                                  </span>
                                 )}
                               </button>
                             ))}
                           </div>
                         )}
 
-                        {/* Compact Key Metrics */}
-                        {res && res.metrics.length > 0 && (
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {res.metrics.map(m => (
-                              <div
-                                key={m.label}
-                                className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200/80 dark:border-stone-800"
-                              >
-                                <div className="text-[10px] font-semibold uppercase text-stone-500 dark:text-stone-400">
-                                  {m.label}
-                                </div>
-                                <div className="text-sm font-bold font-mono text-stone-900 dark:text-white mt-0.5">
-                                  {m.value}
-                                </div>
-                              </div>
+                        {/* Plain Animal Summary Lines (no cards, no grids) */}
+                        {res?.animalDossier && (
+                          <div className="space-y-1 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                            <p>
+                              <span className="font-medium text-stone-900 dark:text-white">Profile:</span>{' '}
+                              {res.animalDossier.breed} ({res.animalDossier.gender}) · Status: {res.animalDossier.status} · Weight:{' '}
+                              <span className="tabular-nums">{res.animalDossier.weight}</span>
+                              {res.animalDossier.group ? ` · ${res.animalDossier.group}` : ''}
+                              {res.animalDossier.dob ? ` · Born: ${res.animalDossier.dob}` : ''}
+                            </p>
+                            {res.animalDossier.pedigree && (
+                              <p>
+                                <span className="font-medium text-stone-900 dark:text-white">Pedigree:</span>{' '}
+                                {res.animalDossier.pedigree}
+                              </p>
+                            )}
+                            <p>
+                              <span className="font-medium text-stone-900 dark:text-white">Kids / Offspring:</span>{' '}
+                              {res.animalDossier.offspringSummary || '0 kids recorded'}
+                            </p>
+                            {(res.animalDossier.matingHistorySummary || res.animalDossier.activePregnancy) && (
+                              <p>
+                                <span className="font-medium text-stone-900 dark:text-white">Mating History:</span>{' '}
+                                {res.animalDossier.matingHistorySummary || res.animalDossier.activePregnancy}
+                              </p>
+                            )}
+                            <p>
+                              <span className="font-medium text-stone-900 dark:text-white">Health / Quarantine:</span>{' '}
+                              {res.animalDossier.quarantineStatus || res.animalDossier.latestHealth || 'No active issues'}
+                              {res.animalDossier.milkTotalLiters > 0
+                                ? ` · Milk recorded: ${res.animalDossier.milkTotalLiters} L`
+                                : ''}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Plain Staff Summary Lines (no cards, no grids) */}
+                        {res?.staffDossier && (
+                          <div className="space-y-1 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                            <p>
+                              <span className="font-medium text-stone-900 dark:text-white">Role:</span>{' '}
+                              {res.staffDossier.role}
+                              {res.staffDossier.phone ? ` · ${res.staffDossier.phone}` : ''}
+                            </p>
+                            <p className="tabular-nums">
+                              <span className="font-medium text-stone-900 dark:text-white">Daily Reports:</span>{' '}
+                              {res.staffDossier.reportsUnacknowledged} unreviewed of {res.staffDossier.reportsSubmitted} submitted ·{' '}
+                              <span className="font-medium text-stone-900 dark:text-white">Health Handled:</span>{' '}
+                              {res.staffDossier.healthRecordsHandled} ·{' '}
+                              <span className="font-medium text-stone-900 dark:text-white">Stock Handled:</span>{' '}
+                              {res.staffDossier.stockMovementsHandled}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Plain Key Figures Line (only when no detailed list/dossier exists) */}
+                        {res && !hasStructuredDetail && res.metrics.length > 0 && (
+                          <p className="text-sm text-stone-600 dark:text-stone-400 tabular-nums">
+                            {res.metrics.map((m, idx) => (
+                              <React.Fragment key={m.label}>
+                                {idx > 0 && <span className="mx-2 text-stone-300 dark:text-stone-700">·</span>}
+                                <span className="font-medium text-stone-800 dark:text-stone-200">{m.label}:</span> {m.value}
+                              </React.Fragment>
                             ))}
-                          </div>
+                          </p>
                         )}
 
-                        {/* Always-visible Advisor Advice */}
-                        {res && res.recommendation && (
-                          <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 flex items-start gap-2 text-xs text-[#085041] dark:text-emerald-200 leading-relaxed">
-                            <Lightbulb className="w-4 h-4 text-[#0F6E56] dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-bold">Advisor Advice: </span>
-                              <span>{res.recommendation}</span>
-                            </div>
-                          </div>
+                        {/* Plain Numbered Category Breakdown (no boxed table) */}
+                        {res?.groupedRows && res.groupedRows.length > 0 && (
+                          <ol className="space-y-1 text-sm leading-relaxed text-stone-800 dark:text-stone-200 tabular-nums">
+                            {res.groupedRows.slice(0, 15).map((row, idx) => (
+                              <li key={row.group}>
+                                <span className="text-[#0F6E56] dark:text-emerald-400 font-medium mr-1.5">{idx + 1}.</span>
+                                <span className="font-medium text-stone-900 dark:text-white">{row.group}</span>
+                                {' — '}
+                                {row.count}
+                                {row.total ? ` · Total: ${row.total}` : ''}
+                                {row.average ? ` · Avg: ${row.average}` : ''}
+                                {row.extra ? ` · ${row.extra}` : ''}
+                              </li>
+                            ))}
+                          </ol>
                         )}
 
-                        {/* Progressive Details Toggle */}
-                        {res && hasDetails && (
-                          <div className="space-y-2.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedMessageIds(prev => ({
-                                  ...prev,
-                                  [msg.id]: !isDetailsOpen,
-                                }))
-                              }
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F6E56] dark:text-emerald-400 hover:underline cursor-pointer"
-                            >
-                              {isDetailsOpen ? (
-                                <>
-                                  <ChevronUp className="w-3.5 h-3.5" />
-                                  <span>Hide supporting details</span>
-                                </>
-                              ) : (
-                                <>
-                                  <ChevronDown className="w-3.5 h-3.5" />
-                                  <span>
-                                    Show supporting details
-                                    {res.records.length > 0
-                                      ? res.records.length < res.appliedFilters.matchedCount
-                                        ? ` (showing ${res.records.length} of ${res.appliedFilters.matchedCount} records)`
-                                        : ` (${res.records.length} ${res.records.length === 1 ? 'record' : 'records'})`
-                                      : ''}
-                                  </span>
-                                </>
-                              )}
-                            </button>
+                        {/* Plain Numbered Records List (no boxes, no status pills) */}
+                        {res && visibleRecords.length > 0 && (
+                          <div className="space-y-1.5">
+                            <ol className="space-y-1.5 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                              {visibleRecords.map((rec, idx) => {
+                                const metaParts = [
+                                  rec.secondary,
+                                  rec.date && (!rec.secondary || !rec.secondary.includes(rec.date)) ? rec.date : undefined,
+                                  rec.value,
+                                  rec.status,
+                                ].filter(Boolean);
 
-                            {isDetailsOpen && (
-                              <div className="space-y-3 pt-1">
-                                {/* Detailed Advisor Report Notes */}
-                                {res.briefing && res.briefing.length > 0 && (
-                                  <div className="p-3 rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800 space-y-1 text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
-                                    {res.briefing.map((line, idx) => (
-                                      <p key={idx}>{line}</p>
-                                    ))}
-                                  </div>
-                                )}
-
-                                {/* Animal Dossier Card */}
-                                {res.animalDossier && (
-                                  <div className="p-3 rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Registry &amp; Breed</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.animalDossier.breed} ({res.animalDossier.gender})
+                                return (
+                                  <li key={rec.id} className="tabular-nums">
+                                    <span className="text-[#0F6E56] dark:text-emerald-400 font-medium mr-1.5">{idx + 1}.</span>
+                                    <span className="font-medium text-stone-900 dark:text-white">{rec.primary}</span>
+                                    {metaParts.length > 0 && (
+                                      <span className="text-stone-600 dark:text-stone-400">
+                                        {' — '}
+                                        {metaParts.join(' · ')}
                                       </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Weight &amp; Group</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.animalDossier.weight}
-                                        {res.animalDossier.group ? ` • ${res.animalDossier.group}` : ''}
-                                      </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Breeding / Pregnancy</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.animalDossier.activePregnancy ||
-                                          `${res.animalDossier.breedingCount} ${res.animalDossier.breedingCount === 1 ? 'record' : 'records'}`}
-                                      </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Latest Health / Quarantine</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.animalDossier.quarantineStatus || res.animalDossier.latestHealth || 'No active issues'}
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Staff Dossier Card */}
-                                {res.staffDossier && (
-                                  <div className="p-3 rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Role &amp; Contact</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.staffDossier.role}
-                                        {res.staffDossier.phone ? ` • ${res.staffDossier.phone}` : ''}
-                                      </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Unreviewed Reports</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.staffDossier.reportsUnacknowledged} of {res.staffDossier.reportsSubmitted}
-                                      </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Health Handled</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.staffDossier.healthRecordsHandled}
-                                      </span>
-                                    </div>
-                                    <div>
-                                      <span className="text-stone-500 block text-[10px] uppercase">Stock Handled</span>
-                                      <span className="font-semibold text-stone-900 dark:text-white">
-                                        {res.staffDossier.stockMovementsHandled}
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Grouped Breakdown */}
-                                {res.groupedRows && res.groupedRows.length > 0 && (
-                                  <div className="overflow-x-auto rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800">
-                                    <table className="w-full text-xs text-left">
-                                      <thead className="bg-stone-50 dark:bg-stone-900/70 text-stone-600 dark:text-stone-300 font-semibold">
-                                        <tr>
-                                          <th className="px-3 py-2">Group</th>
-                                          <th className="px-3 py-2 text-right">Count</th>
-                                          {res.groupedRows.some(r => r.total) && <th className="px-3 py-2 text-right">Total / Flag</th>}
-                                          {res.groupedRows.some(r => r.average) && <th className="px-3 py-2 text-right">Average</th>}
-                                          {res.groupedRows.some(r => r.extra) && <th className="px-3 py-2 text-right">Details</th>}
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                                        {res.groupedRows.slice(0, 15).map(row => (
-                                          <tr key={row.group} className="hover:bg-stone-50/70 dark:hover:bg-stone-900/40">
-                                            <td className="px-3 py-2 font-semibold text-stone-900 dark:text-white">{row.group}</td>
-                                            <td className="px-3 py-2 text-right font-mono text-stone-700 dark:text-stone-300">{row.count}</td>
-                                            {res.groupedRows!.some(r => r.total) && (
-                                              <td className="px-3 py-2 text-right font-mono font-semibold text-stone-900 dark:text-white">
-                                                {row.total || '—'}
-                                              </td>
-                                            )}
-                                            {res.groupedRows!.some(r => r.average) && (
-                                              <td className="px-3 py-2 text-right font-mono text-stone-600 dark:text-stone-400">
-                                                {row.average || '—'}
-                                              </td>
-                                            )}
-                                            {res.groupedRows!.some(r => r.extra) && (
-                                              <td className="px-3 py-2 text-right text-stone-500 dark:text-stone-400">{row.extra || '—'}</td>
-                                            )}
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                )}
-
-                                {/* Supporting Records */}
-                                {res.records.length > 0 && (
-                                  <div className="rounded-xl bg-white dark:bg-[#131F1A] border border-stone-200 dark:border-stone-800 divide-y divide-stone-100 dark:divide-stone-800 max-h-64 overflow-y-auto">
-                                    {res.records.map(rec => (
-                                      <div
-                                        key={rec.id}
-                                        className="px-3 py-2 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 text-xs hover:bg-stone-50/70 dark:hover:bg-stone-900/40"
+                                    )}
+                                    {rec.goatTag && !res.animalDossier && goatByTag.has(rec.goatTag) && (
+                                      <button
+                                        type="button"
+                                        onClick={() => inspectAnimalInAdvisor(rec.goatTag)}
+                                        className="ml-2 text-xs font-medium text-[#0F6E56] dark:text-emerald-400 hover:underline cursor-pointer"
                                       >
-                                        <div className="min-w-0 flex-1 space-y-0.5">
-                                          <div className="font-semibold text-stone-900 dark:text-white leading-snug">{rec.primary}</div>
-                                          {rec.secondary && (
-                                            <div className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">{rec.secondary}</div>
-                                          )}
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                                          {rec.date && <span className="font-mono text-[11px] text-stone-500">{rec.date}</span>}
-                                          {rec.value && (
-                                            <span className="font-mono font-semibold text-stone-900 dark:text-white">{rec.value}</span>
-                                          )}
-                                          {rec.status && (
-                                            <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-[10px] font-semibold text-stone-700 dark:text-stone-300">
-                                              {rec.status}
-                                            </span>
-                                          )}
-                                          {rec.goatTag && !res.animalDossier && goatByTag.has(rec.goatTag) && (
-                                            <button
-                                              type="button"
-                                              onClick={() => inspectAnimalInAdvisor(rec.goatTag)}
-                                              className="text-[#0F6E56] dark:text-emerald-400 font-semibold hover:underline cursor-pointer"
-                                            >
-                                              Animal report
-                                            </button>
-                                          )}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
+                                        View animal
+                                      </button>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ol>
 
-                                {/* Applied Filters Strip */}
-                                <div className="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-[#131F1A] border border-stone-200/70 dark:border-stone-800 text-[10px] text-stone-500 dark:text-stone-400 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                                  <span><strong>Source:</strong> {res.appliedFilters.domain}</span>
-                                  <span><strong>Range:</strong> {res.appliedFilters.dateRangeLabel}</span>
-                                  <span><strong>Filters:</strong> {res.appliedFilters.filters.join(' · ')}</span>
-                                  <span><strong>Matched:</strong> {res.appliedFilters.matchedCount}</span>
-                                  {res.records.length > 0 && res.records.length < res.appliedFilters.matchedCount && (
-                                    <span><strong>Showing:</strong> {res.records.length} latest</span>
-                                  )}
-                                </div>
-                              </div>
+                            {hasMoreRecords && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedMessageIds(prev => ({
+                                    ...prev,
+                                    [msg.id]: !isExpandedAll,
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F6E56] dark:text-emerald-400 hover:underline cursor-pointer pt-0.5"
+                              >
+                                {isExpandedAll ? (
+                                  <>
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                    <span>Show fewer</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                    <span>
+                                      Show all {res.records.length}
+                                      {res.records.length < res.appliedFilters.matchedCount
+                                        ? ` of ${res.appliedFilters.matchedCount}`
+                                        : ''}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
                             )}
                           </div>
                         )}
 
-                        {/* Contextual Quick Replies (shown on latest advisor turn) */}
+                        {/* Conditional Plain Advice Paragraph (only when genuinely warranted or requested) */}
+                        {res && res.recommendation && (
+                          <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                            <span className="font-semibold text-stone-900 dark:text-white">Advice:</span>{' '}
+                            {res.recommendation}
+                          </p>
+                        )}
+
+                        {/* Minimalist Utility Action Row (matches screenshot: clean quiet icons below answer) */}
+                        <div className="flex flex-wrap items-center gap-3 pt-0.5 text-stone-400 dark:text-stone-500">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyMessage(msg)}
+                            aria-label="Copy response"
+                            title="Copy response"
+                            className="inline-flex items-center gap-1 text-xs hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-[#0F6E56] dark:text-emerald-400" />
+                                <span className="text-[#0F6E56] dark:text-emerald-400">Copied</span>
+                              </>
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+
+                          {res?.draftTask && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDraftTaskModal(res.draftTask!, res.staffDossier?.name)
+                              }
+                              className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-[#0F6E56] dark:text-stone-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Draft task</span>
+                            </button>
+                          )}
+
+                          {res?.insightsAction && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(res.insightsAction!.tab);
+                                setShowInsights(true);
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-[#0F6E56] dark:text-stone-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                            >
+                              <ClipboardList className="w-3.5 h-3.5" />
+                              <span>{res.insightsAction.label}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Quiet Follow-Up Prompts (only on latest turn) */}
                         {isLatestAdvisor && msg.quickReplies && msg.quickReplies.length > 0 && (
-                          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800 flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs">
                             {msg.quickReplies.map(qr => (
                               <button
                                 key={qr.label}
                                 type="button"
                                 onClick={() => handleQuickReplyClick(qr)}
-                                className="text-xs px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-[#0F6E56] border border-emerald-200/90 dark:bg-[#131F1A] dark:hover:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 font-medium transition-colors cursor-pointer"
+                                className="text-stone-500 dark:text-stone-400 hover:text-[#0F6E56] dark:hover:text-emerald-400 underline underline-offset-4 decoration-stone-300 dark:decoration-stone-700 hover:decoration-[#0F6E56] transition-colors cursor-pointer"
                               >
                                 {qr.label}
                               </button>
@@ -1070,56 +1118,26 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
                           </div>
                         )}
                       </div>
-                    </div>
-                  );
-                })}
-                <div ref={chatEndRef} />
-              </div>
-            )}
+                    );
+                  })}
+                  <div ref={chatEndRef} />
+                </div>
+              )}
+            </div>
+          </div>
 
-            {/* Active Conversation Context Indicator */}
-            {(activeThread.context.activeGoatTag ||
-              activeThread.context.activeStaffName ||
-              activeThread.context.activeDateHint) && (
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="text-stone-500 dark:text-stone-400">Context:</span>
-                {activeThread.context.activeGoatTag && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-[#0F6E56] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
-                    Goat {activeThread.context.activeGoatLabel || activeThread.context.activeGoatTag}
-                  </span>
-                )}
-                {activeThread.context.activeStaffName && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-[#0F6E56] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
-                    {activeThread.context.activeStaffName}
-                  </span>
-                )}
-                {activeThread.context.activeDateHint && (
-                  <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium">
-                    {activeThread.context.activeDateHint}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={handleClearContext}
-                  className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 inline-flex items-center gap-0.5 cursor-pointer ml-1"
-                >
-                  <X className="w-3 h-3" />
-                  <span>Clear</span>
-                </button>
-              </div>
-            )}
-
-            {/* Advisor Prompt Textarea */}
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                runLookup(queryText);
-              }}
-              className="space-y-2.5"
-            >
-              <div className="relative">
+          {/* Personalized Farm-Green Prompt Composer */}
+          <div className="px-4 sm:px-6 pb-4 pt-2 bg-white dark:bg-[#0E1512] rounded-b-2xl">
+            <div className="max-w-3xl mx-auto space-y-2">
+              <form
+                onSubmit={e => {
+                  e.preventDefault();
+                  runLookup(queryText);
+                }}
+                className="flex items-end gap-2 rounded-2xl border-2 border-[#0F6E56]/70 dark:border-emerald-700/80 bg-white dark:bg-[#131F1A] px-4 py-2 focus-within:border-[#0F6E56] focus-within:ring-2 focus-within:ring-[#0F6E56]/20 dark:focus-within:border-emerald-500 dark:focus-within:ring-emerald-500/20 transition-all"
+              >
                 <textarea
-                  rows={activeThread.messages.length > 0 ? 2 : 3}
+                  rows={1}
                   value={queryText}
                   onChange={e => setQueryText(e.target.value)}
                   onKeyDown={e => {
@@ -1128,75 +1146,31 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
                       runLookup(queryText);
                     }
                   }}
-                  placeholder={
-                    activeThread.context.activeGoatTag
-                      ? `Ask a follow-up about ${activeThread.context.activeGoatTag} (e.g. "What about its health?", "Her milk this week?") or ask anything else...`
-                      : activeThread.context.activeStaffName
-                      ? `Ask a follow-up about ${activeThread.context.activeStaffName} (e.g. "What tasks did they miss?", "Daily reports?") or ask anything else...`
-                      : 'Ask about upcoming kidding, stock levels, tasks missed by staff, a goat tag (#G017), or "Farm insights"...'
-                  }
-                  className="w-full px-3.5 py-3 pr-10 text-sm bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#0F6E56] resize-none"
+                  placeholder="Ask your Farm Advisor anything about your farm..."
+                  className="flex-1 py-1.5 text-[15px] bg-transparent text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none resize-none max-h-36 leading-relaxed"
                 />
                 {queryText && (
                   <button
                     type="button"
                     onClick={() => setQueryText('')}
                     aria-label="Clear"
-                    className="absolute right-2.5 top-2.5 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                    className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer shrink-0 mb-0.5"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-stone-400 dark:text-stone-500">
-                  Press Enter to send
-                </span>
                 <button
                   type="submit"
                   disabled={!queryText.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F6E56] hover:bg-[#085041] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  aria-label="Send question"
+                  className="w-8 h-8 rounded-xl bg-[#0F6E56] hover:bg-[#085041] dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-35 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 mb-0.5"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Ask</span>
+                  <ArrowUp className="w-4 h-4" />
                 </button>
-              </div>
-            </form>
-
-            {/* Clickable Common Example Questions */}
-            <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-                Common questions
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {exampleQuestions.map(q => {
-                  const isInsightsBtn = q.toLowerCase() === 'farm insights';
-                  return (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => {
-                        if (isInsightsBtn) {
-                          setActiveTab('attention');
-                          setShowInsights(true);
-                        } else {
-                          runLookup(q);
-                        }
-                      }}
-                      className={`text-xs px-3 py-1.5 rounded-xl border transition-colors cursor-pointer font-medium ${
-                        isInsightsBtn
-                          ? 'bg-emerald-50 hover:bg-emerald-100 text-[#0F6E56] border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800 font-semibold'
-                          : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 dark:text-stone-200 dark:border-stone-700'
-                      }`}
-                    >
-                      {isInsightsBtn && report.needsAttention.length > 0
-                        ? `Farm insights (${report.needsAttention.length})`
-                        : q}
-                    </button>
-                  );
-                })}
-              </div>
+              </form>
+              <p className="text-[11px] text-center text-stone-400 dark:text-stone-500">
+                Farm Advisor answers directly from your saved farm records.
+              </p>
             </div>
           </div>
         </div>

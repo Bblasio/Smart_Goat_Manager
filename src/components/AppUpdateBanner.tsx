@@ -7,11 +7,9 @@ import { useAppUpdateCheck } from '../hooks/useAppUpdateCheck';
  * build is deployed (e.g. after pushing an update to GitHub).
  */
 export const AppUpdateBanner: React.FC = () => {
-  const { updateAvailable, isUpdating, currentVersion, latestVersion, applyUpdate, dismissUpdate } = useAppUpdateCheck();
+  const { updateAvailable, isUpdating, applyUpdate, dismissUpdate } = useAppUpdateCheck();
 
   if (!updateAvailable) return null;
-
-  const displayVersion = latestVersion || currentVersion;
 
   return (
     <div
@@ -27,7 +25,7 @@ export const AppUpdateBanner: React.FC = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm font-semibold text-[#1F1F1D] dark:text-white leading-snug">
-              New update available{displayVersion ? ` (v${displayVersion})` : ''}
+              New update available
             </p>
             <button
               type="button"
@@ -40,7 +38,7 @@ export const AppUpdateBanner: React.FC = () => {
             </button>
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed">
-            Version {displayVersion} of the system is ready. Refresh to load the latest updates and fixes.
+            A new update is ready. Refresh to load the latest updates and fixes.
           </p>
           <div className="mt-3 flex items-center gap-2">
             <button

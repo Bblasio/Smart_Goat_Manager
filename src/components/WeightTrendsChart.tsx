@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
   Legend
 } from 'recharts';
-import { TrendingUp, Scale, Info } from 'lucide-react';
+import { TrendingUp, Scale } from 'lucide-react';
 import { GoatRecord, HealthRecord } from '../types';
 import { useUnits } from '../context/UnitsContext';
 
@@ -106,9 +106,6 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
                   Last 6 Months
                 </span>
               </h4>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                Average herd liveweight progression & biomass growth rate
-              </p>
             </div>
           </div>
         </div>
@@ -221,11 +218,7 @@ export const WeightTrendsChart: React.FC<WeightTrendsChartProps> = ({
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-white dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
-        <div className="flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
-          <span>Biomass gain reflects nutritional feed intake and seasonal forage abundance</span>
-        </div>
+      <div className="mt-3 pt-3 border-t border-white dark:border-stone-800 flex items-center justify-end text-[11px] text-stone-500 dark:text-stone-400">
         <span className="font-mono font-semibold text-black dark:text-white">Target: +0.65 kg/mo</span>
       </div>
     </div>

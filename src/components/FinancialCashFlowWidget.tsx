@@ -6,11 +6,8 @@ import {
   TrendingDown,
   DollarSign,
   Receipt,
-  Wallet,
-  Plus,
   ArrowUpRight,
   ArrowDownRight,
-  ChevronRight,
   PieChart as PieIcon,
   BarChart3,
   Wheat,
@@ -158,53 +155,16 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-black dark:text-white flex items-center justify-center shrink-0">
-            <Wallet className="w-5 h-5" />
-          </div>
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h4 className="text-base font-bold text-black dark:text-white">
                 Farm Financial Summary & Cash Flow Sparkline
               </h4>
-              <span
-                className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold font-mono ${
-                  financialTotals.netMargin >= 0
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-rose-600 text-white'
-                }`}
-              >
-                {financialTotals.marginPercent}% Net Margin
-              </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Live enterprise ledger, livestock sales receipts & operating expenditure
             </p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {onOpenAddSaleModal && (
-            <button
-              type="button"
-              id="btn-quick-add-sale"
-              onClick={onOpenAddSaleModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Record Sale</span>
-            </button>
-          )}
-          {onNavigateToReports && (
-            <button
-              type="button"
-              id="btn-nav-financial-reports"
-              onClick={onNavigateToReports}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <span>Full Financials</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -283,7 +243,6 @@ export const FinancialCashFlowWidget: React.FC<FinancialCashFlowWidgetProps> = (
                 <BarChart3 className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>6-Month Cash Flow Trend (Revenue vs Expenses)</span>
               </h5>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400">Monthly livestock sales receipts plotted against farm running costs</p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
               <span className="flex items-center gap-1 text-black dark:text-white">

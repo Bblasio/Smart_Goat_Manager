@@ -165,6 +165,7 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
       suppliers,
       supplyTransactions,
       dailyReports,
+      ownerName: user?.owner_name,
     }),
     [
       goats,
@@ -189,6 +190,7 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
       suppliers,
       supplyTransactions,
       dailyReports,
+      user?.owner_name,
     ]
   );
 

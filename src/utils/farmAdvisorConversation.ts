@@ -243,12 +243,12 @@ function buildQuickReplies(
 
   if (staff && (domain === 'staff' || domain === 'tasks')) {
     const replies: QuickReplyOption[] = [
+      { label: 'Open tasks', query: `Open tasks for ${staff}` },
+      { label: 'Activity logs', query: `Activity logs for ${staff}` },
       { label: 'Missed tasks', query: `What tasks did ${staff} miss?` },
-      { label: "Today's tasks", query: `Show tasks for today for ${staff}` },
-      { label: 'Daily reports', query: `Daily reports by ${staff}` },
       { label: `Full summary for ${staff}`, query: `Check staff ${staff}` },
     ];
-    return { replies: replies.slice(0, 4), offeredQuery: `What tasks did ${staff} miss?` };
+    return { replies: replies.slice(0, 4), offeredQuery: `Open tasks for ${staff}` };
   }
 
   if (domain === 'stock') {
@@ -273,18 +273,15 @@ function buildQuickReplies(
   }
 
   if (domain === 'tasks') {
-    const hasGrouped = Boolean(res.groupedRows && res.groupedRows.length > 0);
-    const replies: QuickReplyOption[] = [];
-    if (!hasGrouped) {
-      replies.push({ label: "Who they're assigned to", query: 'Overdue tasks by staff' });
-    }
-    replies.push({ label: 'Show tasks for today', query: 'Show tasks for today' });
-    replies.push({ label: 'Which tasks are overdue?', query: 'Which tasks are overdue?' });
-    replies.push({ label: 'Daily reports', query: 'Daily reports awaiting review' });
-    replies.push({ label: '7-Day Farm Plan', query: '7-day plan', openInsightsTab: 'plan' });
+    const replies: QuickReplyOption[] = [
+      { label: 'Open today tasks', query: 'Open today tasks' },
+      { label: 'Show tasks for today', query: 'Show tasks for today' },
+      { label: 'Activity logs today', query: 'Activity logs today' },
+      { label: 'Which tasks are overdue?', query: 'Which tasks are overdue?' },
+    ];
     return {
       replies: replies.slice(0, 4),
-      offeredQuery: !hasGrouped ? 'Overdue tasks by staff' : 'Which tasks are overdue?',
+      offeredQuery: 'Open today tasks',
     };
   }
 
@@ -398,11 +395,17 @@ function resolveFollowUpQuery(
 
   // 2. Detect explicit topic switch (standalone farm-wide query that does not use pronouns)
   const hasPronoun = /\b(it|its|her|hers|she|he|his|him|they|their|them|that|those|this one|same)\b/.test(qLower);
+  const mentionsExplicitPersonTarget =
+    /\b(?:for|by)\s+[a-z]{3,}\b/.test(qLower) &&
+    !/\b(?:for|by)\s+(?:today|tomorrow|yesterday|now|me|us|this|that|last|next|all|her|him|them|it|its|sale|kidding|breeding|quarantine|treatment|vaccination|status|category|breed|group|weight|age)\b/.test(
+      qLower
+    );
   const explicitNewTopic =
     !hasPronoun &&
-    (/\b(upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|expenses by category|tasks for today|today'?s tasks|today'?s activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+on\s+quarantine|on\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
-      qLower
-    ) ||
+    (mentionsExplicitPersonTarget ||
+      /\b(upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|expenses by category|tasks for today|today'?s tasks|today'?s activities|open\s+today'?s?\s+tasks?|open\s+tasks?|pending\s+tasks?|daily\s+tasks?|activity\s+logs?|today\s+activity|staff\s+activities|vet\s+activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+on\s+quarantine|on\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
+        qLower
+      ) ||
       (/\b(weight|weighing|kg|kgs|kilos?|years?|months?|weeks?)\b/.test(qLower) &&
         /\b(animals?|goats?|kids?|adults?|pregnant|does?|bucks?|above|below|over|under|between)\b/.test(qLower)));
   if (explicitNewTopic) {
@@ -412,7 +415,7 @@ function resolveFollowUpQuery(
   // 3. Animal follow-up resolution when discussing a specific goat
   if (ctx.activeGoatTag) {
     const mentionsDifferentAnimal = /#[A-Za-z0-9-]+|\b[A-Za-z]{1,3}-?\d{2,5}\b/.test(q);
-    if (!mentionsDifferentAnimal) {
+    if (!mentionsDifferentAnimal && !mentionsExplicitPersonTarget) {
       const dateHint = extractDateHint(qLower) || ctx.activeDateHint;
       if (/\b(health|sick|ill|treatment|vet|clinical|disease|condition)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
         return { effectiveQuery: `Health records for ${ctx.activeGoatTag}`, keepEntityContext: true };
@@ -429,7 +432,7 @@ function resolveFollowUpQuery(
       if (/\b(quarantine|isolat)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
         return { effectiveQuery: `Quarantine for ${ctx.activeGoatTag}`, keepEntityContext: true };
       }
-      if (/\b(task|tasks|chore|todo|overdue)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
+      if (/\b(task|tasks|chore|todo|overdue)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 4) && !/\b(today|open|pending|staff|vet)\b/.test(qLower)) {
         return { effectiveQuery: `Tasks for ${ctx.activeGoatTag}`, keepEntityContext: true };
       }
       // Pure time-window shift while looking at goat's milk (e.g. "What about last week?")
@@ -443,9 +446,9 @@ function resolveFollowUpQuery(
   }
 
   // 4. Staff follow-up resolution when discussing a specific team member
-  if (ctx.activeStaffName) {
+  if (ctx.activeStaffName && !mentionsExplicitPersonTarget) {
     const dateHint = extractDateHint(qLower);
-    if (/\b(miss|missed|overdue|skipped|uncompleted|not done)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 6)) {
+    if (/\b(miss|missed|overdue|skipped|uncompleted|not done)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
       return {
         effectiveQuery: `What tasks did ${ctx.activeStaffName} miss${dateHint ? ` ${dateHint}` : ''}?`,
         keepEntityContext: true,
@@ -457,7 +460,13 @@ function resolveFollowUpQuery(
         keepEntityContext: true,
       };
     }
-    if (/\b(task|tasks|today)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
+    if (/\b(activity|activities|activity logs?)\b/.test(qLower) && (hasPronoun || q.split(/\s+/).length <= 5)) {
+      return {
+        effectiveQuery: `Activity logs for ${ctx.activeStaffName}${dateHint ? ` ${dateHint}` : ''}`,
+        keepEntityContext: true,
+      };
+    }
+    if (/\b(task|tasks|today)\b/.test(qLower) && hasPronoun) {
       return {
         effectiveQuery: `Show tasks${dateHint ? ` ${dateHint}` : ''} for ${ctx.activeStaffName}`,
         keepEntityContext: true,

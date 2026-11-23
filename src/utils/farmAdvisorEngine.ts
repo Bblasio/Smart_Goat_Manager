@@ -24,6 +24,7 @@ import {
   WorkerRecord,
 } from '../types';
 import { getSoldOrDeadIdentifiers, isGoatStatusExited, isIdentifierSoldOrDead } from './healthMetricsHelper';
+import { getActiveQuarantineEntries } from './quarantineHelper';
 
 export type AdvisorPeriodDays = 7 | 14 | 30 | 90;
 
@@ -50,6 +51,7 @@ export interface FarmAdvisorDataset {
   suppliers: SupplierRecord[];
   supplyTransactions: SupplyTransactionRecord[];
   dailyReports: DailyReportRecord[];
+  ownerName?: string;
 }
 
 export interface AdvisorRecordRef {
@@ -1808,79 +1810,46 @@ export function buildFarmAdvisorReport(
       });
     });
 
-  // 11c. Quarantine reviews (active quarantines ending within 7d or pending milestones)
-  const seenQuarTags = new Set<string>();
-  data.quarantineRecords
-    .filter(q => q.status === 'Active')
-    .forEach(q => {
-      const tag = normalizeTag(q.goat_id);
-      if (tag) seenQuarTags.add(tag);
-      const releaseDate = q.expected_end_date || addDaysIso(q.start_date, q.quarantine_days || 14);
-      const offset = diffDays(releaseDate, todayStr);
-      const pendingRoutines = (q.routines || []).filter(r => !r.completed);
-      if (offset <= 7 || pendingRoutines.length > 0) {
-        const findingKey = `plan-quar-${q.id}`;
-        sevenDayPlan.push({
-          id: findingKey,
-          date: offset <= 7 ? releaseDate : todayStr,
-          dayOffset: Math.min(offset, 0),
-          priority: offset <= 0 ? 'critical' : 'warning',
-          type: 'Quarantine Review',
-          title: `Quarantine review: Goat ${tag} (${q.pen_location})`,
-          detail: `${q.reason} • ${pendingRoutines.length} pending routine(s) • Release target ${releaseDate}.`,
-          goatTag: tag,
-          route: { tab: 'health_vet', subTab: 'quarantine' },
+  // 11c. Quarantine reviews (strictly synchronized with the active Quarantine List)
+  const activeQuarantineEntries = getActiveQuarantineEntries(
+    data.goats,
+    data.quarantineRecords,
+    data.sales,
+    todayStr
+  );
+  activeQuarantineEntries.forEach(entry => {
+    const tag = entry.tag;
+    const releaseDate = entry.expectedEndDate;
+    const offset = diffDays(releaseDate, todayStr);
+    const pendingRoutinesCount = Math.max(0, entry.totalRoutines - entry.completedRoutines);
+    if (offset <= 7 || pendingRoutinesCount > 0) {
+      const findingKey = `plan-quar-${entry.matchingRecord?.id || entry.goat.id}`;
+      sevenDayPlan.push({
+        id: findingKey,
+        date: offset <= 7 ? releaseDate : todayStr,
+        dayOffset: Math.min(offset, 0),
+        priority: offset <= 0 ? 'critical' : 'warning',
+        type: 'Quarantine Review',
+        title: `Quarantine review: Goat ${tag} (${entry.penLocation})`,
+        detail: `${entry.reason} • Day ${entry.daysElapsed}/${entry.totalDays} • ${pendingRoutinesCount} pending routine(s) • Release target ${releaseDate}.`,
+        goatTag: tag,
+        route: { tab: 'health_vet', subTab: 'quarantine' },
+        findingKey,
+        draftTask: {
           findingKey,
-          draftTask: {
-            findingKey,
-            title: `Quarantine clinical review for Goat ${tag}`,
-            description: `Inspect Goat ${tag} in ${q.pen_location} (${q.reason}). Complete ${pendingRoutines.length} remaining protocol step(s) before release.`,
-            category: 'health',
-            due_date: releaseDate < todayStr ? todayStr : releaseDate,
-            assigned_to_role: 'Vet',
-            goat_id: tag,
-            tag,
-            urgency: offset <= 0 ? 'urgent' : 'high',
-          },
-          followUp: findLinkedFollowUp(findingKey, data.farmTasks, data.dailyReports, todayStr, { goatTag: tag, keywords: ['quarantine'] }),
-        });
-      }
-    });
-
-  livingGoats
-    .filter(g => g.status === 'Quarantine' && !seenQuarTags.has(normalizeTag(g.tag_number)))
-    .forEach(g => {
-      const tag = normalizeTag(g.tag_number);
-      const releaseDate = g.quarantine_end_date || (g.quarantine_start_date ? addDaysIso(g.quarantine_start_date, g.quarantine_days || 14) : todayStr);
-      const offset = diffDays(releaseDate, todayStr);
-      if (offset <= 7) {
-        const findingKey = `plan-quar-goat-${tag}`;
-        sevenDayPlan.push({
-          id: findingKey,
-          date: releaseDate,
-          dayOffset: offset,
-          priority: offset <= 0 ? 'critical' : 'warning',
-          type: 'Quarantine Review',
-          title: `Quarantine clearance review: Goat ${tag}`,
-          detail: `${g.quarantine_reason || 'Isolation'} • Target release ${releaseDate}.`,
-          goatTag: tag,
-          route: { tab: 'health_vet', subTab: 'quarantine' },
-          findingKey,
-          draftTask: {
-            findingKey,
-            title: `Review Quarantine Goat ${tag}`,
-            description: `Conduct quarantine health review for Goat ${tag} (target release ${releaseDate}).`,
-            category: 'health',
-            due_date: releaseDate < todayStr ? todayStr : releaseDate,
-            assigned_to_role: 'Vet',
-            goat_id: tag,
-            tag,
-            urgency: offset <= 0 ? 'urgent' : 'high',
-          },
-          followUp: findLinkedFollowUp(findingKey, data.farmTasks, data.dailyReports, todayStr, { goatTag: tag, keywords: ['quarantine'] }),
-        });
-      }
-    });
+          title: `Quarantine clinical review for Goat ${tag}`,
+          description: `Inspect Goat ${tag} in ${entry.penLocation} (${entry.reason}). Complete ${pendingRoutinesCount} remaining protocol step(s) before release.`,
+          category: 'health',
+          due_date: releaseDate < todayStr ? todayStr : releaseDate,
+          assigned_to_role: 'Vet',
+          goat_id: tag,
+          tag,
+          urgency: offset <= 0 ? 'urgent' : 'high',
+        },
+        followUp: findLinkedFollowUp(findingKey, data.farmTasks, data.dailyReports, todayStr, { goatTag: tag, keywords: ['quarantine'] }),
+      });
+    }
+  });
 
   // 11d. Weigh-ins (overdue or approaching 30-day milestone in next 7 days)
   kidGrowth

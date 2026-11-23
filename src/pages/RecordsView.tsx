@@ -188,8 +188,12 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
 
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+  const [isBreedMenuOpen, setIsBreedMenuOpen] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
+  const breedMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -199,9 +203,27 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
         setIsExportMenuOpen(false);
       }
+      if (statusMenuRef.current && !statusMenuRef.current.contains(e.target as Node)) {
+        setIsStatusMenuOpen(false);
+      }
+      if (breedMenuRef.current && !breedMenuRef.current.contains(e.target as Node)) {
+        setIsBreedMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsImportMenuOpen(false);
+        setIsExportMenuOpen(false);
+        setIsStatusMenuOpen(false);
+        setIsBreedMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleOpenTabExcelUpload = (category: 'goats' | 'breeding' | 'health' | 'milk') => {
@@ -594,6 +616,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
     return {
       metaMap,
       soldCount: sold,
+      deadGoatCount: dead,
       deceasedCount: (mortalities || []).length,
       activeCount: active,
       pregnantCount: pregnant,
@@ -1053,10 +1076,10 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
       <div className="flex flex-col gap-3">
         {activeTab !== 'advisor' && (
           <div className="flex flex-col gap-2.5 bg-emerald-50/45 dark:bg-[#131F1A] p-3 rounded-2xl border border-white dark:border-stone-800">
-            {/* Toolbar Row */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-              {/* Shortened Search */}
-              <div className="relative flex-1">
+            {/* Row 1: Search Input + Status & Breed Dropdown Filters */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+              {/* Search Bar */}
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="input-record-search"
@@ -1064,13 +1087,14 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                   placeholder="Search tag, breed, or name..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-9 py-2 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-400 shadow-2xs"
+                  className="w-full pl-9 pr-9 py-2 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 shadow-2xs transition-colors"
                 />
                 {searchQuery && (
                   <button
+                    type="button"
                     id="btn-clear-search"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-full hover:bg-stone-100 dark:hover:bg-stone-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-full hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer"
                     title="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1078,7 +1102,327 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                 )}
               </div>
 
-              {/* Actions: Primary Add + Import Dropdown + Export Dropdown + Batch Select */}
+              {/* Herd Records Status & Breed Dropdowns */}
+              {activeTab === 'goats' && (() => {
+                const activeStatusKey =
+                  goatHealthFilter !== 'all'
+                    ? `health:${goatHealthFilter}`
+                    : goatStatusFilter !== 'all'
+                    ? `status:${goatStatusFilter}`
+                    : 'all';
+
+                const activeStatusLabel =
+                  goatHealthFilter !== 'all'
+                    ? goatHealthFilter
+                    : goatStatusFilter === 'all'
+                    ? 'All Statuses'
+                    : goatStatusFilter === 'remaining'
+                    ? 'Active & Pregnant'
+                    : goatStatusFilter;
+
+                const statusOptions: Array<{
+                  key: string;
+                  label: string;
+                  count: number;
+                  onSelect: () => void;
+                }> = [
+                  {
+                    key: 'all',
+                    label: 'All Statuses',
+                    count: goats.length,
+                    onSelect: () => {
+                      setGoatStatusFilter('all');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                  {
+                    key: 'status:Active',
+                    label: 'Active',
+                    count: goatCalculations.activeCount,
+                    onSelect: () => {
+                      setGoatStatusFilter('Active');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                  {
+                    key: 'status:Pregnant',
+                    label: 'Pregnant',
+                    count: goatCalculations.pregnantCount,
+                    onSelect: () => {
+                      setGoatStatusFilter('Pregnant');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                  {
+                    key: 'status:Quarantine',
+                    label: 'Quarantine',
+                    count: goatCalculations.quarantineCount,
+                    onSelect: () => {
+                      setGoatStatusFilter('Quarantine');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                  {
+                    key: 'health:Under Treatment',
+                    label: 'Under Treatment',
+                    count: goatCalculations.healthCounts['Under Treatment'],
+                    onSelect: () => {
+                      setGoatStatusFilter('all');
+                      setGoatHealthFilter('Under Treatment');
+                    },
+                  },
+                  {
+                    key: 'health:Observation',
+                    label: 'Observation',
+                    count: goatCalculations.healthCounts.Observation,
+                    onSelect: () => {
+                      setGoatStatusFilter('all');
+                      setGoatHealthFilter('Observation');
+                    },
+                  },
+                  {
+                    key: 'health:Critical',
+                    label: 'Critical',
+                    count: goatCalculations.healthCounts.Critical,
+                    onSelect: () => {
+                      setGoatStatusFilter('all');
+                      setGoatHealthFilter('Critical');
+                    },
+                  },
+                  {
+                    key: 'status:Sold',
+                    label: 'Sold',
+                    count: goatCalculations.soldCount,
+                    onSelect: () => {
+                      setGoatStatusFilter('Sold');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                  {
+                    key: 'status:Dead',
+                    label: 'Dead',
+                    count: goatCalculations.deadGoatCount,
+                    onSelect: () => {
+                      setGoatStatusFilter('Dead');
+                      setGoatHealthFilter('all');
+                    },
+                  },
+                ];
+
+                const isStatusFiltered = activeStatusKey !== 'all';
+                const isBreedFiltered = goatBreedFilter !== 'all';
+                const hasAnyFilter =
+                  isStatusFiltered || isBreedFiltered || goatGroupFilter !== 'all' || Boolean(searchQuery.trim());
+
+                return (
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                    {/* Status Filter Dropdown */}
+                    <div className="relative flex-1 sm:flex-none" ref={statusMenuRef}>
+                      <button
+                        type="button"
+                        id="btn-filter-status-dropdown"
+                        onClick={() => {
+                          setIsStatusMenuOpen(prev => !prev);
+                          setIsBreedMenuOpen(false);
+                        }}
+                        aria-haspopup="listbox"
+                        aria-expanded={isStatusMenuOpen}
+                        className={`w-full sm:w-auto sm:min-w-[162px] inline-flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-stone-800 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs cursor-pointer border ${
+                          isStatusMenuOpen || isStatusFiltered
+                            ? 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 text-stone-900 dark:text-white'
+                            : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-600 text-stone-700 dark:text-stone-200'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2 truncate">
+                          <Filter
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isStatusMenuOpen || isStatusFiltered
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-stone-400 dark:text-stone-500'
+                            }`}
+                          />
+                          <span className="truncate">{activeStatusLabel}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 text-stone-400 transition-transform ${
+                            isStatusMenuOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isStatusMenuOpen && (
+                        <div
+                          role="listbox"
+                          aria-label="Filter herd by status"
+                          className="absolute right-0 left-0 sm:left-auto mt-1.5 sm:w-56 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 shadow-xl py-1 z-30 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100"
+                        >
+                          {statusOptions.map(opt => {
+                            const isSelected = activeStatusKey === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => {
+                                  opt.onSelect();
+                                  setIsStatusMenuOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm transition-colors text-left cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-emerald-600 text-white font-semibold'
+                                    : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                                }`}
+                              >
+                                <span className="truncate">{opt.label}</span>
+                                <span
+                                  className={`text-[11px] font-mono tabular-nums ${
+                                    isSelected ? 'text-emerald-100' : 'text-stone-400 dark:text-stone-500'
+                                  }`}
+                                >
+                                  {opt.count}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Breed Filter Dropdown */}
+                    <div className="relative flex-1 sm:flex-none" ref={breedMenuRef}>
+                      <button
+                        type="button"
+                        id="btn-filter-breed-dropdown"
+                        onClick={() => {
+                          setIsBreedMenuOpen(prev => !prev);
+                          setIsStatusMenuOpen(false);
+                        }}
+                        aria-haspopup="listbox"
+                        aria-expanded={isBreedMenuOpen}
+                        className={`w-full sm:w-auto sm:min-w-[158px] inline-flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-stone-800 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs cursor-pointer border ${
+                          isBreedMenuOpen || isBreedFiltered
+                            ? 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 text-stone-900 dark:text-white'
+                            : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-600 text-stone-700 dark:text-stone-200'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2 truncate">
+                          <Tag
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isBreedMenuOpen || isBreedFiltered
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-stone-400 dark:text-stone-500'
+                            }`}
+                          />
+                          <span className="truncate">
+                            {isBreedFiltered ? goatBreedFilter : 'All Breeds'}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 text-stone-400 transition-transform ${
+                            isBreedMenuOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isBreedMenuOpen && (
+                        <div
+                          role="listbox"
+                          aria-label="Filter herd by breed"
+                          className="absolute right-0 left-0 sm:left-auto mt-1.5 sm:w-56 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 shadow-xl py-1 z-30 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100"
+                        >
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={goatBreedFilter === 'all'}
+                            onClick={() => {
+                              setGoatBreedFilter('all');
+                              setIsBreedMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm transition-colors text-left cursor-pointer ${
+                              goatBreedFilter === 'all'
+                                ? 'bg-emerald-600 text-white font-semibold'
+                                : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                            }`}
+                          >
+                            <span className="truncate">All Breeds</span>
+                            <span
+                              className={`text-[11px] font-mono tabular-nums ${
+                                goatBreedFilter === 'all' ? 'text-emerald-100' : 'text-stone-400 dark:text-stone-500'
+                              }`}
+                            >
+                              {goats.length}
+                            </span>
+                          </button>
+
+                          {availableBreeds.map(breed => {
+                            const isSelected = goatBreedFilter.toLowerCase() === breed.toLowerCase();
+                            const count = goatCalculations.breedCounts.get(breed) || 0;
+                            return (
+                              <button
+                                key={breed}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => {
+                                  setGoatBreedFilter(breed);
+                                  setIsBreedMenuOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm transition-colors text-left cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-emerald-600 text-white font-semibold'
+                                    : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                                }`}
+                              >
+                                <span className="truncate">{breed}</span>
+                                <span
+                                  className={`text-[11px] font-mono tabular-nums ${
+                                    isSelected ? 'text-emerald-100' : 'text-stone-400 dark:text-stone-500'
+                                  }`}
+                                >
+                                  {count}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {hasAnyFilter && (
+                      <button
+                        type="button"
+                        id="btn-reset-herd-filters"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setGoatStatusFilter('all');
+                          setGoatHealthFilter('all');
+                          setGoatBreedFilter('all');
+                          setGoatGroupFilter('all');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-white dark:hover:bg-stone-800 border border-transparent hover:border-stone-200 dark:hover:border-stone-700 transition-colors cursor-pointer shrink-0"
+                        title="Reset all herd filters"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Row 2: Live Filtered Count + Actions (Add Goat, Import, Export, Batch Select) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                {activeTab === 'goats' ? (
+                  <span>
+                    Showing <span className="font-bold text-stone-800 dark:text-stone-100 font-mono">{filteredGoats.length}</span> of{' '}
+                    <span className="font-semibold font-mono">{goats.length}</span> animals
+                  </span>
+                ) : null}
+              </div>
+
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {/* Primary Add Button */}
                 <button

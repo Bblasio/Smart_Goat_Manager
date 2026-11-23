@@ -9,6 +9,7 @@ import {
   getQuarantineProgressPercentage,
   getQuarantineStatus,
   ensureArray,
+  getActiveQuarantineGoats,
 } from '../utils/quarantineHelper';
 import { QuarantineActionModal } from './QuarantineActionModal';
 import { exportBrandedSectionPDF } from '../utils/pdfExport';
@@ -117,51 +118,10 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
 
   // Strictly real quarantined goats from farm database (NO PREPOPULATED DUMMY DATA)
   // Any animal sold: they are NOT supposed to be on the quarantine list even if they haven't finished activities
-  const activeQuarantineGoats = useMemo(() => {
-    const soldGoatKeys = new Set<string>();
-    (sales || []).forEach(s => {
-      const gTag = (s.goat_id || '').toUpperCase().trim();
-      if (gTag) {
-        soldGoatKeys.add(gTag);
-        soldGoatKeys.add(gTag.replace(/^#/, ''));
-      }
-      const tagNum = ((s as any).tag_number || '').toUpperCase().trim();
-      if (tagNum) {
-        soldGoatKeys.add(tagNum);
-        soldGoatKeys.add(tagNum.replace(/^#/, ''));
-      }
-    });
-
-    const activeQuarantineKeys = new Set(
-      quarantineRecords
-        .filter(q => q.status === 'Active')
-        .flatMap(q => [
-          (q.goat_id || '').toUpperCase().trim(),
-          (q.goat_id || '').toUpperCase().trim().replace(/^#/, ''),
-        ])
-    );
-
-    return goats.filter(g => {
-      // Exclude dead or deceased goats
-      const st = (g.status || '').toLowerCase().trim();
-      if (st === 'sold' || st === 'dead' || st === 'deceased' || Boolean(g.death_date)) return false;
-
-      // STRICT RULE: Only animals explicitly in Quarantine status are included in Quarantine Monitor
-      if (g.status !== 'Quarantine') return false;
-
-      const gTag = (g.tag_number || '').toUpperCase().trim();
-      const gTagClean = gTag.replace(/^#/, '');
-      const gId = (g.id || '').toUpperCase().trim();
-
-      // STRICT RULE: Any animal sold MUST NOT be on the quarantine list under any circumstances
-      if (soldGoatKeys.has(gTag) || soldGoatKeys.has(gTagClean) || soldGoatKeys.has(gId)) return false;
-
-      // Filter ghost tags
-      if (/^gt-[a-z0-9]{6,}-[a-z0-9]+/i.test(gTag)) return false;
-
-      return true;
-    });
-  }, [goats, quarantineRecords, sales]);
+  const activeQuarantineGoats = useMemo(
+    () => getActiveQuarantineGoats(goats, sales),
+    [goats, sales]
+  );
 
   // Live selected goat for individual task modal (always reflects up-to-date goats & quarantineRecords)
   const selectedGoatForTasks = useMemo(() => {

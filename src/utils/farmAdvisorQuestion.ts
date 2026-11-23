@@ -9,6 +9,17 @@ import {
   toIsoDate,
 } from './farmAdvisorEngine';
 import { getSoldOrDeadIdentifiers, isGoatStatusExited, isIdentifierSoldOrDead } from './healthMetricsHelper';
+import {
+  buildDailyTasksSnapshot,
+  getDailyTaskWorkers,
+  isAuthNoiseActivity,
+  isAutoDailyChoreId,
+  isOwnerActivityItem,
+  isOwnerOrAdminRole,
+  isStaffTaskItem,
+  isVetTaskItem,
+} from './taskHelper';
+import { getActiveQuarantineEntries } from './quarantineHelper';
 
 export interface QuestionAppliedFilters {
   domain: string;
@@ -255,46 +266,136 @@ function findMentionedGoatTag(
 function findMentionedWorker(
   query: string,
   data: FarmAdvisorDataset
-): { name: string; worker?: WorkerRecord } | null {
-  const qLower = query.toLowerCase();
-  const stopWords = new Set(['staff', 'worker', 'vet', 'veterinarian', 'owner', 'admin', 'farm', 'report', 'reports', 'tasks', 'task', 'this', 'week', 'month', 'today']);
+): { name: string; worker?: WorkerRecord; inferredRole?: 'Staff' | 'Vet' | 'Owner' } | null {
+  const stopWords = new Set([
+    'staff',
+    'worker',
+    'workers',
+    'vet',
+    'veterinarian',
+    'owner',
+    'owners',
+    'admin',
+    'farm',
+    'report',
+    'reports',
+    'tasks',
+    'task',
+    'open',
+    'pending',
+    'done',
+    'completed',
+    'missed',
+    'overdue',
+    'activity',
+    'activities',
+    'log',
+    'logs',
+    'this',
+    'week',
+    'month',
+    'today',
+    'yesterday',
+    'tomorrow',
+    'daily',
+    'show',
+    'list',
+    'for',
+  ]);
 
-  // Match against registered workers first (full name, first name, username)
-  for (const w of data.workers) {
+  const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const matchesWholePhrase = (phrase: string): boolean => {
+    const clean = phrase.trim();
+    if (clean.length < 2) return false;
+    const re = new RegExp(`(^|[^a-z0-9])${escapeRe(clean)}([^a-z0-9]|$)`, 'i');
+    return re.test(query);
+  };
+
+  // Prefer Daily Tasks roles (Staff / Vet) ahead of Owners/Admins
+  const prioritizedWorkers = [...data.workers].sort((a, b) => {
+    const aOwner = isOwnerOrAdminRole(a.role) ? 1 : 0;
+    const bOwner = isOwnerOrAdminRole(b.role) ? 1 : 0;
+    return aOwner - bOwner;
+  });
+
+  // 1. Match full name or username with word boundaries
+  for (const w of prioritizedWorkers) {
     const full = (w.full_name || '').trim();
     const user = (w.username || '').trim();
-    if (full.length >= 2 && qLower.includes(full.toLowerCase())) {
+    if (full.length >= 2 && !stopWords.has(full.toLowerCase()) && matchesWholePhrase(full)) {
       return { name: full, worker: w };
     }
-    if (user.length >= 3 && qLower.includes(user.toLowerCase())) {
+    if (user.length >= 3 && !stopWords.has(user.toLowerCase()) && matchesWholePhrase(user)) {
       return { name: full || user, worker: w };
     }
+  }
+
+  // 2. Match distinct name parts (first/last name) with word boundaries
+  for (const w of prioritizedWorkers) {
+    const full = (w.full_name || '').trim();
     const parts = full.split(/\s+/).filter(p => p.length >= 3 && !stopWords.has(p.toLowerCase()));
     for (const part of parts) {
-      const re = new RegExp(`\\b${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-      if (re.test(query)) {
+      if (matchesWholePhrase(part)) {
         return { name: full, worker: w };
       }
     }
   }
 
-  // Match against reporter/actor names in activities, dailyReports, health, tasks
-  const knownNames = new Set<string>();
-  data.dailyReports.forEach(r => r.reporter_name && knownNames.add(r.reporter_name.trim()));
-  data.activities.forEach(a => a.user_name && knownNames.add(a.user_name.trim()));
+  // 3. Fallback to Staff/Vet names recorded in activities, dailyReports, health, or tasks
+  const knownRoleByName = new Map<string, 'Staff' | 'Vet' | 'Owner'>();
+  const ownerNorm = (data.ownerName || '').trim().toLowerCase();
+  const isOwnerNameStr = (n: string) => {
+    const nl = n.trim().toLowerCase();
+    return nl === 'lula' || nl === 'farm administrator' || nl === 'owner' || nl === 'admin' || (Boolean(ownerNorm) && nl === ownerNorm);
+  };
+
+  data.dailyReports.forEach(r => {
+    const n = (r.reporter_name || '').trim();
+    if (n && !isOwnerNameStr(n)) {
+      knownRoleByName.set(n, r.role === 'Vet' ? 'Vet' : 'Staff');
+    }
+  });
+  data.activities.forEach(a => {
+    const n = (a.user_name || '').trim();
+    if (!n) return;
+    if (isOwnerActivityItem(a, data.ownerName, data.workers)) {
+      if (!knownRoleByName.has(n)) knownRoleByName.set(n, 'Owner');
+      return;
+    }
+    const role: 'Staff' | 'Vet' = (a.user_role || '').toLowerCase() === 'vet' ? 'Vet' : 'Staff';
+    knownRoleByName.set(n, role);
+  });
   data.farmTasks.forEach(t => {
-    if (t.assigned_to_name) knownNames.add(t.assigned_to_name.trim());
-    if (t.completed_by) knownNames.add(t.completed_by.trim());
+    if (t.assigned_to_name && !isOwnerNameStr(t.assigned_to_name)) {
+      const n = t.assigned_to_name.trim();
+      if (!knownRoleByName.has(n)) knownRoleByName.set(n, isVetTaskItem(t) ? 'Vet' : 'Staff');
+    }
+    if (t.completed_by && !isOwnerNameStr(t.completed_by)) {
+      const n = t.completed_by.trim();
+      if (!knownRoleByName.has(n)) knownRoleByName.set(n, isVetTaskItem(t) ? 'Vet' : 'Staff');
+    }
   });
   data.health.forEach(h => {
-    if (h.vet_name) knownNames.add(h.vet_name.trim());
-    if (h.reported_by) knownNames.add(h.reported_by.trim());
+    if (h.vet_name && !isOwnerNameStr(h.vet_name) && !knownRoleByName.has(h.vet_name.trim())) {
+      knownRoleByName.set(h.vet_name.trim(), 'Vet');
+    }
+    if (h.reported_by && !isOwnerNameStr(h.reported_by) && !knownRoleByName.has(h.reported_by.trim())) {
+      knownRoleByName.set(h.reported_by.trim(), 'Staff');
+    }
   });
 
-  for (const name of knownNames) {
+  // Check Staff/Vet known names first
+  const entries = Array.from(knownRoleByName.entries()).sort((a, b) => (a[1] === 'Owner' ? 1 : 0) - (b[1] === 'Owner' ? 1 : 0));
+  for (const [name, role] of entries) {
     if (name.length < 3 || stopWords.has(name.toLowerCase())) continue;
-    if (qLower.includes(name.toLowerCase())) {
-      return { name };
+    if (matchesWholePhrase(name)) {
+      return { name, inferredRole: role };
+    }
+    const parts = name.split(/\s+/).filter(p => p.length >= 3 && !stopWords.has(p.toLowerCase()));
+    for (const part of parts) {
+      if (matchesWholePhrase(part)) {
+        return { name, inferredRole: role };
+      }
     }
   }
 
@@ -452,17 +553,21 @@ export function findAllMatchingWorkers(
   data: FarmAdvisorDataset
 ): MatchedWorkerCandidate[] {
   const qLower = query.toLowerCase();
-  const stopWords = new Set(['staff', 'worker', 'vet', 'veterinarian', 'owner', 'admin', 'farm', 'report', 'reports', 'tasks', 'task', 'this', 'week', 'month', 'today', 'missed', 'miss', 'check', 'show', 'what', 'did']);
+  const stopWords = new Set(['staff', 'worker', 'vet', 'veterinarian', 'owner', 'admin', 'farm', 'report', 'reports', 'tasks', 'task', 'open', 'pending', 'activity', 'activities', 'logs', 'this', 'week', 'month', 'today', 'missed', 'miss', 'check', 'show', 'what', 'did']);
+  const isDailyTaskQuery = /\b(task|tasks|chore|todo|daily|missed|overdue|open|pending|activity|activities)\b/.test(qLower);
+  const candidateWorkers = isDailyTaskQuery
+    ? data.workers.filter(w => !isOwnerOrAdminRole(w.role))
+    : data.workers;
 
   // If full name matches exactly one worker, no ambiguity
-  const fullExact = data.workers.filter(w => {
+  const fullExact = candidateWorkers.filter(w => {
     const full = (w.full_name || '').trim().toLowerCase();
-    return full.length >= 2 && qLower.includes(full);
+    return full.length >= 2 && new RegExp(`(^|[^a-z0-9])${full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`, 'i').test(query);
   });
   if (fullExact.length === 1) return [];
 
   const matched = new Map<string, MatchedWorkerCandidate>();
-  for (const w of data.workers) {
+  for (const w of candidateWorkers) {
     const full = (w.full_name || '').trim();
     const parts = full.split(/\s+/).filter(p => p.length >= 3 && !stopWords.has(p.toLowerCase()));
     for (const part of parts) {
@@ -1048,26 +1153,50 @@ function buildStaffSelfSearch(
     return false;
   };
 
-  // Separate direct personal tasks from unassigned shared role-queue tasks so counts never mislead
-  const directTasks = data.farmTasks
-    .filter(t => (matchesPerson(t.assigned_to_name) || matchesPerson(t.completed_by)) && inWindow(t.due_date, win))
-    .sort((a, b) => (b.due_date || '').localeCompare(a.due_date || ''));
+  // Pull directly from Daily Tasks snapshot so Staff/Vet task counts match the Daily Tasks screen
+  const dailySnapshot = buildDailyTasksSnapshot(data, todayStr);
+  const effectiveWorker: WorkerRecord | undefined =
+    worker ||
+    dailySnapshot.dailyTaskWorkers.find(
+      w => (w.full_name || '').trim().toLowerCase() === nameLower || (w.username || '').trim().toLowerCase() === nameLower
+    );
 
-  const sharedRoleTasks = worker?.role
-    ? data.farmTasks.filter(
-        t =>
-          !t.assigned_to_name &&
-          !t.completed_by &&
-          t.assigned_to_role === worker.role &&
-          inWindow(t.due_date, win)
-      )
-    : [];
+  const directTasks =
+    effectiveWorker && !isOwnerOrAdminRole(effectiveWorker.role)
+      ? (() => {
+          const todayBoard = dailySnapshot.getTodayTasksForWorker(effectiveWorker);
+          const extraAssigned = dailySnapshot.allDailyBoardTasks.filter(
+            t =>
+              !(isAutoDailyChoreId(t.id) && t.due_date !== todayStr) &&
+              (matchesPerson(t.assigned_to_name) || matchesPerson(t.completed_by)) &&
+              inWindow(t.due_date, win)
+          );
+          const mergedMap = new Map<string, typeof todayBoard[0]>();
+          if (!win.start || inWindow(todayStr, win)) {
+            todayBoard.forEach(t => mergedMap.set(`${(t.title || '').trim().toLowerCase()}::${t.due_date}`, t));
+          }
+          extraAssigned.forEach(t => {
+            const key = `${(t.title || '').trim().toLowerCase()}::${t.due_date}`;
+            if (!mergedMap.has(key) || t.is_completed) mergedMap.set(key, t);
+          });
+          return Array.from(mergedMap.values()).sort((a, b) => (b.due_date || '').localeCompare(a.due_date || ''));
+        })()
+      : dailySnapshot.allDailyBoardTasks
+          .filter(
+            t =>
+              !(isAutoDailyChoreId(t.id) && t.due_date !== todayStr) &&
+              (matchesPerson(t.assigned_to_name) || matchesPerson(t.completed_by)) &&
+              inWindow(t.due_date, win)
+          )
+          .sort((a, b) => (b.due_date || '').localeCompare(a.due_date || ''));
+
+  const sharedRoleTasks: typeof directTasks = [];
 
   const reports = data.dailyReports
     .filter(r => matchesPerson(r.reporter_name) && inWindow(r.date, win))
     .sort((a, b) => b.date.localeCompare(a.date));
   const activities = data.activities
-    .filter(a => matchesPerson(a.user_name) && inWindow((a.timestamp || '').slice(0, 10), win))
+    .filter(a => !isAuthNoiseActivity(a) && matchesPerson(a.user_name) && inWindow((a.timestamp || '').slice(0, 10), win))
     .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
   const healthHandled = data.health
     .filter(h => (matchesPerson(h.vet_name) || matchesPerson(h.reported_by)) && inWindow(h.checkup_date || h.date, win))
@@ -1267,8 +1396,17 @@ export function runFarmAdvisorQuestion(
 
   const wantsGroupBy = /\bby\s+(goat|tag|animal|category|breed|status|group|buyer|supplier|staff|role|month|day)\b/.exec(qLower);
   const groupDim = wantsGroupBy ? wantsGroupBy[1] : null;
-  const mentionedAnimal = findMentionedGoatTag(query, data);
+  const rawMentionedAnimal = findMentionedGoatTag(query, data);
   const mentionedWorker = findMentionedWorker(query, data);
+  // Prevent a worker's name (e.g. "Ruth") from colliding with a goat name when the query is about tasks/staff/activities
+  const mentionedAnimal =
+    rawMentionedAnimal &&
+    mentionedWorker &&
+    rawMentionedAnimal.goat?.name &&
+    mentionedWorker.name.toLowerCase().includes(rawMentionedAnimal.goat.name.trim().toLowerCase()) &&
+    !/#[A-Za-z0-9-]+|\b[A-Za-z]{1,3}-?\d{2,5}\b/.test(query)
+      ? null
+      : rawMentionedAnimal;
 
   // =========================================================================
   // 0. FARM INSIGHTS / BRIEFING / 7-DAY PLAN ON-DEMAND TRIGGER
@@ -1333,9 +1471,14 @@ export function runFarmAdvisorQuestion(
       if (nt) goatByNormTag.set(nt, g);
     });
 
-    const activeQuarantineTags = new Set(
-      data.quarantineRecords.filter(q => q.status === 'Active').map(q => normalizeTag(q.goat_id))
+    // Strictly use the active Quarantine List as the source of truth for Quarantine status
+    const activeQuarantineList = getActiveQuarantineEntries(
+      data.goats,
+      data.quarantineRecords,
+      data.sales,
+      todayStr
     );
+    const activeQuarantineByTag = new Map(activeQuarantineList.map(e => [normalizeTag(e.tag), e]));
     const confirmedPregnantTags = new Set(
       data.breeding
         .filter(b => b.conception_status === 'Confirmed' && b.status !== 'Delivered' && b.status !== 'Failed')
@@ -1417,6 +1560,17 @@ export function runFarmAdvisorQuestion(
           priority: 8,
           route: { tab: 'records', subTab: 'goats' },
         });
+      } else if (activeQuarantineByTag.has(tag)) {
+        const qe = activeQuarantineByTag.get(tag)!;
+        addToBucket('Quarantine', {
+          tag,
+          primary: `${tag}${g.name ? ` — ${g.name}` : ''}`,
+          secondary: `${g.breed} • ${qe.penLocation} • Day ${qe.daysElapsed}/${qe.totalDays} • ${qe.reason}`,
+          status: 'Quarantine',
+          date: qe.startDate,
+          priority: 3,
+          route: { tab: 'health_vet', subTab: 'quarantine' },
+        });
       } else if (rawStatus === 'Critical' || openH?.status === 'Critical') {
         addToBucket('Critical', {
           tag,
@@ -1435,17 +1589,6 @@ export function runFarmAdvisorQuestion(
           status: 'Awaiting Vet',
           priority: 2,
           route: { tab: 'health_vet', subTab: 'health_records' },
-        });
-      } else if (rawStatus === 'Quarantine' || activeQuarantineTags.has(tag)) {
-        const qr = data.quarantineRecords.find(q => normalizeTag(q.goat_id) === tag && q.status === 'Active');
-        addToBucket('Quarantine', {
-          tag,
-          primary: `${tag}${g.name ? ` — ${g.name}` : ''}`,
-          secondary: `${g.breed}${qr ? ` • ${qr.pen_location} • ${qr.reason}` : ' • Isolated'}`,
-          status: 'Quarantine',
-          date: qr?.start_date,
-          priority: 3,
-          route: { tab: 'health_vet', subTab: 'quarantine' },
         });
       } else if (rawStatus === 'Under Treatment' || openH?.status === 'Under Treatment') {
         addToBucket('Under Treatment', {
@@ -1492,24 +1635,7 @@ export function runFarmAdvisorQuestion(
       }
     });
 
-    // Include sales/mortalities/quarantine entries for tags not in goats registry
-    data.quarantineRecords
-      .filter(q => q.status === 'Active')
-      .forEach(q => {
-        const tag = normalizeTag(q.goat_id);
-        if (tag && !assignedTags.has(tag)) {
-          assignedTags.add(tag);
-          addToBucket('Quarantine', {
-            tag,
-            primary: `Goat ${tag}`,
-            secondary: `${q.pen_location} • ${q.reason}`,
-            status: 'Quarantine',
-            date: q.start_date,
-            priority: 3,
-            route: { tab: 'health_vet', subTab: 'quarantine' },
-          });
-        }
-      });
+    // Include sales/mortalities entries for tags not in goats registry (Quarantine strictly mirrors Quarantine List)
 
     data.sales.forEach(s => {
       const tag = normalizeTag(s.goat_id);
@@ -2523,20 +2649,51 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 3. DAILY TASKS & TODAY'S TEAM ACTIVITIES (Staff, Vet, missed, overdue, today)
+  // 3. DAILY TASKS & ACTIVITY LOGS (Direct Daily Tasks pool + Activity Logs, Staff & Vet only)
   // =========================================================================
-  const isTodayTasksOrActivities =
-    /\b(task|tasks|chore|todo|overdue\s+task|checklist|missed|miss|uncompleted|not\s+done|skipped)\b/.test(qLower) ||
-    (/\b(today|today'?s)\b/.test(qLower) && /\b(activity|activities|work|schedule|shift|staff|vet|team|did)\b/.test(qLower));
+  const hasTaskKeyword = /\b(task|tasks|chore|chores|todo|to-do|overdue\s+task|checklist|missed|miss|uncompleted|not\s+done|skipped)\b/.test(
+    qLower
+  );
+  const hasActivityKeyword = /\b(activity\s+logs?|activities|activity|shift\s+logs?|field\s+logs?|audit\s+logs?)\b/.test(
+    qLower
+  );
+  const isWhatDidWorkerDo =
+    Boolean(mentionedWorker) &&
+    /\b(what\s+did|did\s+.*\s+do|work\s+done|logged|activities|activity)\b/.test(qLower) &&
+    !/\b(milk|produce|sell|sold|spend|expense)\b/.test(qLower);
+  const isTodayShiftSummary =
+    /\b(today|today'?s)\b/.test(qLower) &&
+    /\b(work|schedule|shift|staff|vet|team|did)\b/.test(qLower) &&
+    !/\b(milk|sale|sales|expense|stock|kidding|goat|animal|kid|weight|age|quarantine|treatment|dead|sold)\b/.test(qLower);
 
-  if (isTodayTasksOrActivities) {
-    let list = [...data.farmTasks];
+  const isDailyTasksOrActivitiesQuery =
+    hasTaskKeyword || hasActivityKeyword || isWhatDidWorkerDo || isTodayShiftSummary;
+
+  if (isDailyTasksOrActivitiesQuery) {
+    const dailySnapshot = buildDailyTasksSnapshot(data, todayStr);
+    const { staffWorkers, vetWorkers, dailyTaskWorkers } = dailySnapshot;
     const filters: string[] = [];
-    const isMissedIntent = /\b(miss|missed|missing|skipped|uncompleted|not\s+done|didn'?t\s+do|did\s+not\s+do|failed\s+to)\b/.test(qLower);
+
+    const isMissedIntent = /\b(miss|missed|missing|skipped|uncompleted|not\s+done|didn'?t\s+do|did\s+not\s+do|failed\s+to)\b/.test(
+      qLower
+    );
     const isOverdueIntent = /\boverdue\b/.test(qLower);
-    const isTodayIntent = /\bdue today|today'?s|for today|\btoday\b/.test(qLower);
-    const isPendingIntent = /\bpending|open|incomplete\b/.test(qLower);
-    const isCompletedIntent = /\bcompleted|done|finished\b/.test(qLower) && !/\bnot\s+done\b/.test(qLower);
+    const isTodayIntent = /\bdue today|today'?s|for today|open\s+today|\btoday\b/.test(qLower);
+    const isPendingIntent = /\b(pending|open|incomplete|remaining|left|to\s+do|todo|unstarted)\b/.test(qLower);
+    const isCompletedIntent = /\b(completed|done|finished)\b/.test(qLower) && !/\bnot\s+done\b/.test(qLower);
+    const isScheduledFutureIntent = /\b(scheduled|upcoming|future|tomorrow)\b/.test(qLower);
+    const isActivityLogsOnlyIntent =
+      (hasActivityKeyword || isWhatDidWorkerDo) &&
+      !hasTaskKeyword &&
+      !isPendingIntent &&
+      !isMissedIntent &&
+      !isOverdueIntent;
+
+    const asksVetOnly = /\b(vet|vets|veterinarian|veterinary)\b/.test(qLower) && !/\bstaff\b/.test(qLower);
+    const asksStaffOnly =
+      /\bstaff\b/.test(qLower) &&
+      !/\b(vet|vets|veterinarian|veterinary)\b/.test(qLower) &&
+      !/\b(tasks?\s+for\s+today|open\s+today|show\s+tasks?\s+for\s+today)\b/.test(qLower);
 
     // Build lookup of incomplete_reasons from daily reports (by taskId)
     const reasonByTaskId = new Map<string, { reason: string; reporter: string; date: string }>();
@@ -2550,264 +2707,794 @@ export function runFarmAdvisorQuestion(
       }
     });
 
-    // Helper to resolve a person's display label with role (Staff / Vet / Owner)
-    const resolveWorkerInfo = (name?: string | null, fallbackRole?: string): { key: string; label: string; role: string } => {
-      const raw = (name || '').trim();
-      if (!raw) {
-        const r = fallbackRole || 'Staff';
-        return { key: `queue:${r.toLowerCase()}`, label: `${r} Queue (Unassigned)`, role: r };
+    // Helper: match a Daily Tasks worker (Staff or Vet) from mentionedWorker
+    const resolveDailyTaskWorker = (): {
+      worker?: WorkerRecord;
+      isOwnerOrNonDailyUser: boolean;
+      displayName: string;
+      roleLabel: string;
+    } | null => {
+      if (!mentionedWorker) return null;
+      if (mentionedWorker.worker) {
+        if (isOwnerOrAdminRole(mentionedWorker.worker.role)) {
+          return {
+            worker: mentionedWorker.worker,
+            isOwnerOrNonDailyUser: true,
+            displayName: mentionedWorker.worker.full_name || mentionedWorker.name,
+            roleLabel: mentionedWorker.worker.role || 'Owner',
+          };
+        }
+        return {
+          worker: mentionedWorker.worker,
+          isOwnerOrNonDailyUser: false,
+          displayName: mentionedWorker.worker.full_name || mentionedWorker.name,
+          roleLabel: mentionedWorker.worker.role || 'Staff',
+        };
       }
-      const low = raw.toLowerCase();
-      const matched = data.workers.find(
-        w =>
-          (w.full_name || '').trim().toLowerCase() === low ||
-          (w.username || '').trim().toLowerCase() === low ||
-          (w.full_name || '').trim().toLowerCase().includes(low)
-      );
-      if (matched) {
-        const role = matched.role || fallbackRole || 'Staff';
-        return { key: `worker:${matched.full_name.toLowerCase()}`, label: `${matched.full_name} (${role})`, role };
+      if (mentionedWorker.inferredRole === 'Owner') {
+        return {
+          isOwnerOrNonDailyUser: true,
+          displayName: mentionedWorker.name,
+          roleLabel: 'Owner',
+        };
       }
-      const role = fallbackRole || 'Team';
-      return { key: `person:${low}`, label: `${raw} (${role})`, role };
+      // Synthetic Staff/Vet worker record when name only existed in activity/report logs
+      const syntheticRole = mentionedWorker.inferredRole === 'Vet' ? 'Vet' : 'Staff';
+      return {
+        worker: {
+          id: `inferred-${mentionedWorker.name.toLowerCase().replace(/\s+/g, '-')}`,
+          full_name: mentionedWorker.name,
+          username: mentionedWorker.name.toLowerCase(),
+          phone: '',
+          location: '',
+          role: syntheticRole,
+        },
+        isOwnerOrNonDailyUser: false,
+        displayName: mentionedWorker.name,
+        roleLabel: syntheticRole,
+      };
     };
 
-    // Dedicated rich response for "Show tasks for today" — includes each Staff & Vet's tasks, activities, and daily reports!
-    if (isTodayIntent && !isMissedIntent && !isOverdueIntent && !mentionedAnimal) {
-      let todayTasks = data.farmTasks.filter(t => t.due_date === todayStr);
-      let todayActivities = data.activities.filter(a => (a.timestamp || '').slice(0, 10) === todayStr);
-      let todayReports = data.dailyReports.filter(r => r.date === todayStr);
+    const resolvedPerson = resolveDailyTaskWorker();
 
-      if (isPendingIntent) {
-        todayTasks = todayTasks.filter(t => !t.is_completed);
-        filters.push(`Tasks due ${todayStr} (open only)`);
-      } else if (isCompletedIntent) {
-        todayTasks = todayTasks.filter(t => t.is_completed);
-        filters.push(`Tasks due ${todayStr} (completed)`);
-      } else {
-        filters.push(`Date = ${todayStr} (Tasks, Staff & Vet Activities)`);
+    // Helper: check if user wrote "for <UnknownName>" where <UnknownName> is not a known worker/role/keyword
+    const extractUnmatchedPersonTarget = (): string | null => {
+      if (mentionedWorker || mentionedAnimal || asksVetOnly || asksStaffOnly) return null;
+      const m = query.match(/\b(?:for|by)\s+([A-Za-z][A-Za-z'-]{2,})\b/i);
+      if (!m) return null;
+      const candidate = m[1].trim();
+      const candLower = candidate.toLowerCase();
+      const nonPersonTargets = new Set([
+        'today',
+        'tomorrow',
+        'yesterday',
+        'now',
+        'this',
+        'that',
+        'last',
+        'next',
+        'all',
+        'the',
+        'staff',
+        'vet',
+        'vets',
+        'veterinarian',
+        'team',
+        'farm',
+        'herd',
+        'goats',
+        'goat',
+        'kids',
+        'kid',
+        'does',
+        'bucks',
+        'animals',
+        'animal',
+        'quarantine',
+        'feeding',
+        'health',
+        'breeding',
+        'vaccination',
+        'medical',
+        'routine',
+        'open',
+        'pending',
+        'overdue',
+        'missed',
+        'completed',
+        'daily',
+        'week',
+        'month',
+        'year',
+        'me',
+        'us',
+        'owner',
+        'owners',
+      ]);
+      if (nonPersonTargets.has(candLower)) return null;
+      return candidate;
+    };
+
+    const unmatchedPersonName = extractUnmatchedPersonTarget();
+    const dailyTeamRosterSummary =
+      dailyTaskWorkers.length > 0
+        ? dailyTaskWorkers.map(w => `${w.full_name} (${w.role})`).join(', ')
+        : 'no Staff or Vet accounts registered yet';
+
+    const formatTaskAssignee = (t: (typeof dailySnapshot.todayAllTasks)[0], fallbackName?: string): string => {
+      if (fallbackName) return fallbackName;
+      if (t.assigned_to_name) return t.assigned_to_name;
+      if (isVetTaskItem(t)) {
+        return vetWorkers.length === 1 ? `${vetWorkers[0].full_name} (Vet)` : 'Veterinary Daily Tasks';
       }
+      return staffWorkers.length === 1 ? `${staffWorkers[0].full_name} (Staff)` : 'Farm Staff Daily Tasks';
+    };
 
-      if (mentionedWorker) {
-        const nl = mentionedWorker.name.toLowerCase();
-        const ul = (mentionedWorker.worker?.username || '').toLowerCase();
-        const matchPerson = (val?: string | null) => {
-          if (!val) return false;
-          const v = val.trim().toLowerCase();
-          return v === nl || v.includes(nl) || (ul && v === ul);
-        };
-        todayTasks = todayTasks.filter(t => matchPerson(t.assigned_to_name) || matchPerson(t.completed_by));
-        todayActivities = todayActivities.filter(a => matchPerson(a.user_name));
-        todayReports = todayReports.filter(r => matchPerson(r.reporter_name));
-        filters.push(`Person = ${mentionedWorker.name}`);
-      } else if (/\bvet\b/.test(qLower)) {
-        todayTasks = todayTasks.filter(t => t.assigned_to_role === 'Vet');
-        todayActivities = todayActivities.filter(a => resolveWorkerInfo(a.user_name).role === 'Vet');
-        todayReports = todayReports.filter(r => r.role === 'Vet');
+    const formatActivityTime = (ts?: string): string => {
+      if (!ts) return '';
+      try {
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return '';
+      }
+    };
+
+    const matchNameToPerson = (rawVal: string | undefined | null, worker: WorkerRecord): boolean => {
+      if (!rawVal) return false;
+      const v = rawVal.trim().toLowerCase();
+      const full = (worker.full_name || '').trim().toLowerCase();
+      const uname = (worker.username || '').trim().toLowerCase();
+      if (!v) return false;
+      if (full && v === full) return true;
+      if (uname && v === uname) return true;
+      if (full.length >= 3 && (v.includes(full) || full.includes(v)) && v.length >= 3) return true;
+      return false;
+    };
+
+    // Guard: user explicitly asked for a person who doesn't exist on Daily Tasks
+    if (unmatchedPersonName) {
+      return {
+        query,
+        headline: `No Staff or Vet member named "${unmatchedPersonName}" on Daily Tasks`,
+        summary: `Daily Tasks applies only to registered Staff and Vet members (${dailyTeamRosterSummary}).`,
+        conversationalText: `I couldn't find a Staff or Vet member named "${unmatchedPersonName}" on Daily Tasks. Current Daily Tasks team: ${dailyTeamRosterSummary}.`,
+        briefing: [
+          `No registered Staff or Vet member matched "${unmatchedPersonName}".`,
+          `Daily Tasks team members on file: ${dailyTeamRosterSummary}.`,
+        ],
+        recommendation: `Check the spelling of the staff or vet name, or ask "Open today tasks" to see all open Daily Tasks across Staff and Vet.`,
+        appliedFilters: {
+          domain: 'Daily Tasks',
+          dateRangeLabel: isTodayIntent ? `Today (${todayStr})` : win.label,
+          filters: [`Person = ${unmatchedPersonName} (not found on Daily Tasks)`],
+          matchedCount: 0,
+        },
+        metrics: [
+          { label: 'Matched Tasks', value: '0' },
+          { label: 'Daily Tasks Team', value: String(dailyTaskWorkers.length) },
+        ],
+        records: [],
+        route: { tab: 'tasks' },
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SUB-CASE 3A: ACTIVITY LOGS QUERIES ("activity logs", "activities for Ruth", "what did Ruth do")
+    // -------------------------------------------------------------------------
+    if (isActivityLogsOnlyIntent) {
+      const includeOwnersExplicit = /\b(owner|owners|admin|admins|all\s+users)\b/.test(qLower);
+      const includeAuthExplicit = /\b(login|logins|sign\s*in|auth)\b/.test(qLower);
+
+      let actList = data.activities.filter(a => {
+        if (!a || !a.timestamp) return false;
+        if (!inWindow(a.timestamp.slice(0, 10), win)) return false;
+        if (!includeAuthExplicit && isAuthNoiseActivity(a)) return false;
+        if (!includeOwnersExplicit && !resolvedPerson?.isOwnerOrNonDailyUser && isOwnerActivityItem(a, data.ownerName, data.workers)) {
+          return false;
+        }
+        return true;
+      });
+
+      filters.push(includeOwnersExplicit ? 'Source = Activity Logs (all users)' : 'Source = Activity Logs (Staff & Vet)');
+
+      if (resolvedPerson) {
+        if (resolvedPerson.isOwnerOrNonDailyUser && !includeOwnersExplicit) {
+          return {
+            query,
+            headline: `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) is not a Daily Tasks Staff/Vet user`,
+            summary: `Activity logs for frontline shifts cover Staff and Vet members (${dailyTeamRosterSummary}).`,
+            conversationalText: `${resolvedPerson.displayName} is registered as ${resolvedPerson.roleLabel}, not a Daily Tasks Staff or Vet member. Registered Staff/Vet team: ${dailyTeamRosterSummary}.`,
+            briefing: [
+              `${resolvedPerson.displayName} has role ${resolvedPerson.roleLabel} and is excluded from frontline Staff & Vet shift listings.`,
+              `Daily Tasks Staff & Vet team: ${dailyTeamRosterSummary}.`,
+            ],
+            recommendation: `Ask for a Staff or Vet member's activity logs (e.g. "${dailyTaskWorkers[0]?.full_name || 'Staff'} activity logs"), or ask "Activity logs today" for all Staff & Vet actions.`,
+            appliedFilters: {
+              domain: 'Activity Logs',
+              dateRangeLabel: win.label,
+              filters: [`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`],
+              matchedCount: 0,
+            },
+            metrics: [{ label: 'Matched Logs', value: '0' }],
+            records: [],
+            route: { tab: 'activity_logs' },
+          };
+        }
+        const targetWorker = resolvedPerson.worker!;
+        actList = actList.filter(a => matchNameToPerson(a.user_name, targetWorker));
+        filters.push(`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`);
+      } else if (asksVetOnly) {
+        actList = actList.filter(
+          a =>
+            (a.user_role || '').toLowerCase() === 'vet' ||
+            vetWorkers.some(v => matchNameToPerson(a.user_name, v))
+        );
         filters.push('Role = Vet');
-      } else if (/\bstaff\b/.test(qLower) && !/\bvet\b/.test(qLower) && !/\bfor today\b/.test(qLower)) {
-        todayTasks = todayTasks.filter(t => (t.assigned_to_role || 'Staff') === 'Staff');
-        todayActivities = todayActivities.filter(a => resolveWorkerInfo(a.user_name).role === 'Staff');
-        todayReports = todayReports.filter(r => r.role === 'Staff');
+      } else if (asksStaffOnly) {
+        actList = actList.filter(
+          a =>
+            (a.user_role || '').toLowerCase() === 'staff' ||
+            staffWorkers.some(s => matchNameToPerson(a.user_name, s))
+        );
         filters.push('Role = Staff');
       }
 
-      // Build per-staff / per-vet activity & task breakdown
-      const memberMap = new Map<
-        string,
-        {
-          label: string;
-          role: string;
-          tasksTotal: number;
-          tasksDone: number;
-          tasksPending: number;
-          activitiesCount: number;
-          reportsCount: number;
-          unackReports: number;
-          highlights: string[];
+      // Optional category filter
+      const catMatches: Array<[RegExp, string]> = [
+        [/\bquarantine\b/, 'Quarantine'],
+        [/\bhealth|sick|vet|clinical\b/, 'Health'],
+        [/\bfeed|stock\b/, 'Feed'],
+        [/\bmortality|death|dead\b/, 'Mortality'],
+        [/\bbreeding|kidding\b/, 'Breeding'],
+        [/\btask\b/, 'Task'],
+      ];
+      for (const [re, catLabel] of catMatches) {
+        if (re.test(qLower) && !asksVetOnly) {
+          actList = actList.filter(a => (a.category || '').toLowerCase() === catLabel.toLowerCase());
+          filters.push(`Category = ${catLabel}`);
+          break;
         }
-      >();
+      }
 
-      // Seed every registered Staff/Vet when not filtered to a single worker so owner sees full team coverage
-      if (!mentionedWorker) {
-        data.workers.forEach(w => {
-          const role = w.role || 'Staff';
-          if (filters.includes('Role = Vet') && role !== 'Vet') return;
-          if (filters.includes('Role = Staff') && role !== 'Staff') return;
-          const key = `worker:${w.full_name.toLowerCase()}`;
-          memberMap.set(key, {
-            label: `${w.full_name} (${role})`,
-            role,
-            tasksTotal: 0,
-            tasksDone: 0,
-            tasksPending: 0,
-            activitiesCount: 0,
-            reportsCount: 0,
-            unackReports: 0,
-            highlights: [],
-          });
+      actList.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+
+      // Group strictly by Staff/Vet team members (no Owners unless explicitly requested)
+      const byActor = new Map<string, { label: string; count: number; latestAction: string }>();
+      actList.forEach(a => {
+        const matchedW = dailyTaskWorkers.find(w => matchNameToPerson(a.user_name, w));
+        const label = matchedW
+          ? `${matchedW.full_name} (${matchedW.role})`
+          : `${a.user_name || 'Staff'} (${a.user_role || 'Staff'})`;
+        const cur = byActor.get(label) || { label, count: 0, latestAction: a.action };
+        cur.count += 1;
+        byActor.set(label, cur);
+      });
+
+      const groupedRows: QuestionGroupRow[] | undefined =
+        byActor.size > 0
+          ? Array.from(byActor.values())
+              .map(v => ({ group: v.label, count: v.count, extra: `Latest: ${v.latestAction}` }))
+              .sort((a, b) => b.count - a.count)
+          : undefined;
+
+      const actBriefing: string[] = [];
+      if (actList.length === 0) {
+        actBriefing.push(
+          resolvedPerson
+            ? `No operational activity logs were recorded for ${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) during ${win.label}.`
+            : `No Staff or Vet activity logs were recorded during ${win.label}.`
+        );
+      } else {
+        actBriefing.push(
+          resolvedPerson
+            ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has ${pluralize(actList.length, 'logged activity', 'logged activities')} during ${win.label}.`
+            : `Found ${pluralize(actList.length, 'logged Staff/Vet activity', 'logged Staff/Vet activities')} across ${pluralize(byActor.size, 'team member')} (${win.label}).`
+        );
+        actList.slice(0, 5).forEach(a => {
+          const timeStr = formatActivityTime(a.timestamp);
+          actBriefing.push(
+            `${a.timestamp.slice(0, 10)}${timeStr ? ` ${timeStr}` : ''} — ${a.user_name}: ${a.action}${a.details ? ` (${a.details})` : ''}.`
+          );
         });
       }
 
-      const ensureMember = (info: { key: string; label: string; role: string }) => {
-        if (!memberMap.has(info.key)) {
-          memberMap.set(info.key, {
-            label: info.label,
-            role: info.role,
-            tasksTotal: 0,
-            tasksDone: 0,
-            tasksPending: 0,
-            activitiesCount: 0,
-            reportsCount: 0,
-            unackReports: 0,
-            highlights: [],
-          });
-        }
-        return memberMap.get(info.key)!;
-      };
-
-      todayTasks.forEach(t => {
-        const personName = t.is_completed && t.completed_by ? t.completed_by : t.assigned_to_name;
-        const info = resolveWorkerInfo(personName, t.assigned_to_role || 'Staff');
-        const m = ensureMember(info);
-        m.tasksTotal += 1;
-        if (t.is_completed) m.tasksDone += 1;
-        else m.tasksPending += 1;
-        if (m.highlights.length < 3) m.highlights.push(`${t.title} (${t.is_completed ? 'Done' : 'Pending'})`);
-      });
-
-      todayActivities.forEach(a => {
-        const info = resolveWorkerInfo(a.user_name);
-        const m = ensureMember(info);
-        m.activitiesCount += 1;
-        if (m.highlights.length < 3) m.highlights.push(a.action);
-      });
-
-      todayReports.forEach(r => {
-        const info = resolveWorkerInfo(r.reporter_name, r.role);
-        const m = ensureMember(info);
-        m.reportsCount += 1;
-        if (r.status === 'submitted' && !r.is_acknowledged) m.unackReports += 1;
-      });
-
-      const memberList = Array.from(memberMap.values()).sort(
-        (a, b) =>
-          b.tasksTotal + b.activitiesCount + b.reportsCount - (a.tasksTotal + a.activitiesCount + a.reportsCount)
-      );
-
-      const doneCount = todayTasks.filter(t => t.is_completed).length;
-      const openCount = todayTasks.filter(t => !t.is_completed).length;
-      const activeMembersCount = memberList.filter(
-        m => m.tasksTotal + m.activitiesCount + m.reportsCount > 0
-      ).length;
-      const inactiveRegistered = memberList.filter(
-        m => !m.label.includes('Queue') && m.tasksTotal + m.activitiesCount + m.reportsCount === 0
-      );
-      const unackToday = todayReports.filter(r => r.status === 'submitted' && !r.is_acknowledged).length;
-
-      const groupedRows: QuestionGroupRow[] = memberList.map(m => ({
-        group: m.label,
-        count: m.tasksTotal + m.activitiesCount + m.reportsCount,
-        total: m.tasksTotal > 0 ? `${m.tasksDone}/${m.tasksTotal} tasks done` : '0 tasks',
-        extra:
-          m.activitiesCount > 0 || m.reportsCount > 0
-            ? `${pluralize(m.activitiesCount, 'activity', 'activities')}${m.reportsCount > 0 ? ` • ${pluralize(m.reportsCount, 'report')}` : ''}`
-            : 'No activity logged yet',
-      }));
-
-      const combinedRecords: QuestionRecordRow[] = [
-        ...todayTasks.map(t => {
-          const repReason = reasonByTaskId.get(t.id);
-          const assigneeInfo = resolveWorkerInfo(t.assigned_to_name, t.assigned_to_role || 'Staff');
-          return {
-            id: `tsk-${t.id}`,
-            primary: `Task: ${t.title}`,
-            secondary: `${assigneeInfo.label} • Category: ${t.category}${
-              repReason ? ` • Reason: ${repReason.reason}` : t.description ? ` • ${t.description}` : ''
-            }`,
-            date: t.due_date,
-            status: t.is_completed ? 'Done' : 'Pending',
-            goatTag: t.goat_id ? normalizeTag(t.goat_id) : undefined,
-            route: { tab: 'tasks' as AppView },
-          };
-        }),
-        ...todayActivities.map(a => {
-          const info = resolveWorkerInfo(a.user_name);
+      return {
+        query,
+        headline: resolvedPerson
+          ? `Activity Logs: ${resolvedPerson.displayName} (${pluralize(actList.length, 'entry', 'entries')})`
+          : `Staff & Vet Activity Logs (${pluralize(actList.length, 'entry', 'entries')})`,
+        summary: `${pluralize(actList.length, 'activity log')} • ${win.label}`,
+        conversationalText:
+          actList.length === 0
+            ? resolvedPerson
+              ? `${resolvedPerson.displayName} has no logged activities for ${win.label.toLowerCase()}.`
+              : `No Staff or Vet activity logs were recorded for ${win.label.toLowerCase()}.`
+            : resolvedPerson
+            ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) logged ${pluralize(actList.length, 'activity', 'activities')} during ${win.label.toLowerCase()}.`
+            : `Found ${pluralize(actList.length, 'Staff/Vet activity', 'Staff/Vet activities')} in Activity Logs during ${win.label.toLowerCase()}.`,
+        briefing: actBriefing,
+        recommendation:
+          actList.length === 0
+            ? `Remind Staff and Vet team members to log task completions, health sightings, and stock usage so shift accountability stays visible in Activity Logs.`
+            : `Review any reported sick animals, breakdowns, or stock usage in the logs above and follow up on open Daily Tasks if needed.`,
+        appliedFilters: {
+          domain: 'Activity Logs',
+          dateRangeLabel: win.label,
+          startDate: win.start,
+          endDate: win.end,
+          filters,
+          matchedCount: actList.length,
+        },
+        metrics: [
+          { label: 'Activity Logs', value: String(actList.length) },
+          { label: 'Active Staff / Vet', value: String(byActor.size) },
+        ],
+        groupedRows,
+        records: actList.slice(0, 40).map(a => {
+          const timeStr = formatActivityTime(a.timestamp);
+          const matchedW = dailyTaskWorkers.find(w => matchNameToPerson(a.user_name, w));
+          const actorLabel = matchedW ? `${matchedW.full_name} (${matchedW.role})` : a.user_name;
           return {
             id: `act-${a.id}`,
-            primary: `Activity (${info.label}): ${a.action}`,
-            secondary: a.details || a.category,
+            primary: a.action,
+            secondary: `${actorLabel}${timeStr ? ` • ${timeStr}` : ''}${a.details ? ` • ${a.details}` : ''}`,
             date: (a.timestamp || '').slice(0, 10),
             status: a.category,
             route: { tab: 'activity_logs' as AppView },
           };
         }),
-        ...todayReports.map(r => ({
-          id: `rep-${r.id}`,
-          primary: `Daily Report (${r.reporter_name} — ${r.role})`,
-          secondary: r.reported_issues?.length ? `Issues: ${r.reported_issues.join('; ')}` : r.notes || 'Submitted',
-          date: r.date,
-          status: r.is_acknowledged ? 'Acknowledged' : 'Awaiting Review',
-          route: { tab: 'tasks' as AppView },
-        })),
-      ];
+        route: { tab: 'activity_logs' },
+      };
+    }
 
-      const todayBriefing: string[] = [
-        `Today (${todayStr}) overview: ${pluralize(todayTasks.length, 'scheduled task')} (${doneCount} completed, ${openCount} pending), ${pluralize(todayActivities.length, 'logged farm activity', 'logged farm activities')}, and ${pluralize(todayReports.length, 'daily report')} across ${pluralize(activeMembersCount, 'active team member')}.`,
-      ];
-      memberList.forEach(m => {
-        const total = m.tasksTotal + m.activitiesCount + m.reportsCount;
-        if (total > 0) {
-          todayBriefing.push(
-            `${m.label}: ${m.tasksDone}/${m.tasksTotal} tasks done, ${pluralize(m.activitiesCount, 'activity', 'activities')}${
-              m.reportsCount > 0 ? `, ${pluralize(m.reportsCount, 'report')}` : ''
-            }${m.highlights.length > 0 ? ` — ${m.highlights.join('; ')}` : ''}.`
-          );
+    // -------------------------------------------------------------------------
+    // SUB-CASE 3B: OPEN / PENDING DAILY TASKS ("open task for ruth", "open today task", "open tasks")
+    // Fetches strictly from Daily Tasks (ZERO activity log spam, ZERO Owners, ZERO stale chores!)
+    // -------------------------------------------------------------------------
+    if (isPendingIntent && !isMissedIntent && !isOverdueIntent && !isCompletedIntent && !mentionedAnimal) {
+      // 3B-1: Open tasks for a specific person (e.g., "open task for ruth")
+      if (resolvedPerson) {
+        if (resolvedPerson.isOwnerOrNonDailyUser) {
+          return {
+            query,
+            headline: `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has no Daily Tasks`,
+            summary: `Daily Tasks are assigned only to Staff and Vet roles (${dailyTeamRosterSummary}).`,
+            conversationalText: `${resolvedPerson.displayName} is registered as ${resolvedPerson.roleLabel} and is not on the Daily Tasks board (which covers Staff and Vet team members only: ${dailyTeamRosterSummary}).`,
+            briefing: [
+              `${resolvedPerson.displayName} has role ${resolvedPerson.roleLabel} — Owners/Admins are excluded from Daily Tasks shift checklists.`,
+              `Daily Tasks team members: ${dailyTeamRosterSummary}.`,
+            ],
+            recommendation: `Ask "Open today tasks" for all Staff & Vet open tasks, or ask for a specific Staff/Vet member such as "${dailyTaskWorkers[0]?.full_name || 'Staff'}".`,
+            appliedFilters: {
+              domain: 'Daily Tasks',
+              dateRangeLabel: isTodayIntent ? `Today (${todayStr})` : `Today (${todayStr}) & Open Assigned`,
+              filters: [`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel} — not on Daily Tasks)`],
+              matchedCount: 0,
+            },
+            metrics: [
+              { label: 'Open Daily Tasks', value: '0' },
+              { label: 'Daily Tasks Team', value: String(dailyTaskWorkers.length) },
+            ],
+            records: [],
+            route: { tab: 'tasks' },
+          };
         }
-      });
-      if (inactiveRegistered.length > 0) {
-        todayBriefing.push(
-          `No tasks or logged activities recorded yet today for: ${inactiveRegistered.map(m => m.label).join(', ')}.`
-        );
+
+        const workerObj = resolvedPerson.worker!;
+        const todayBoardForWorker = dailySnapshot.getTodayTasksForWorker(workerObj);
+        const doneTodayCount = todayBoardForWorker.filter(t => t.is_completed).length;
+        const openForWorker = dailySnapshot.getOpenTasksForWorker(workerObj, !isTodayIntent);
+        const openDueTodayCount = openForWorker.filter(t => !t.due_date || t.due_date === todayStr).length;
+        const openOverdueCount = openForWorker.filter(t => t.due_date && t.due_date < todayStr).length;
+        const openScheduledCount = openForWorker.filter(t => t.due_date && t.due_date > todayStr).length;
+
+        filters.push(`Source = Daily Tasks`);
+        filters.push(`Assignee = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`);
+        filters.push(isTodayIntent ? `Status = Open Today (${todayStr})` : 'Status = Open Daily Tasks');
+
+        const workerBriefing: string[] = [];
+        if (openForWorker.length === 0) {
+          workerBriefing.push(
+            `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has 0 open Daily Tasks right now (${doneTodayCount} of ${todayBoardForWorker.length} today's tasks completed).`
+          );
+        } else {
+          workerBriefing.push(
+            `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has ${pluralize(openForWorker.length, 'open Daily Task')} (${doneTodayCount} of ${todayBoardForWorker.length} today's tasks completed so far).`
+          );
+          openForWorker.slice(0, 6).forEach((t, idx) => {
+            const repReason = reasonByTaskId.get(t.id);
+            const dueTag =
+              t.due_date && t.due_date < todayStr
+                ? `Overdue (${t.due_date})`
+                : t.due_date && t.due_date > todayStr
+                ? `Scheduled (${t.due_date})`
+                : 'Due Today';
+            workerBriefing.push(
+              `${idx + 1}. ${t.title} — ${dueTag}${repReason ? ` (Note: ${repReason.reason})` : ''}.`
+            );
+          });
+        }
+
+        return {
+          query,
+          headline: `Open Daily Tasks for ${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) — ${openForWorker.length} open`,
+          summary: `${openForWorker.length} open • ${doneTodayCount}/${todayBoardForWorker.length} completed today`,
+          conversationalText:
+            openForWorker.length === 0
+              ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has no open tasks on Daily Tasks right now (${doneTodayCount}/${todayBoardForWorker.length} done today).`
+              : `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) currently has ${pluralize(openForWorker.length, 'open task')} on Daily Tasks (${doneTodayCount} of ${todayBoardForWorker.length} today's tasks completed).`,
+          briefing: workerBriefing,
+          recommendation:
+            openOverdueCount > 0
+              ? `Follow up with ${resolvedPerson.displayName} on ${pluralize(openOverdueCount, 'overdue task')} first, then complete the remaining ${pluralize(openDueTodayCount, 'daily task')} before shift end.`
+              : openForWorker.length > 0
+              ? `Check in with ${resolvedPerson.displayName} to complete the remaining ${pluralize(openForWorker.length, 'open Daily Task')} before shift close.`
+              : `${resolvedPerson.displayName} has completed all scheduled Daily Tasks for today — no pending items remaining.`,
+          appliedFilters: {
+            domain: 'Daily Tasks',
+            dateRangeLabel: isTodayIntent ? `Today (${todayStr})` : `Daily Tasks (${todayStr})`,
+            startDate: todayStr,
+            endDate: isTodayIntent ? todayStr : undefined,
+            filters,
+            matchedCount: openForWorker.length,
+          },
+          metrics: [
+            { label: 'Open Tasks', value: String(openForWorker.length) },
+            { label: 'Done Today', value: `${doneTodayCount} / ${todayBoardForWorker.length}` },
+            { label: 'Due Today', value: String(openDueTodayCount) },
+            ...(openOverdueCount > 0
+              ? [{ label: 'Overdue', value: String(openOverdueCount) }]
+              : openScheduledCount > 0
+              ? [{ label: 'Scheduled', value: String(openScheduledCount) }]
+              : []),
+          ],
+          records: openForWorker.map(t => {
+            const repReason = reasonByTaskId.get(t.id);
+            const statusText =
+              t.due_date && t.due_date < todayStr
+                ? 'Overdue'
+                : t.due_date && t.due_date > todayStr
+                ? 'Scheduled'
+                : 'Open Today';
+            return {
+              id: `open-${t.id}`,
+              primary: t.title,
+              secondary: `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) • ${t.category.replace('_', ' ')}${
+                repReason ? ` • Reason: ${repReason.reason}` : t.description ? ` • ${t.description}` : ''
+              }`,
+              date: t.due_date || todayStr,
+              status: statusText,
+              goatTag: t.goat_id ? normalizeTag(t.goat_id) : undefined,
+              route: { tab: 'tasks' as AppView },
+            };
+          }),
+          route: { tab: 'tasks' },
+          draftTask:
+            openForWorker.length > 0
+              ? {
+                  findingKey: `open-tasks-${resolvedPerson.displayName.toLowerCase().replace(/\s+/g, '-')}-${todayStr}`,
+                  title: `Follow up with ${resolvedPerson.displayName} on ${pluralize(openForWorker.length, 'open task')}`,
+                  description: `Open Daily Tasks: ${openForWorker.slice(0, 5).map(t => t.title).join('; ')}`,
+                  category: resolvedPerson.roleLabel === 'Vet' ? 'medical' : 'routine',
+                  due_date: todayStr,
+                  assigned_to_role: resolvedPerson.roleLabel === 'Vet' ? 'Vet' : 'Staff',
+                  urgency: openOverdueCount > 0 ? 'high' : 'normal',
+                }
+              : undefined,
+        };
       }
 
-      const adviceParts: string[] = [];
-      if (openCount > 0) {
-        const unassignedOpen = todayTasks.filter(t => !t.is_completed && !t.assigned_to_name).length;
-        adviceParts.push(
-          `Follow up on ${pluralize(openCount, 'open task')} still pending today${
-            unassignedOpen > 0 ? ` (${unassignedOpen} unassigned in a role queue — assign a named owner so nothing slips)` : ''
-          }.`
-        );
-      }
-      if (unackToday > 0) {
-        adviceParts.push(`Review and acknowledge ${pluralize(unackToday, 'daily report')} submitted today.`);
-      }
-      if (inactiveRegistered.length > 0) {
-        adviceParts.push(
-          `Check in with ${inactiveRegistered.slice(0, 3).map(m => m.label).join(', ')} since no shift activities have been logged by them yet today.`
-        );
-      }
-      if (adviceParts.length === 0) {
-        adviceParts.push(
-          todayTasks.length === 0 && todayActivities.length === 0
-            ? `No tasks or team activities have been logged for today yet. Add today's feeding, health, or cleaning checklist in Daily Tasks so Staff and Vet shifts stay on track.`
-            : `Today's shift is tracking cleanly with all scheduled tasks completed and team activity logged.`
-        );
+      // 3B-2: General open tasks under Daily Tasks ("open today task", "open tasks today", "open tasks", "open staff/vet tasks")
+      let baseTodayPool = dailySnapshot.todayAllTasks;
+      if (asksVetOnly) {
+        baseTodayPool = dailySnapshot.todayVetTasks;
+        filters.push('Role = Vet');
+      } else if (asksStaffOnly) {
+        baseTodayPool = dailySnapshot.todayStaffTasks;
+        filters.push('Role = Staff');
       }
 
-      const conversationalText =
-        combinedRecords.length === 0
-          ? `There are no scheduled tasks or logged staff/vet activities for today (${todayStr}) yet.`
-          : `For today (${todayStr}), there ${todayTasks.length === 1 ? 'is' : 'are'} ${pluralize(todayTasks.length, 'scheduled task')} (${doneCount} done, ${openCount} pending) and ${pluralize(todayActivities.length, 'activity', 'activities')} logged across ${pluralize(activeMembersCount, 'team member')} (Staff & Vet).`;
+      const openTodayPool = baseTodayPool.filter(t => !t.is_completed);
+      const doneTodayPoolCount = baseTodayPool.filter(t => t.is_completed).length;
+
+      let openList = [...openTodayPool];
+      if (!isTodayIntent) {
+        // When user asks generally "open tasks" (without saying "today"), also include open custom/system tasks
+        // from Daily Tasks board (overdue or scheduled), strictly excluding stale past auto-generated daily chores
+        const seenTitleDate = new Set(openList.map(t => `${(t.title || '').trim().toLowerCase()}::${t.due_date}`));
+        dailySnapshot.allDailyBoardTasks.forEach(t => {
+          if (t.is_completed) return;
+          if (isAutoDailyChoreId(t.id) && t.due_date !== todayStr) return;
+          if (asksVetOnly && !isVetTaskItem(t)) return;
+          if (asksStaffOnly && !isStaffTaskItem(t)) return;
+          const key = `${(t.title || '').trim().toLowerCase()}::${t.due_date}`;
+          if (!seenTitleDate.has(key)) {
+            seenTitleDate.add(key);
+            openList.push(t);
+          }
+        });
+        openList.sort((a, b) => (a.due_date || todayStr).localeCompare(b.due_date || todayStr));
+      }
+
+      filters.unshift('Source = Daily Tasks');
+      filters.push(isTodayIntent ? `Status = Open Today (${todayStr})` : 'Status = Open Daily Tasks');
+
+      const staffOpenCount = openList.filter(t => isStaffTaskItem(t)).length;
+      const vetOpenCount = openList.filter(t => isVetTaskItem(t)).length;
+      const overdueOpenCount = openList.filter(t => t.due_date && t.due_date < todayStr).length;
+
+      const groupedRows: QuestionGroupRow[] = [];
+      if (!asksVetOnly) {
+        const staffNames = staffWorkers.map(w => w.full_name).join(', ');
+        groupedRows.push({
+          group: `Farm Staff (${staffNames || 'Staff'})`,
+          count: staffOpenCount,
+          total: `${staffOpenCount} open`,
+          extra: `${dailySnapshot.todayStaffTasks.filter(t => t.is_completed).length}/${dailySnapshot.todayStaffTasks.length} today done`,
+        });
+      }
+      if (!asksStaffOnly) {
+        const vetNames = vetWorkers.map(w => w.full_name).join(', ');
+        groupedRows.push({
+          group: `Veterinary (${vetNames || 'Vet'})`,
+          count: vetOpenCount,
+          total: `${vetOpenCount} open`,
+          extra: `${dailySnapshot.todayVetTasks.filter(t => t.is_completed).length}/${dailySnapshot.todayVetTasks.length} today done`,
+        });
+      }
+
+      const openBriefing: string[] = [];
+      if (openList.length === 0) {
+        openBriefing.push(
+          `All ${baseTodayPool.length} Daily Tasks for today (${todayStr}) are completed — 0 open tasks remaining.`
+        );
+      } else {
+        openBriefing.push(
+          `There ${openList.length === 1 ? 'is' : 'are'} ${pluralize(openList.length, 'open Daily Task')}${
+            isTodayIntent ? ` for today (${todayStr})` : ''
+          }: ${staffOpenCount} Staff and ${vetOpenCount} Vet (${doneTodayPoolCount} of ${baseTodayPool.length} today's tasks completed).`
+        );
+        openList.slice(0, 6).forEach((t, idx) => {
+          const roleLabel = isVetTaskItem(t) ? 'Vet' : 'Staff';
+          const dueTag =
+            t.due_date && t.due_date < todayStr
+              ? `Overdue (${t.due_date})`
+              : t.due_date && t.due_date > todayStr
+              ? `Scheduled (${t.due_date})`
+              : 'Today';
+          openBriefing.push(`${idx + 1}. ${t.title} [${roleLabel} • ${dueTag}]`);
+        });
+      }
 
       return {
         query,
-        headline: `Today's Tasks & Team Activities (${todayStr})`,
-        summary: `${doneCount}/${todayTasks.length} tasks done • ${pluralize(todayActivities.length, 'activity', 'activities')} • ${pluralize(todayReports.length, 'report')}`,
-        conversationalText,
+        headline: isTodayIntent
+          ? `Open Daily Tasks Today (${todayStr}) — ${openList.length} open`
+          : `Open Daily Tasks — ${openList.length} open`,
+        summary: `${staffOpenCount} Staff open • ${vetOpenCount} Vet open • ${doneTodayPoolCount}/${baseTodayPool.length} today completed`,
+        conversationalText:
+          openList.length === 0
+            ? `There are no open Daily Tasks remaining${isTodayIntent ? ` for today (${todayStr})` : ''} — all ${baseTodayPool.length} scheduled tasks are done.`
+            : `There ${openList.length === 1 ? 'is' : 'are'} ${pluralize(openList.length, 'open task')} under Daily Tasks${
+                isTodayIntent ? ` for today (${todayStr})` : ''
+              } (${staffOpenCount} Staff, ${vetOpenCount} Vet).`,
+        briefing: openBriefing,
+        recommendation:
+          openList.length === 0
+            ? `All Daily Tasks are completed. Keep reviewing Staff and Vet daily reports at shift end.`
+            : vetOpenCount > 0
+            ? `Prioritize the ${pluralize(vetOpenCount, 'open Vet task')} (clinical exams, necropsies, or vaccinations) alongside the ${pluralize(staffOpenCount, 'open Staff chore')} before end of shift.`
+            : `Follow up with Farm Staff (${staffWorkers.map(w => w.full_name).join(', ') || 'Staff'}) to finish the ${pluralize(staffOpenCount, 'remaining open Daily Task')} before evening lockdown.`,
+        appliedFilters: {
+          domain: 'Daily Tasks',
+          dateRangeLabel: isTodayIntent ? `Today (${todayStr})` : `Daily Tasks (${todayStr})`,
+          startDate: todayStr,
+          endDate: isTodayIntent ? todayStr : undefined,
+          filters,
+          matchedCount: openList.length,
+        },
+        metrics: [
+          { label: 'Open Tasks', value: String(openList.length) },
+          { label: 'Staff Open', value: String(staffOpenCount) },
+          { label: 'Vet Open', value: String(vetOpenCount) },
+          { label: 'Done Today', value: `${doneTodayPoolCount} / ${baseTodayPool.length}` },
+        ],
+        groupedRows: groupedRows.length > 0 ? groupedRows : undefined,
+        records: openList.slice(0, 50).map(t => {
+          const repReason = reasonByTaskId.get(t.id);
+          const assigneeLabel = formatTaskAssignee(t);
+          const statusText =
+            t.due_date && t.due_date < todayStr
+              ? 'Overdue'
+              : t.due_date && t.due_date > todayStr
+              ? 'Scheduled'
+              : 'Open Today';
+          return {
+            id: `open-${t.id}`,
+            primary: t.title,
+            secondary: `${assigneeLabel} • ${t.category.replace('_', ' ')}${
+              repReason ? ` • Reason: ${repReason.reason}` : t.description ? ` • ${t.description}` : ''
+            }`,
+            date: t.due_date || todayStr,
+            status: statusText,
+            goatTag: t.goat_id ? normalizeTag(t.goat_id) : undefined,
+            route: { tab: 'tasks' as AppView },
+          };
+        }),
+        route: { tab: 'tasks' },
+        draftTask:
+          openList.length > 0
+            ? {
+                findingKey: `open-daily-tasks-${todayStr}`,
+                title: `Complete ${pluralize(openList.length, 'open Daily Task')}`,
+                description: `Open tasks: ${openList.slice(0, 5).map(t => t.title).join('; ')}`,
+                category: vetOpenCount > 0 && staffOpenCount === 0 ? 'medical' : 'routine',
+                due_date: todayStr,
+                assigned_to_role: vetOpenCount > 0 && staffOpenCount === 0 ? 'Vet' : staffOpenCount > 0 && vetOpenCount === 0 ? 'Staff' : 'All',
+                urgency: overdueOpenCount > 0 ? 'high' : 'normal',
+              }
+            : undefined,
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SUB-CASE 3C: TODAY'S TASKS & STAFF/VET SHIFT ACTIVITIES ("Show tasks for today")
+    // Strictly Staff & Vet only (NEVER lists Owners/Admins!)
+    // -------------------------------------------------------------------------
+    if (isTodayIntent && !isMissedIntent && !isOverdueIntent && !isCompletedIntent && !mentionedAnimal) {
+      if (resolvedPerson?.isOwnerOrNonDailyUser) {
+        return {
+          query,
+          headline: `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) is not on Daily Tasks`,
+          summary: `Daily Tasks covers Staff and Vet team members only (${dailyTeamRosterSummary}).`,
+          conversationalText: `${resolvedPerson.displayName} is registered as ${resolvedPerson.roleLabel} and does not have a Daily Tasks shift card. Daily Tasks team: ${dailyTeamRosterSummary}.`,
+          briefing: [
+            `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) is excluded from Daily Tasks shift tracking.`,
+            `Registered Staff & Vet team: ${dailyTeamRosterSummary}.`,
+          ],
+          recommendation: `Ask "Show tasks for today" to view today's Staff and Vet Daily Tasks and activities.`,
+          appliedFilters: {
+            domain: 'Daily Tasks & Activities',
+            dateRangeLabel: `Today (${todayStr})`,
+            filters: [`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel} — not on Daily Tasks)`],
+            matchedCount: 0,
+          },
+          metrics: [{ label: 'Tasks Today', value: '0' }],
+          records: [],
+          route: { tab: 'tasks' },
+        };
+      }
+
+      let todayTasks = resolvedPerson?.worker
+        ? dailySnapshot.getTodayTasksForWorker(resolvedPerson.worker)
+        : asksVetOnly
+        ? dailySnapshot.todayVetTasks
+        : asksStaffOnly
+        ? dailySnapshot.todayStaffTasks
+        : dailySnapshot.todayAllTasks;
+
+      // Operational Staff & Vet activities from Activity Logs today (excludes Owners & auth noise!)
+      let todayActivities = dailySnapshot.getOperationalActivities(d => d === todayStr, false);
+
+      filters.push(`Date = ${todayStr} (Daily Tasks & Staff/Vet Activity Logs)`);
+
+      if (resolvedPerson?.worker) {
+        todayActivities = todayActivities.filter(a => matchNameToPerson(a.user_name, resolvedPerson.worker!));
+        filters.push(`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`);
+      } else if (asksVetOnly) {
+        todayActivities = todayActivities.filter(
+          a => (a.user_role || '').toLowerCase() === 'vet' || vetWorkers.some(v => matchNameToPerson(a.user_name, v))
+        );
+        filters.push('Role = Vet');
+      } else if (asksStaffOnly) {
+        todayActivities = todayActivities.filter(
+          a => (a.user_role || '').toLowerCase() === 'staff' || staffWorkers.some(s => matchNameToPerson(a.user_name, s))
+        );
+        filters.push('Role = Staff');
+      }
+
+      // Build per-member breakdown STRICTLY for Staff & Vet (NEVER Owners!)
+      const scopedTeamWorkers = resolvedPerson?.worker
+        ? [resolvedPerson.worker]
+        : asksVetOnly
+        ? vetWorkers
+        : asksStaffOnly
+        ? staffWorkers
+        : dailyTaskWorkers;
+
+      const memberSummaries = scopedTeamWorkers.map(w => {
+        const wTasks = dailySnapshot.getTodayTasksForWorker(w);
+        const wDone = wTasks.filter(t => t.is_completed).length;
+        const wOpen = wTasks.length - wDone;
+        const wActs = todayActivities.filter(a => matchNameToPerson(a.user_name, w));
+        const role = w.role || 'Staff';
+        return {
+          worker: w,
+          label: `${w.full_name} (${role})`,
+          role,
+          tasksTotal: wTasks.length,
+          tasksDone: wDone,
+          tasksOpen: wOpen,
+          activitiesCount: wActs.length,
+          highlights: [
+            ...wTasks.filter(t => !t.is_completed).slice(0, 2).map(t => `${t.title} (Open)`),
+            ...wActs.slice(0, 2).map(a => a.action),
+          ].slice(0, 3),
+        };
+      });
+
+      const doneCount = todayTasks.filter(t => t.is_completed).length;
+      const openCount = todayTasks.filter(t => !t.is_completed).length;
+
+      const groupedRows: QuestionGroupRow[] = memberSummaries.map(m => ({
+        group: m.label,
+        count: m.tasksTotal + m.activitiesCount,
+        total: `${m.tasksDone}/${m.tasksTotal} tasks done (${m.tasksOpen} open)`,
+        extra: m.activitiesCount > 0 ? `${pluralize(m.activitiesCount, 'logged activity', 'logged activities')}` : 'No reported issues today',
+      }));
+
+      const combinedRecords: QuestionRecordRow[] = [
+        ...todayTasks.map(t => {
+          const repReason = reasonByTaskId.get(t.id);
+          const assigneeLabel = resolvedPerson
+            ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`
+            : formatTaskAssignee(t);
+          return {
+            id: `tsk-${t.id}`,
+            primary: `Task: ${t.title}`,
+            secondary: `${assigneeLabel} • ${t.category.replace('_', ' ')}${
+              repReason ? ` • Reason: ${repReason.reason}` : t.description ? ` • ${t.description}` : ''
+            }`,
+            date: t.due_date || todayStr,
+            status: t.is_completed ? 'Done' : 'Open',
+            goatTag: t.goat_id ? normalizeTag(t.goat_id) : undefined,
+            route: { tab: 'tasks' as AppView },
+          };
+        }),
+        ...todayActivities.map(a => {
+          const matchedW = dailyTaskWorkers.find(w => matchNameToPerson(a.user_name, w));
+          const actorLabel = matchedW ? `${matchedW.full_name} (${matchedW.role})` : `${a.user_name} (${a.user_role || 'Staff'})`;
+          const timeStr = formatActivityTime(a.timestamp);
+          return {
+            id: `act-${a.id}`,
+            primary: `Activity (${actorLabel}): ${a.action}`,
+            secondary: `${timeStr ? `${timeStr} • ` : ''}${a.details || a.category}`,
+            date: (a.timestamp || '').slice(0, 10),
+            status: a.category,
+            route: { tab: 'activity_logs' as AppView },
+          };
+        }),
+      ];
+
+      const todayBriefing: string[] = [
+        `Today (${todayStr}) on Daily Tasks: ${pluralize(todayTasks.length, 'task')} (${doneCount} done, ${openCount} open) and ${pluralize(todayActivities.length, 'Staff/Vet activity log')} across ${pluralize(memberSummaries.length, 'Staff/Vet team member')}.`,
+      ];
+      memberSummaries.forEach(m => {
+        todayBriefing.push(
+          `${m.label}: ${m.tasksDone}/${m.tasksTotal} Daily Tasks done (${m.tasksOpen} open), ${pluralize(m.activitiesCount, 'logged activity', 'logged activities')}${
+            m.highlights.length > 0 ? ` — ${m.highlights.join('; ')}` : ''
+          }.`
+        );
+      });
+
+      const adviceText =
+        openCount > 0
+          ? `Follow up on ${pluralize(openCount, 'open Daily Task')} still pending today across your Staff and Vet team before shift close.`
+          : `All ${todayTasks.length} Daily Tasks for today are completed across Staff and Vet.`;
+
+      return {
+        query,
+        headline: resolvedPerson
+          ? `Today's Daily Tasks: ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`
+          : `Today's Daily Tasks & Staff/Vet Activities (${todayStr})`,
+        summary: `${doneCount}/${todayTasks.length} tasks done (${openCount} open) • ${pluralize(todayActivities.length, 'activity log')}`,
+        conversationalText: resolvedPerson
+          ? `For today (${todayStr}), ${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has ${pluralize(todayTasks.length, 'Daily Task')} (${doneCount} done, ${openCount} open) and ${pluralize(todayActivities.length, 'logged activity', 'logged activities')}.`
+          : `For today (${todayStr}), there are ${pluralize(todayTasks.length, 'Daily Task')} (${doneCount} done, ${openCount} open) and ${pluralize(todayActivities.length, 'Staff/Vet activity', 'Staff/Vet activities')} logged across ${pluralize(memberSummaries.length, 'Staff/Vet team member')}.`,
         briefing: todayBriefing,
-        recommendation: adviceParts.join(' '),
+        recommendation: adviceText,
         appliedFilters: {
           domain: 'Daily Tasks & Activities',
           dateRangeLabel: `Today (${todayStr})`,
@@ -2818,30 +3505,67 @@ export function runFarmAdvisorQuestion(
         },
         metrics: [
           { label: 'Tasks Today', value: `${doneCount} / ${todayTasks.length}` },
-          { label: 'Pending Tasks', value: String(openCount) },
+          { label: 'Open Today', value: String(openCount) },
           { label: 'Activities Today', value: String(todayActivities.length) },
-          { label: 'Active Staff / Vet', value: `${activeMembersCount} / ${Math.max(activeMembersCount, data.workers.length)}` },
+          { label: 'Staff / Vet Team', value: String(memberSummaries.length) },
         ],
         groupedRows: groupedRows.length > 0 ? groupedRows : undefined,
-        records: combinedRecords.slice(0, 40),
+        records: combinedRecords.slice(0, 50),
         route: { tab: 'tasks' },
         draftTask:
-          openCount > 0 || (todayTasks.length === 0 && todayActivities.length === 0)
+          openCount > 0
             ? {
                 findingKey: `today-shift-checkin-${todayStr}`,
-                title: openCount > 0 ? `Complete ${pluralize(openCount, 'pending task')} for today` : `Assign today's farm shift tasks`,
-                description:
-                  openCount > 0
-                    ? `Pending today: ${todayTasks.filter(t => !t.is_completed).slice(0, 5).map(t => t.title).join('; ')}`
-                    : `Schedule today's Staff and Vet routine checks.`,
+                title: `Complete ${pluralize(openCount, 'open Daily Task')} for today`,
+                description: `Open today: ${todayTasks.filter(t => !t.is_completed).slice(0, 5).map(t => t.title).join('; ')}`,
                 category: 'routine',
                 due_date: todayStr,
                 assigned_to_role: 'All',
-                urgency: openCount > 0 ? 'high' : 'normal',
+                urgency: 'high',
               }
             : undefined,
       };
     }
+
+    // -------------------------------------------------------------------------
+    // SUB-CASE 3D: MISSED / OVERDUE / COMPLETED / SCHEDULED / ANIMAL TASKS
+    // Uses cleaned Daily Tasks pool (excludes sold/dead goats, dismissed tasks, stale past auto-chores, Owners)
+    // -------------------------------------------------------------------------
+    if (resolvedPerson?.isOwnerOrNonDailyUser) {
+      return {
+        query,
+        headline: `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) is not on Daily Tasks`,
+        summary: `Daily Tasks covers Staff and Vet team members only (${dailyTeamRosterSummary}).`,
+        conversationalText: `${resolvedPerson.displayName} is registered as ${resolvedPerson.roleLabel} and is excluded from Daily Tasks. Registered Staff/Vet team: ${dailyTeamRosterSummary}.`,
+        briefing: [`Daily Tasks applies strictly to Staff and Vet members: ${dailyTeamRosterSummary}.`],
+        recommendation: `Ask about a Staff or Vet member, or ask "Open today tasks" to see all open Daily Tasks.`,
+        appliedFilters: {
+          domain: 'Daily Tasks',
+          dateRangeLabel: win.label,
+          filters: [`Person = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`],
+          matchedCount: 0,
+        },
+        metrics: [{ label: 'Matched Tasks', value: '0' }],
+        records: [],
+        route: { tab: 'tasks' },
+      };
+    }
+
+    // Build deduplicated pool from Daily Tasks board + today's live Staff/Vet tasks
+    const mergedTaskMap = new Map<string, (typeof dailySnapshot.todayAllTasks)[0]>();
+    dailySnapshot.todayAllTasks.forEach(t => {
+      mergedTaskMap.set(`${(t.title || '').trim().toLowerCase()}::${t.due_date || todayStr}`, t);
+    });
+    dailySnapshot.allDailyBoardTasks.forEach(t => {
+      // Exclude stale past auto-generated daily operational chores unless user explicitly queried a past date range
+      if (isAutoDailyChoreId(t.id) && t.due_date < todayStr && !win.start) return;
+      const key = `${(t.title || '').trim().toLowerCase()}::${t.due_date || todayStr}`;
+      if (!mergedTaskMap.has(key) || t.is_completed) {
+        mergedTaskMap.set(key, t);
+      }
+    });
+    let list = Array.from(mergedTaskMap.values());
+    filters.push('Source = Daily Tasks');
 
     if (isMissedIntent || isOverdueIntent) {
       if (win.start || win.end) {
@@ -2849,51 +3573,45 @@ export function runFarmAdvisorQuestion(
         filters.push(`Status = Missed / Incomplete (${win.label})`);
       } else {
         list = list.filter(t => !t.is_completed && t.due_date < todayStr);
-        filters.push(`Status = Missed / Overdue (incomplete & due before ${todayStr})`);
+        filters.push(`Status = Missed / Overdue (due before ${todayStr})`);
       }
     } else if (isCompletedIntent) {
       list = list.filter(t => t.is_completed && inWindow(t.due_date, win));
       filters.push('Status = Completed');
+    } else if (isScheduledFutureIntent) {
+      list = list.filter(t => !t.is_completed && t.due_date > todayStr);
+      filters.push(`Status = Scheduled (after ${todayStr})`);
     } else if (isPendingIntent) {
       list = list.filter(t => !t.is_completed && inWindow(t.due_date, win));
-      filters.push('Status = Open / Pending');
+      filters.push('Status = Open');
     } else {
       list = list.filter(t => inWindow(t.due_date, win));
     }
 
-    if (mentionedWorker) {
-      const nl = mentionedWorker.name.toLowerCase();
-      const ul = (mentionedWorker.worker?.username || '').toLowerCase();
-      const workerRole = mentionedWorker.worker?.role;
-      const matchesWorkerName = (val?: string | null) => {
-        if (!val) return false;
-        const v = val.trim().toLowerCase();
-        return v === nl || v.includes(nl) || (ul && v === ul);
-      };
-
+    if (resolvedPerson?.worker) {
+      const targetWorker = resolvedPerson.worker;
+      const workerIsVet = (targetWorker.role || '').toLowerCase() === 'vet';
       const directlyMatched = list.filter(
-        t => matchesWorkerName(t.assigned_to_name) || matchesWorkerName(t.completed_by)
+        t =>
+          matchNameToPerson(t.assigned_to_name, targetWorker) ||
+          matchNameToPerson(t.completed_by, targetWorker) ||
+          matchNameToPerson(dailySnapshot.getTaskCompletedByName(t), targetWorker)
       );
 
       if (directlyMatched.length > 0) {
         list = directlyMatched;
-        filters.push(`Assignee = ${mentionedWorker.name}`);
-      } else if (workerRole) {
-        list = list.filter(
-          t =>
-            !t.assigned_to_name &&
-            (t.assigned_to_role === workerRole || t.assigned_to_role === 'All' || (!t.assigned_to_role && workerRole === 'Staff'))
-        );
-        filters.push(`Assignee = ${mentionedWorker.name} (includes unassigned ${workerRole} queue)`);
       } else {
-        list = directlyMatched;
-        filters.push(`Assignee = ${mentionedWorker.name}`);
+        list = list.filter(t => {
+          if (t.assigned_to_name && !matchNameToPerson(t.assigned_to_name, targetWorker)) return false;
+          return workerIsVet ? isVetTaskItem(t) : isStaffTaskItem(t);
+        });
       }
-    } else if (/\bvet\b/.test(qLower)) {
-      list = list.filter(t => t.assigned_to_role === 'Vet');
+      filters.push(`Assignee = ${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`);
+    } else if (asksVetOnly) {
+      list = list.filter(t => isVetTaskItem(t));
       filters.push('Role = Vet');
-    } else if (/\bstaff\b/.test(qLower)) {
-      list = list.filter(t => (t.assigned_to_role || 'Staff') === 'Staff');
+    } else if (asksStaffOnly) {
+      list = list.filter(t => isStaffTaskItem(t));
       filters.push('Role = Staff');
     }
 
@@ -2904,59 +3622,63 @@ export function runFarmAdvisorQuestion(
       filters.push(`Animal = ${mentionedAnimal.tag}`);
     }
 
-    list.sort((a, b) => a.due_date.localeCompare(b.due_date));
+    list.sort((a, b) => (a.due_date || todayStr).localeCompare(b.due_date || todayStr));
 
     const overdueCount = list.filter(t => !t.is_completed && t.due_date < todayStr).length;
     const openCount = list.filter(t => !t.is_completed && t.due_date >= todayStr).length;
     const doneCount = list.filter(t => t.is_completed).length;
 
     const headline =
-      isMissedIntent && mentionedWorker
+      isMissedIntent && resolvedPerson
         ? list.length > 0
-          ? `${mentionedWorker.name} has ${pluralize(list.length, 'missed task')}`
-          : `${mentionedWorker.name} has no missed tasks`
-        : `${pluralize(list.length, 'matching task')}`;
+          ? `${resolvedPerson.displayName} has ${pluralize(list.length, 'missed task')}`
+          : `${resolvedPerson.displayName} has no missed tasks`
+        : isCompletedIntent
+        ? `${pluralize(list.length, 'completed Daily Task')}`
+        : isScheduledFutureIntent
+        ? `${pluralize(list.length, 'scheduled future task')}`
+        : `${pluralize(list.length, 'matching Daily Task')}`;
 
     const followUpDraft: AdvisorTaskDraft | undefined =
       (isMissedIntent || isOverdueIntent) && list.length > 0
         ? {
-            findingKey: `missed-tasks-${mentionedWorker ? mentionedWorker.name.toLowerCase().replace(/\s+/g, '-') : 'all'}-${todayStr}`,
-            title: mentionedWorker
-              ? `Follow up with ${mentionedWorker.name} on ${pluralize(list.length, 'missed task')}`
+            findingKey: `missed-tasks-${resolvedPerson ? resolvedPerson.displayName.toLowerCase().replace(/\s+/g, '-') : 'all'}-${todayStr}`,
+            title: resolvedPerson
+              ? `Follow up with ${resolvedPerson.displayName} on ${pluralize(list.length, 'missed task')}`
               : `Follow up on ${pluralize(list.length, 'missed / overdue task')}`,
             description: `Review and complete: ${list.slice(0, 5).map(t => `${t.title} (due ${t.due_date})`).join('; ')}`,
             category: 'routine',
             due_date: todayStr,
-            assigned_to_role: mentionedWorker?.worker?.role === 'Vet' ? 'Vet' : 'Staff',
+            assigned_to_role: resolvedPerson?.roleLabel === 'Vet' ? 'Vet' : 'Staff',
             urgency: 'high',
           }
         : undefined;
 
     const taskBriefing: string[] = [];
     if (list.length === 0) {
-      if (isMissedIntent && mentionedWorker) {
+      if (isMissedIntent && resolvedPerson) {
         taskBriefing.push(
-          `${mentionedWorker.name} has no missed or overdue tasks on record${win.start ? ` for ${win.label}` : ''}.`
+          `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has no missed or overdue Daily Tasks on record${win.start ? ` for ${win.label}` : ''}.`
         );
       } else {
-        taskBriefing.push(`No matching tasks were found for this query.`);
+        taskBriefing.push(`No matching Daily Tasks were found for this filter.`);
       }
     } else if (isMissedIntent || isOverdueIntent) {
       taskBriefing.push(
-        mentionedWorker
-          ? `${mentionedWorker.name} has ${pluralize(list.length, 'missed or overdue task')} not completed by their due date.`
-          : `There are ${pluralize(list.length, 'missed or overdue task')} currently open across the team.`
+        resolvedPerson
+          ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel}) has ${pluralize(list.length, 'missed or overdue task')}.`
+          : `There are ${pluralize(list.length, 'missed or overdue Daily Task')} across Staff and Vet.`
       );
       list.slice(0, 5).forEach(t => {
         const repReason = reasonByTaskId.get(t.id);
-        const owner = t.assigned_to_name || `${t.assigned_to_role || 'Staff'} queue`;
+        const owner = formatTaskAssignee(t);
         taskBriefing.push(
-          `"${t.title}" (due ${t.due_date}, assigned to ${owner})${repReason ? ` — logged reason: "${repReason.reason}"` : ''}.`
+          `"${t.title}" (due ${t.due_date}, ${owner})${repReason ? ` — logged reason: "${repReason.reason}"` : ''}.`
         );
       });
     } else {
       taskBriefing.push(
-        `Found ${pluralize(list.length, 'task')}: ${doneCount} completed, ${openCount} open, and ${overdueCount} overdue.`
+        `Found ${pluralize(list.length, 'Daily Task')}: ${doneCount} completed, ${openCount} open, and ${overdueCount} overdue.`
       );
     }
 
@@ -2968,7 +3690,7 @@ export function runFarmAdvisorQuestion(
     ) {
       const byPerson = new Map<string, { total: number; overdue: number; done: number }>();
       list.forEach(t => {
-        const key = t.assigned_to_name || `${t.assigned_to_role || 'Staff'} queue`;
+        const key = formatTaskAssignee(t);
         const cur = byPerson.get(key) || { total: 0, overdue: 0, done: 0 };
         cur.total += 1;
         if (t.is_completed) cur.done += 1;
@@ -2987,16 +3709,16 @@ export function runFarmAdvisorQuestion(
 
     const conversationalText =
       list.length === 0
-        ? isMissedIntent && mentionedWorker
-          ? `${mentionedWorker.name} doesn't have any missed or overdue tasks on record.`
-          : `I didn't find any tasks matching that request.`
-        : isMissedIntent && mentionedWorker
-        ? `${mentionedWorker.name} has ${pluralize(list.length, 'missed task')} due before today.`
+        ? isMissedIntent && resolvedPerson
+          ? `${resolvedPerson.displayName} doesn't have any missed or overdue Daily Tasks on record.`
+          : `I didn't find any Daily Tasks matching that request.`
+        : isMissedIntent && resolvedPerson
+        ? `${resolvedPerson.displayName} has ${pluralize(list.length, 'missed task')} due before today.`
         : (isMissedIntent || isOverdueIntent) && !groupedRows
-        ? `There ${list.length === 1 ? 'is' : 'are'} ${pluralize(list.length, 'overdue task')} right now. Would you like to see who they're assigned to?`
+        ? `There ${list.length === 1 ? 'is' : 'are'} ${pluralize(list.length, 'overdue Daily Task')} right now.`
         : (isMissedIntent || isOverdueIntent) && groupedRows
-        ? `Here is how the ${pluralize(list.length, 'overdue task')} break down across your team (${pluralize(groupedRows.length, 'assignee')}).`
-        : `I found ${pluralize(list.length, 'matching task')} (${overdueCount} overdue, ${openCount} open, ${doneCount} completed).`;
+        ? `Here is how the ${pluralize(list.length, 'overdue Daily Task')} break down across your Staff & Vet team.`
+        : `I found ${pluralize(list.length, 'matching Daily Task')} (${overdueCount} overdue, ${openCount} open, ${doneCount} completed).`;
 
     return {
       query,
@@ -3006,16 +3728,16 @@ export function runFarmAdvisorQuestion(
       briefing: taskBriefing,
       recommendation:
         overdueCount > 0
-          ? `Prioritize the ${pluralize(overdueCount, 'overdue task')} — check logged reasons with the assigned staff/vet and use Draft Task above to reschedule or reassign.`
+          ? `Prioritize the ${pluralize(overdueCount, 'overdue Daily Task')} — check logged reasons with the assigned Staff/Vet and reschedule or reassign.`
           : openCount > 0
-          ? `Track completion of the ${pluralize(openCount, 'open task')} before end of shift to prevent backlog.`
-          : `All matched tasks are complete — no overdue backlog right now.`,
+          ? `Track completion of the ${pluralize(openCount, 'open Daily Task')} before end of shift.`
+          : `All matched Daily Tasks are complete — no overdue backlog right now.`,
       appliedFilters: {
         domain: 'Daily Tasks',
         dateRangeLabel: (isMissedIntent || isOverdueIntent) && !win.start ? `Before ${todayStr}` : win.label,
         startDate: win.start,
         endDate: win.end,
-        filters: filters.length ? filters : ['All tasks'],
+        filters,
         matchedCount: list.length,
       },
       metrics: [
@@ -3027,15 +3749,17 @@ export function runFarmAdvisorQuestion(
       groupedRows,
       records: list.slice(0, 40).map(t => {
         const repReason = reasonByTaskId.get(t.id);
-        const assigneeLabel = t.assigned_to_name || `${t.assigned_to_role || 'Staff'} queue`;
+        const assigneeLabel = resolvedPerson
+          ? `${resolvedPerson.displayName} (${resolvedPerson.roleLabel})`
+          : formatTaskAssignee(t);
         return {
           id: t.id,
           primary: t.title,
           secondary: repReason
-            ? `${assigneeLabel} • Category: ${t.category} • Reported reason: ${repReason.reason}`
-            : `${assigneeLabel} • Category: ${t.category}${t.description ? ` • ${t.description}` : ''}`,
+            ? `${assigneeLabel} • ${t.category.replace('_', ' ')} • Reported reason: ${repReason.reason}`
+            : `${assigneeLabel} • ${t.category.replace('_', ' ')}${t.description ? ` • ${t.description}` : ''}`,
           date: t.due_date,
-          status: t.is_completed ? 'Done' : t.due_date < todayStr ? 'Missed / Overdue' : 'Pending',
+          status: t.is_completed ? 'Done' : t.due_date < todayStr ? 'Missed / Overdue' : 'Open',
           goatTag: t.goat_id ? normalizeTag(t.goat_id) : undefined,
           route: { tab: 'tasks' },
         };
@@ -3802,9 +4526,10 @@ export function runFarmAdvisorQuestion(
     };
   }
 
-  // 7b. QUARANTINE ANIMALS (merges goats status='Quarantine' + quarantineRecords, deduplicated by tag)
+  // 7b. QUARANTINE ANIMALS (strictly synchronized 1-to-1 with the Quarantine List)
   if (/\b(quarantine|quarantined|isolat)\b/.test(qLower)) {
-    const activeOnly = !/\ball|released|history\b/.test(qLower) && !mentionedAnimal;
+    const wantsHistory = /\b(history|released|past\s+quarantine|quarantine\s+history|quarantine\s+logs?)\b/.test(qLower);
+    const activeOnly = !wantsHistory && !mentionedAnimal;
     type UnifiedQuarantineRow = {
       id: string;
       tag: string;
@@ -3814,63 +4539,101 @@ export function runFarmAdvisorQuestion(
       expectedEnd?: string;
       pen: string;
       status: string;
+      isOverdue: boolean;
     };
-    const qMap = new Map<string, UnifiedQuarantineRow>();
 
-    data.quarantineRecords
-      .filter(q => (!activeOnly || q.status === 'Active') && inWindow(q.start_date, win))
-      .filter(q => !mentionedAnimal || normalizeTag(q.goat_id) === mentionedAnimal.tag)
-      .forEach(q => {
-        const tag = normalizeTag(q.goat_id);
-        const goat = data.goats.find(g => normalizeTag(g.tag_number) === tag);
-        const key = activeOnly ? tag : q.id;
-        qMap.set(key, {
-          id: q.id,
-          tag,
-          primary: `Goat ${tag}${goat?.name ? ` (${goat.name})` : ''} — ${q.reason}`,
-          secondary: `${q.pen_location}${goat ? ` • ${goat.breed}` : ''} • Target release: ${q.expected_end_date || 'Not set'}`,
-          date: q.start_date,
-          expectedEnd: q.expected_end_date,
-          pen: q.pen_location || 'Isolation Pen',
-          status: q.status,
-        });
-      });
+    let unifiedQ: UnifiedQuarantineRow[] = [];
 
-    // Also include goats flagged status='Quarantine' even if no quarantine log row exists yet
-    if (activeOnly && !win.start && !win.end) {
-      data.goats
-        .filter(g => g.status === 'Quarantine' && !isGoatStatusExited(g.status, g.death_date))
-        .forEach(g => {
-          const tag = normalizeTag(g.tag_number);
-          if (tag && !qMap.has(tag)) {
-            qMap.set(tag, {
-              id: `qr-goat-${g.id}`,
-              tag,
-              primary: `Goat ${tag}${g.name ? ` (${g.name})` : ''} — Flagged Quarantine`,
-              secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''} • Missing quarantine pen/release entry`,
-              pen: 'Unassigned Pen',
-              status: 'Active',
-            });
-          }
+    if (activeOnly) {
+      // STRICT 1-to-1 match with the Quarantine List (QuarantineMonitorWidget)
+      const activeEntries = getActiveQuarantineEntries(
+        data.goats,
+        data.quarantineRecords,
+        data.sales,
+        todayStr
+      ).filter(e => (!win.start && !win.end) || inWindow(e.startDate, win));
+
+      unifiedQ = activeEntries.map(e => ({
+        id: e.matchingRecord?.id || `qr-goat-${e.goat.id}`,
+        tag: e.tag,
+        primary: `Goat ${e.tag}${e.goat.name ? ` (${e.goat.name})` : ''} — ${e.reason}`,
+        secondary: `${e.penLocation} • ${e.goat.breed} • Day ${e.daysElapsed}/${e.totalDays} (${e.progressPercent}% tasks) • Release: ${e.expectedEndDate}`,
+        date: e.startDate,
+        expectedEnd: e.expectedEndDate,
+        pen: e.penLocation,
+        status: e.isOverdueRelease ? 'Review Overdue' : e.protocolStatus,
+        isOverdue: e.isOverdueRelease,
+      }));
+    } else {
+      // Historical quarantine log OR specific animal query
+      const qMap = new Map<string, UnifiedQuarantineRow>();
+
+      // If asking about a specific animal, check if it is currently on the live Quarantine List first
+      if (mentionedAnimal) {
+        const liveMatch = getActiveQuarantineEntries(
+          data.goats,
+          data.quarantineRecords,
+          data.sales,
+          todayStr
+        ).find(e => normalizeTag(e.tag) === mentionedAnimal.tag);
+
+        if (liveMatch) {
+          qMap.set(`live-${liveMatch.goat.id}`, {
+            id: liveMatch.matchingRecord?.id || `qr-goat-${liveMatch.goat.id}`,
+            tag: liveMatch.tag,
+            primary: `Goat ${liveMatch.tag}${liveMatch.goat.name ? ` (${liveMatch.goat.name})` : ''} — ${liveMatch.reason}`,
+            secondary: `${liveMatch.penLocation} • ${liveMatch.goat.breed} • Day ${liveMatch.daysElapsed}/${liveMatch.totalDays} • Release: ${liveMatch.expectedEndDate}`,
+            date: liveMatch.startDate,
+            expectedEnd: liveMatch.expectedEndDate,
+            pen: liveMatch.penLocation,
+            status: liveMatch.isOverdueRelease ? 'Review Overdue' : 'Active',
+            isOverdue: liveMatch.isOverdueRelease,
+          });
+        }
+      }
+
+      data.quarantineRecords
+        .filter(q => (!wantsHistory || q.status !== 'Active' || /\bhistory|log\b/.test(qLower)) && inWindow(q.start_date, win))
+        .filter(q => !mentionedAnimal || normalizeTag(q.goat_id) === mentionedAnimal.tag)
+        .forEach(q => {
+          const tag = normalizeTag(q.goat_id);
+          // Skip stale Active logs if animal is no longer in Quarantine and user asked for a specific animal
+          const goat = data.goats.find(g => normalizeTag(g.tag_number) === tag);
+          const alreadyListedLive = Array.from(qMap.values()).some(r => r.id === q.id || (r.tag === tag && q.status === 'Active'));
+          if (alreadyListedLive) return;
+          const displayStatus = q.status === 'Active' && goat && goat.status !== 'Quarantine' ? 'Released' : q.status;
+          const isOverdue = Boolean(displayStatus === 'Active' && q.expected_end_date && q.expected_end_date < todayStr);
+          qMap.set(q.id, {
+            id: q.id,
+            tag,
+            primary: `Goat ${tag}${goat?.name ? ` (${goat.name})` : ''} — ${q.reason}`,
+            secondary: `${q.pen_location}${goat ? ` • ${goat.breed}` : ''} • Target release: ${q.expected_end_date || 'Not set'}`,
+            date: q.start_date,
+            expectedEnd: q.expected_end_date,
+            pen: q.pen_location || 'Isolation Pen 1',
+            status: isOverdue ? 'Review Overdue' : displayStatus,
+            isOverdue,
+          });
         });
+
+      unifiedQ = Array.from(qMap.values());
     }
 
-    const unifiedQ = Array.from(qMap.values()).sort((a, b) => (a.expectedEnd || '9999').localeCompare(b.expectedEnd || '9999'));
+    unifiedQ.sort((a, b) => (a.expectedEnd || '9999').localeCompare(b.expectedEnd || '9999'));
     const pens = new Set(unifiedQ.map(q => q.pen));
-    const overdueRelease = unifiedQ.filter(q => q.status === 'Active' && q.expectedEnd && q.expectedEnd < todayStr);
-    const missingLogCount = unifiedQ.filter(q => q.pen === 'Unassigned Pen').length;
+    const overdueRelease = unifiedQ.filter(q => q.isOverdue);
 
-    const qFilters: string[] = [activeOnly ? 'Status = Active Quarantine (Herd + Quarantine logs)' : 'All quarantine history'];
+    const qFilters: string[] = [
+      activeOnly ? 'Source = Quarantine List (Active)' : 'Source = Quarantine History',
+    ];
     if (mentionedAnimal) qFilters.push(`Goat = ${mentionedAnimal.tag}`);
 
     const quarantineAdvice =
       unifiedQ.length === 0
-        ? `No animals are currently in quarantine — good biosecurity status. Remember to isolate any newly purchased goats for at least 14 days before mixing with the main herd.`
+        ? `No animals are currently on the Quarantine List — good biosecurity status. Isolate any newly purchased goats for 30 days before mixing them with the main herd.`
         : overdueRelease.length > 0
-        ? `${pluralize(overdueRelease.length, 'quarantined animal')} (${overdueRelease.map(x => x.tag).join(', ')}) have passed their target release date. Schedule a Vet clearance check before reintroducing them to prevent relapse or spread.`
-        : missingLogCount > 0
-        ? `Enforce strict biosecurity (separate feeders/water and service isolation pens last), and log isolation pen + release dates for the ${pluralize(missingLogCount, 'animal')} missing full quarantine entries.`
-        : `Keep ${pluralize(unifiedQ.length, 'isolated animal')} strictly separated across ${pluralize(pens.size, 'pen')}, feed/treat them after healthy groups, and schedule Vet clearance on target release dates.`;
+        ? `${pluralize(overdueRelease.length, 'quarantined animal')} (${overdueRelease.map(x => x.tag).join(', ')}) have passed their target release date. Complete their Day-30 Vet clearance check before reintroducing them.`
+        : `Keep ${pluralize(unifiedQ.length, 'isolated animal')} strictly separated across ${pluralize(pens.size, 'pen')}, service isolation pens after healthy groups, and stay on top of the 30-day biosecurity protocol tasks.`;
 
     return {
       query,
@@ -3879,21 +4642,21 @@ export function runFarmAdvisorQuestion(
         : `${pluralize(unifiedQ.length, activeOnly ? 'animal on quarantine' : 'quarantine record')}`,
       summary:
         unifiedQ.length > 0
-          ? `Isolated across ${pluralize(pens.size, 'pen')}${overdueRelease.length > 0 ? ` • ${overdueRelease.length} overdue for release review` : ''}.`
-          : 'No animals currently in quarantine.',
+          ? `Matched directly from your Quarantine List across ${pluralize(pens.size, 'pen')}${overdueRelease.length > 0 ? ` • ${overdueRelease.length} overdue for release review` : ''}.`
+          : 'No animals currently on your Quarantine List.',
       conversationalText:
         unifiedQ.length === 0
           ? mentionedAnimal
-            ? `${mentionedAnimal.tag} has no quarantine records on file.`
-            : `There are currently 0 animals on quarantine.`
+            ? `${mentionedAnimal.tag} is not currently on the Quarantine List and has no quarantine records on file.`
+            : `There are currently 0 animals on your Quarantine List.`
           : mentionedAnimal
           ? `${mentionedAnimal.tag} has ${pluralize(unifiedQ.length, 'quarantine record')} (latest: ${unifiedQ[0].pen} — ${unifiedQ[0].status}).`
-          : `There ${unifiedQ.length === 1 ? 'is' : 'are'} currently ${pluralize(unifiedQ.length, 'animal')} on quarantine across ${pluralize(pens.size, 'pen')}: ${unifiedQ.slice(0, 5).map(q => q.tag).join(', ')}${unifiedQ.length > 5 ? ` and ${unifiedQ.length - 5} more` : ''}.`,
+          : `There ${unifiedQ.length === 1 ? 'is' : 'are'} currently ${pluralize(unifiedQ.length, 'animal')} on your Quarantine List across ${pluralize(pens.size, 'pen')}: ${unifiedQ.slice(0, 5).map(q => q.tag).join(', ')}${unifiedQ.length > 5 ? ` and ${unifiedQ.length - 5} more` : ''}.`,
       briefing:
         unifiedQ.length === 0
-          ? [`There are currently no ${activeOnly ? 'active ' : ''}quarantine records matching your request.`]
+          ? [`There are currently no ${activeOnly ? 'active animals on the Quarantine List' : 'quarantine history records matching your request'}.`]
           : [
-              `${pluralize(unifiedQ.length, 'animal')} listed in quarantine across ${pluralize(pens.size, 'isolation pen')}.`,
+              `${pluralize(unifiedQ.length, 'animal')} currently on your Quarantine List across ${pluralize(pens.size, 'isolation pen')}.`,
               ...unifiedQ.slice(0, 6).map(
                 q => `${q.primary} (${q.secondary}${q.date ? `, since ${q.date}` : ''}).`
               ),
@@ -3910,7 +4673,7 @@ export function runFarmAdvisorQuestion(
         primary: q.primary,
         secondary: q.secondary,
         date: q.date,
-        status: q.expectedEnd && q.expectedEnd < todayStr && q.status === 'Active' ? 'Review Overdue' : q.status,
+        status: q.status,
         goatTag: q.tag,
         route: { tab: 'health_vet', subTab: 'quarantine' },
       })),
@@ -4528,21 +5291,38 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 11. GENERAL STAFF / TEAM ROSTER & ACTIVITIES
+  // 11. GENERAL STAFF / TEAM ROSTER (Staff & Vet on Daily Tasks only by default)
   // =========================================================================
-  if (/\b(staff|worker|team|employee|activity|activities)\b/.test(qLower)) {
-    const actsInWin = data.activities.filter(a => inWindow((a.timestamp || '').slice(0, 10), win)).length;
+  if (/\b(staff|worker|workers|team|employee|employees|vet|vets|veterinarian)\b/.test(qLower)) {
+    const includeOwners = /\b(owner|owners|admin|admins|all\s+users)\b/.test(qLower);
+    const { staffWorkers, vetWorkers, dailyTaskWorkers } = getDailyTaskWorkers(data.workers);
+    const listedWorkers = includeOwners ? data.workers : dailyTaskWorkers;
+    const opActsInWin = data.activities.filter(
+      a =>
+        !isAuthNoiseActivity(a) &&
+        (includeOwners || !isOwnerActivityItem(a, data.ownerName, data.workers)) &&
+        inWindow((a.timestamp || '').slice(0, 10), win)
+    ).length;
     return {
       query,
-      headline: `${pluralize(data.workers.length, 'registered team member')}`,
-      summary: `Type a specific staff or vet name to view their full tasks, reports, and activity history.`,
-      recommendation: `Ask "Show tasks for today" to inspect each staff and vet's daily shift activities, or type any team member's name to check their missed tasks and reports.`,
-      appliedFilters: { domain: 'Farm Staff & Team', dateRangeLabel: 'Current roster', filters: ['All registered staff'], matchedCount: data.workers.length },
+      headline: includeOwners
+        ? `${pluralize(listedWorkers.length, 'registered user')}`
+        : `${pluralize(listedWorkers.length, 'daily tasks team member')} (${staffWorkers.length} Staff, ${vetWorkers.length} Vet)`,
+      summary: `Type a specific staff or vet name (e.g. "open tasks for ${listedWorkers[0]?.full_name || 'Staff'}") to view their open Daily Tasks and activity logs.`,
+      recommendation: `Ask "Open today tasks", "Show tasks for today", or "Activity logs today" to track Staff and Vet shift execution.`,
+      appliedFilters: {
+        domain: 'Farm Staff & Team',
+        dateRangeLabel: 'Current roster',
+        filters: [includeOwners ? 'All registered users' : 'Daily Tasks roles (Staff & Vet only)'],
+        matchedCount: listedWorkers.length,
+      },
       metrics: [
-        { label: 'Total Staff', value: String(data.workers.length) },
-        { label: 'Activities Logged', value: String(actsInWin) },
+        { label: 'Staff & Vet', value: String(listedWorkers.length) },
+        { label: 'Staff', value: String(staffWorkers.length) },
+        { label: 'Vet', value: String(vetWorkers.length) },
+        { label: 'Operational Logs', value: String(opActsInWin) },
       ],
-      records: data.workers.map(w => ({
+      records: listedWorkers.map(w => ({
         id: w.id,
         primary: w.full_name,
         secondary: `${w.role || 'Staff'}${w.phone ? ` • ${w.phone}` : ''}${w.location ? ` • ${w.location}` : ''}`,

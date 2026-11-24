@@ -48,7 +48,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   initialView = 'all',
   mode = 'full',
 }) => {
-  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, mortalities = [], farmName, activeRole, user } = useFarm();
+  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, updateGoat, mortalities = [], farmName, activeRole, user } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -89,6 +89,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   // New Revenue (Sale) form state
   const [revGoatId, setRevGoatId] = useState('');
   const [revBuyer, setRevBuyer] = useState('');
+  const [revBuyingPrice, setRevBuyingPrice] = useState('');
   const [revPrice, setRevPrice] = useState('');
   const [revDate, setRevDate] = useState(todayStr);
   const [revError, setRevError] = useState<string | null>(null);
@@ -464,20 +465,33 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
     setIsSubmitting(true);
     try {
+      const numericPrice = Number(revPrice);
+      const buyingCost = revBuyingPrice !== '' ? (Number(revBuyingPrice) || 0) : Number(existingGoat.purchase_price || 0);
+      const profitLossVal = numericPrice - buyingCost;
+
       await addSale({
         goat_id: existingGoat.tag_number,
         buyer_name: revBuyer.trim() || 'Verified Buyer',
-        price: Number(revPrice),
+        price: numericPrice,
+        purchase_price: buyingCost,
+        profit_loss: profitLossVal,
         sale_date: revDate || todayStr,
       });
 
+      if (revBuyingPrice !== '' && existingGoat.purchase_price !== buyingCost) {
+        await updateGoat(existingGoat.id, { purchase_price: buyingCost }).catch(() => {});
+      }
+
       setRevGoatId('');
       setRevBuyer('');
+      setRevBuyingPrice('');
       setRevPrice('');
       setRevError(null);
       setShowAddRevenueModal(false);
-      setSuccessToast(`Goat ${existingGoat.tag_number} sale of ${formatCurrency(Number(revPrice))} recorded! Status updated to Sold.`);
-      setTimeout(() => setSuccessToast(null), 3500);
+      setSuccessToast(
+        `Goat ${existingGoat.tag_number} sold! Selling: ${formatCurrency(numericPrice)} • Buying: ${formatCurrency(buyingCost)} • Net Profit: ${profitLossVal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(profitLossVal))}.`
+      );
+      setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: any) {
       setRevError(err?.message || 'Failed to record goat sale');
       console.error(err);
@@ -534,7 +548,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     csv += `# Total Expenses: ${formatCurrency(totalExpenses)}\n`;
     csv += `# Net Farm Profit: ${formatCurrency(netProfit)}\n\n`;
 
-    csv += ['Transaction ID', 'Date', 'Type', 'Category', 'Description', 'Reference / Buyer', `Cash Inflow (${currency})`, `Cash Outflow (${currency})`].map(val => `"${val}"`).join(',') + '\n';
+    csv += ['Transaction ID', 'Date', 'Type', 'Category', 'Description', 'Reference / Buyer', `Buying Price (${currency})`, `Selling Price / Inflow (${currency})`, `Net Profit (${currency})`, `Cash Outflow (${currency})`].map(val => `"${val}"`).join(',') + '\n';
 
     unifiedLedger.forEach(entry => {
       csv += [
@@ -544,7 +558,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         entry.category,
         entry.title,
         entry.reference,
+        entry.type === 'revenue' ? (entry.purchase_price ?? 0) : '',
         entry.type === 'revenue' ? entry.amount : 0,
+        entry.type === 'revenue' ? (entry.profit_loss ?? entry.amount) : '',
         entry.type === 'expense' ? entry.amount : 0,
       ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',') + '\n';
     });
@@ -1236,13 +1252,13 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-stone-500">
-                      <span>Sale Price:</span>
+                      <span>Selling Price:</span>
                       <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         +{formatCurrency(entry.amount)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-1 border-t border-dashed border-stone-100 dark:border-stone-800">
-                      <span className="text-[11px] font-semibold uppercase text-stone-400">Profit / Loss:</span>
+                      <span className="text-[11px] font-semibold uppercase text-stone-400">Net Profit:</span>
                       <div className="flex items-center gap-2">
                         <span
                           className={`font-bold text-[10px] sm:text-xs font-mono px-1.5 sm:px-2 py-0.5 rounded-full ${
@@ -1323,8 +1339,8 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 {mode === 'sales_only' ? (
                   <>
                     <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Buying Price</th>
-                    <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Sale Price</th>
-                    <th className="px-4 py-3 text-right min-w-[130px] text-white font-bold">Profit / Loss</th>
+                    <th className="px-4 py-3 text-right min-w-[120px] text-white font-bold">Selling Price</th>
+                    <th className="px-4 py-3 text-right min-w-[130px] text-white font-bold">Net Profit</th>
                   </>
                 ) : (
                   <>
@@ -1392,9 +1408,19 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                         {mode !== 'expenses_only' && (
                           <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
                             {entry.type === 'revenue' ? (
-                              <span className="font-bold text-black dark:text-white">
-                                +{formatCurrency(entry.amount)}
-                              </span>
+                              <div className="flex flex-col items-end">
+                                <span className="font-bold text-black dark:text-white">
+                                  +{formatCurrency(entry.amount)}
+                                </span>
+                                {entry.purchase_price !== undefined && (
+                                  <span className="text-[10px] text-stone-500 dark:text-stone-400">
+                                    Buy: {formatCurrency(entry.purchase_price)} · Net:{' '}
+                                    <span className={(entry.profit_loss ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
+                                      {(entry.profit_loss ?? 0) >= 0 ? '+' : ''}{formatCurrency(entry.profit_loss ?? 0)}
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               <span className="text-stone-300 dark:text-stone-600">—</span>
                             )}
@@ -1699,8 +1725,15 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       id="input-revenue-goat-id"
                       value={revGoatId}
                       onChange={e => {
-                        setRevGoatId(e.target.value);
+                        const val = e.target.value;
+                        setRevGoatId(val);
                         setRevError(null);
+                        const sel = goats.find(g => g.tag_number === val);
+                        if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
+                          setRevBuyingPrice(String(sel.purchase_price));
+                        } else {
+                          setRevBuyingPrice('');
+                        }
                       }}
                       className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     >
@@ -1711,7 +1744,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                           value={g.tag_number}
                           disabled={g.status === 'Sold' || g.status === 'Dead'}
                         >
-                          {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
+                          {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
                         </option>
                       ))}
                     </select>
@@ -1721,8 +1754,18 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       placeholder="Or enter Goat ID or Name..."
                       value={revGoatId}
                       onChange={e => {
-                        setRevGoatId(e.target.value);
+                        const val = e.target.value;
+                        setRevGoatId(val);
                         setRevError(null);
+                        const trimmed = val.trim().toUpperCase();
+                        const sel = goats.find(
+                          g => g.tag_number.toUpperCase() === trimmed ||
+                               (g.name && g.name.trim().toUpperCase() === trimmed) ||
+                               g.id === val.trim()
+                        );
+                        if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
+                          setRevBuyingPrice(String(sel.purchase_price));
+                        }
                       }}
                       className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
                     />
@@ -1735,14 +1778,30 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                              g.id === revGoatId.trim()
                       );
                       if (!sel) return null;
+                      const previewBuying = revBuyingPrice !== '' ? (parseFloat(revBuyingPrice) || 0) : Number(sel.purchase_price || 0);
+                      const previewSelling = parseFloat(revPrice) || 0;
+                      const previewNet = previewSelling - previewBuying;
                       return (
-                        <div className="mt-2 p-2.5 bg-emerald-50 border border-white rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-                          <span className="font-semibold">
-                            {sel.tag_number} {sel.name ? `• ${sel.name}` : ''} • {sel.breed}
-                          </span>
-                          <span className="text-[11px] font-mono bg-emerald-100 px-2 py-0.5 rounded-md text-emerald-800">
-                            Status: {sel.status || 'Active'}
-                          </span>
+                        <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200/70 rounded-xl text-xs text-emerald-900 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold">
+                              {sel.tag_number} {sel.name ? `• ${sel.name}` : ''} • {sel.breed}
+                            </span>
+                            <span className="text-[11px] font-mono bg-emerald-100 px-2 py-0.5 rounded-md text-emerald-800">
+                              Status: {sel.status || 'Active'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] pt-1 border-t border-emerald-200/60">
+                            <span>
+                              Buying: <strong className="font-mono">{formatCurrency(previewBuying)}</strong>
+                              {' · '}Selling: <strong className="font-mono">{formatCurrency(previewSelling)}</strong>
+                            </span>
+                            {previewSelling > 0 && (
+                              <span className={`font-mono font-bold ${previewNet >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                                Net: {previewNet >= 0 ? '+' : '-'}{formatCurrency(Math.abs(previewNet))}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       );
                     })()}
@@ -1768,7 +1827,22 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Sale Price ({currency}) *
+                    Buying Price ({currency})
+                  </label>
+                  <input
+                    id="input-revenue-buying-price"
+                    type="number"
+                    min="0"
+                    value={revBuyingPrice}
+                    onChange={e => setRevBuyingPrice(e.target.value)}
+                    placeholder="0 for farm-born"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Selling Price ({currency}) *
                   </label>
                   <input
                     id="input-revenue-price"
@@ -1781,20 +1855,20 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Sale Date *
-                  </label>
-                  <input
-                    id="input-revenue-date"
-                    type="date"
-                    required
-                    value={revDate}
-                    onChange={e => setRevDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Sale Date *
+                </label>
+                <input
+                  id="input-revenue-date"
+                  type="date"
+                  required
+                  value={revDate}
+                  onChange={e => setRevDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">

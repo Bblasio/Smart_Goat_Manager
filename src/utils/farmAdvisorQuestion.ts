@@ -21,6 +21,17 @@ import {
   isVetTaskItem,
 } from './taskHelper';
 import { getActiveQuarantineEntries } from './quarantineHelper';
+import {
+  buildFarmPeriodReport,
+  extractAmountFilter,
+  extractBreedFilters,
+  inWindow,
+  matchesAmountFilter,
+  matchesBreedFilters,
+  parseDateWindow,
+  ParsedDateWindow,
+  stripDateExpressions,
+} from './farmAdvisorFilters';
 
 export interface QuestionAppliedFilters {
   domain: string;
@@ -126,92 +137,13 @@ export interface FarmAdvisorQuestionResult {
   };
 }
 
-interface ParsedDateWindow {
-  label: string;
-  start?: string;
-  end?: string;
-  isFuture?: boolean;
-}
-
-function parseDateWindow(qLower: string, todayStr: string): ParsedDateWindow {
-  const explicitRange = qLower.match(/(\d{4}-\d{2}-\d{2})\s*(?:to|through|-|until)\s*(\d{4}-\d{2}-\d{2})/);
-  if (explicitRange) {
-    return {
-      label: `${explicitRange[1]} to ${explicitRange[2]}`,
-      start: explicitRange[1],
-      end: explicitRange[2],
-    };
-  }
-  const singleDate = qLower.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (singleDate) {
-    return {
-      label: singleDate[1],
-      start: singleDate[1],
-      end: singleDate[1],
-    };
-  }
-  if (/\btoday\b/.test(qLower)) {
-    return { label: `Today (${todayStr})`, start: todayStr, end: todayStr };
-  }
-  if (/\byesterday\b/.test(qLower)) {
-    const y = addDaysIso(todayStr, -1);
-    return { label: `Yesterday (${y})`, start: y, end: y };
-  }
-  const nextDaysMatch = qLower.match(/\bnext\s+(\d+)\s*days?\b/);
-  if (nextDaysMatch) {
-    const n = Math.min(365, Math.max(1, parseInt(nextDaysMatch[1], 10)));
-    const end = addDaysIso(todayStr, n);
-    return { label: `Next ${n} days (${todayStr} to ${end})`, start: todayStr, end, isFuture: true };
-  }
-  const lastDaysMatch = qLower.match(/\b(?:last|past)\s+(\d+)\s*days?\b/);
-  if (lastDaysMatch) {
-    const n = Math.min(365, Math.max(1, parseInt(lastDaysMatch[1], 10)));
-    const start = addDaysIso(todayStr, -(n - 1));
-    return { label: `Last ${n} days (${start} to ${todayStr})`, start, end: todayStr };
-  }
-  if (/\bthis week\b/.test(qLower)) {
-    const start = addDaysIso(todayStr, -6);
-    return { label: `This week (${start} to ${todayStr})`, start, end: todayStr };
-  }
-  if (/\blast week\b/.test(qLower)) {
-    const end = addDaysIso(todayStr, -7);
-    const start = addDaysIso(todayStr, -13);
-    return { label: `Last week (${start} to ${end})`, start, end };
-  }
-  if (/\bthis month\b/.test(qLower)) {
-    const start = `${todayStr.slice(0, 7)}-01`;
-    return { label: `This month (${start} to ${todayStr})`, start, end: todayStr };
-  }
-  if (/\blast month\b/.test(qLower)) {
-    const now = new Date(`${todayStr}T00:00:00`);
-    const prevFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevLast = new Date(now.getFullYear(), now.getMonth(), 0);
-    const start = toIsoDate(prevFirst);
-    const end = toIsoDate(prevLast);
-    return { label: `Last month (${start} to ${end})`, start, end };
-  }
-  if (/\bthis year\b/.test(qLower)) {
-    const start = `${todayStr.slice(0, 4)}-01-01`;
-    return { label: `This year (${start} to ${todayStr})`, start, end: todayStr };
-  }
-  return { label: 'All saved dates' };
-}
-
-function inWindow(dateStr: string | undefined, win: ParsedDateWindow): boolean {
-  if (!win.start && !win.end) return true;
-  if (!dateStr) return false;
-  const clean = dateStr.slice(0, 10);
-  if (win.start && clean < win.start) return false;
-  if (win.end && clean > win.end) return false;
-  return true;
-}
-
 function findMentionedGoatTag(
   query: string,
   data: FarmAdvisorDataset
 ): { tag: string; goat?: GoatRecord; isNurseryKid?: boolean } | null {
-  const qUpper = query.toUpperCase();
-  const qNormTokens = query
+  const queryNoDates = stripDateExpressions(query);
+  const qUpper = queryNoDates.toUpperCase();
+  const qNormTokens = queryNoDates
     .replace(/[?,!.]/g, ' ')
     .split(/\s+/)
     .map(tok => normalizeTag(tok))
@@ -254,7 +186,7 @@ function findMentionedGoatTag(
   }
 
   // 4. Pattern like G-017, G017, B-051, KD-201
-  const codeTag = query.match(/\b([A-Za-z]{1,3}-?\d{2,5})\b/);
+  const codeTag = queryNoDates.match(/\b([A-Za-z]{1,3}-?\d{2,5})\b/);
   if (codeTag) {
     const candidate = normalizeTag(codeTag[1]);
     const matched = data.goats.find(
@@ -270,16 +202,16 @@ function findMentionedGoatTag(
 
   // 5. Numeric or short tag references like "goat number 77", "goat 77", "doe no. 77", "breeding records for 77", or standalone "77"
   const isThresholdQuery =
-    /\b(weight|weigh|weighs|weighing|kg|kgs|kilo|kilos|kilogram|kilograms|above|over|under|below|at\s+least|minimum|min|maximum|max|more\s+than|less\s+than|greater\s+than|older|younger|age|aged|years?|yrs?|months?|mos?|weeks?|wks?|liters?|litres?)\b/i.test(
-      query
-    ) && !/\b(?:goat|doe|buck|kid|animal|tag)\s+(?:number|no\.?|#)\s*\d+/i.test(query);
+    /\b(weight|weigh|weighs|weighing|kg|kgs|kilo|kilos|kilogram|kilograms|above|over|under|below|at\s+least|minimum|min|maximum|max|more\s+than|less\s+than|greater\s+than|older|younger|age|aged|years?|yrs?|months?|mos?|weeks?|wks?|liters?|litres?|kes|ksh|usd|price|cost|spend|spent|amount|between)\b/i.test(
+      queryNoDates
+    ) && !/\b(?:goat|doe|buck|kid|animal|tag)\s+(?:number|no\.?|#)\s*\d+/i.test(queryNoDates);
 
   if (!isThresholdQuery) {
     const explicitNumMatch =
-      query.match(/\b(?:goat|doe|buck|kid|animal|tag)(?:\s+(?:number|no\.?|#))?\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
-      query.match(/\b(?:number|no\.?)\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
-      query.match(/\b(?:for|of|about|check|search|find)\s+#?(\d{1,5})\b/i) ||
-      query.trim().match(/^#?(\d{1,5})$/);
+      queryNoDates.match(/\b(?:goat|doe|buck|kid|animal|tag)(?:\s+(?:number|no\.?|#))?\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
+      queryNoDates.match(/\b(?:number|no\.?)\s*#?([A-Za-z]{0,3}-?\d{1,5})\b/i) ||
+      queryNoDates.match(/\b(?:for|of|about|check|search|find)\s+#?(\d{1,5})\b/i) ||
+      queryNoDates.trim().match(/^#?(\d{1,5})$/);
 
     if (explicitNumMatch) {
       const rawCandidate = explicitNumMatch[1];
@@ -491,8 +423,6 @@ export function findAllMatchingAnimals(
   data: FarmAdvisorDataset
 ): MatchedAnimalCandidate[] {
   const stripDashes = (s: string) => s.replace(/[-\s_]/g, '').toUpperCase();
-  const qClean = query.replace(/[?,!.#]/g, ' ').trim();
-  const tokens = qClean.split(/\s+/).filter(Boolean);
 
   // Skip if the user already typed an exact full tag match in herd or nursery
   const exactMatch = findMentionedGoatTag(query, data);
@@ -529,10 +459,11 @@ export function findAllMatchingAnimals(
     return sameTagAnimals;
   }
 
-  // Skip if this is a weight or age threshold query (e.g. "animals above 30 kg", "weight of 20 and above", "kids under 6 months")
+  // Skip if this is a weight, age, or financial threshold query
+  const queryNoDates = stripDateExpressions(query);
   if (
-    /\b(weight|weigh|weighs|weighing|kg|kgs|kilo|kilos|kilogram|kilograms|heavy|heaviest|light|lightest|underweight|overweight|age|aged|older|younger|oldest|youngest|years?|yrs?|months?|mos?|weeks?|wks?)\b/i.test(
-      query
+    /\b(weight|weigh|weighs|weighing|kg|kgs|kilo|kilos|kilogram|kilograms|heavy|heaviest|light|lightest|underweight|overweight|age|aged|older|younger|oldest|youngest|years?|yrs?|months?|mos?|weeks?|wks?|price|cost|expense|expenses|sale|sales|above|over|under|below|between)\b/i.test(
+      queryNoDates
     ) &&
     !/#[A-Za-z0-9-]+/.test(query)
   ) {
@@ -540,22 +471,12 @@ export function findAllMatchingAnimals(
   }
 
   // Look for standalone numeric or short alphanumeric tokens when user refers to an animal/tag/goat/kid
-  const hasAnimalCue = /\b(goat|doe|buck|kid|animal|tag|check|about|show|profile|record|milk|health|breeding)\b/i.test(query) || /^#?[A-Za-z]{0,2}-?\d{1,4}$/.test(qClean);
+  const qNoDatesClean = queryNoDates.replace(/[?,!.#]/g, ' ').trim();
+  const hasAnimalCue = /\b(goat|doe|buck|kid|animal|tag|check|about|show|profile|record|milk|health|breeding)\b/i.test(queryNoDates) || /^#?[A-Za-z]{0,2}-?\d{1,4}$/.test(qNoDatesClean);
   if (!hasAnimalCue) return [];
 
-  // Extract candidate numeric/short-code tokens (ignore dates, days like "7 days", "14 days", years like "2026")
-  const ignoreDateNums = new Set<string>();
-  const dayWindowMatches = query.matchAll(/\b(?:last|past|next)\s+(\d+)\s*days?\b/gi);
-  for (const m of dayWindowMatches) ignoreDateNums.add(m[1]);
-  if (/\b20\d{2}\b/.test(query)) {
-    const yrs = query.match(/\b20\d{2}\b/g) || [];
-    yrs.forEach(y => ignoreDateNums.add(y));
-  }
-
-  const candidateTokens = tokens.filter(t => {
-    if (ignoreDateNums.has(t)) return false;
-    return /^[A-Za-z]{0,2}-?\d{1,4}$/.test(t) && /\d/.test(t);
-  });
+  const noDateTokens = qNoDatesClean.split(/\s+/).filter(Boolean);
+  const candidateTokens = noDateTokens.filter(t => /^[A-Za-z]{0,2}-?\d{1,4}$/.test(t) && /\d/.test(t));
 
   if (candidateTokens.length === 0) return [];
 
@@ -679,6 +600,12 @@ const SEARCH_STOP_WORDS = new Set([
   'medical', 'medicine', 'medicines', 'medication', 'medications', 'meds', 'drug', 'drugs',
   'feed', 'feeds', 'fodder', 'input', 'inputs', 'supplies', 'supply', 'equipment', 'machinery',
   'category', 'categories', 'breakdown', 'long', 'will', 'last', 'days', 'usage',
+  'today', 'todays', 'yesterday', 'yesterdays', 'tomorrow', 'week', 'weeks', 'weekly',
+  'month', 'months', 'monthly', 'year', 'years', 'yearly', 'quarter', 'past', 'next',
+  'previous', 'since', 'between', 'during', 'until', 'before', 'after', 'period', 'date', 'dates',
+  'report', 'reports', 'summary', 'overview', 'happened', 'everything', 'logs', 'log',
+  'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec',
 ]);
 
 function levenshteinDistance(a: string, b: string): number {
@@ -1211,16 +1138,22 @@ function buildAnimalSelfSearch(
       goatTag: cleanTag,
       route: { tab: 'health_vet' as AppView, subTab: 'quarantine' },
     })),
-    ...saleEntries.map(s => ({
-      id: `s-${s.id}`,
-      primary: `Sold to ${s.buyer_name}`,
-      secondary: `Price: ${formatCurrency(s.price)}`,
-      date: s.sale_date,
-      value: formatCurrency(s.price),
-      status: 'Sold',
-      goatTag: cleanTag,
-      route: { tab: 'reports' as AppView, subTab: 'sales' },
-    })),
+    ...saleEntries.map(s => {
+      const bPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
+      const sPrice = Number(s.price) || 0;
+      const netP = s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice;
+      const netLabel = `${netP >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netP))}`;
+      return {
+        id: `s-${s.id}`,
+        primary: `Sold to ${s.buyer_name}`,
+        secondary: `Buying: ${formatCurrency(bPrice)} • Selling: ${formatCurrency(sPrice)} • Net Profit: ${netLabel}`,
+        date: s.sale_date,
+        value: `Net ${netLabel}`,
+        status: 'Sold',
+        goatTag: cleanTag,
+        route: { tab: 'reports' as AppView, subTab: 'sales' },
+      };
+    }),
     ...mortEntries.map(m => ({
       id: `d-${m.id}`,
       primary: `Mortality: ${m.death_cause}`,
@@ -1777,10 +1710,13 @@ export function runFarmAdvisorQuestion(
 ): FarmAdvisorQuestionResult {
   const query = rawQuery.trim();
   const qLower = query.toLowerCase();
+  const qNoDatesLower = stripDateExpressions(query).toLowerCase();
   const todayStr = toIsoDate(new Date());
   const win = parseDateWindow(qLower, todayStr);
+  const breedFilter = extractBreedFilters(query, data);
+  const amountFilter = extractAmountFilter(query);
 
-  const wantsGroupBy = /\bby\s+(goat|tag|animal|category|breed|status|group|buyer|supplier|staff|role|month|day)\b/.exec(qLower);
+  const wantsGroupBy = /\bby\s+(goat|tag|animal|category|breed|status|group|buyer|supplier|staff|role|month|day|cause)\b/.exec(qLower);
   const groupDim = wantsGroupBy ? wantsGroupBy[1] : null;
   const rawMentionedAnimal = findMentionedGoatTag(query, data);
   const mentionedWorker = findMentionedWorker(query, data);
@@ -1793,6 +1729,32 @@ export function runFarmAdvisorQuestion(
     !/#[A-Za-z0-9-]+|\b[A-Za-z]{1,3}-?\d{2,5}\b/.test(query)
       ? null
       : rawMentionedAnimal;
+
+  // =========================================================================
+  // 0.1. COMPREHENSIVE PERIOD FARM REPORT ("today's report", "todays report", "weekly report", "report for Oct", "what happened today")
+  // Routes here ONLY when the user asks for an overall period report without targeting a single specific module.
+  // Queries like "todays report sales" or "dead animals report today" fall through to their specific module with `win` applied.
+  // =========================================================================
+  const hasSpecificDomainCue =
+    /\b(sale|sales|sold|revenue|buyer|expense|expenses|cost|costs|spend|spent|expenditure|profit|cash\s*flow|net\s+income|mortality|mortalities|dead|death|deaths|deceased|died|milk|yield|milking|liter|litre|quarantine|quarantined|isolat|vaccin|immuniz|health|sick|ill|treatment|clinical|disease|breeding|kidding|pregnant|mating|task|tasks|chore|overdue|stock|inventory|feed|fodder|medication|medicine|equipment|machinery|supplier|staff\s+report|vet\s+report|daily\s+reports?|submitted\s+reports?|unacknowledged|awaiting\s+review|activity\s+logs?)\b/.test(
+      qLower
+    );
+  const asksPeriodReport =
+    /\b(farm\s+report|period\s+report|what\s+happened|daily\s+summary|weekly\s+report|monthly\s+report|yearly\s+report|annual\s+report|today(?:'?s)?\s+report|yesterday(?:'?s)?\s+report|this\s+week(?:'?s)?\s+report|last\s+week(?:'?s)?\s+report|this\s+month(?:'?s)?\s+report|last\s+month(?:'?s)?\s+report)\b/.test(
+      qLower
+    ) ||
+    (Boolean(win.hasExplicitRange) &&
+      /\b(report|summary|recap|briefing|everything|all\s+records|all\s+events|digest)\b/.test(qLower));
+
+  if (
+    !mentionedAnimal &&
+    !mentionedWorker &&
+    breedFilter.terms.length === 0 &&
+    !hasSpecificDomainCue &&
+    asksPeriodReport
+  ) {
+    return buildFarmPeriodReport(query, data, win, todayStr, formatCurrency);
+  }
 
   // =========================================================================
   // 0. FARM INSIGHTS / BRIEFING / 7-DAY PLAN ON-DEMAND TRIGGER
@@ -1843,9 +1805,14 @@ export function runFarmAdvisorQuestion(
   // =========================================================================
   // 0.2. EXECUTIVE REASONING: FARM OVERVIEW, PROFIT/CASH FLOW, HERD VALUE & ADVICE
   // =========================================================================
+  const isPureSalesProfitQuery =
+    /\b(sale|sales|sold|buying\s+price|selling\s+price)\b/.test(qLower) &&
+    !/\b(expense|expenses|cash\s*flow|operating|vs\s+expenses|overall|farm\s+finances|balance\s+sheet)\b/.test(qLower);
+
   if (
     !mentionedAnimal &&
     !mentionedWorker &&
+    !isPureSalesProfitQuery &&
     /\b(profit|profitability|net\s+income|net\s+cash|cash\s*flow|revenue\s+vs\s+expenses?|sales\s+vs\s+expenses?|income\s+vs\s+expenses?|making\s+money|am\s+i\s+making|financial\s+summary|financial\s+performance|finances?\s+overview|how\s+are\s+(?:my\s+|the\s+)?finances|balance\s+sheet|margin)\b/.test(
       qLower
     )
@@ -1854,8 +1821,20 @@ export function runFarmAdvisorQuestion(
     const matchedSales = data.sales.filter(s => inWindow(s.sale_date, finWin));
     const matchedExpenses = data.expenses.filter(e => inWindow(e.date, finWin));
     const totalSales = matchedSales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const totalSalesBuyingCost = matchedSales.reduce((sum, s) => {
+      const tag = normalizeTag(s.goat_id);
+      const g = data.goats.find(x => normalizeTag(x.tag_number) === tag);
+      return sum + Number(s.purchase_price ?? g?.purchase_price ?? 0);
+    }, 0);
+    const salesNetProfit = matchedSales.reduce((sum, s) => {
+      const tag = normalizeTag(s.goat_id);
+      const g = data.goats.find(x => normalizeTag(x.tag_number) === tag);
+      const bPrice = Number(s.purchase_price ?? g?.purchase_price ?? 0);
+      const sPrice = Number(s.price) || 0;
+      return sum + (s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice);
+    }, 0);
     const totalExpenses = matchedExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    const net = totalSales - totalExpenses;
+    const net = salesNetProfit - totalExpenses;
 
     const expByCat = new Map<string, number>();
     matchedExpenses.forEach(e => {
@@ -1865,10 +1844,16 @@ export function runFarmAdvisorQuestion(
     const topExp = Array.from(expByCat.entries()).sort((a, b) => b[1] - a[1])[0];
 
     const groupedRows: QuestionGroupRow[] = [
-      { group: 'Sales Revenue', count: matchedSales.length, total: formatCurrency(totalSales) },
+      { group: 'Gross Selling Revenue', count: matchedSales.length, total: formatCurrency(totalSales) },
+      { group: 'Buying Cost (Sold Animals)', count: matchedSales.length, total: formatCurrency(totalSalesBuyingCost) },
+      {
+        group: 'Net Sales Profit',
+        count: matchedSales.length,
+        total: `${salesNetProfit >= 0 ? '+' : '-'}${formatCurrency(Math.abs(salesNetProfit))}`,
+      },
       { group: 'Operating Expenses', count: matchedExpenses.length, total: formatCurrency(totalExpenses) },
       {
-        group: net >= 0 ? 'Net Profit' : 'Net Deficit',
+        group: net >= 0 ? 'Overall Net Profit' : 'Overall Net Deficit',
         count: matchedSales.length + matchedExpenses.length,
         total: `${net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(net))}`,
       },
@@ -1876,34 +1861,35 @@ export function runFarmAdvisorQuestion(
 
     const netText =
       net > 0
-        ? `a net surplus of ${formatCurrency(net)}`
+        ? `an overall net profit of ${formatCurrency(net)}`
         : net < 0
-        ? `a net deficit of ${formatCurrency(Math.abs(net))}`
+        ? `an overall net deficit of ${formatCurrency(Math.abs(net))}`
         : `a break-even balance (${formatCurrency(0)})`;
 
     const advice =
       net < 0 && topExp
-        ? `Expenses exceeded sales by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}, led by ${topExp[0]} (${formatCurrency(topExp[1])}). Review ${topExp[0].toLowerCase()} spending and check market-ready stock to improve cash flow.`
+        ? `Operating expenses exceeded net sales profit by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}, led by ${topExp[0]} (${formatCurrency(topExp[1])}). Review ${topExp[0].toLowerCase()} spending and check market-ready stock to improve cash flow.`
         : net < 0
-        ? `Operating expenses exceeded sales revenue by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}. Review upcoming costs and planned goat sales to restore positive cash flow.`
+        ? `Operating expenses exceeded net sales profit by ${formatCurrency(Math.abs(net))} in ${finWin.label.toLowerCase()}. Review upcoming costs and planned goat sales to restore positive cash flow.`
         : undefined;
 
     return {
       query,
       headline: `Financial performance (${finWin.label})`,
-      summary: `Sales ${formatCurrency(totalSales)} vs Expenses ${formatCurrency(totalExpenses)} (${netText}).`,
-      conversationalText: `For ${finWin.label.toLowerCase()}, your farm recorded ${formatCurrency(totalSales)} in sales (${pluralize(matchedSales.length, 'sale')}) against ${formatCurrency(totalExpenses)} in operating expenses (${pluralize(matchedExpenses.length, 'entry')}), resulting in ${netText}.${topExp ? ` Your largest expense category was ${topExp[0]} at ${formatCurrency(topExp[1])}.` : ''}`,
+      summary: `Selling ${formatCurrency(totalSales)} − Buying ${formatCurrency(totalSalesBuyingCost)} = Sales Net ${salesNetProfit >= 0 ? '+' : '-'}${formatCurrency(Math.abs(salesNetProfit))} vs Expenses ${formatCurrency(totalExpenses)}.`,
+      conversationalText: `For ${finWin.label.toLowerCase()}, your farm recorded ${formatCurrency(totalSales)} in selling revenue (${pluralize(matchedSales.length, 'sale')}) against ${formatCurrency(totalSalesBuyingCost)} in buying cost (net sales profit ${salesNetProfit >= 0 ? '+' : '-'}${formatCurrency(Math.abs(salesNetProfit))}) and ${formatCurrency(totalExpenses)} in operating expenses (${pluralize(matchedExpenses.length, 'entry')}), resulting in ${netText}.${topExp ? ` Your largest expense category was ${topExp[0]} at ${formatCurrency(topExp[1])}.` : ''}`,
       recommendation: advice,
       appliedFilters: {
         domain: 'Finances & Cash Flow',
         dateRangeLabel: finWin.label,
-        filters: ['Sales Revenue vs Operating Expenses'],
+        filters: ['Selling Price − Buying Price vs Operating Expenses'],
         matchedCount: matchedSales.length + matchedExpenses.length,
       },
       metrics: [
-        { label: 'Sales Revenue', value: formatCurrency(totalSales) },
+        { label: 'Selling Revenue', value: formatCurrency(totalSales) },
+        { label: 'Buying Cost', value: formatCurrency(totalSalesBuyingCost) },
         { label: 'Expenses', value: formatCurrency(totalExpenses) },
-        { label: net >= 0 ? 'Net Surplus' : 'Net Deficit', value: `${net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(net))}` },
+        { label: net >= 0 ? 'Net Profit' : 'Net Deficit', value: `${net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(net))}` },
       ],
       groupedRows,
       records: [],
@@ -2450,12 +2436,12 @@ export function runFarmAdvisorQuestion(
       return remMos > 0 ? `${yrs} ${yrs === 1 ? 'yr' : 'yrs'} ${remMos} ${remMos === 1 ? 'mo' : 'mos'}` : `${yrs} ${yrs === 1 ? 'yr' : 'yrs'}`;
     };
 
-    // Parse AGE filter
+    // Parse AGE filter (using date-stripped query so "last 2 weeks" or "past 3 months" never triggers age filter)
     let ageFilter: NumericFilter | null = null;
     const ageUnitPat = '(years?|yrs?|months?|mos?|weeks?|wks?|days?)';
     const ageBetweenRe = new RegExp(`\\b(?:between\\s+)?(\\d+(?:\\.\\d+)?)\\s*(?:to|and|-)\\s*(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\b`, 'i');
-    const ageBetweenM = qLower.match(ageBetweenRe);
-    if (ageBetweenM && !/\b(?:last|past|next)\s+\d+\s*days?\b/.test(qLower)) {
+    const ageBetweenM = qNoDatesLower.match(ageBetweenRe);
+    if (ageBetweenM) {
       const a1 = parseFloat(ageBetweenM[1]);
       const a2 = parseFloat(ageBetweenM[2]);
       const u = ageBetweenM[3];
@@ -2463,19 +2449,19 @@ export function runFarmAdvisorQuestion(
       const d2 = ageUnitToDays(Math.max(a1, a2), u);
       ageFilter = { op: 'between', min: d1, max: d2, label: `${Math.min(a1, a2)}–${normalizeAgeUnitLabel(Math.max(a1, a2), u)}` };
     } else {
-      const ageGteBefore = qLower.match(
+      const ageGteBefore = qNoDatesLower.match(
         new RegExp(`\\b(?:older\\s+than|above|over|more\\s+than|greater\\s+than|at\\s+least|aged?\\s+above|aged?\\s+over|>=)\\s*(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\b`, 'i')
       );
-      const ageGteAfter = qLower.match(
+      const ageGteAfter = qNoDatesLower.match(
         new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\s*(?:old\\s*)?(?:and\\s+above|or\\s+above|and\\s+older|or\\s+older|or\\s+more|\\+|plus)`, 'i')
       );
-      const ageLteBefore = qLower.match(
+      const ageLteBefore = qNoDatesLower.match(
         new RegExp(`\\b(?:younger\\s+than|below|under|less\\s+than|at\\s+most|aged?\\s+below|aged?\\s+under|<=)\\s*(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\b`, 'i')
       );
-      const ageLteAfter = qLower.match(
+      const ageLteAfter = qNoDatesLower.match(
         new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\s*(?:old\\s*)?(?:and\\s+below|or\\s+below|and\\s+younger|or\\s+younger|or\\s+less)`, 'i')
       );
-      const ageExact = qLower.match(
+      const ageExact = qNoDatesLower.match(
         new RegExp(`(?:\\b(?:age|aged)(?:\\s+of)?\\s+(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\b|\\b(\\d+(?:\\.\\d+)?)\\s*${ageUnitPat}\\s+old\\b)`, 'i')
       );
 
@@ -2500,8 +2486,8 @@ export function runFarmAdvisorQuestion(
       }
     }
 
-    // Parse WEIGHT filter (strip age phrases first so age numbers don't bleed into weight numbers!)
-    const qNoAge = qLower.replace(
+    // Parse WEIGHT filter (strip age & date phrases first so date/age numbers don't bleed into weight numbers!)
+    const qNoAge = qNoDatesLower.replace(
       new RegExp(`\\b(?:between\\s+)?\\d+(?:\\.\\d+)?(?:\\s*(?:to|and|-)\\s*\\d+(?:\\.\\d+)?)?\\s*${ageUnitPat}(?:\\s+old)?`, 'gi'),
       ' '
     );
@@ -2564,7 +2550,7 @@ export function runFarmAdvisorQuestion(
     const asksOldest = /\b(oldest|eldest|highest\s+age)\b/.test(qLower);
     const asksYoungest = /\b(youngest|newest\s+born|lowest\s+age)\b/.test(qLower);
 
-    const isStockOrFinanceQuestion = /\b(stock|inventory|feed|fodder|medication|medicine|salt|expense|cost|spend|sale|price|milk|liter|litre|task|staff|vet\s+report)\b/.test(
+    const isStockOrFinanceQuestion = /\b(stock|inventory|feed|fodder|medication|medicine|salt|expense|expenses|cost|costs|spend|spent|sale|sales|sold|revenue|price|milk|liter|litre|task|tasks|staff|vet\s+report|dead|death|deaths|mortality|mortalities|deceased|died|quarantine|report|reports)\b/.test(
       qLower
     );
 
@@ -4457,37 +4443,79 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 4. EXPENSES (totals, averages, by category)
+  // 4. EXPENSES (totals, averages, by category/month/day, keyword & amount filters)
   // =========================================================================
   if (/\b(expense|expenses|cost|costs|spend|spent|expenditure|feed cost|vet cost)\b/.test(qLower)) {
     let list = data.expenses.filter(e => !e.id.startsWith('exp-mort-') && inWindow(e.date, win));
     const filters: string[] = ['Operating expenses (excl. mortality write-offs)'];
-    const catMatch = /\b(feed|vet|equipment|labor|other)\b/.exec(qLower);
+    const catMatch = /\b(feed|vet|equipment|labor|other)\b/.exec(qNoDatesLower);
     if (catMatch && groupDim !== 'category') {
       const cat = catMatch[1];
       list = list.filter(e => (e.category || '').toLowerCase() === cat);
       filters.push(`Category = ${cat}`);
     }
+    if (amountFilter) {
+      list = list.filter(e => matchesAmountFilter(Number(e.amount) || 0, amountFilter));
+      filters.push(`Amount ${amountFilter.label}`);
+    }
+    // Optional specific item/keyword filter (e.g. "hay expenses", "transport costs", "dewormer expenses")
+    const expStop = new Set([
+      'expense', 'expenses', 'cost', 'costs', 'spend', 'spent', 'expenditure', 'feed', 'vet',
+      'equipment', 'labor', 'other', 'highest', 'largest', 'biggest', 'lowest', 'smallest', 'top',
+      'above', 'over', 'under', 'below', 'between', 'more', 'less', 'than', 'least', 'most',
+      'average', 'avg', 'total', 'sum', 'per', 'by', 'kes', 'ksh', 'usd',
+    ]);
+    const expKeywords = extractSearchTerms(stripDateExpressions(query)).filter(
+      t => !expStop.has(t) && !/^\d+(?:\.\d+)?$/.test(t)
+    );
+    if (expKeywords.length > 0) {
+      const kwFiltered = list.filter(e => {
+        const hay = `${e.title || ''} ${e.notes || ''} ${e.category || ''} ${e.submitted_by || ''}`;
+        return expKeywords.every(kw => fuzzyTokenMatchesText(kw, hay));
+      });
+      if (kwFiltered.length > 0 || expKeywords.length === 1) {
+        list = kwFiltered;
+        filters.push(`Keyword = ${expKeywords.join(' ')}`);
+      }
+    }
+
     const total = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const avg = list.length > 0 ? total / list.length : 0;
 
-    const byCat = new Map<string, { sum: number; count: number }>();
+    const byGroup = new Map<string, { sum: number; count: number }>();
     list.forEach(e => {
-      const cat = e.category || 'Other';
-      const cur = byCat.get(cat) || { sum: 0, count: 0 };
+      const key =
+        groupDim === 'month'
+          ? (e.date || 'Unknown').slice(0, 7)
+          : groupDim === 'day'
+          ? (e.date || 'Unknown').slice(0, 10)
+          : e.category || 'Other';
+      const cur = byGroup.get(key) || { sum: 0, count: 0 };
       cur.sum += Number(e.amount) || 0;
       cur.count += 1;
-      byCat.set(cat, cur);
+      byGroup.set(key, cur);
     });
-    const groupedRows: QuestionGroupRow[] = Array.from(byCat.entries())
-      .map(([cat, v]) => ({
-        group: cat,
+    const groupedRows: QuestionGroupRow[] = Array.from(byGroup.entries())
+      .map(([grp, v]) => ({
+        group: grp,
         count: v.count,
         total: formatCurrency(v.sum),
         average: formatCurrency(v.sum / v.count),
         extra: total > 0 ? `${Math.round((v.sum / total) * 100)}% of total` : undefined,
       }))
-      .sort((a, b) => (byCat.get(b.group)?.sum || 0) - (byCat.get(a.group)?.sum || 0));
+      .sort((a, b) =>
+        groupDim === 'month' || groupDim === 'day'
+          ? b.group.localeCompare(a.group)
+          : (byGroup.get(b.group)?.sum || 0) - (byGroup.get(a.group)?.sum || 0)
+      );
+
+    const wantsHighestExp = /\b(highest|largest|biggest|most\s+expensive|top)\b/.test(qLower);
+    const wantsLowestExp = /\b(lowest|smallest|cheapest)\b/.test(qLower);
+    const sortedExp = [...list].sort((a, b) => {
+      if (wantsHighestExp) return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+      if (wantsLowestExp) return (Number(a.amount) || 0) - (Number(b.amount) || 0);
+      return (b.date || '').localeCompare(a.date || '');
+    });
 
     const expBriefing: string[] = [];
     if (list.length === 0) {
@@ -4500,7 +4528,7 @@ export function runFarmAdvisorQuestion(
       );
       if (topCat) {
         expBriefing.push(
-          `Largest spending category: ${topCat.group} at ${topCat.total}${topCat.extra ? ` (${topCat.extra})` : ''} across ${topCat.count} entry(ies).`
+          `Largest spending group: ${topCat.group} at ${topCat.total}${topCat.extra ? ` (${topCat.extra})` : ''} across ${topCat.count} entry(ies).`
         );
       }
       if (largestEntry) {
@@ -4511,19 +4539,23 @@ export function runFarmAdvisorQuestion(
     }
 
     const topExpCat = groupedRows[0];
-    const topExpShare = topExpCat && total > 0 ? Math.round(((byCat.get(topExpCat.group)?.sum || 0) / total) * 100) : 0;
+    const topExpShare = topExpCat && total > 0 ? Math.round(((byGroup.get(topExpCat.group)?.sum || 0) / total) * 100) : 0;
 
     return {
       query,
       headline: `${formatCurrency(total)} total operating expenses (${pluralize(list.length, 'entry', 'entries')})`,
-      summary: `Average expense ${formatCurrency(avg)} across ${pluralize(byCat.size, 'category', 'categories')} (${win.label}).`,
+      summary: `Average expense ${formatCurrency(avg)} across ${pluralize(byGroup.size, groupDim === 'month' ? 'month' : groupDim === 'day' ? 'day' : 'category', groupDim === 'month' ? 'months' : groupDim === 'day' ? 'days' : 'categories')} (${win.label}).`,
+      conversationalText:
+        list.length === 0
+          ? `No operating expenses matched your filter for ${win.label}.`
+          : `Operating expenses totaled ${formatCurrency(total)} across ${pluralize(list.length, 'entry', 'entries')} for ${win.label} (averaging ${formatCurrency(avg)} per entry).`,
       briefing: expBriefing,
       recommendation:
         list.length === 0
           ? `No operating expenses logged for ${win.label}. Keep recording feed, vet, and labor costs consistently so the Advisor can track cost trends and margins.`
           : topExpCat && topExpShare >= 45
           ? `${topExpCat.group} accounts for ${topExpShare}% of total spend (${topExpCat.total}). Audit supplier pricing, bulk-buy discounts, or usage efficiency in ${topExpCat.group} for the biggest cost savings.`
-          : `Spend is spread across ${pluralize(byCat.size, 'category', 'categories')}, led by ${topExpCat?.group || 'operating costs'}. Open Farm Insights → Finances & Costs to compare against the previous period and sales revenue.`,
+          : `Spend is spread across ${pluralize(byGroup.size, 'category', 'categories')}, led by ${topExpCat?.group || 'operating costs'}. Open Farm Insights → Finances & Costs to compare against the previous period and sales revenue.`,
       appliedFilters: {
         domain: 'Expenses',
         dateRangeLabel: win.label,
@@ -4538,26 +4570,25 @@ export function runFarmAdvisorQuestion(
         { label: 'Entries', value: String(list.length) },
       ],
       groupedRows,
-      records: [...list]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 30)
-        .map(e => ({
-          id: e.id,
-          primary: e.title,
-          secondary: `${e.category}${e.notes ? ` • ${e.notes}` : ''}`,
-          date: e.date,
-          value: formatCurrency(e.amount),
-          status: e.category,
-          route: { tab: 'reports', subTab: 'expenses' },
-        })),
+      records: sortedExp.slice(0, 40).map(e => ({
+        id: e.id,
+        primary: e.title,
+        secondary: `${e.category}${e.notes ? ` • ${e.notes}` : ''}`,
+        date: e.date,
+        value: formatCurrency(e.amount),
+        status: e.category,
+        route: { tab: 'reports', subTab: 'expenses' },
+      })),
       route: { tab: 'reports', subTab: 'expenses' },
     };
   }
 
   // =========================================================================
-  // 5. SALES & SOLD ANIMALS (merges sales ledger + Sold goats/kids, deduplicated)
+  // 5. SALES & SOLD ANIMALS (merges sales ledger + Sold goats/kids, deduplicated,
+  //    with buying price vs selling price net profit calculation, date range,
+  //    breed, gender, buyer, price threshold, and grouping support)
   // =========================================================================
-  if (/\b(sale|sales|revenue|sold|buyer|income)\b/.test(qLower)) {
+  if (/\b(sale|sales|revenue|sold|buyer|buyers|income|buying\s+price|selling\s+price)\b/.test(qLower)) {
     let salesList = data.sales.filter(s => inWindow(s.sale_date, win));
     const filters: string[] = [];
     if (mentionedAnimal) {
@@ -4565,14 +4596,40 @@ export function runFarmAdvisorQuestion(
       filters.push(`Goat = ${mentionedAnimal.tag}`);
     }
 
+    // Detect if user filtered by a specific buyer name present in the sales ledger
+    const uniqueBuyers = Array.from(
+      new Set(data.sales.map(s => (s.buyer_name || '').trim()).filter(b => b.length >= 3))
+    ).sort((a, b) => b.length - a.length);
+    const matchedBuyer = uniqueBuyers.find(b => {
+      const escaped = b.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`\\b${escaped}\\b`, 'i').test(qNoDatesLower);
+    });
+    if (matchedBuyer) {
+      salesList = salesList.filter(s => (s.buyer_name || '').trim().toLowerCase() === matchedBuyer.toLowerCase());
+      filters.push(`Buyer = ${matchedBuyer}`);
+    }
+
+    const salesGenderFilter: 'Female' | 'Male' | null = /\b(female|females|doe|does)\b/.test(qNoDatesLower)
+      ? 'Female'
+      : /\b(male|males|buck|bucks)\b/.test(qNoDatesLower)
+      ? 'Male'
+      : null;
+    if (salesGenderFilter) filters.push(`Gender = ${salesGenderFilter}`);
+    if (breedFilter.labels.length > 0) filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+    if (amountFilter) filters.push(`Selling Price ${amountFilter.label}`);
+
     // Deduplicated unified sold animals list (sales records + goats/kids marked Sold)
     type UnifiedSoldRow = {
       id: string;
       tag: string;
+      breed: string;
+      gender: string;
       primary: string;
       secondary?: string;
       date?: string;
+      buyingPrice: number;
       price: number;
+      netProfit: number;
       buyer: string;
       hasSaleEntry: boolean;
     };
@@ -4581,32 +4638,62 @@ export function runFarmAdvisorQuestion(
     salesList.forEach(s => {
       const tag = normalizeTag(s.goat_id);
       const goat = data.goats.find(g => normalizeTag(g.tag_number) === tag);
+      const kid = !goat ? data.kidGrowthRecords.find(k => normalizeTag(k.kid_tag) === tag) : undefined;
+      const breed = goat?.breed || kid?.breed || 'Unknown';
+      const gender = goat?.gender || kid?.gender || 'Unknown';
+      if (!matchesBreedFilters(breed, breedFilter)) return;
+      if (salesGenderFilter && gender !== salesGenderFilter) return;
+      const priceNum = Number(s.price) || 0;
+      if (!matchesAmountFilter(priceNum, amountFilter)) return;
+
+      const buyingPrice = Number(s.purchase_price ?? goat?.purchase_price ?? 0);
+      const netProfit = s.profit_loss != null ? Number(s.profit_loss) : priceNum - buyingPrice;
+      const profitSign = netProfit >= 0 ? '+' : '-';
+      const metaPrefix = [
+        breed !== 'Unknown' ? `${breed} (${gender})` : '',
+        s.group ? `Group ${s.group}` : '',
+      ]
+        .filter(Boolean)
+        .join(' • ');
+      const priceBreakdown = `Buying: ${buyingPrice === 0 ? `${formatCurrency(0)} (Farm-born)` : formatCurrency(buyingPrice)} • Selling: ${formatCurrency(priceNum)} • Net Profit: ${profitSign}${formatCurrency(Math.abs(netProfit))}`;
+
       soldMap.set(tag || s.id, {
         id: s.id,
         tag,
+        breed,
+        gender,
         primary: `Goat ${tag}${goat?.name ? ` (${goat.name})` : ''} → ${s.buyer_name || 'Walk-in Buyer'}`,
-        secondary: `${goat ? `${goat.breed} • ${goat.gender}` : ''}${s.group ? `${goat ? ' • ' : ''}Group ${s.group}` : ''}` || undefined,
+        secondary: metaPrefix ? `${metaPrefix} • ${priceBreakdown}` : priceBreakdown,
         date: s.sale_date,
-        price: Number(s.price) || 0,
+        buyingPrice,
+        price: priceNum,
+        netProfit,
         buyer: s.buyer_name || 'Walk-in Buyer',
         hasSaleEntry: true,
       });
     });
 
-    // When asking about sold animals without a narrow date range (or for a specific animal), also include Sold-status goats/kids missing a ledger row
-    const includeRegistrySold = !win.start && !win.end;
+    // When asking about sold animals without a narrow date range, buyer, or price filter, also include Sold-status goats/kids missing a ledger row
+    const includeRegistrySold = !win.start && !win.end && !matchedBuyer && !amountFilter;
     if (includeRegistrySold) {
       data.goats
         .filter(g => g.status === 'Sold' && (!mentionedAnimal || normalizeTag(g.tag_number) === mentionedAnimal.tag))
+        .filter(g => matchesBreedFilters(g.breed, breedFilter))
+        .filter(g => !salesGenderFilter || g.gender === salesGenderFilter)
         .forEach(g => {
           const tag = normalizeTag(g.tag_number);
           if (tag && !soldMap.has(tag)) {
+            const buyingPrice = Number(g.purchase_price || 0);
             soldMap.set(tag, {
               id: `sold-g-${g.id}`,
               tag,
+              breed: g.breed || 'Unknown',
+              gender: g.gender || 'Unknown',
               primary: `Goat ${tag}${g.name ? ` (${g.name})` : ''} — Marked Sold`,
-              secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''} • Sale price not logged in Sales ledger`,
+              secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''} • Buying: ${formatCurrency(buyingPrice)} • Selling price not logged in Sales ledger`,
+              buyingPrice,
               price: 0,
+              netProfit: 0,
               buyer: 'Unrecorded Buyer',
               hasSaleEntry: false,
             });
@@ -4615,16 +4702,22 @@ export function runFarmAdvisorQuestion(
 
       data.kidGrowthRecords
         .filter(k => k.status === 'Sold' && (!mentionedAnimal || normalizeTag(k.kid_tag) === mentionedAnimal.tag))
+        .filter(k => matchesBreedFilters(k.breed, breedFilter))
+        .filter(k => !salesGenderFilter || k.gender === salesGenderFilter)
         .forEach(k => {
           const tag = normalizeTag(k.kid_tag);
           if (tag && !soldMap.has(tag)) {
             soldMap.set(tag, {
               id: `sold-k-${k.id}`,
               tag,
+              breed: k.breed || 'Unknown',
+              gender: k.gender || 'Unknown',
               primary: `Kid ${tag} (${k.breed}) — Marked Sold`,
-              secondary: `Kids Registry • Dam: ${k.dam_tag || '—'} • Sale price not logged in Sales ledger`,
+              secondary: `Kids Registry • Dam: ${k.dam_tag || '—'} • Buying: ${formatCurrency(0)} • Selling price not logged in Sales ledger`,
               date: k.dob,
+              buyingPrice: 0,
               price: 0,
+              netProfit: 0,
               buyer: 'Unrecorded Buyer',
               hasSaleEntry: false,
             });
@@ -4632,45 +4725,84 @@ export function runFarmAdvisorQuestion(
         });
     }
 
-    const unifiedSold = Array.from(soldMap.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const wantsProfitSort = /\b(profit|profitable|margin)\b/.test(qLower);
+    const wantsLossOnly = /\b(at\s+a\s+loss|sold\s+at\s+loss|loss\s+sales?|losses)\b/.test(qLower);
+    const wantsHighestSale = /\b(highest|largest|biggest|most\s+expensive|most\s+profitable|top|best)\b/.test(qLower);
+    const wantsLowestSale = /\b(lowest|cheapest|smallest|least\s+profitable|worst)\b/.test(qLower);
+
+    let unifiedSold = Array.from(soldMap.values());
+    if (wantsLossOnly) {
+      unifiedSold = unifiedSold.filter(x => x.hasSaleEntry && x.netProfit < 0);
+      filters.push('Net Profit < 0 (Sold at Loss)');
+    }
+    unifiedSold.sort((a, b) => {
+      if (wantsHighestSale) return wantsProfitSort ? b.netProfit - a.netProfit : b.price - a.price;
+      if (wantsLowestSale) return wantsProfitSort ? a.netProfit - b.netProfit : a.price - b.price;
+      return (b.date || '').localeCompare(a.date || '');
+    });
+
     const unloggedPriceCount = unifiedSold.filter(x => !x.hasSaleEntry).length;
-    const pricedSales = unifiedSold.filter(x => x.hasSaleEntry && x.price > 0);
-    const total = unifiedSold.reduce((s, x) => s + x.price, 0);
+    const pricedSales = unifiedSold.filter(x => x.hasSaleEntry);
+    const total = pricedSales.reduce((s, x) => s + x.price, 0);
+    const totalBuyingCost = pricedSales.reduce((s, x) => s + x.buyingPrice, 0);
+    const totalNetProfit = pricedSales.reduce((s, x) => s + x.netProfit, 0);
     const avg = pricedSales.length > 0 ? total / pricedSales.length : 0;
+    const netSign = totalNetProfit >= 0 ? '+' : '-';
 
     let groupedRows: QuestionGroupRow[] | undefined;
-    if (groupDim === 'buyer' || pricedSales.length > 0) {
-      const byBuyer = new Map<string, { sum: number; count: number }>();
-      unifiedSold
-        .filter(x => x.hasSaleEntry)
-        .forEach(s => {
-          const cur = byBuyer.get(s.buyer) || { sum: 0, count: 0 };
-          cur.sum += s.price;
-          cur.count += 1;
-          byBuyer.set(s.buyer, cur);
-        });
-      if (byBuyer.size > 0) {
-        groupedRows = Array.from(byBuyer.entries())
-          .map(([buyer, v]) => ({
-            group: buyer,
+    if (groupDim === 'breed' || groupDim === 'month' || groupDim === 'day' || groupDim === 'buyer' || (pricedSales.length > 0 && !win.start)) {
+      const grpMap = new Map<string, { sum: number; buy: number; net: number; count: number }>();
+      const source = groupDim === 'breed' ? unifiedSold : pricedSales;
+      source.forEach(s => {
+        const key =
+          groupDim === 'breed'
+            ? s.breed
+            : groupDim === 'month'
+            ? (s.date || 'Unknown').slice(0, 7)
+            : groupDim === 'day'
+            ? (s.date || 'Unknown').slice(0, 10)
+            : s.buyer;
+        const cur = grpMap.get(key) || { sum: 0, buy: 0, net: 0, count: 0 };
+        cur.sum += s.price;
+        cur.buy += s.buyingPrice;
+        cur.net += s.netProfit;
+        cur.count += 1;
+        grpMap.set(key, cur);
+      });
+      if (grpMap.size > 0 && (groupDim !== null || grpMap.size > 1)) {
+        groupedRows = Array.from(grpMap.entries())
+          .map(([grp, v]) => ({
+            group: grp,
             count: v.count,
             total: formatCurrency(v.sum),
             average: formatCurrency(v.sum / v.count),
+            extra: `Buying: ${formatCurrency(v.buy)} · Net: ${v.net >= 0 ? '+' : '-'}${formatCurrency(Math.abs(v.net))}`,
           }))
-          .sort((a, b) => (byBuyer.get(b.group)?.sum || 0) - (byBuyer.get(a.group)?.sum || 0));
+          .sort((a, b) =>
+            groupDim === 'month' || groupDim === 'day'
+              ? b.group.localeCompare(a.group)
+              : (grpMap.get(b.group)?.sum || 0) - (grpMap.get(a.group)?.sum || 0)
+          );
       }
     }
 
+    const salesScopeDesc = [
+      breedFilter.labels.length > 0 ? breedFilter.labels.join('/') : '',
+      salesGenderFilter ? salesGenderFilter.toLowerCase() : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     const salesBriefing: string[] =
       unifiedSold.length === 0
-        ? [`No sold animals or sales transactions were recorded during ${win.label}.`]
+        ? [`No ${salesScopeDesc ? `${salesScopeDesc} ` : ''}sales were recorded during ${win.label}.`]
         : [
-            `Found ${pluralize(unifiedSold.length, 'sold animal')} (${win.label}) totaling ${formatCurrency(total)} in recorded revenue${pricedSales.length > 0 ? ` at an average sale price of ${formatCurrency(avg)}` : ''}.`,
+            `Found ${pluralize(unifiedSold.length, salesScopeDesc ? `${salesScopeDesc} sale` : 'sold animal')} (${win.label}): Selling Total ${formatCurrency(total)} vs Buying Cost ${formatCurrency(totalBuyingCost)} = Net Profit ${netSign}${formatCurrency(Math.abs(totalNetProfit))}${pricedSales.length > 0 ? ` (avg selling price ${formatCurrency(avg)})` : ''}.`,
             ...(unloggedPriceCount > 0
               ? [`${pluralize(unloggedPriceCount, 'animal')} marked "Sold" in the herd/kids registry do not yet have a matching price entry in the Sales ledger.`]
               : []),
             ...(groupedRows && groupedRows[0]
-              ? [`Top buyer: ${groupedRows[0].group} (${pluralize(groupedRows[0].count, 'animal')}, ${groupedRows[0].total}).`]
+              ? [`Top group: ${groupedRows[0].group} (${pluralize(groupedRows[0].count, 'animal')}, ${groupedRows[0].total}).`]
               : []),
           ];
 
@@ -4679,18 +4811,20 @@ export function runFarmAdvisorQuestion(
         ? `No animals sold in ${win.label}. Review market-ready bucks and surplus weaned kids if you need cashflow to offset monthly feed expenses.`
         : unloggedPriceCount > 0
         ? `Record missing sale prices and buyer names for the ${pluralize(unloggedPriceCount, 'Sold-status animal')} not in the Sales ledger so your farm profit & loss stays accurate.`
+        : totalNetProfit < 0
+        ? `Recorded sales in ${win.label} resulted in a net loss of ${formatCurrency(Math.abs(totalNetProfit))} (Selling ${formatCurrency(total)} vs Buying ${formatCurrency(totalBuyingCost)}). Review acquisition costs and target minimum selling prices.`
         : groupedRows && groupedRows.length === 1 && unifiedSold.length >= 3
         ? `All ${unifiedSold.length} recorded sales went to a single buyer (${groupedRows[0].group}). Building relationships with 2–3 buyers helps protect your average price (${formatCurrency(avg)}).`
-        : `Average sale price stands at ${formatCurrency(avg)} across ${pluralize(unifiedSold.length, 'sold animal')}. Compare sales revenue against feed & vet expenses in Farm Insights → Finances & Costs to protect net margins.`;
+        : `Net sales profit stands at ${netSign}${formatCurrency(Math.abs(totalNetProfit))} across ${pluralize(unifiedSold.length, 'sold animal')}. Compare against operating expenses in Finances to monitor overall farm margin.`;
 
     return {
       query,
-      headline: `${pluralize(unifiedSold.length, 'sold animal')} (${formatCurrency(total)})`,
-      summary: `Average sale price ${formatCurrency(avg)} (${win.label}).`,
+      headline: `${pluralize(unifiedSold.length, salesScopeDesc ? `${salesScopeDesc} sold animal` : 'sold animal')} (Selling ${formatCurrency(total)} · Net ${netSign}${formatCurrency(Math.abs(totalNetProfit))})`,
+      summary: `Buying ${formatCurrency(totalBuyingCost)} vs Selling ${formatCurrency(total)} = Net Profit ${netSign}${formatCurrency(Math.abs(totalNetProfit))} (${win.label}).`,
       conversationalText:
         unifiedSold.length === 0
-          ? `I didn't find any sold animals recorded for ${win.label.toLowerCase()}.`
-          : `You have ${pluralize(unifiedSold.length, 'sold animal')} on record (${win.label}), generating ${formatCurrency(total)} at an average of ${formatCurrency(avg)} per priced sale.`,
+          ? `There are 0 ${salesScopeDesc ? `${salesScopeDesc} ` : ''}sales recorded for ${win.label}${matchedBuyer ? ` to ${matchedBuyer}` : ''}.`
+          : `You recorded ${pluralize(unifiedSold.length, salesScopeDesc ? `${salesScopeDesc} sale` : 'sale')} for ${win.label}${matchedBuyer ? ` to ${matchedBuyer}` : ''}: total selling price ${formatCurrency(total)} against buying cost of ${formatCurrency(totalBuyingCost)}, giving a net ${totalNetProfit >= 0 ? 'profit' : 'loss'} of ${netSign}${formatCurrency(Math.abs(totalNetProfit))}.`,
       briefing: salesBriefing,
       recommendation: salesAdvice,
       appliedFilters: {
@@ -4703,8 +4837,9 @@ export function runFarmAdvisorQuestion(
       },
       metrics: [
         { label: 'Sold Animals', value: String(unifiedSold.length) },
-        { label: 'Gross Sales', value: formatCurrency(total) },
-        { label: 'Avg Price', value: formatCurrency(avg) },
+        { label: 'Buying Cost', value: formatCurrency(totalBuyingCost) },
+        { label: 'Selling Total', value: formatCurrency(total) },
+        { label: totalNetProfit >= 0 ? 'Net Profit' : 'Net Loss', value: `${netSign}${formatCurrency(Math.abs(totalNetProfit))}` },
       ],
       groupedRows,
       records: unifiedSold.slice(0, 50).map(s => ({
@@ -4712,7 +4847,9 @@ export function runFarmAdvisorQuestion(
         primary: s.primary,
         secondary: s.secondary,
         date: s.date,
-        value: s.hasSaleEntry ? formatCurrency(s.price) : 'No ledger price',
+        value: s.hasSaleEntry
+          ? `Net ${s.netProfit >= 0 ? '+' : '-'}${formatCurrency(Math.abs(s.netProfit))}`
+          : 'No ledger price',
         status: 'Sold',
         goatTag: s.tag,
         route: { tab: 'reports', subTab: 'sales' },
@@ -5231,6 +5368,12 @@ export function runFarmAdvisorQuestion(
 
     let unifiedQ: UnifiedQuarantineRow[] = [];
 
+    const quarGenderFilter: 'Female' | 'Male' | null = /\b(female|females|doe|does)\b/.test(qNoDatesLower)
+      ? 'Female'
+      : /\b(male|males|buck|bucks)\b/.test(qNoDatesLower)
+      ? 'Male'
+      : null;
+
     if (activeOnly) {
       // STRICT 1-to-1 match with the Quarantine List (QuarantineMonitorWidget)
       const activeEntries = getActiveQuarantineEntries(
@@ -5238,7 +5381,10 @@ export function runFarmAdvisorQuestion(
         data.quarantineRecords,
         data.sales,
         todayStr
-      ).filter(e => (!win.start && !win.end) || inWindow(e.startDate, win));
+      )
+        .filter(e => (!win.start && !win.end) || inWindow(e.startDate, win))
+        .filter(e => matchesBreedFilters(e.goat.breed, breedFilter))
+        .filter(e => !quarGenderFilter || e.goat.gender === quarGenderFilter);
 
       unifiedQ = activeEntries.map(e => ({
         id: e.matchingRecord?.id || `qr-goat-${e.goat.id}`,
@@ -5383,11 +5529,49 @@ export function runFarmAdvisorQuestion(
     };
   }
 
-  // 7c. DEAD / DECEASED / MORTALITY ANIMALS (merges mortalities + Dead/Deceased goats + Dead kids, deduplicated)
+  // 7c. DEAD / DECEASED / MORTALITY ANIMALS (merges mortalities + Dead/Deceased goats + Dead kids, deduplicated,
+  //     with full date range, breed, gender, kids-only, cause, and grouping support)
   if (/\b(mortality|mortalities|dead|death|deaths|deceased|died)\b/.test(qLower)) {
+    const deadGenderFilter: 'Female' | 'Male' | null = /\b(female|females|doe|does)\b/.test(qNoDatesLower)
+      ? 'Female'
+      : /\b(male|males|buck|bucks)\b/.test(qNoDatesLower)
+      ? 'Male'
+      : null;
+    const deadKidsOnly = /\b(kid|kids)\b/.test(qNoDatesLower) && !/\b(adult|adults|doe|does|buck|bucks)\b/.test(qNoDatesLower);
+
+    // Optional cause filter (auto-matches recorded death causes or common conditions when mentioned)
+    const knownCauses = Array.from(
+      new Set(
+        [
+          ...data.mortalities.map(m => (m.death_cause || '').trim()),
+          ...data.goats.map(g => (g.death_cause || '').trim()),
+          'Pneumonia',
+          'Bloat',
+          'Diarrhea',
+          'CCPP',
+          'PPR',
+          'Parasites',
+          'Predator',
+          'Accident',
+          'Dystocia',
+          'Poisoning',
+          'Enterotoxemia',
+          'Foot Rot',
+          'Mastitis',
+        ].filter(c => c.length >= 3)
+      )
+    ).sort((a, b) => b.length - a.length);
+    const matchedCause = knownCauses.find(c => {
+      const esc = c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`\\b${esc}\\b`, 'i').test(qNoDatesLower);
+    });
+
     type UnifiedDeadRow = {
       id: string;
       tag: string;
+      breed: string;
+      gender: string;
+      isKid: boolean;
       primary: string;
       secondary?: string;
       date?: string;
@@ -5397,77 +5581,135 @@ export function runFarmAdvisorQuestion(
     const deadMap = new Map<string, UnifiedDeadRow>();
 
     data.mortalities
-      .filter(m => inWindow(m.death_date, win))
+      .filter(m => inWindow(m.death_date || m.created_at, win))
       .filter(m => !mentionedAnimal || normalizeTag(m.goat_id) === mentionedAnimal.tag)
       .forEach(m => {
         const tag = normalizeTag(m.goat_id);
         const goat = data.goats.find(g => normalizeTag(g.tag_number) === tag);
+        const kid = !goat ? data.kidGrowthRecords.find(k => normalizeTag(k.kid_tag) === tag) : undefined;
+        const breed = m.breed || goat?.breed || kid?.breed || 'Unknown';
+        const gender = m.gender || goat?.gender || kid?.gender || 'Unknown';
+        const isKid = Boolean(kid) || /\bkid\b/i.test(m.death_age || '');
+        const cause = m.death_cause || 'Unrecorded';
+        const causeText = `${cause} ${m.custom_cause || ''} ${m.death_notes || ''} ${m.post_mortem_notes || ''}`;
+        if (!matchesBreedFilters(breed, breedFilter)) return;
+        if (deadGenderFilter && gender !== deadGenderFilter) return;
+        if (deadKidsOnly && !isKid) return;
+        if (matchedCause && !fuzzyTokenMatchesText(matchedCause, causeText)) return;
+
         deadMap.set(tag || m.id, {
           id: m.id,
           tag,
-          primary: `Goat ${tag}${goat?.name ? ` (${goat.name})` : ''} — ${m.death_cause || 'Cause unrecorded'}`,
-          secondary: `${goat ? `${goat.breed} • ${goat.gender} • ` : ''}${m.death_examiner ? `Examiner: ${m.death_examiner}` : m.death_notes || 'Logged in Mortality'}`,
-          date: m.death_date,
-          cause: m.death_cause || 'Unrecorded',
+          breed,
+          gender,
+          isKid,
+          primary: `Goat ${tag}${goat?.name || m.goat_name ? ` (${goat?.name || m.goat_name})` : ''} — ${m.death_cause || 'Cause unrecorded'}`,
+          secondary: `${breed !== 'Unknown' ? `${breed} • ${gender} • ` : ''}${m.death_examiner ? `Examiner: ${m.death_examiner}` : m.death_notes || 'Logged in Mortality'}`,
+          date: (m.death_date || m.created_at || '').slice(0, 10),
+          cause,
           loss: Number(m.financial_loss ?? m.purchase_price ?? 0),
         });
       });
 
     // Also capture goats marked Dead/Deceased or having death_date without a separate mortality entry
     data.goats
-      .filter(g => (g.status === 'Dead' || g.status === 'Deceased' || Boolean(g.death_date)) && (!win.start || inWindow(g.death_date, win)))
+      .filter(g => (g.status === 'Dead' || g.status === 'Deceased' || Boolean(g.death_date)) && inWindow(g.death_date, win))
       .filter(g => !mentionedAnimal || normalizeTag(g.tag_number) === mentionedAnimal.tag)
       .forEach(g => {
         const tag = normalizeTag(g.tag_number);
-        if (tag && !deadMap.has(tag)) {
-          deadMap.set(tag, {
-            id: `dead-g-${g.id}`,
-            tag,
-            primary: `Goat ${tag}${g.name ? ` (${g.name})` : ''} — ${g.death_cause || 'Marked Dead'}`,
-            secondary: `${g.breed} • ${g.gender}${g.death_examiner ? ` • Examiner: ${g.death_examiner}` : ' • Herd Registry'}`,
-            date: g.death_date,
-            cause: g.death_cause || 'Unrecorded',
-            loss: Number(g.purchase_price || 0),
-          });
-        }
+        if (!tag || deadMap.has(tag)) return;
+        const breed = g.breed || 'Unknown';
+        const gender = g.gender || 'Unknown';
+        const cause = g.death_cause || 'Unrecorded';
+        const causeText = `${cause} ${g.death_notes || ''}`;
+        if (!matchesBreedFilters(breed, breedFilter)) return;
+        if (deadGenderFilter && gender !== deadGenderFilter) return;
+        if (deadKidsOnly) return;
+        if (matchedCause && !fuzzyTokenMatchesText(matchedCause, causeText)) return;
+
+        deadMap.set(tag, {
+          id: `dead-g-${g.id}`,
+          tag,
+          breed,
+          gender,
+          isKid: false,
+          primary: `Goat ${tag}${g.name ? ` (${g.name})` : ''} — ${g.death_cause || 'Marked Dead'}`,
+          secondary: `${g.breed} • ${g.gender}${g.death_examiner ? ` • Examiner: ${g.death_examiner}` : ' • Herd Registry'}`,
+          date: g.death_date,
+          cause,
+          loss: Number(g.purchase_price || 0),
+        });
       });
 
-    // Also capture kids marked Dead in Kids Registry
-    if (!win.start && !win.end) {
-      data.kidGrowthRecords
-        .filter(k => k.status === 'Dead' && (!mentionedAnimal || normalizeTag(k.kid_tag) === mentionedAnimal.tag))
-        .forEach(k => {
-          const tag = normalizeTag(k.kid_tag);
-          if (tag && !deadMap.has(tag)) {
-            deadMap.set(tag, {
-              id: `dead-k-${k.id}`,
-              tag,
-              primary: `Kid ${tag} (${k.breed}) — Deceased`,
-              secondary: `Kids Registry • Dam: ${k.dam_tag || '—'}`,
-              date: k.dob,
-              cause: 'Kid mortality (unrecorded cause)',
-              loss: 0,
-            });
-          }
+    // Also capture kids marked Dead in Kids Registry (respecting date window when one is specified)
+    data.kidGrowthRecords
+      .filter(k => k.status === 'Dead' && (!mentionedAnimal || normalizeTag(k.kid_tag) === mentionedAnimal.tag))
+      .filter(k => (!win.start && !win.end) || inWindow(k.created_at || k.dob, win))
+      .forEach(k => {
+        const tag = normalizeTag(k.kid_tag);
+        if (!tag || deadMap.has(tag)) return;
+        const breed = k.breed || 'Unknown';
+        const gender = k.gender || 'Unknown';
+        const cause = 'Kid mortality (unrecorded cause)';
+        if (!matchesBreedFilters(breed, breedFilter)) return;
+        if (deadGenderFilter && gender !== deadGenderFilter) return;
+        if (matchedCause && !fuzzyTokenMatchesText(matchedCause, `${cause} ${k.notes || ''}`)) return;
+
+        deadMap.set(tag, {
+          id: `dead-k-${k.id}`,
+          tag,
+          breed,
+          gender,
+          isKid: true,
+          primary: `Kid ${tag} (${k.breed}) — Deceased`,
+          secondary: `Kids Registry • Dam: ${k.dam_tag || '—'}`,
+          date: (k.created_at || k.dob || '').slice(0, 10),
+          cause,
+          loss: 0,
         });
-    }
+      });
 
     const unifiedDead = Array.from(deadMap.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const totalLoss = unifiedDead.reduce((s, m) => s + m.loss, 0);
 
-    const byCause = new Map<string, number>();
+    const byGrp = new Map<string, number>();
     unifiedDead.forEach(d => {
-      const c = d.cause || 'Unrecorded';
-      byCause.set(c, (byCause.get(c) || 0) + 1);
+      const key =
+        groupDim === 'breed'
+          ? d.breed
+          : groupDim === 'month'
+          ? (d.date || 'Unknown').slice(0, 7)
+          : groupDim === 'day'
+          ? (d.date || 'Unknown').slice(0, 10)
+          : d.cause || 'Unrecorded';
+      byGrp.set(key, (byGrp.get(key) || 0) + 1);
     });
     const groupedRows: QuestionGroupRow[] | undefined =
-      byCause.size > 0
-        ? Array.from(byCause.entries())
-            .map(([cause, count]) => ({ group: cause, count }))
-            .sort((a, b) => b.count - a.count)
+      byGrp.size > 0 && (groupDim !== null || unifiedDead.length > 1)
+        ? Array.from(byGrp.entries())
+            .map(([grp, count]) => ({ group: grp, count }))
+            .sort((a, b) =>
+              groupDim === 'month' || groupDim === 'day'
+                ? b.group.localeCompare(a.group)
+                : b.count - a.count
+            )
         : undefined;
     const topCause = groupedRows?.[0];
     const unrecordedCauseCount = unifiedDead.filter(d => d.cause.toLowerCase().includes('unrecorded')).length;
+
+    const deadFilters: string[] = ['Mortality logs + Dead/Deceased registry'];
+    if (breedFilter.labels.length > 0) deadFilters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+    if (deadGenderFilter) deadFilters.push(`Gender = ${deadGenderFilter}`);
+    if (deadKidsOnly) deadFilters.push('Scope = Kids');
+    if (matchedCause) deadFilters.push(`Cause = ${matchedCause}`);
+
+    const deadScopeDesc = [
+      breedFilter.labels.length > 0 ? breedFilter.labels.join('/') : '',
+      deadGenderFilter ? deadGenderFilter.toLowerCase() : '',
+      deadKidsOnly ? 'kid' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     const mortalityAdvice =
       unifiedDead.length === 0
@@ -5480,12 +5722,12 @@ export function runFarmAdvisorQuestion(
 
     return {
       query,
-      headline: `${pluralize(unifiedDead.length, 'dead animal')} on record (${formatCurrency(totalLoss)} loss)`,
-      summary: `Recorded mortalities across ${win.label}${topCause ? ` • Leading cause: ${topCause.group} (${topCause.count})` : ''}.`,
+      headline: `${pluralize(unifiedDead.length, deadScopeDesc ? `dead ${deadScopeDesc}` : 'dead animal')} on record (${formatCurrency(totalLoss)} loss)`,
+      summary: `Recorded mortalities across ${win.label}${topCause ? ` • Leading: ${topCause.group} (${topCause.count})` : ''}.`,
       conversationalText:
         unifiedDead.length === 0
-          ? `There are 0 dead animals recorded for ${win.label.toLowerCase()}.`
-          : `There ${unifiedDead.length === 1 ? 'is' : 'are'} ${pluralize(unifiedDead.length, 'dead animal')} on record (${win.label}), representing ${formatCurrency(totalLoss)} in estimated asset loss${topCause ? `, led by ${topCause.group} (${topCause.count})` : ''}.`,
+          ? `There are 0 ${deadScopeDesc ? `dead ${deadScopeDesc}s` : 'dead animals'} recorded for ${win.label}${matchedCause ? ` caused by ${matchedCause}` : ''}.`
+          : `There ${unifiedDead.length === 1 ? 'is' : 'are'} ${pluralize(unifiedDead.length, deadScopeDesc ? `dead ${deadScopeDesc}` : 'dead animal')} recorded for ${win.label}${matchedCause ? ` (${matchedCause})` : ''}, representing ${formatCurrency(totalLoss)} in estimated asset loss${topCause ? `, led by ${topCause.group} (${topCause.count})` : ''}.`,
       briefing:
         unifiedDead.length === 0
           ? [`No mortalities were recorded during ${win.label}.`]
@@ -5496,7 +5738,7 @@ export function runFarmAdvisorQuestion(
               ),
             ],
       recommendation: mortalityAdvice,
-      appliedFilters: { domain: 'Mortality & Deceased Animals', dateRangeLabel: win.label, startDate: win.start, endDate: win.end, filters: ['Mortality logs + Dead/Deceased registry'], matchedCount: unifiedDead.length },
+      appliedFilters: { domain: 'Mortality & Deceased Animals', dateRangeLabel: win.label, startDate: win.start, endDate: win.end, filters: deadFilters, matchedCount: unifiedDead.length },
       metrics: [
         { label: 'Dead Animals', value: String(unifiedDead.length) },
         { label: 'Asset Loss', value: formatCurrency(totalLoss) },
@@ -5780,6 +6022,17 @@ export function runFarmAdvisorQuestion(
   if (/\b(kid|kids|nursery|wean|nursing)\b/.test(qLower) && !mentionedAnimal) {
     let list = data.kidGrowthRecords.filter(k => inWindow(k.dob, win));
     const filters: string[] = [];
+    if (breedFilter.labels.length > 0) {
+      list = list.filter(k => matchesBreedFilters(k.breed, breedFilter));
+      filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+    }
+    if (/\b(female|females|doe|does)\b/.test(qNoDatesLower)) {
+      list = list.filter(k => k.gender === 'Female');
+      filters.push('Gender = Female');
+    } else if (/\b(male|males|buck|bucks)\b/.test(qNoDatesLower)) {
+      list = list.filter(k => k.gender === 'Male');
+      filters.push('Gender = Male');
+    }
     if (/\bnursing\b/.test(qLower)) {
       list = list.filter(k => k.status === 'Nursing');
       filters.push('Status = Nursing');
@@ -5820,9 +6073,40 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 8. HEALTH RECORDS / SICK GOATS (supports animal-scoped follow-ups!)
+  // 8. HEALTH RECORDS / SICK GOATS (supports animal-scoped, breed, condition & date filtering)
   // =========================================================================
-  if (/\b(health|sick|ill|illness|treatment|treatments|clinical|disease|condition|recurring)\b/.test(qLower)) {
+  const knownHealthConditions = Array.from(
+    new Set(
+      [
+        ...data.health.map(h => (h.condition || '').trim()),
+        ...data.health.map(h => (h.diagnosis || '').trim()),
+        'Pneumonia',
+        'Mastitis',
+        'Foot Rot',
+        'Bloat',
+        'Diarrhea',
+        'Deworming',
+        'Parasites',
+        'Coccidiosis',
+        'CCPP',
+        'PPR',
+        'Pink Eye',
+        'Mange',
+        'Hoof Rot',
+        'Fever',
+        'Abscess',
+      ].filter(c => c.length >= 3)
+    )
+  ).sort((a, b) => b.length - a.length);
+  const matchedHealthCondition = knownHealthConditions.find(c => {
+    const esc = c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${esc}\\b`, 'i').test(qNoDatesLower);
+  });
+
+  if (
+    Boolean(matchedHealthCondition) ||
+    /\b(health|sick|ill|illness|treatment|treatments|clinical|disease|condition|recurring|checkup|checkups|deworming)\b/.test(qLower)
+  ) {
     let list = data.health.filter(h => inWindow(h.checkup_date || h.date, win));
     const filters: string[] = [];
     if (mentionedAnimal) {
@@ -5833,9 +6117,28 @@ export function runFarmAdvisorQuestion(
       });
       filters.push(`Goat = ${mentionedAnimal.tag}`);
     }
+    if (breedFilter.labels.length > 0) {
+      list = list.filter(h => {
+        const g = data.goats.find(x => normalizeTag(x.tag_number) === normalizeTag(h.goat_id));
+        return matchesBreedFilters(g?.breed, breedFilter);
+      });
+      filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+    }
+    if (matchedHealthCondition) {
+      list = list.filter(h =>
+        fuzzyTokenMatchesText(
+          matchedHealthCondition,
+          `${h.condition || ''} ${h.diagnosis || ''} ${h.treatment || ''} ${h.checkup_type || ''} ${h.notes || ''}`
+        )
+      );
+      filters.push(`Condition = ${matchedHealthCondition}`);
+    }
     if (/\bopen|active|under treatment|critical|sick\b/.test(qLower) && !mentionedAnimal) {
       list = list.filter(h => h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation');
       filters.push('Status = Under Treatment / Critical / Observation');
+    } else if (/\brecovered|resolved|healthy\b/.test(qLower) && !mentionedAnimal) {
+      list = list.filter(h => h.status === 'Recovered' || h.status === 'Healthy');
+      filters.push('Status = Recovered / Healthy');
     }
     const sorted = [...list].sort((a, b) => (b.checkup_date || b.date || '').localeCompare(a.checkup_date || a.date || ''));
     const openHealth = sorted.filter(h => h.status === 'Under Treatment' || h.status === 'Critical' || h.status === 'Observation');
@@ -6021,54 +6324,58 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 11b. HERD / ANIMALS / ACTIVE ANIMALS (counts, grouping by breed/status/group)
+  // 11b. HERD / ANIMALS / BREEDS (counts, fuzzy multi-breed, birth/added date window, grouping)
   // =========================================================================
   const soldOrDead = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
   const livingGoats = data.goats.filter(
     g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDead)
   );
 
-  // Detect any specific breed or herd group mentioned in the query
-  const uniqueBreeds = Array.from(
-    new Set(data.goats.map(g => (g.breed || '').trim()).filter(Boolean))
-  ).sort((a, b) => b.length - a.length);
-  const matchedBreed = uniqueBreeds.find(b =>
-    new RegExp(`\\b${b.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(qLower)
-  );
-  const matchedGroupMatch = qLower.match(/\bgroup\s*([a-d])\b/i);
+  const matchedGroupMatch = qNoDatesLower.match(/\bgroup\s*([a-d])\b/i);
   const matchedGroup = matchedGroupMatch ? matchedGroupMatch[1].toUpperCase() : null;
-  const asksBreedBreakdown = /\b(breed\s+distribution|which\s+breed|most\s+common\s+breed|breeds?\s+(?:do\s+i\s+have|breakdown|list|count))\b/.test(qLower);
+  const asksBreedBreakdown = /\b(breed\s+distribution|which\s+breed|most\s+common\s+breed|all\s+breeds?|list\s+breeds?|breeds?\s+(?:do\s+i\s+have|breakdown|list|count|on\s+(?:the\s+)?farm)|vs|compare)\b/.test(qLower);
+  const asksBirthDateFilter = /\b(born|birth|births|kidded)\b/.test(qNoDatesLower) && Boolean(win.start || win.end);
+  const asksAddedDateFilter = /\b(added|registered|new|purchased|bought|acquired)\b/.test(qNoDatesLower) && Boolean(win.start || win.end);
 
   if (
-    matchedBreed ||
+    breedFilter.terms.length > 0 ||
     matchedGroup ||
     asksBreedBreakdown ||
-    /\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|male|breed|group|active|healthy)\b/.test(qLower)
+    asksBirthDateFilter ||
+    asksAddedDateFilter ||
+    /\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|male|breed|breeds|group|active|healthy)\b/.test(qLower)
   ) {
-    const asksStrictlyActive = /\b(active|healthy)\b/.test(qLower) && !/\ball\b/.test(qLower);
+    const asksStrictlyActive = /\b(active|healthy)\b/.test(qNoDatesLower) && !/\ball\b/.test(qNoDatesLower);
     let list = asksStrictlyActive
       ? livingGoats.filter(g => (g.status || 'Active') === 'Active')
       : livingGoats;
     const filters: string[] = [asksStrictlyActive ? 'Status = Active (Healthy living herd)' : 'Living herd on farm'];
 
-    if (matchedBreed) {
-      list = list.filter(g => (g.breed || '').trim().toLowerCase() === matchedBreed.toLowerCase());
-      filters.push(`Breed = ${matchedBreed}`);
+    if (breedFilter.labels.length > 0) {
+      list = list.filter(g => matchesBreedFilters(g.breed, breedFilter));
+      filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
     }
     if (matchedGroup) {
       list = list.filter(g => (g.group || 'A').toUpperCase() === matchedGroup);
       filters.push(`Group = ${matchedGroup}`);
     }
+    if (asksBirthDateFilter) {
+      list = list.filter(g => inWindow(g.dob, win));
+      filters.push(`Born in ${win.label}`);
+    } else if (asksAddedDateFilter) {
+      list = list.filter(g => inWindow(g.created_at, win));
+      filters.push(`Added in ${win.label}`);
+    }
 
-    if (/\bfemale|doe|does\b/.test(qLower)) {
+    if (/\b(female|females|doe|does)\b/.test(qNoDatesLower)) {
       list = list.filter(g => g.gender === 'Female');
       filters.push('Gender = Female');
-    } else if (/\bmale|buck|bucks\b/.test(qLower)) {
+    } else if (/\b(male|males|buck|bucks)\b/.test(qNoDatesLower)) {
       list = list.filter(g => g.gender === 'Male');
       filters.push('Gender = Male');
     }
 
-    const effectiveGroupDim = asksBreedBreakdown ? 'breed' : groupDim;
+    const effectiveGroupDim = asksBreedBreakdown || breedFilter.terms.length > 1 ? 'breed' : groupDim;
     let groupedRows: QuestionGroupRow[] | undefined;
     if (effectiveGroupDim === 'breed' || effectiveGroupDim === 'status' || effectiveGroupDim === 'group') {
       const map = new Map<string, number>();
@@ -6096,10 +6403,11 @@ export function runFarmAdvisorQuestion(
     const nonActiveLiving = livingGoats.length - livingGoats.filter(g => (g.status || 'Active') === 'Active').length;
     const missingWeights = list.filter(g => !g.weight_kg || Number(g.weight_kg) <= 0).length;
 
+    const breedDisplayLabel = breedFilter.labels.join(' / ');
     const scopeLabel = [
       asksStrictlyActive ? 'active' : '',
-      matchedBreed || '',
-      /\bfemale|doe|does\b/.test(qLower) ? 'female' : /\bmale|buck|bucks\b/.test(qLower) ? 'male' : '',
+      breedDisplayLabel,
+      /\b(female|females|doe|does)\b/.test(qNoDatesLower) ? 'female' : /\b(male|males|buck|bucks)\b/.test(qNoDatesLower) ? 'male' : '',
       matchedGroup ? `Group ${matchedGroup}` : '',
     ]
       .filter(Boolean)
@@ -6113,25 +6421,38 @@ export function runFarmAdvisorQuestion(
         : undefined;
 
     const topBreedLine =
-      asksBreedBreakdown && groupedRows && groupedRows.length > 0
-        ? `Your living herd of ${pluralize(list.length, 'goat')} spans ${pluralize(groupedRows.length, 'breed')}, led by ${groupedRows[0].group} (${groupedRows[0].count}).`
+      (asksBreedBreakdown || breedFilter.terms.length > 1) && groupedRows && groupedRows.length > 0
+        ? `Your matching herd of ${pluralize(list.length, 'goat')} spans ${pluralize(groupedRows.length, 'breed')}, led by ${groupedRows[0].group} (${groupedRows[0].count}).`
         : null;
+
+    const periodClause = asksBirthDateFilter
+      ? ` born during ${win.label}`
+      : asksAddedDateFilter
+      ? ` added during ${win.label}`
+      : '';
 
     return {
       query,
       headline: scopeLabel
-        ? `${pluralize(list.length, `${scopeLabel} animal`)} on farm`
-        : `${pluralize(list.length, 'living animal')} on farm`,
+        ? `${pluralize(list.length, `${scopeLabel} animal`)}${periodClause || ' on farm'}`
+        : `${pluralize(list.length, 'living animal')}${periodClause || ' on farm'}`,
       summary: `${females} females, ${males} males${avgWeight > 0 ? `, average weight ${avgWeight.toFixed(1)} kg` : ''}.`,
       conversationalText:
         topBreedLine ||
         (list.length === 0
-          ? `There are no ${scopeLabel || 'living'} animals matching that filter on the farm.`
-          : asksStrictlyActive && !matchedBreed && !matchedGroup
+          ? `There are no ${scopeLabel || 'living'} animals${periodClause} matching that filter.`
+          : asksStrictlyActive && !breedDisplayLabel && !matchedGroup && !periodClause
           ? `You currently have ${pluralize(list.length, 'active animal')} on the farm (${females} females, ${males} males)${nonActiveLiving > 0 ? `, plus ${nonActiveLiving} other living animals in Pregnant, Treatment, or Quarantine status` : ''}.`
-          : `You have ${pluralize(list.length, scopeLabel ? `${scopeLabel} animal` : 'living animal')} on the farm (${females} females, ${males} males${avgWeight > 0 ? `, average weight ${avgWeight.toFixed(1)} kg` : ''}).`),
+          : `You have ${pluralize(list.length, scopeLabel ? `${scopeLabel} animal` : 'living animal')}${periodClause || ' on the farm'} (${females} females, ${males} males${avgWeight > 0 ? `, average weight ${avgWeight.toFixed(1)} kg` : ''}).`),
       recommendation: herdAdvice,
-      appliedFilters: { domain: 'Herd Registry', dateRangeLabel: 'Current active herd', filters, matchedCount: list.length },
+      appliedFilters: {
+        domain: 'Herd Registry',
+        dateRangeLabel: periodClause ? win.label : 'Current active herd',
+        startDate: periodClause ? win.start : undefined,
+        endDate: periodClause ? win.end : undefined,
+        filters,
+        matchedCount: list.length,
+      },
       metrics: [
         { label: asksStrictlyActive ? 'Active Animals' : 'Living Animals', value: String(list.length) },
         { label: 'Females', value: String(females) },
@@ -6142,7 +6463,8 @@ export function runFarmAdvisorQuestion(
       records: list.slice(0, 50).map(g => ({
         id: g.id,
         primary: `${normalizeTag(g.tag_number)}${g.name ? ` — ${g.name}` : ''}`,
-        secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''}`,
+        secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''}${asksBirthDateFilter && g.dob ? ` • Born ${g.dob}` : ''}`,
+        date: asksBirthDateFilter ? g.dob : asksAddedDateFilter ? (g.created_at || '').slice(0, 10) : undefined,
         value: g.weight_kg ? `${g.weight_kg} kg` : undefined,
         status: g.status || 'Active',
         goatTag: normalizeTag(g.tag_number),
@@ -6153,11 +6475,18 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 12. UNIVERSAL TOKENIZED + FUZZY FALLBACK ACROSS ALL MODULES
+  // 12. UNIVERSAL TOKENIZED + FUZZY FALLBACK ACROSS ALL MODULES (Date-Window Aware!)
   // =========================================================================
+  const searchTerms = extractSearchTerms(stripDateExpressions(query));
+
+  // If the user asked for a pure date/period with no extra topical keywords (e.g. "everything today", "Oct 1 to Oct 15"),
+  // return the Comprehensive Farm Period Report!
+  if (win.hasExplicitRange && searchTerms.length === 0) {
+    return buildFarmPeriodReport(query, data, win, todayStr, formatCurrency);
+  }
+
   const hits: QuestionRecordRow[] = [];
-  const searchTerms = extractSearchTerms(query);
-  const effectiveTerms = searchTerms.length > 0 ? searchTerms : [qLower];
+  const effectiveTerms = searchTerms.length > 0 ? searchTerms : [qNoDatesLower || qLower];
   const matchesFields = (...fields: Array<string | undefined | null>) => {
     const combined = fields.filter(Boolean).join(' ');
     if (!combined) return false;
@@ -6167,31 +6496,46 @@ export function runFarmAdvisorQuestion(
     return matchedCount >= Math.ceil(effectiveTerms.length * 0.7);
   };
 
-  allStockItems.forEach(item => {
-    if (matchesFields(item.name, item.category, item.supplier)) {
-      hits.push({
-        id: `inv-${item.id}`,
-        primary: `${item.category}: ${item.name}`,
-        secondary: `Min threshold: ${item.min} ${item.unit}${item.supplier ? ` • Supplier: ${item.supplier}` : ''}`,
-        value: `${item.qty} ${item.unit}`,
-        status: item.qty <= 0 ? 'Empty' : item.qty <= item.min ? 'Low' : 'Healthy',
-        route: { tab: 'feed_supply', subTab: 'overview' },
-      });
-    }
-  });
-  data.machinery.forEach(m => {
-    if (matchesFields(m.name, m.category, m.storage_location, m.notes)) {
-      hits.push({
-        id: `eq-${m.id}`,
-        primary: `Equipment: ${m.name}`,
-        secondary: `${m.category}${m.storage_location ? ` • ${m.storage_location}` : ''}`,
-        status: m.status,
-        route: { tab: 'feed_supply', subTab: 'machinery' },
-      });
-    }
-  });
+  if (!win.hasExplicitRange) {
+    allStockItems.forEach(item => {
+      if (matchesFields(item.name, item.category, item.supplier)) {
+        hits.push({
+          id: `inv-${item.id}`,
+          primary: `${item.category}: ${item.name}`,
+          secondary: `Min threshold: ${item.min} ${item.unit}${item.supplier ? ` • Supplier: ${item.supplier}` : ''}`,
+          value: `${item.qty} ${item.unit}`,
+          status: item.qty <= 0 ? 'Empty' : item.qty <= item.min ? 'Low' : 'Healthy',
+          route: { tab: 'feed_supply', subTab: 'overview' },
+        });
+      }
+    });
+    data.machinery.forEach(m => {
+      if (matchesFields(m.name, m.category, m.storage_location, m.notes)) {
+        hits.push({
+          id: `eq-${m.id}`,
+          primary: `Equipment: ${m.name}`,
+          secondary: `${m.category}${m.storage_location ? ` • ${m.storage_location}` : ''}`,
+          status: m.status,
+          route: { tab: 'feed_supply', subTab: 'machinery' },
+        });
+      }
+    });
+    data.suppliers.forEach(s => {
+      if (matchesFields(s.name, s.category, s.phone, s.notes)) {
+        hits.push({
+          id: `sup-${s.id}`,
+          primary: `Supplier: ${s.name}`,
+          secondary: `${s.category}${s.phone ? ` • ${s.phone}` : ''}`,
+          status: s.status,
+          route: { tab: 'suppliers' },
+        });
+      }
+    });
+  }
+
   data.goats.forEach(g => {
-    if (matchesFields(g.tag_number, g.name, g.breed, g.status, g.group, g.notes)) {
+    if (win.hasExplicitRange && !inWindow(g.dob, win) && !inWindow(g.created_at, win) && !inWindow(g.death_date, win)) return;
+    if (matchesFields(g.tag_number, g.name, g.breed, g.status, g.group, g.notes, g.seller_name, g.death_cause)) {
       hits.push({
         id: `g-${g.id}`,
         primary: `Goat ${normalizeTag(g.tag_number)}${g.name ? ` (${g.name})` : ''}`,
@@ -6203,7 +6547,8 @@ export function runFarmAdvisorQuestion(
     }
   });
   data.kidGrowthRecords.forEach(k => {
-    if (matchesFields(k.kid_tag, k.kid_name, k.breed, k.status, k.dam_tag)) {
+    if (win.hasExplicitRange && !inWindow(k.dob, win) && !inWindow(k.created_at, win)) return;
+    if (matchesFields(k.kid_tag, k.kid_name, k.breed, k.status, k.dam_tag, k.sire_tag, k.notes)) {
       hits.push({
         id: `kid-${k.id}`,
         primary: `Kid ${normalizeTag(k.kid_tag)} (${k.breed})`,
@@ -6216,7 +6561,8 @@ export function runFarmAdvisorQuestion(
     }
   });
   data.health.forEach(h => {
-    if (matchesFields(h.condition, h.diagnosis, h.treatment, h.goat_id, h.vet_name, h.notes)) {
+    if (!inWindow(h.checkup_date || h.date, win)) return;
+    if (matchesFields(h.condition, h.diagnosis, h.treatment, h.goat_id, h.vet_name, h.notes, h.checkup_type)) {
       hits.push({
         id: `h-${h.id}`,
         primary: `Health: ${normalizeTag(h.goat_id)} — ${h.condition}`,
@@ -6228,8 +6574,37 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
+  data.mortalities.forEach(m => {
+    if (!inWindow(m.death_date || m.created_at, win)) return;
+    if (matchesFields(m.goat_id, m.goat_name, m.breed, m.death_cause, m.custom_cause, m.death_examiner, m.death_notes)) {
+      hits.push({
+        id: `mort-${m.id}`,
+        primary: `Mortality: Goat ${normalizeTag(m.goat_id)} — ${m.death_cause}`,
+        secondary: `${m.breed ? `${m.breed} • ` : ''}${m.death_examiner || m.death_notes || 'Logged mortality'}`,
+        date: (m.death_date || m.created_at || '').slice(0, 10),
+        status: 'Dead',
+        goatTag: normalizeTag(m.goat_id),
+        route: { tab: 'health_vet', subTab: 'mortality' },
+      });
+    }
+  });
+  data.breeding.forEach(b => {
+    if (!inWindow(b.mating_date || b.actual_birth_date || b.expected_birth, win)) return;
+    if (matchesFields(b.female_id, b.male_id, b.breed, b.status, b.conception_status, b.notes)) {
+      hits.push({
+        id: `br-${b.id}`,
+        primary: `Breeding: Dam ${normalizeTag(b.female_id)} × Sire ${normalizeTag(b.male_id) || 'Unknown'}`,
+        secondary: `Mated: ${b.mating_date || 'Unknown'} • Due: ${b.expected_birth || 'Unknown'}`,
+        date: b.mating_date || b.expected_birth,
+        status: b.status || b.conception_status || 'Active',
+        goatTag: normalizeTag(b.female_id),
+        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
+      });
+    }
+  });
   data.vaccinationEvents.forEach(v => {
-    if (matchesFields(v.vaccine_name, v.target_label, v.dose, v.notes)) {
+    if (!inWindow(v.date, win)) return;
+    if (matchesFields(v.vaccine_name, v.target_label, v.dose, v.notes, v.administrator)) {
       hits.push({
         id: `vac-${v.id}`,
         primary: `Vaccination: ${v.vaccine_name}`,
@@ -6241,7 +6616,8 @@ export function runFarmAdvisorQuestion(
     }
   });
   data.quarantineRecords.forEach(q => {
-    if (matchesFields(q.goat_id, q.reason, q.pen_location, q.status)) {
+    if (!inWindow(q.start_date, win)) return;
+    if (matchesFields(q.goat_id, q.breed, q.reason, q.pen_location, q.status, q.notes)) {
       hits.push({
         id: `qr-${q.id}`,
         primary: `Quarantine: ${normalizeTag(q.goat_id)} — ${q.reason}`,
@@ -6254,7 +6630,8 @@ export function runFarmAdvisorQuestion(
     }
   });
   data.expenses.forEach(e => {
-    if (matchesFields(e.title, e.category, e.notes)) {
+    if (!inWindow(e.date, win)) return;
+    if (matchesFields(e.title, e.category, e.notes, e.submitted_by)) {
       hits.push({
         id: `e-${e.id}`,
         primary: `Expense: ${e.title}`,
@@ -6266,7 +6643,8 @@ export function runFarmAdvisorQuestion(
     }
   });
   data.sales.forEach(s => {
-    if (matchesFields(s.goat_id, s.buyer_name, s.group)) {
+    if (!inWindow(s.sale_date, win)) return;
+    if (matchesFields(s.goat_id, s.buyer_name, s.group, s.seller_name)) {
       hits.push({
         id: `sale-${s.id}`,
         primary: `Sale: ${normalizeTag(s.goat_id)} → ${s.buyer_name}`,
@@ -6277,18 +6655,21 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
-  data.suppliers.forEach(s => {
-    if (matchesFields(s.name, s.category, s.phone, s.notes)) {
+  data.milk.forEach(m => {
+    if (!inWindow(m.date, win)) return;
+    if (matchesFields(m.goat_id, `${m.total_liters}`)) {
       hits.push({
-        id: `sup-${s.id}`,
-        primary: `Supplier: ${s.name}`,
-        secondary: `${s.category}${s.phone ? ` • ${s.phone}` : ''}`,
-        status: s.status,
-        route: { tab: 'suppliers' },
+        id: `milk-${m.id}`,
+        primary: `Milk: ${normalizeTag(m.goat_id)} — ${m.total_liters} L`,
+        secondary: `AM ${m.morning_liters} L • PM ${m.evening_liters} L`,
+        date: m.date,
+        value: `${m.total_liters} L`,
+        goatTag: normalizeTag(m.goat_id),
       });
     }
   });
   data.farmTasks.forEach(t => {
+    if (!inWindow(t.due_date, win)) return;
     if (matchesFields(t.title, t.description, t.assigned_to_name, t.category)) {
       hits.push({
         id: `t-${t.id}`,
@@ -6300,7 +6681,21 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
+  data.dailyReports.forEach(r => {
+    if (!inWindow(r.date, win)) return;
+    if (matchesFields(r.reporter_name, r.role, r.notes, ...(r.reported_issues || []))) {
+      hits.push({
+        id: `dr-${r.id}`,
+        primary: `${r.role} Report — ${r.reporter_name}`,
+        secondary: r.reported_issues?.length ? r.reported_issues.join('; ') : r.notes || 'Submitted',
+        date: r.date,
+        status: r.is_acknowledged ? 'Acknowledged' : 'Awaiting Review',
+        route: { tab: 'tasks' },
+      });
+    }
+  });
   data.activities.forEach(a => {
+    if (!inWindow((a.timestamp || '').slice(0, 10), win)) return;
     if (matchesFields(a.action, a.details, a.user_name, a.category)) {
       hits.push({
         id: `a-${a.id}`,
@@ -6312,6 +6707,8 @@ export function runFarmAdvisorQuestion(
     }
   });
 
+  hits.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
   return {
     query,
     headline:
@@ -6320,15 +6717,17 @@ export function runFarmAdvisorQuestion(
         : `No records matched "${query}"`,
     summary:
       hits.length > 0
-        ? `Matched across your farm records.`
-        : 'Try asking about your herd, quarantine list, animals under treatment, stock levels, finances, or tasks for today.',
+        ? `Matched across your farm records (${win.label}).`
+        : 'Try asking about today’s report, sales, expenses, dead animals, herd breeds, quarantine list, stock levels, or daily tasks.',
     conversationalText:
       hits.length > 0
-        ? `I found ${pluralize(hits.length, 'record')} matching "${query}".`
-        : `I couldn't find any farm records matching "${query}". You can ask me about your herd statuses, quarantine list, upcoming kidding, milk yields, stock levels, daily tasks, or finances.`,
+        ? `I found ${pluralize(hits.length, 'record')} matching "${query}"${win.hasExplicitRange ? ` (${win.label})` : ''}.`
+        : `I couldn't find any farm records matching "${query}"${win.hasExplicitRange ? ` for ${win.label}` : ''}. You can ask for today's report, sales or dead animals for any date range, herd breeds and statuses, quarantine list, stock levels, or daily tasks.`,
     appliedFilters: {
       domain: 'All Farm Records',
       dateRangeLabel: win.label,
+      startDate: win.start,
+      endDate: win.end,
       filters: [`Keyword = "${effectiveTerms.join(' ')}"`],
       matchedCount: hits.length,
     },
@@ -6339,10 +6738,10 @@ export function runFarmAdvisorQuestion(
 
 export function buildExampleQuestions(_data: FarmAdvisorDataset): string[] {
   return [
-    'How is my farm doing?',
-    'Show tasks for today',
+    "Today's report",
+    'Sales this month',
     'Animals on quarantine',
+    'Show tasks for today',
     'Upcoming kidding?',
-    'What is my current stock level?',
   ];
 }

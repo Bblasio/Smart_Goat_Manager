@@ -1,4 +1,5 @@
 import { FarmAdvisorDataset } from './farmAdvisorEngine';
+import { extractDateHintFromText } from './farmAdvisorFilters';
 import {
   FarmAdvisorQuestionResult,
   findAllMatchingAnimals,
@@ -7,6 +8,7 @@ import {
 } from './farmAdvisorQuestion';
 
 export type AdvisorDomainKey =
+  | 'report'
   | 'kidding'
   | 'milk'
   | 'tasks'
@@ -138,7 +140,11 @@ function normalizeCasualQuery(raw: string): string {
     .replace(/\bdecesed\b/gi, 'deceased')
     .replace(/\bmeds\b/gi, 'medications')
     .replace(/\btreatmnt\b/gi, 'treatment')
-    .replace(/\bmortalty\b/gi, 'mortality')
+    .replace(/\bmortalty\b|\bmortalites\b/gi, 'mortality')
+    .replace(/\btodays\b/gi, "today's")
+    .replace(/\byesterdays\b/gi, "yesterday's")
+    .replace(/\breprot\b|\breoprts?\b/gi, 'report')
+    .replace(/\bbrede\b|\bbreedes\b/gi, 'breed')
     .replace(/\bsales?\s+and\s+expenses?\b/gi, 'sales vs expenses')
     .replace(/\bexpenses?\s+and\s+sales?\b/gi, 'sales vs expenses')
     .trim();
@@ -240,41 +246,30 @@ function tryHandleConversationalSmallTalk(
 }
 
 function extractDateHint(qLower: string): string | undefined {
-  if (/\btoday\b/.test(qLower)) return 'today';
-  if (/\byesterday\b/.test(qLower)) return 'yesterday';
-  if (/\bthis week\b/.test(qLower)) return 'this week';
-  if (/\blast week\b/.test(qLower)) return 'last week';
-  if (/\bthis month\b/.test(qLower)) return 'this month';
-  if (/\blast month\b/.test(qLower)) return 'last month';
-  if (/\bthis year\b/.test(qLower)) return 'this year';
-  const lastN = qLower.match(/\b(?:last|past)\s+(\d+)\s*days?\b/);
-  if (lastN) return `last ${lastN[1]} days`;
-  const nextN = qLower.match(/\bnext\s+(\d+)\s*days?\b/);
-  if (nextN) return `next ${nextN[1]} days`;
-  return undefined;
+  return extractDateHintFromText(qLower);
 }
 
 function inferDomainKey(res: FarmAdvisorQuestionResult): AdvisorDomainKey {
   const d = (res.appliedFilters.domain || '').toLowerCase();
+  if (d.includes('period report')) return 'report';
   if (d.includes('insight') || d.includes('overview')) return 'insights';
   if (d.includes('finances') || d.includes('cash flow')) return 'finances';
-  if (d.includes('animal')) return 'animal';
-  if (d.includes('staff performance') || d.includes('farm staff')) return 'staff';
+  if (d.includes('sale')) return 'sales';
+  if (d.includes('expense')) return 'expenses';
+  if (d.includes('mortality')) return 'mortality';
+  if (d.includes('quarantine')) return 'quarantine';
+  if (d.includes('vaccin')) return 'vaccinations';
+  if (d.includes('health')) return 'health';
   if (d.includes('breeding') || d.includes('kidding')) return 'kidding';
   if (d.includes('milk')) return 'milk';
   if (d.includes('task')) return 'tasks';
-  if (d.includes('expense')) return 'expenses';
-  if (d.includes('sale')) return 'sales';
   if (d.includes('inventory') || d.includes('stock')) return 'stock';
-  if (d.includes('health')) return 'health';
-  if (d.includes('vaccin')) return 'vaccinations';
-  if (d.includes('quarantine')) return 'quarantine';
-  if (d.includes('mortality')) return 'mortality';
   if (d.includes('equipment')) return 'equipment';
   if (d.includes('supplier')) return 'suppliers';
   if (d.includes('nursery')) return 'nursery';
-  if (d.includes('staff & vet reports')) return 'staff';
+  if (d.includes('staff performance') || d.includes('farm staff') || d.includes('staff & vet reports')) return 'staff';
   if (d.includes('herd')) return 'herd';
+  if (d.includes('animal')) return 'animal';
   return 'general';
 }
 
@@ -522,6 +517,18 @@ function buildQuickReplies(
     };
   }
 
+  if (domain === 'report') {
+    const dateSuffix = nextCtx.activeDateHint ? ` ${nextCtx.activeDateHint}` : ' today';
+    return {
+      replies: [
+        { label: 'Sales breakdown', query: `Sales${dateSuffix}` },
+        { label: 'Expenses breakdown', query: `Expenses${dateSuffix}` },
+        { label: 'This week report', query: 'Weekly farm report' },
+      ],
+      offeredQuery: `Sales${dateSuffix}`,
+    };
+  }
+
   return { replies: [] };
 }
 
@@ -567,7 +574,7 @@ function resolveFollowUpQuery(
   const explicitNewTopic =
     !hasPronoun &&
     (mentionsExplicitPersonTarget ||
-      /\b(how\s+is\s+(?:my|the)\s+farm|farm\s+overview|farm\s+status|profit|cash\s*flow|net\s+income|herd\s+value|upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|expenses by category|tasks for today|today'?s tasks|today'?s activities|open\s+today'?s?\s+tasks?|open\s+tasks?|pending\s+tasks?|daily\s+tasks?|activity\s+logs?|today\s+activity|staff\s+activities|vet\s+activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+(?:on|in|under)\s+quarantine|on\s+quarantine|under\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
+      /\b(how\s+is\s+(?:my|the)\s+farm|farm\s+overview|farm\s+status|farm\s+report|daily\s+report|weekly\s+report|monthly\s+report|today'?s\s+report|yesterday'?s\s+report|period\s+report|what\s+happened|profit|cash\s*flow|net\s+income|herd\s+value|upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|expenses by category|tasks for today|today'?s tasks|today'?s activities|open\s+today'?s?\s+tasks?|open\s+tasks?|pending\s+tasks?|daily\s+tasks?|activity\s+logs?|today\s+activity|staff\s+activities|vet\s+activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|sales\s+record|sales\s+report|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+(?:on|in|under)\s+quarantine|on\s+quarantine|under\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|kids?\s+born|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
         qLower
       ) ||
       (/\b(weight|weighing|kg|kgs|kilos?|years?|months?|weeks?)\b/.test(qLower) &&
@@ -685,9 +692,33 @@ function resolveFollowUpQuery(
     }
   }
 
+  if (ctx.activeDomain === 'report') {
+    if (newDate && q.split(/\s+/).length <= 6) {
+      return { effectiveQuery: `Farm report ${newDate}`, keepEntityContext: true };
+    }
+  }
+
   if (ctx.activeDomain === 'sales') {
-    if (newDate && q.split(/\s+/).length <= 5) {
+    if (newDate && q.split(/\s+/).length <= 6) {
       return { effectiveQuery: `Sales ${newDate}`, keepEntityContext: true };
+    }
+  }
+
+  if (ctx.activeDomain === 'mortality') {
+    if (newDate && q.split(/\s+/).length <= 6) {
+      return { effectiveQuery: `Dead animals ${newDate}`, keepEntityContext: true };
+    }
+  }
+
+  if (ctx.activeDomain === 'health' && !ctx.activeGoatTag) {
+    if (newDate && q.split(/\s+/).length <= 6) {
+      return { effectiveQuery: `Health records ${newDate}`, keepEntityContext: true };
+    }
+  }
+
+  if (ctx.activeDomain === 'quarantine' && !ctx.activeGoatTag) {
+    if (newDate && q.split(/\s+/).length <= 6) {
+      return { effectiveQuery: `Quarantine ${newDate}`, keepEntityContext: true };
     }
   }
 

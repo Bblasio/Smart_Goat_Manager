@@ -1334,11 +1334,23 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
         XLSX.utils.book_append_sheet(wb, censusWs, 'Herd Census');
 
         if (filteredSales.length > 0) {
-          const sRows: any[][] = [['Date', 'Goat Tag', 'Buyer Name', 'Sale Price (KES)']];
-          filteredSales.forEach(s => sRows.push([s.sale_date, s.goat_id, s.buyer_name || '', Number(s.price) || 0]));
-          sRows.push(['TOTAL', '', 'Total Sales', totalSalesRevenue]);
+          const sRows: any[][] = [['Date', 'Goat Tag', 'Buyer Name', 'Buying Price (KES)', 'Selling Price (KES)', 'Net Profit (KES)']];
+          let totBuy = 0;
+          let totSell = 0;
+          let totNet = 0;
+          filteredSales.forEach(s => {
+            const g = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+            const bPrice = Number(s.purchase_price ?? g?.purchase_price ?? 0);
+            const sPrice = Number(s.price) || 0;
+            const netP = s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice;
+            totBuy += bPrice;
+            totSell += sPrice;
+            totNet += netP;
+            sRows.push([s.sale_date, s.goat_id, s.buyer_name || '', bPrice, sPrice, netP]);
+          });
+          sRows.push(['TOTAL', '', 'Total Sales', totBuy, totSell, totNet]);
           const sWs = XLSX.utils.aoa_to_sheet(sRows);
-          sWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 18 }];
+          sWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
           XLSX.utils.book_append_sheet(wb, sWs, 'Sales Detail');
         }
 
@@ -1381,19 +1393,30 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
       });
       rows.push(['TOTAL', 'All Categories', 'Total Operating Outflows', '', '', String(totalExpenditure)]);
     } else if (reportCategory === 'sales') {
-      rows.push(['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Sale Price (KES)']);
+      rows.push(['Date', 'Goat Tag', 'Goat Name', 'Breed', 'Buyer Name', 'Buying Price (KES)', 'Selling Price (KES)', 'Net Profit (KES)']);
+      let totBuy = 0;
+      let totSell = 0;
+      let totNet = 0;
       filteredSales.forEach(s => {
-        const g = goatMap.get(s.goat_id.toUpperCase());
+        const g = goatMap.get(s.goat_id.toUpperCase()) || goats.find(item => item.id === s.goat_id || (item.tag_number || '').toUpperCase() === s.goat_id.toUpperCase());
+        const bPrice = Number(s.purchase_price ?? g?.purchase_price ?? 0);
+        const sPrice = Number(s.price || 0);
+        const netP = s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice;
+        totBuy += bPrice;
+        totSell += sPrice;
+        totNet += netP;
         rows.push([
           s.sale_date,
           s.goat_id,
           g?.name || '',
           g?.breed || '',
           s.buyer_name || 'Direct Sale',
-          String(s.price || 0)
+          String(bPrice),
+          String(sPrice),
+          String(netP)
         ]);
       });
-      rows.push(['TOTAL', '', '', '', 'Total Sales Revenue', String(totalSalesRevenue)]);
+      rows.push(['TOTAL', '', '', '', 'Total Sales', String(totBuy), String(totSell), String(totNet)]);
     } else if (reportCategory === 'milk') {
       rows.push(['Date', 'Goat Tag', 'Morning Yield (L)', 'Evening Yield (L)', 'Daily Total (L)']);
       filteredMilk.forEach(m => {

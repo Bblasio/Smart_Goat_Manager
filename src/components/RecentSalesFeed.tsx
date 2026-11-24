@@ -40,16 +40,29 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
     })
     .slice(0, 5);
 
-  // Financial Insights calculations
+  // Financial Insights calculations (Buying Price vs Selling Price -> Net Profit)
+  const resolveBuyingPrice = (s: SaleRecord) => {
+    const target = (s.goat_id || '').trim().toUpperCase();
+    const matched = goats.find(
+      g =>
+        g.tag_number.toUpperCase() === target ||
+        g.id === s.goat_id ||
+        (g.name && g.name.trim().toUpperCase() === target)
+    );
+    return Number(s.purchase_price ?? matched?.purchase_price ?? 0);
+  };
+
   const recentRevenue = recentTransactions.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const recentBuyingCost = recentTransactions.reduce((sum, s) => sum + resolveBuyingPrice(s), 0);
+  const recentNetProfit = recentTransactions.reduce((sum, s) => {
+    const bPrice = resolveBuyingPrice(s);
+    const sPrice = Number(s.price) || 0;
+    return sum + (s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice);
+  }, 0);
   const avgSalePrice =
     recentTransactions.length > 0
       ? Math.round(recentRevenue / recentTransactions.length)
       : 0;
-  const maxSale = recentTransactions.reduce(
-    (max, s) => (s.price > max ? s.price : max),
-    0
-  );
   
   // Total sold goats count
   const totalSoldGoats = goats.filter(g => {
@@ -118,37 +131,37 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-b border-white dark:border-stone-800">
         <div className="p-3 rounded-2xl bg-emerald-50/75 dark:bg-emerald-950/40 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
-            Recent Cash Inflow
+            Selling Total
           </div>
           <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {formatCurrency(recentRevenue)}
           </div>
           <div className="text-[10px] text-stone-600 dark:text-stone-400">
-            From last 5 sales
+            Buying cost: {formatCurrency(recentBuyingCost)}
           </div>
         </div>
 
         <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
           <div className="text-[11px] font-bold text-black dark:text-white">
-            Avg Price / Head
+            Net Profit
+          </div>
+          <div className={`text-lg font-black font-mono mt-0.5 ${recentNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+            {recentNetProfit >= 0 ? '+' : '-'}{formatCurrency(Math.abs(recentNetProfit))}
+          </div>
+          <div className="text-[10px] text-stone-500 dark:text-stone-400">
+            Selling minus buying price
+          </div>
+        </div>
+
+        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
+          <div className="text-[11px] font-bold text-black dark:text-white">
+            Avg Selling Price
           </div>
           <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
             {formatCurrency(avgSalePrice)}
           </div>
           <div className="text-[10px] text-stone-500 dark:text-stone-400">
             Commercial benchmark
-          </div>
-        </div>
-
-        <div className="p-3 rounded-2xl bg-emerald-50/35 dark:bg-emerald-950/20 border border-white dark:border-stone-800">
-          <div className="text-[11px] font-bold text-black dark:text-white">
-            Highest Valued Sale
-          </div>
-          <div className="text-lg font-black text-black dark:text-white font-mono mt-0.5">
-            {formatCurrency(maxSale)}
-          </div>
-          <div className="text-[10px] text-stone-500 dark:text-stone-400">
-            Top single animal
           </div>
         </div>
 
@@ -225,14 +238,32 @@ export const RecentSalesFeed: React.FC<RecentSalesFeedProps> = ({
                     </div>
                   </div>
 
-                  <div className="sm:text-right flex sm:flex-col justify-between items-center sm:items-end">
-                    <div className="text-base font-black text-black dark:text-white font-mono">
-                      +{formatCurrency(Number(sale.price))}
-                    </div>
-                    <span className="text-[10px] text-stone-400 font-medium">
-                      Status Synced to Herd Record
-                    </span>
-                  </div>
+                  {(() => {
+                    const buyingPrice = Number(sale.purchase_price ?? matchedGoat?.purchase_price ?? 0);
+                    const sellingPrice = Number(sale.price) || 0;
+                    const netProfit = sale.profit_loss != null ? Number(sale.profit_loss) : sellingPrice - buyingPrice;
+                    return (
+                      <div className="sm:text-right flex sm:flex-col justify-between items-center sm:items-end gap-1">
+                        <div className="text-sm font-black text-black dark:text-white font-mono">
+                          Selling: {formatCurrency(sellingPrice)}
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] font-mono">
+                          <span className="text-stone-500 dark:text-stone-400">
+                            Buying: {formatCurrency(buyingPrice)}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full font-bold text-[10px] ${
+                              netProfit >= 0
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                            }`}
+                          >
+                            Net: {netProfit >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netProfit))}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

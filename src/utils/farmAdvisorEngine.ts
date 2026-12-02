@@ -1,7 +1,9 @@
 import {
   AppView,
   BreedingRecord,
+  BuckConditioningRecord,
   DailyReportRecord,
+  DoeFlushingRecord,
   ExpenseRecord,
   FarmActivity,
   FarmInputRecord,
@@ -51,6 +53,8 @@ export interface FarmAdvisorDataset {
   suppliers: SupplierRecord[];
   supplyTransactions: SupplyTransactionRecord[];
   dailyReports: DailyReportRecord[];
+  doeFlushingRecords?: DoeFlushingRecord[];
+  buckConditioningRecords?: BuckConditioningRecord[];
   ownerName?: string;
 }
 

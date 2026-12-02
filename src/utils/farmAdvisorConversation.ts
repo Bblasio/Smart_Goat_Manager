@@ -141,6 +141,12 @@ function normalizeCasualQuery(raw: string): string {
     .replace(/\bmeds\b/gi, 'medications')
     .replace(/\btreatmnt\b/gi, 'treatment')
     .replace(/\bmortalty\b|\bmortalites\b/gi, 'mortality')
+    .replace(/\bmachinry\b|\bmachinary\b/gi, 'machinery')
+    .replace(/\bequipmnt\b|\bequipments\b/gi, 'equipment')
+    .replace(/\bsupliers?\b/gi, 'suppliers')
+    .replace(/\bdelivries\b/gi, 'deliveries')
+    .replace(/\bwheing\b|\bweghing\b/gi, 'weighing')
+    .replace(/\bvacines?\b/gi, 'vaccines')
     .replace(/\btodays\b/gi, "today's")
     .replace(/\byesterdays\b/gi, "yesterday's")
     .replace(/\breprot\b|\breoprts?\b/gi, 'report')
@@ -517,6 +523,28 @@ function buildQuickReplies(
     };
   }
 
+  if (domain === 'equipment') {
+    return {
+      replies: [
+        { label: 'Needs maintenance', query: 'Machines needing maintenance' },
+        { label: 'Operational', query: 'Operational machines' },
+        { label: 'By category', query: 'Machines by category' },
+      ],
+      offeredQuery: 'Machines needing maintenance',
+    };
+  }
+
+  if (domain === 'suppliers') {
+    return {
+      replies: [
+        { label: 'All suppliers', query: 'List all suppliers' },
+        { label: 'Recent deliveries', query: 'Supply deliveries this month' },
+        { label: 'Pending payments', query: 'Unpaid supply deliveries' },
+      ],
+      offeredQuery: 'Supply deliveries this month',
+    };
+  }
+
   if (domain === 'report') {
     const dateSuffix = nextCtx.activeDateHint ? ` ${nextCtx.activeDateHint}` : ' today';
     return {
@@ -574,7 +602,7 @@ function resolveFollowUpQuery(
   const explicitNewTopic =
     !hasPronoun &&
     (mentionsExplicitPersonTarget ||
-      /\b(how\s+is\s+(?:my|the)\s+farm|farm\s+overview|farm\s+status|farm\s+report|daily\s+report|weekly\s+report|monthly\s+report|today'?s\s+report|yesterday'?s\s+report|period\s+report|what\s+happened|profit|cash\s*flow|net\s+income|herd\s+value|upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|expenses by category|tasks for today|today'?s tasks|today'?s activities|open\s+today'?s?\s+tasks?|open\s+tasks?|pending\s+tasks?|daily\s+tasks?|activity\s+logs?|today\s+activity|staff\s+activities|vet\s+activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|sales\s+record|sales\s+report|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+(?:on|in|under)\s+quarantine|on\s+quarantine|under\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|kids?\s+born|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
+      /\b(how\s+is\s+(?:my|the)\s+farm|farm\s+overview|farm\s+status|farm\s+report|daily\s+report|weekly\s+report|monthly\s+report|today'?s\s+report|yesterday'?s\s+report|period\s+report|what\s+happened|profit|cash\s*flow|net\s+income|herd\s+value|upcoming kidding|current stock|stock level|stocks|medical stock|low stock|stock\s+movements?|inventory\s+movements?|stock\s+usage|movement\s+logs?|machines?|machinery|equipment|tools?|suppliers?|vendors?|deliveries|flushing|conditioning|regular\s+illness|recurring\s+illness|chronic\s+illness|frequently\s+sick|expenses by category|tasks for today|today'?s tasks|today'?s activities|open\s+today'?s?\s+tasks?|open\s+tasks?|pending\s+tasks?|daily\s+tasks?|activity\s+logs?|today\s+activity|staff\s+activities|vet\s+activities|which tasks are overdue|farm insights|7[\s-]?day plan|all goats|total sales|sales\s+record|sales\s+report|all\s+status(?:es)?|animal\s+status(?:es)?|animals\s+by\s+status|herd\s+status|animals?\s+(?:on|in|under)\s+quarantine|on\s+quarantine|under\s+quarantine|under\s+treatment|active\s+animals?|healthy\s+animals?|sold\s+animals?|dead\s+animals?|animals?\s+dead|deceased\s+animals?|kids?\s+born|pregnant\s+animals?|culled\s+animals?|awaiting\s+vet|heaviest|lightest|oldest|youngest|older\s+than|younger\s+than)\b/.test(
         qLower
       ) ||
       (/\b(weight|weighing|kg|kgs|kilos?|years?|months?|weeks?)\b/.test(qLower) &&

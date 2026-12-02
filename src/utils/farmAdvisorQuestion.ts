@@ -1,4 +1,4 @@
-import { AppView, BreedingRecord, GoatRecord, HealthRecord, WorkerRecord } from '../types';
+import { AppView, BreedingRecord, GoatRecord, HealthRecord, MachineryRecord, WorkerRecord } from '../types';
 import {
   addDaysIso,
   AdvisorTaskDraft,
@@ -10,6 +10,8 @@ import {
   toIsoDate,
 } from './farmAdvisorEngine';
 import { getSoldOrDeadIdentifiers, isGoatStatusExited, isIdentifierSoldOrDead } from './healthMetricsHelper';
+import { getBreedingIneligibilityMessage, isBreedingEligible } from './breedingHelper';
+import { getGoatAgeInMonths } from './dateHelper';
 import {
   buildDailyTasksSnapshot,
   getDailyTaskWorkers,
@@ -598,7 +600,10 @@ const SEARCH_STOP_WORDS = new Set([
   'inventory', 'inventories', 'item', 'items', 'record', 'records', 'level', 'levels', 'status',
   'count', 'total', 'number', 'hand', 'available', 'low', 'empty', 'reorder', 'restock', 'out',
   'medical', 'medicine', 'medicines', 'medication', 'medications', 'meds', 'drug', 'drugs',
-  'feed', 'feeds', 'fodder', 'input', 'inputs', 'supplies', 'supply', 'equipment', 'machinery',
+  'feed', 'feeds', 'fodder', 'fodders', 'input', 'inputs', 'supplies', 'supply',
+  'equipment', 'equipments', 'machinery', 'machine', 'machines', 'tool', 'tools',
+  'device', 'devices', 'asset', 'assets', 'implement', 'implements',
+  'farm', 'farms', 'own', 'owned', 'got', 'use', 'using', 'used', 'here', 'list', 'show',
   'category', 'categories', 'breakdown', 'long', 'will', 'last', 'days', 'usage',
   'today', 'todays', 'yesterday', 'yesterdays', 'tomorrow', 'week', 'weeks', 'weekly',
   'month', 'months', 'monthly', 'year', 'years', 'yearly', 'quarter', 'past', 'next',
@@ -731,6 +736,26 @@ function findMatchingStockItems(query: string, allItems: UnifiedStockItem[]): Un
     }
   }
 
+  return scored.sort((a, b) => b.score - a.score).map(s => s.item);
+}
+
+function findMatchingMachinery(query: string, machinery: MachineryRecord[]): MachineryRecord[] {
+  const terms = extractSearchTerms(stripDateExpressions(query)).filter(
+    t => !['operational', 'working', 'broken', 'faulty', 'maintenance', 'repair', 'repairs', 'service', 'servicing', 'decommissioned', 'need', 'needs', 'needing', 'due'].includes(t)
+  );
+  if (terms.length === 0 || machinery.length === 0) return [];
+
+  const scored: Array<{ item: MachineryRecord; score: number }> = [];
+  for (const item of machinery) {
+    const combined = [item.name, item.category, item.model_or_serial, item.storage_location, item.assigned_to]
+      .filter(Boolean)
+      .join(' ');
+    const matched = terms.filter(t => fuzzyTokenMatchesText(t, combined));
+    if (matched.length === terms.length || (terms.length >= 2 && matched.length >= Math.ceil(terms.length * 0.7))) {
+      const nameHits = matched.filter(t => fuzzyTokenMatchesText(t, item.name)).length;
+      scored.push({ item, score: matched.length * 10 + nameHits * 5 });
+    }
+  }
   return scored.sort((a, b) => b.score - a.score).map(s => s.item);
 }
 
@@ -1066,6 +1091,12 @@ function buildAnimalSelfSearch(
         inWindow(v.date, win)
     )
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const flushingEntries = (data.doeFlushingRecords || [])
+    .filter(f => matchesAnimalOrId(f.doe_tag) && inWindow(f.start_date, win))
+    .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
+  const conditioningEntries = (data.buckConditioningRecords || [])
+    .filter(c => matchesAnimalOrId(c.buck_tag) && inWindow(c.start_date, win))
+    .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
 
   const totalMilk = milkEntries.reduce((s, m) => s + (Number(m.total_liters) || 0), 0);
   const recentMilkAvg = milkEntries.length > 0 ? totalMilk / milkEntries.length : undefined;
@@ -1172,6 +1203,24 @@ function buildAnimalSelfSearch(
       goatTag: cleanTag,
       route: { tab: 'tasks' as AppView },
     })),
+    ...flushingEntries.map(f => ({
+      id: `fl-${f.id}`,
+      primary: `Doe Flushing: ${f.feeding_program || 'Program'}`,
+      secondary: `Body condition: ${f.body_condition} • ${f.start_date} to ${f.end_date}`,
+      date: f.start_date,
+      status: f.status,
+      goatTag: cleanTag,
+      route: { tab: 'breeding_estimator' as AppView },
+    })),
+    ...conditioningEntries.map(c => ({
+      id: `bc-${c.id}`,
+      primary: `Buck Conditioning: ${c.breeding_readiness}`,
+      secondary: `Body: ${c.body_condition} • Health: ${c.health_status} • ${c.start_date} to ${c.end_date}`,
+      date: c.start_date,
+      status: c.breeding_readiness,
+      goatTag: cleanTag,
+      route: { tab: 'breeding_estimator' as AppView },
+    })),
   ].sort((a, b) => {
     const da = !a.date || a.date === 'Unknown' ? '' : a.date;
     const db = !b.date || b.date === 'Unknown' ? '' : b.date;
@@ -1194,7 +1243,9 @@ function buildAnimalSelfSearch(
     quarantineEntries.length +
     saleEntries.length +
     mortEntries.length +
-    taskEntries.length;
+    taskEntries.length +
+    flushingEntries.length +
+    conditioningEntries.length;
 
   const categoryBreakdown: string[] = [];
   if (breedingInfo.totalKidsCount > 0) {
@@ -1736,7 +1787,7 @@ export function runFarmAdvisorQuestion(
   // Queries like "todays report sales" or "dead animals report today" fall through to their specific module with `win` applied.
   // =========================================================================
   const hasSpecificDomainCue =
-    /\b(sale|sales|sold|revenue|buyer|expense|expenses|cost|costs|spend|spent|expenditure|profit|cash\s*flow|net\s+income|mortality|mortalities|dead|death|deaths|deceased|died|milk|yield|milking|liter|litre|quarantine|quarantined|isolat|vaccin|immuniz|health|sick|ill|treatment|clinical|disease|breeding|kidding|pregnant|mating|task|tasks|chore|overdue|stock|inventory|feed|fodder|medication|medicine|equipment|machinery|supplier|staff\s+report|vet\s+report|daily\s+reports?|submitted\s+reports?|unacknowledged|awaiting\s+review|activity\s+logs?)\b/.test(
+    /\b(sale|sales|sold|revenue|buyer|buyers|expense|expenses|cost|costs|spend|spent|expenditure|profit|cash\s*flow|net\s+income|mortality|mortalities|dead|death|deaths|deceased|died|milk|yield|milking|liter|litre|quarantine|quarantined|isolat|vaccin|immuniz|health|sick|ill|treatment|clinical|disease|breeding|kidding|pregnant|mating|flushing|conditioning|task|tasks|chore|chores|overdue|stock|stocks|inventory|feed|feeds|fodder|fodders|medication|medications|medicine|medicines|fertilizer|fertilizers|seeds?|pesticide|herbicide|equipment|equipments|machinery|machines?|tools?|devices?|assets?|implements?|vehicles?|tractors?|pumps?|generators?|scales?|supplier|suppliers|vendor|vendors|deliveries|delivery|invoices?|staff\s+report|vet\s+report|daily\s+reports?|submitted\s+reports?|unacknowledged|awaiting\s+review|activity\s+logs?)\b/.test(
       qLower
     );
   const asksPeriodReport =
@@ -1762,7 +1813,7 @@ export function runFarmAdvisorQuestion(
   if (
     !mentionedAnimal &&
     !mentionedWorker &&
-    /\b(farm\s+insights?|show\s+insights?|open\s+insights?|7[\s-]?day\s+plan|seven[\s-]?day\s+plan|record\s+gaps?|reorder\s+list|milk\s+drops?|recurring\s+illness)\b/.test(
+    /\b(farm\s+insights?|show\s+insights?|open\s+insights?|7[\s-]?day\s+plan|seven[\s-]?day\s+plan|record\s+gaps?|reorder\s+list|milk\s+drops?)\b/.test(
       qLower
     )
   ) {
@@ -1774,7 +1825,7 @@ export function runFarmAdvisorQuestion(
     } else if (/\b(reorder\s+list)\b/.test(qLower)) {
       targetTab = 'stock';
       label = 'Stock & Reorder';
-    } else if (/\b(recurring\s+illness|milk\s+drops?)\b/.test(qLower)) {
+    } else if (/\b(milk\s+drops?)\b/.test(qLower)) {
       targetTab = 'herd';
       label = 'Herd, Health & Kids';
     } else if (/\b(record\s+gaps?)\b/.test(qLower)) {
@@ -2909,7 +2960,8 @@ export function runFarmAdvisorQuestion(
   if (
     (/\b(upcoming\s+kid|kidding|due\s+doe|expected\s+birth|pregnant|pregnancy|breeding|breedings|mating|matings|gestat|deliver|offspring|sire)\b/.test(qLower) ||
       (Boolean(mentionedAnimal) && /\b(kids?|offspring|mated|mate|dam|sire)\b/.test(qLower))) &&
-    !(/\bmilk\b/.test(qLower))
+    !(/\bmilk\b/.test(qLower)) &&
+    !(/\b(flushing|conditioning|breeding\s+readiness|bucks?\s+ready\s+for\s+(?:mating|breeding)|ready\s+bucks?|conditioned\s+bucks?)\b/.test(qLower))
   ) {
     const horizon = win.isFuture && win.end ? Math.max(1, diffDays(win.end, todayStr)) : 14;
     const isUpcomingIntent = /\b(upcoming|due|expected|next|soon|prep|overdue)\b/.test(qLower) || qLower === 'kidding' || qLower === 'upcoming kidding';
@@ -3216,8 +3268,12 @@ export function runFarmAdvisorQuestion(
 
   // =========================================================================
   // 2. MILK PRODUCTION (totals, averages, by goat, specific goat)
+  // Guarded against equipment queries like "milking machine" or "milking equipment"
   // =========================================================================
-  if (/\b(milk|yield|liter|litre|dairy|milking)\b/.test(qLower)) {
+  if (
+    /\b(milk|yield|liter|liters|litre|litres|dairy|milking)\b/.test(qLower) &&
+    !/\b(machines?|machinery|equipment|equipments|tools?|repair|repairs|maintenance|broken|decommissioned)\b/.test(qLower)
+  ) {
     let entries = data.milk.filter(m => inWindow(m.date, win));
     const filters: string[] = [];
     if (mentionedAnimal) {
@@ -3526,8 +3582,16 @@ export function runFarmAdvisorQuestion(
       return false;
     };
 
+    const activityMatchesCandidateTopic = (cand: string): boolean => {
+      const cLow = cand.trim().toLowerCase();
+      if (!cLow || cLow.length < 3) return false;
+      return data.activities.some(a =>
+        `${a.action || ''} ${a.details || ''} ${a.category || ''}`.toLowerCase().includes(cLow)
+      );
+    };
+
     // Guard: user explicitly asked for a person who doesn't exist on Daily Tasks
-    if (unmatchedPersonName) {
+    if (unmatchedPersonName && !(isActivityLogsOnlyIntent && activityMatchesCandidateTopic(unmatchedPersonName))) {
       return {
         query,
         headline: `No Staff or Vet member named "${unmatchedPersonName}" on Daily Tasks`,
@@ -3628,6 +3692,35 @@ export function runFarmAdvisorQuestion(
           actList = actList.filter(a => (a.category || '').toLowerCase() === catLabel.toLowerCase());
           filters.push(`Category = ${catLabel}`);
           break;
+        }
+      }
+
+      // Optional keyword filter for topic-specific activity log queries (e.g., "activity logs for Rhodes Grass")
+      const actTopicStopWords = new Set([
+        'activity', 'activities', 'log', 'logs', 'audit', 'history', 'trail', 'event', 'events',
+        'show', 'list', 'get', 'find', 'search', 'all', 'the', 'for', 'about', 'of', 'on', 'in',
+        'from', 'by', 'with', 'to', 'me', 'my', 'our', 'farm', 'today', 'yesterday', 'week', 'month',
+        'year', 'recent', 'latest', 'staff', 'vet', 'vets', 'team', 'owner', 'owners', 'admin', 'admins',
+        'what', 'did', 'done', 'has', 'have', 'was', 'were', 'happened', 'recorded', 'logged',
+      ]);
+      const actTopicTerms = stripDateExpressions(qLower)
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .split(/\s+/)
+        .filter(tok => tok.length >= 3 && !actTopicStopWords.has(tok))
+        .filter(tok => !resolvedPerson || !resolvedPerson.displayName.toLowerCase().includes(tok));
+      if (actTopicTerms.length > 0 && !catMatches.some(([re]) => re.test(qLower) && actTopicTerms.length === 1)) {
+        const keywordFilteredActs = actList.filter(a => {
+          const hay = `${a.action || ''} ${a.details || ''} ${a.category || ''} ${a.user_name || ''}`.toLowerCase();
+          return actTopicTerms.every(t => hay.includes(t)) || actTopicTerms.some(t => hay.includes(t));
+        });
+        if (keywordFilteredActs.length > 0) {
+          // Prefer records matching ALL topic terms when available
+          const allMatch = keywordFilteredActs.filter(a => {
+            const hay = `${a.action || ''} ${a.details || ''} ${a.category || ''} ${a.user_name || ''}`.toLowerCase();
+            return actTopicTerms.every(t => hay.includes(t));
+          });
+          actList = allMatch.length > 0 ? allMatch : keywordFilteredActs;
+          filters.push(`Keyword = "${actTopicTerms.join(' ')}"`);
         }
       }
 
@@ -4293,6 +4386,42 @@ export function runFarmAdvisorQuestion(
         t => normalizeTag(t.goat_id || t.tag) === mentionedAnimal.tag || (t.title || '').toUpperCase().includes(mentionedAnimal.tag)
       );
       filters.push(`Animal = ${mentionedAnimal.tag}`);
+    }
+
+    // Optional topic keyword filter for specific task queries (e.g. "repair tasks", "machine task", "deworming tasks")
+    const taskTopicStopWords = new Set([
+      'task', 'tasks', 'todo', 'todos', 'chore', 'chores', 'job', 'jobs', 'work', 'assignment', 'assignments',
+      'daily', 'shift', 'shifts', 'board', 'checklist', 'schedule', 'scheduled', 'upcoming', 'future',
+      'open', 'pending', 'incomplete', 'remaining', 'overdue', 'missed', 'late', 'uncompleted',
+      'completed', 'done', 'finished', 'closed', 'all', 'any', 'the', 'for', 'of', 'on', 'in', 'by', 'to', 'at', 'with',
+      'show', 'list', 'get', 'find', 'check', 'view', 'give', 'tell', 'what', 'which', 'are', 'is', 'was', 'were',
+      'who', 'has', 'have', 'my', 'our', 'me', 'us', 'farm', 'today', 'tomorrow', 'yesterday', 'week', 'month', 'year',
+      'staff', 'vet', 'vets', 'veterinarian', 'team', 'worker', 'workers', 'employee', 'employees', 'member', 'members',
+      'high', 'urgent', 'priority', 'normal', 'low', 'status', 'report', 'reports', 'about', 'related',
+    ]);
+    const taskTopicTerms = stripDateExpressions(qLower)
+      .replace(/[^a-z0-9\s-]/g, ' ')
+      .split(/\s+/)
+      .filter(tok => tok.length >= 3 && !taskTopicStopWords.has(tok))
+      .filter(tok => !resolvedPerson || !resolvedPerson.displayName.toLowerCase().includes(tok))
+      .filter(tok => !mentionedAnimal || !mentionedAnimal.tag.toLowerCase().includes(tok));
+
+    if (taskTopicTerms.length > 0) {
+      const exactAllMatches = list.filter(t => {
+        const hay = `${t.title || ''} ${t.description || ''} ${t.category || ''} ${t.goat_id || ''} ${t.tag || ''} ${t.assigned_to_name || ''}`.toLowerCase();
+        return taskTopicTerms.every(term => hay.includes(term));
+      });
+      const anyMatches =
+        exactAllMatches.length > 0
+          ? exactAllMatches
+          : list.filter(t => {
+              const hay = `${t.title || ''} ${t.description || ''} ${t.category || ''} ${t.goat_id || ''} ${t.tag || ''} ${t.assigned_to_name || ''}`.toLowerCase();
+              return taskTopicTerms.some(term => hay.includes(term));
+            });
+      if (anyMatches.length > 0) {
+        list = anyMatches;
+        filters.push(`Keyword = "${taskTopicTerms.join(' ')}"`);
+      }
     }
 
     list.sort((a, b) => (a.due_date || todayStr).localeCompare(b.due_date || todayStr));
@@ -5066,20 +5195,24 @@ export function runFarmAdvisorQuestion(
 
   // =========================================================================
   // 6. INVENTORY / STOCK (plurals, medical stock, feeds, fodder, inputs, fuzzy item lookup)
+  // Guarded against machinery/equipment queries (e.g. "feed mixer machine", "water pump")
   // =========================================================================
-
-  const asksMedicalCategory = /\b(medication|medications|medicine|medicines|meds|drug|drugs|pharmacy|antibiotic|antibiotics|dewormer|dewormers|vet\s+stocks?)\b/.test(qLower) ||
+  const hasExplicitEquipmentCue = /\b(equipment|equipments|machinery|machines?|tools?|implements?|devices?|appliances?|vehicles?|tractors?|pumps?|generators?|chaff\s+cutters?|weighing\s+scales?|scales?|sprayers?|decommissioned|maintenance|repair|repairs|broken|faulty|servicing)\b/.test(
+    qLower
+  );
+  const asksMedicalCategory = /\b(medication|medications|medicine|medicines|meds|drug|drugs|pharmacy|antibiotic|antibiotics|dewormer|dewormers|acaricide|acaricides|drench|vet\s+stocks?)\b/.test(qLower) ||
     (/\bmedical\b/.test(qLower) && /\b(stocks?|inventory|inventories|supply|supplies|remain|remains|remaining|left|available|level|levels|reorder|restock|empty|low|on\s+hand|how\s+much|how\s+many)\b/.test(qLower));
-  const asksFodderCategory = /\b(fodder|hay|silage|napier|lucerne|forage)\b/.test(qLower);
-  const asksFeedCategory = /\b(feed|feeds|concentrate|pellets|supplement|supplements|mineral|minerals)\b/.test(qLower);
-  const asksInputCategory = /\b(farm\s+inputs?|inputs?|supplies)\b/.test(qLower);
+  const asksFodderCategory = /\b(fodder|fodders|hay|hays|silage|silages|napier|lucerne|rhodes|forage|pasture)\b/.test(qLower);
+  const asksFeedCategory = /\b(feed|feeds|concentrate|concentrates|pellets|supplement|supplements|mineral|minerals|salt|salts|lick|licks|molasses|bran|dairy\s+meal)\b/.test(qLower);
+  const asksInputCategory = /\b(farm\s+inputs?|inputs?|supplies|fertilizer|fertilizers|seeds?|pesticide|pesticides|herbicide|herbicides|soil\s+conditioner|planting\s+supplies)\b/.test(qLower);
   const hasStockIntent =
-    /\b(stocks?|inventory|inventories|reorder|restock|low\s+stock|out\s+of\s+stock|empty\s+stock|on\s+hand|remain|remains|remaining)\b/.test(qLower) ||
-    asksMedicalCategory ||
-    asksFodderCategory ||
-    asksFeedCategory ||
-    asksInputCategory ||
-    specificStockMatches.length > 0;
+    !hasExplicitEquipmentCue &&
+    (/\b(stocks?|inventory|inventories|reorder|restock|low\s+stock|out\s+of\s+stock|empty\s+stock|on\s+hand|remain|remains|remaining)\b/.test(qLower) ||
+      asksMedicalCategory ||
+      asksFodderCategory ||
+      asksFeedCategory ||
+      asksInputCategory ||
+      specificStockMatches.length > 0);
 
   if (hasStockIntent) {
     let list = allStockItems;
@@ -5304,9 +5437,9 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 7. VACCINATIONS / QUARANTINE / MORTALITY / CLINICAL STATUSES / CULLED / EQUIPMENT / SUPPLIERS / NURSERY
+  // 7. VACCINATIONS / QUARANTINE / MORTALITY / CLINICAL STATUSES / CULLED / EQUIPMENT / SUPPLIERS / FLUSHING / CONDITIONING / NURSERY
   // =========================================================================
-  if (/\b(vaccin|immuniz|booster)\b/.test(qLower)) {
+  if (/\b(vaccin\w*|immuniz\w*|boosters?)\b/.test(qLower)) {
     const list = data.vaccinationEvents.filter(v => inWindow(v.date, win));
     const pendingVacc = list.filter(v => v.status !== 'Completed');
     const overdueVacc = pendingVacc.filter(v => v.date < todayStr);
@@ -5759,6 +5892,239 @@ export function runFarmAdvisorQuestion(
     };
   }
 
+  // 7d-0. REGULAR / RECURRING / CHRONIC ILLNESS ANIMALS
+  // ("animals with regular illness", "recurring illness", "frequently sick goats", "chronic illness", "animals that get sick often")
+  const asksRecurringOrRegularIllness =
+    /\b(regular(?:ly)?\s+(?:illness|illnesses|sickness|sick|ill|health\s+issues?|diseases?|infections?|treatments?)|recurring\s+(?:illness|illnesses|sickness|sick|ill|health\s+issues?|diseases?|cases?|infections?)|chronic(?:ally)?\s+(?:illness|illnesses|sickness|sick|ill|cases?|health|animals?|goats?)|frequent(?:ly)?\s+(?:ill|sick|illness|illnesses|sickness|treated|treatments?)|repeat(?:ed|edly)?\s+(?:ill|sick|illness|illnesses|sickness|cases?|treatments?)|often\s+(?:ill|sick)|always\s+(?:ill|sick)|keeps?\s+getting\s+sick|get(?:s|ting)?\s+sick\s+(?:often|frequently|regularly|repeatedly)|most\s+(?:sick|ill|treated)\s+(?:animals?|goats?)|(?:sick|ill)\s+(?:often|frequently|regularly|repeatedly))\b/.test(
+      qLower
+    );
+
+  if (asksRecurringOrRegularIllness) {
+    const soldOrDeadIds = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
+    const includeExited = /\b(including\s+dead|include\s+dead|with\s+dead|all\s+history|even\s+dead)\b/.test(qLower);
+    const routineCheckupTypes = new Set(['routine', 'vaccination', 'deworming', 'pregnancy check']);
+    const goatByTag = new Map<string, GoatRecord>();
+    data.goats.forEach(g => {
+      const t = normalizeTag(g.tag_number);
+      if (t) goatByTag.set(t, g);
+    });
+
+    const getHDate = (h: HealthRecord): string => (h.checkup_date || h.date || todayStr).slice(0, 10);
+    const filters: string[] = ['Illness Pattern = Regular / Recurring (2+ episodes or 3+ treatments)'];
+    if (win.hasExplicitRange) filters.push(`Period = ${win.label}`);
+    if (breedFilter.labels.length > 0) filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+
+    const nonRoutineByGoat = new Map<string, HealthRecord[]>();
+    data.health.forEach(h => {
+      const hDate = getHDate(h);
+      if (!inWindow(hDate, win)) return;
+      const tag = normalizeTag(h.goat_id);
+      if (!tag) return;
+      if (mentionedAnimal && tag !== mentionedAnimal.tag) return;
+
+      const typeLower = (h.checkup_type || h.type || '').toLowerCase();
+      const condLower = (h.condition || h.diagnosis || '').toLowerCase();
+      const statusLower = (h.status || '').toLowerCase();
+      const isRoutineHealthy =
+        routineCheckupTypes.has(typeLower) &&
+        (statusLower === 'healthy' || !statusLower) &&
+        !condLower.includes('sick') &&
+        !condLower.includes('fever') &&
+        !condLower.includes('diarr') &&
+        !condLower.includes('mastitis') &&
+        !condLower.includes('infection') &&
+        !condLower.includes('pneumonia') &&
+        !condLower.includes('bloat') &&
+        !condLower.includes('foot rot') &&
+        !condLower.includes('pink eye') &&
+        !condLower.includes('respiratory');
+      if (isRoutineHealthy) return;
+      if (condLower.includes('successful kidding')) return;
+
+      const matchedGoat = goatByTag.get(tag);
+      if (breedFilter.labels.length > 0 && !matchesBreedFilters(matchedGoat?.breed, breedFilter)) return;
+      if (!includeExited && !mentionedAnimal) {
+        if (matchedGoat && (isGoatStatusExited(matchedGoat.status, matchedGoat.death_date) || isIdentifierSoldOrDead(tag, soldOrDeadIds))) {
+          return;
+        }
+        if (!matchedGoat && isIdentifierSoldOrDead(tag, soldOrDeadIds)) return;
+      }
+
+      const arr = nonRoutineByGoat.get(tag) || [];
+      arr.push(h);
+      nonRoutineByGoat.set(tag, arr);
+    });
+
+    type RecurringAnimalRow = {
+      tag: string;
+      name?: string;
+      breed?: string;
+      gender?: string;
+      currentStatus: string;
+      episodeCount: number;
+      entryCount: number;
+      conditions: string[];
+      firstDate: string;
+      latestDate: string;
+      latestTreatment?: string;
+      isPersistentSingleEpisode: boolean;
+    };
+
+    const recurringList: RecurringAnimalRow[] = [];
+    nonRoutineByGoat.forEach((entries, tag) => {
+      const sorted = [...entries].sort((a, b) => getHDate(a).localeCompare(getHDate(b)));
+      const episodes: HealthRecord[][] = [];
+      for (const entry of sorted) {
+        const eDate = getHDate(entry);
+        const eCond = (entry.condition || entry.diagnosis || '').trim().toLowerCase();
+        const lastEp = episodes[episodes.length - 1];
+        if (!lastEp) {
+          episodes.push([entry]);
+        } else {
+          const prev = lastEp[lastEp.length - 1];
+          const prevDate = getHDate(prev);
+          const prevCond = (prev.condition || prev.diagnosis || '').trim().toLowerCase();
+          const gap = Math.abs(diffDays(eDate, prevDate));
+          const sameCond =
+            eCond &&
+            prevCond &&
+            (eCond === prevCond || eCond.includes(prevCond) || prevCond.includes(eCond));
+          if (gap <= 14 && (sameCond || !eCond || !prevCond)) {
+            lastEp.push(entry);
+          } else {
+            episodes.push([entry]);
+          }
+        }
+      }
+
+      const isRecurring = episodes.length >= 2;
+      const isPersistentChronic = episodes.length === 1 && sorted.length >= 3;
+      if (isRecurring || isPersistentChronic) {
+        const g = goatByTag.get(tag);
+        const conds = Array.from(
+          new Set(sorted.map(e => (e.condition || e.diagnosis || 'Illness').trim()).filter(Boolean))
+        );
+        const latest = sorted[sorted.length - 1];
+        recurringList.push({
+          tag,
+          name: g?.name,
+          breed: g?.breed,
+          gender: g?.gender,
+          currentStatus: g?.status || latest?.status || 'Active',
+          episodeCount: episodes.length,
+          entryCount: sorted.length,
+          conditions: conds,
+          firstDate: getHDate(sorted[0]),
+          latestDate: getHDate(latest),
+          latestTreatment: latest?.treatment,
+          isPersistentSingleEpisode: !isRecurring && isPersistentChronic,
+        });
+      }
+    });
+
+    recurringList.sort(
+      (a, b) =>
+        b.episodeCount - a.episodeCount ||
+        b.entryCount - a.entryCount ||
+        b.latestDate.localeCompare(a.latestDate)
+    );
+
+    const totalEpisodes = recurringList.reduce((s, r) => s + r.episodeCount, 0);
+    const topAnimal = recurringList[0];
+    const condFreq = new Map<string, number>();
+    recurringList.forEach(r =>
+      r.conditions.forEach(c => condFreq.set(c, (condFreq.get(c) || 0) + 1))
+    );
+    const topConditions = Array.from(condFreq.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+
+    return {
+      query,
+      headline: mentionedAnimal
+        ? recurringList.length > 0
+          ? `${mentionedAnimal.tag} has regular / recurring illness (${recurringList[0].episodeCount} episodes)`
+          : `${mentionedAnimal.tag} does not show recurring illness`
+        : `${pluralize(recurringList.length, 'living animal')} with regular / recurring illness`,
+      summary:
+        recurringList.length === 0
+          ? `No living animals have 2+ distinct illness episodes or 3+ repeat treatments${win.hasExplicitRange ? ` in ${win.label}` : ''}.`
+          : `${pluralize(recurringList.length, 'animal')} across ${pluralize(totalEpisodes, 'illness episode')} • Highest: ${topAnimal.tag} (${topAnimal.episodeCount} episodes, ${topAnimal.entryCount} records).`,
+      conversationalText:
+        recurringList.length === 0
+          ? mentionedAnimal
+            ? `${mentionedAnimal.tag} has no pattern of regular or recurring illness on record${win.hasExplicitRange ? ` for ${win.label}` : ''}.`
+            : `Good news — no living animals currently show regular or recurring illness (2+ separate illness episodes or 3+ repeat treatments)${win.hasExplicitRange ? ` during ${win.label}` : ''}.`
+          : mentionedAnimal
+          ? `${mentionedAnimal.tag} has recurring illness history: ${pluralize(topAnimal.episodeCount, 'distinct illness episode')} (${topAnimal.entryCount} treatment records) covering ${topAnimal.conditions.slice(0, 3).join(', ')} between ${topAnimal.firstDate} and ${topAnimal.latestDate}.`
+          : `I found ${pluralize(recurringList.length, 'living animal')} with regular or recurring illness${win.hasExplicitRange ? ` (${win.label})` : ''}: ${recurringList
+              .slice(0, 5)
+              .map(r => `${r.tag} (${r.episodeCount} ep / ${r.entryCount} logs)`)
+              .join(', ')}${recurringList.length > 5 ? ` and ${recurringList.length - 5} more` : ''}.${topConditions.length > 0 ? ` Most frequent conditions: ${topConditions.map(([c, n]) => `${c} (${n})`).join(', ')}.` : ''}`,
+      briefing:
+        recurringList.length === 0
+          ? [`Routine vaccinations, deworming, and healthy checkups are excluded so only real clinical illness episodes are counted.`]
+          : [
+              `Identified ${pluralize(recurringList.length, 'living animal')} with repeat clinical illness (routine healthy checkups, vaccinations, and exited animals excluded).`,
+              ...recurringList.slice(0, 6).map(
+                r =>
+                  `${r.tag}${r.name ? ` (${r.name})` : ''}: ${pluralize(r.episodeCount, 'episode')} (${r.entryCount} treatments) — ${r.conditions.slice(0, 3).join(', ')} • Latest ${r.latestDate} (${r.currentStatus}).`
+              ),
+            ],
+      recommendation:
+        recurringList.length > 0
+          ? `Schedule a Vet review for ${recurringList.slice(0, 4).map(r => r.tag).join(', ')} to check underlying parasites, nutrition, pen hygiene, or chronic carrier status — and evaluate severe repeat cases for culling.`
+          : `No chronic or recurring illness clusters right now — continue preventive deworming, vaccinations, and clean housing.`,
+      appliedFilters: {
+        domain: 'Health & Vet',
+        dateRangeLabel: win.label,
+        startDate: win.start,
+        endDate: win.end,
+        filters,
+        matchedCount: recurringList.length,
+      },
+      metrics: [
+        { label: 'Recurring Animals', value: String(recurringList.length) },
+        { label: 'Illness Episodes', value: String(totalEpisodes) },
+        {
+          label: 'Highest Frequency',
+          value: topAnimal ? `${topAnimal.tag} (${topAnimal.episodeCount} ep)` : 'None',
+        },
+      ],
+      records: recurringList.map(r => ({
+        id: `rec-ill-${r.tag}`,
+        primary: `${r.tag}${r.name ? ` (${r.name})` : ''} — ${
+          r.isPersistentSingleEpisode
+            ? `Chronic (${r.entryCount} treatments)`
+            : `${pluralize(r.episodeCount, 'illness episode')} (${r.entryCount} records)`
+        }`,
+        secondary: `${r.breed ? `${r.breed} • ` : ''}${r.gender ? `${r.gender} • ` : ''}Conditions: ${r.conditions.slice(0, 3).join(', ')} • ${r.firstDate} to ${r.latestDate}`,
+        date: r.latestDate,
+        status: r.currentStatus,
+        goatTag: r.tag,
+        route: { tab: 'health_vet', subTab: 'health_records' },
+      })),
+      route: { tab: 'health_vet', subTab: 'health_records' },
+      draftTask:
+        recurringList.length > 0
+          ? {
+              findingKey: `recurring-illness-review-${todayStr}`,
+              title: `Vet clinical review for ${pluralize(recurringList.length, 'recurring illness animal')}`,
+              description: `Investigate repeat illness causes for: ${recurringList
+                .slice(0, 6)
+                .map(r => `${r.tag} (${r.episodeCount} ep: ${r.conditions.slice(0, 2).join('/')})`)
+                .join(', ')}.`,
+              category: 'medical',
+              due_date: todayStr,
+              assigned_to_role: 'Vet',
+              goat_id: topAnimal?.tag,
+              tag: topAnimal?.tag,
+              urgency: 'high',
+            }
+          : undefined,
+    };
+  }
+
   // 7d. CLINICAL STATUS ANIMALS ("under treatment", "critical", "observation", "awaiting vet", "sick animals")
   const asksUnderTreatment = /\bunder\s+treatment\b/.test(qLower);
   const asksCriticalStatus = /\bcritical\b/.test(qLower) && /\b(animal|animals|goat|goats|status|how\s+many|number|list|show|who)\b/.test(qLower);
@@ -5957,36 +6323,138 @@ export function runFarmAdvisorQuestion(
     };
   }
 
-  if (/\b(equipment|machinery|machine|tool|maintenance|repair)\b/.test(qLower)) {
-    const needsOnly = /\b(maintenance|repair|broken|issue|fault)\b/.test(qLower);
-    const list = data.machinery.filter(m => !needsOnly || m.status === 'Needs Maintenance' || m.status === 'In Repair');
+  const matchedMachineryByName = !mentionedAnimal && !mentionedWorker ? findMatchingMachinery(query, data.machinery) : [];
+  const isMachineryQuery =
+    /\b(equipment|equipments|machinery|machines?|tools?|implements?|devices?|appliances?|assets?|vehicles?|tractors?|pumps?|generators?|chaff\s+cutters?|weighing\s+scales?|scales?|sprayers?|maintenance|repair|repairs|broken|faulty|servicing|service\s+due|decommissioned|operational)\b/.test(
+      qLower
+    ) || matchedMachineryByName.length > 0;
+
+  if (isMachineryQuery) {
+    let list = [...data.machinery];
+    const filters: string[] = [];
+
+    const wantsMaintenanceOrRepair = /\b(maintenance|repair|repairs|broken|faulty|issue|issues|servicing|service\s+due)\b/.test(qLower);
+    const wantsOperationalOnly = /\b(operational|working|functional|good\s+condition)\b/.test(qLower) && !wantsMaintenanceOrRepair;
+    const wantsDecommissionedOnly = /\b(decommissioned|retired|disposed|scrapped)\b/.test(qLower);
+
+    // Category filters matching MachineryCategory values
+    const machineryCategoryMatch: { label: string; test: RegExp } | undefined = [
+      { label: 'Farm Machinery & Vehicles', test: /\b(vehicles?|tractors?|trailers?|farm\s+machinery)\b/ },
+      { label: 'Livestock Equipment', test: /\b(livestock\s+equipment|milking\s+machines?|weighing\s+scales?|scales?|chaff\s+cutters?|feeders?|troughs?|sprayers?|drench)\b/ },
+      { label: 'Tools & Spare Parts', test: /\b(tools?|spare\s+parts?|spares?|wrenches?|hammers?|spades?)\b/ },
+      { label: 'Irrigation, Water & Power', test: /\b(irrigation|water\s+pumps?|pumps?|generators?|solar|power|borehole|tanks?)\b/ },
+      { label: 'Cold Storage & Kitchen', test: /\b(cold\s+storage|freezer|fridge|cooler|chillers?|kitchen)\b/ },
+      { label: 'Security & Networking', test: /\b(security|cctv|cameras?|networking|router|wifi|fencing)\b/ },
+      { label: 'Computers & Electronics', test: /\b(computers?|laptops?|electronics?|printers?|tablets?)\b/ },
+    ].find(c => c.test.test(qLower));
+
+    if (matchedMachineryByName.length > 0 && !wantsMaintenanceOrRepair && !wantsOperationalOnly && !wantsDecommissionedOnly && !/\b(all|every|list|how\s+many|what\s+machines?|machines?\s+(?:i|we)\s+have)\b/.test(qLower)) {
+      list = matchedMachineryByName;
+      filters.push(`Matched = "${extractSearchTerms(stripDateExpressions(query)).join(' ')}"`);
+    } else if (machineryCategoryMatch && matchedMachineryByName.length > 0) {
+      // Prefer direct name matches if user asked for a specific machine like "weighing scale" or "chaff cutter"
+      list = matchedMachineryByName;
+      filters.push(`Matched = "${extractSearchTerms(stripDateExpressions(query)).join(' ')}"`);
+    } else if (machineryCategoryMatch) {
+      const byCat = list.filter(m => m.category === machineryCategoryMatch.label);
+      if (byCat.length > 0) {
+        list = byCat;
+        filters.push(`Category = ${machineryCategoryMatch.label}`);
+      }
+    }
+
+    if (wantsMaintenanceOrRepair) {
+      list = list.filter(
+        m =>
+          m.status === 'Needs Maintenance' ||
+          m.status === 'In Repair' ||
+          (m.next_service_due && m.next_service_due <= todayStr)
+      );
+      filters.push('Status = Needs Maintenance / In Repair / Service Due');
+    } else if (wantsOperationalOnly) {
+      list = list.filter(m => m.status === 'Operational');
+      filters.push('Status = Operational');
+    } else if (wantsDecommissionedOnly) {
+      list = list.filter(m => m.status === 'Decommissioned');
+      filters.push('Status = Decommissioned');
+    }
+
+    const totalUnits = list.reduce((sum, m) => sum + (Number(m.quantity) || 1), 0);
+    const operationalCount = list.filter(m => m.status === 'Operational').length;
     const flaggedEquip = list.filter(m => m.status === 'Needs Maintenance' || m.status === 'In Repair');
+    const totalAssetValue = list.reduce((sum, m) => sum + (Number(m.purchase_cost) || 0) * (Number(m.quantity) || 1), 0);
+
+    let groupedRows: QuestionGroupRow[] | undefined;
+    if (groupDim === 'category' || groupDim === 'status' || (!wantsMaintenanceOrRepair && list.length >= 4)) {
+      const grpMap = new Map<string, { count: number; units: number }>();
+      list.forEach(m => {
+        const key = groupDim === 'status' ? m.status : m.category || 'Other Equipment';
+        const cur = grpMap.get(key) || { count: 0, units: 0 };
+        cur.count += 1;
+        cur.units += Number(m.quantity) || 1;
+        grpMap.set(key, cur);
+      });
+      if (grpMap.size > 1 || groupDim !== null) {
+        groupedRows = Array.from(grpMap.entries())
+          .map(([grp, v]) => ({
+            group: grp,
+            count: v.count,
+            extra: `${pluralize(v.units, 'unit')}`,
+          }))
+          .sort((a, b) => b.count - a.count);
+      }
+    }
+
     return {
       query,
-      headline: `${pluralize(list.length, 'equipment item')}${needsOnly ? ' needing maintenance or repair' : ''}`,
-      summary: `${flaggedEquip.length} marked for maintenance or repair.`,
+      headline: `${pluralize(list.length, 'machine / equipment item')}${wantsMaintenanceOrRepair ? ' needing maintenance or repair' : ''}`,
+      summary: `${pluralize(totalUnits, 'total unit')} · ${operationalCount} operational · ${flaggedEquip.length} needing maintenance or repair${totalAssetValue > 0 ? ` · Value ${formatCurrency(totalAssetValue)}` : ''}.`,
+      conversationalText:
+        list.length === 0
+          ? data.machinery.length === 0
+            ? `You have 0 machines or equipment registered in the Equipment & Machinery inventory yet.`
+            : `No machines or equipment matched that filter (you have ${pluralize(data.machinery.length, 'equipment item')} registered on the farm).`
+          : `You have ${pluralize(list.length, 'machine / equipment item')} (${pluralize(totalUnits, 'unit')}) registered on the farm: ${operationalCount} operational${flaggedEquip.length > 0 ? `, ${flaggedEquip.length} needing maintenance or in repair` : ''}.`,
       briefing:
         list.length === 0
           ? ['No equipment or machinery items matched your query.']
           : [
-              `Tracked ${pluralize(list.length, 'equipment item')}; ${flaggedEquip.length} currently require maintenance or repair.`,
+              `Found ${pluralize(list.length, 'equipment item')} (${pluralize(totalUnits, 'unit')}): ${operationalCount} operational, ${flaggedEquip.length} requiring maintenance or repair.`,
               ...(flaggedEquip.length > 0
-                ? [`Needs service: ${flaggedEquip.slice(0, 5).map(m => `${m.name} (${m.status}${m.storage_location ? `, stored at ${m.storage_location}` : ''})`).join('; ')}.`]
-                : ['All equipment items are currently operational.']),
+                ? [`Needs service: ${flaggedEquip.slice(0, 5).map(m => `${m.name} (${m.status}${m.storage_location ? `, ${m.storage_location}` : ''})`).join('; ')}.`]
+                : ['All matched equipment items are currently operational.']),
             ],
       recommendation:
         flaggedEquip.length > 0
-          ? `Schedule repair for ${flaggedEquip.slice(0, 3).map(m => m.name).join(', ')} promptly to avoid feeding, chopping, or watering downtime.`
-          : `All tracked machinery is operational — keep preventive servicing dates logged to avoid unexpected breakdowns.`,
-      appliedFilters: { domain: 'Equipment & Machinery', dateRangeLabel: 'Current equipment status', filters: [needsOnly ? 'Status = Needs Maintenance / In Repair' : 'All equipment'], matchedCount: list.length },
+          ? `Schedule repair for ${flaggedEquip.slice(0, 3).map(m => m.name).join(', ')} promptly to avoid feeding, chopping, weighing, or watering downtime.`
+          : undefined,
+      appliedFilters: {
+        domain: 'Equipment & Machinery',
+        dateRangeLabel: 'Current equipment registry',
+        filters: filters.length ? filters : ['All registered machinery & equipment'],
+        matchedCount: list.length,
+      },
       metrics: [
-        { label: 'Matched Items', value: String(list.length) },
+        { label: 'Equipment Items', value: String(list.length) },
+        { label: 'Total Units', value: String(totalUnits) },
+        { label: 'Operational', value: String(operationalCount) },
         { label: 'Maintenance / Repair', value: String(flaggedEquip.length) },
       ],
+      groupedRows,
       records: list.map(m => ({
         id: m.id,
-        primary: m.name,
-        secondary: `${m.category}${m.storage_location ? ` • ${m.storage_location}` : ''}`,
+        primary: `${m.name}${Number(m.quantity) > 1 ? ` (×${m.quantity})` : ''}`,
+        secondary: [
+          m.category,
+          m.model_or_serial ? `Model/Serial: ${m.model_or_serial}` : '',
+          m.storage_location ? `Location: ${m.storage_location}` : '',
+          m.assigned_to ? `Assigned: ${m.assigned_to}` : '',
+          m.next_service_due ? `Next service: ${m.next_service_due}` : '',
+        ]
+          .filter(Boolean)
+          .join(' • '),
+        date: m.purchase_date || m.last_service_date,
+        value: m.purchase_cost ? formatCurrency(Number(m.purchase_cost) * (Number(m.quantity) || 1)) : `Qty ${Number(m.quantity) || 1}`,
         status: m.status,
         route: { tab: 'feed_supply', subTab: 'machinery' },
       })),
@@ -5994,24 +6462,526 @@ export function runFarmAdvisorQuestion(
     };
   }
 
-  if (/\b(supplier|suppliers|vendor)\b/.test(qLower)) {
+  // 7e-2. DOE FLUSHING & BUCK CONDITIONING (both Herd Eligibility AND Program Records)
+  if (/\b(flushing|doe\s+flushing|flushed|flushing\s+program|flushing\s+records?)\b/.test(qLower)) {
+    const allFlushing = data.doeFlushingRecords || [];
+    const soldOrDeadIds = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
+    const activeQuarantineTags = new Set(
+      getActiveQuarantineEntries(data.goats, data.quarantineRecords, data.sales, todayStr)
+        .map(q => normalizeTag(q.tag))
+        .filter(Boolean)
+    );
+    const matedOrPregnantDoeTags = new Set<string>();
+    data.breeding.forEach(b => {
+      const fTag = normalizeTag(b.female_id);
+      const st = (b.status || '').toLowerCase();
+      const cs = (b.conception_status || '').toLowerCase();
+      if (fTag && st !== 'delivered' && st !== 'failed' && st !== 'aborted' && cs !== 'failed') {
+        matedOrPregnantDoeTags.add(fTag);
+      }
+    });
+    data.goats.forEach(g => {
+      const t = normalizeTag(g.tag_number);
+      if (t && (g.status || '').toLowerCase() === 'pregnant') matedOrPregnantDoeTags.add(t);
+    });
+    const enrolledDoeTags = new Set(
+      allFlushing.map(f => normalizeTag(f.doe_tag)).filter(Boolean)
+    );
+
+    const eligibleDoes = data.goats.filter(g => {
+      const tag = normalizeTag(g.tag_number);
+      if (!tag) return false;
+      if (isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(tag, soldOrDeadIds)) return false;
+      if (activeQuarantineTags.has(tag)) return false;
+      if (matedOrPregnantDoeTags.has(tag)) return false;
+      if (enrolledDoeTags.has(tag)) return false;
+      if (!isBreedingEligible(g, 'Female')) return false;
+      if (breedFilter.labels.length > 0 && !matchesBreedFilters(g.breed, breedFilter)) return false;
+      return true;
+    });
+
+    const asksExplicitFlushingRecords =
+      /\b(ongoing|in\s+progress|complete|completed|finished|done|not\s+started|records?|history|logged|enrolled|currently\s+(?:in\s+)?flushing)\b/.test(
+        qLower
+      );
+    const asksReadyForFlushing =
+      !asksExplicitFlushingRecords &&
+      (/\b(ready|eligible|qualif\w*|available|can\s+be|needs?|needing|who\s+is|which\s+(?:animals?|goats?|does?)|animals?\s+(?:for|ready)|goats?\s+(?:for|ready)|does?\s+(?:for|ready)|to\s+enroll|enroll\w*|start\s+flushing|due\s+for)\b/.test(
+        qLower
+      ) ||
+        allFlushing.length === 0);
+
+    // Single-animal eligibility check (e.g., "is goat 77 ready for doe flushing?")
+    if (mentionedAnimal && asksReadyForFlushing) {
+      const g = mentionedAnimal.goat;
+      const tag = mentionedAnimal.tag;
+      let ready = false;
+      let reason = '';
+      if (!g) {
+        reason = `${tag} is in the Kids Nursery and has not graduated to the adult breeding herd yet (minimum age 12 months, 25 kg).`;
+      } else if (enrolledDoeTags.has(tag)) {
+        const rec = allFlushing.find(f => normalizeTag(f.doe_tag) === tag);
+        reason = `${tag} is already enrolled in Doe Flushing (${rec?.status || 'Ongoing'}${rec?.feeding_program ? `, ${rec.feeding_program}` : ''}).`;
+      } else if (matedOrPregnantDoeTags.has(tag)) {
+        reason = `${tag} is currently pregnant or awaiting ultrasound confirmation from an active mating.`;
+      } else if (activeQuarantineTags.has(tag)) {
+        reason = `${tag} is currently in Quarantine and must clear quarantine before flushing.`;
+      } else if (isBreedingEligible(g, 'Female')) {
+        ready = true;
+        const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+        reason = `${tag} meets all Doe Flushing criteria (Active Female${ageMo != null ? `, ${ageMo} months old` : ''}${g.weight_kg ? `, ${g.weight_kg} kg` : ''}, not pregnant or quarantined).`;
+      } else {
+        reason =
+          getBreedingIneligibilityMessage(g, 'Female') ||
+          `${tag} has status "${g.status}" and is not currently Active for doe flushing.`;
+      }
+
+      return {
+        query,
+        headline: ready ? `${tag} is ready for Doe Flushing` : `${tag} is not ready for Doe Flushing`,
+        summary: reason,
+        conversationalText: reason,
+        appliedFilters: {
+          domain: 'Breeding & Doe Flushing',
+          dateRangeLabel: 'Current herd',
+          filters: [`Doe = ${tag}`, 'Check = Flushing Eligibility'],
+          matchedCount: ready ? 1 : 0,
+        },
+        metrics: [
+          { label: 'Eligible', value: ready ? 'Yes' : 'No' },
+          { label: 'Min Age / Weight', value: '12 mo / 25 kg' },
+        ],
+        records: g
+          ? [
+              {
+                id: g.id,
+                primary: `Doe ${tag}${g.name ? ` (${g.name})` : ''} — ${g.breed}`,
+                secondary: `${g.gender} • Status: ${g.status}${g.weight_kg ? ` • ${g.weight_kg} kg` : ''}${g.group ? ` • Group ${g.group}` : ''}`,
+                status: ready ? 'Ready for Flushing' : g.status,
+                goatTag: tag,
+                route: { tab: 'breeding_estimator' },
+              },
+            ]
+          : [],
+        route: { tab: 'breeding_estimator' },
+      };
+    }
+
+    if (asksReadyForFlushing) {
+      const filters: string[] = ['Eligibility = Active Female · ≥12 months · ≥25 kg · Not Pregnant/Mated/Enrolled'];
+      if (breedFilter.labels.length > 0) filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+      const ongoingEnrolledCount = allFlushing.filter(f => f.status === 'Ongoing').length;
+      const sortedEligible = [...eligibleDoes].sort((a, b) =>
+        normalizeTag(a.tag_number).localeCompare(normalizeTag(b.tag_number), undefined, { numeric: true })
+      );
+
+      return {
+        query,
+        headline: `${pluralize(sortedEligible.length, 'doe')} ready for Doe Flushing`,
+        summary: `${sortedEligible.length} eligible active does ready to enroll • ${ongoingEnrolledCount} already in ongoing flushing.`,
+        conversationalText:
+          sortedEligible.length === 0
+            ? `There are currently 0 active does ready to enroll in Doe Flushing (criteria: Active female, 12+ months old, 25+ kg, not pregnant/mated, not quarantined, and not already enrolled).${ongoingEnrolledCount > 0 ? ` ${pluralize(ongoingEnrolledCount, 'doe')} already enrolled in ongoing flushing.` : ''}`
+            : `I found ${pluralize(sortedEligible.length, 'eligible doe')} ready for Doe Flushing (Active females, 12+ months, 25+ kg, open & not quarantined)${ongoingEnrolledCount > 0 ? `, plus ${ongoingEnrolledCount} already in ongoing flushing` : ''}.`,
+        briefing:
+          sortedEligible.length === 0
+            ? ['Criteria checked: Active Female, ≥ 12 months old, ≥ 25 kg, not pregnant/mated, not in quarantine, not already enrolled.']
+            : [
+                `${pluralize(sortedEligible.length, 'doe')} meet all pre-breeding flushing criteria and can be enrolled now.`,
+                ...sortedEligible.slice(0, 6).map(g => {
+                  const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+                  return `${normalizeTag(g.tag_number)}${g.name ? ` (${g.name})` : ''} — ${g.breed}${ageMo != null ? `, ${ageMo} mo` : ''}${g.weight_kg ? `, ${g.weight_kg} kg` : ''}${g.group ? `, Group ${g.group}` : ''}.`;
+                }),
+              ],
+        recommendation:
+          sortedEligible.length > 0
+            ? `Enroll these eligible does into a 14–21 day high-energy Doe Flushing program before mating to boost ovulation and twinning rates.`
+            : `Check young doelings approaching 12 months / 25 kg or does recovering from weaning for your next flushing batch.`,
+        appliedFilters: {
+          domain: 'Breeding & Doe Flushing',
+          dateRangeLabel: 'Current herd',
+          filters,
+          matchedCount: sortedEligible.length,
+        },
+        metrics: [
+          { label: 'Ready for Flushing', value: String(sortedEligible.length) },
+          { label: 'Ongoing Flushing', value: String(ongoingEnrolledCount) },
+          { label: 'Criteria', value: 'Female · ≥12m · ≥25kg' },
+        ],
+        records: sortedEligible.map(g => {
+          const tag = normalizeTag(g.tag_number);
+          const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+          const wt = g.weight_kg ?? (g as any).weight;
+          return {
+            id: `flush-elig-${g.id}`,
+            primary: `Doe ${tag}${g.name ? ` (${g.name})` : ''} — ${g.breed || 'Goat'}`,
+            secondary: `Age: ${ageMo != null ? `${ageMo} mo` : 'Unknown'} • Weight: ${wt ? `${wt} kg` : 'Not weighed'}${g.group ? ` • Group ${g.group}` : ''}`,
+            status: 'Ready for Flushing',
+            goatTag: tag,
+            route: { tab: 'breeding_estimator' },
+          };
+        }),
+        route: { tab: 'breeding_estimator' },
+      };
+    }
+
+    let list = allFlushing.filter(f => inWindow(f.start_date, win) || inWindow(f.end_date, win));
+    const filters: string[] = [];
+    if (mentionedAnimal) {
+      list = list.filter(f => normalizeTag(f.doe_tag) === mentionedAnimal.tag);
+      filters.push(`Doe = ${mentionedAnimal.tag}`);
+    }
+    if (/\b(ongoing|active|in\s+progress)\b/.test(qLower)) {
+      list = list.filter(f => f.status === 'Ongoing');
+      filters.push('Status = Ongoing');
+    } else if (/\b(complete|completed|finished|done)\b/.test(qLower)) {
+      list = list.filter(f => f.status === 'Complete');
+      filters.push('Status = Complete');
+    } else if (/\bnot\s+started\b/.test(qLower)) {
+      list = list.filter(f => f.status === 'Not started');
+      filters.push('Status = Not started');
+    }
+    const ongoingCount = list.filter(f => f.status === 'Ongoing').length;
+    const completeCount = list.filter(f => f.status === 'Complete').length;
     return {
       query,
-      headline: `${pluralize(data.suppliers.length, 'registered supplier')}`,
-      summary: `${pluralize(data.supplyTransactions.length, 'recorded supply delivery transaction')}.`,
-      recommendation:
-        data.suppliers.length <= 1
-          ? `Maintain at least two verified suppliers for critical feed and vet medication so you have backup coverage during shortages.`
-          : `Keep supplier phone numbers and lead times updated so stock reorder alerts calculate accurate order-by dates.`,
-      appliedFilters: { domain: 'Suppliers', dateRangeLabel: win.label, filters: ['All suppliers'], matchedCount: data.suppliers.length },
+      headline: `${pluralize(list.length, 'doe flushing record')}`,
+      summary: `${ongoingCount} ongoing, ${completeCount} complete • ${eligibleDoes.length} additional eligible does ready to enroll.`,
+      conversationalText:
+        list.length === 0
+          ? `No doe flushing records matched${win.hasExplicitRange ? ` for ${win.label}` : ''}. You currently have ${pluralize(eligibleDoes.length, 'eligible doe')} ready to enroll in Doe Flushing.`
+          : `You have ${pluralize(list.length, 'doe flushing record')}: ${ongoingCount} ongoing and ${completeCount} complete (${eligibleDoes.length} more eligible does ready to enroll).`,
+      appliedFilters: {
+        domain: 'Breeding & Doe Flushing',
+        dateRangeLabel: win.label,
+        filters: filters.length ? filters : ['All doe flushing records'],
+        matchedCount: list.length,
+      },
       metrics: [
-        { label: 'Suppliers', value: String(data.suppliers.length) },
+        { label: 'Records', value: String(list.length) },
+        { label: 'Ongoing', value: String(ongoingCount) },
+        { label: 'Complete', value: String(completeCount) },
+        { label: 'Ready to Enroll', value: String(eligibleDoes.length) },
+      ],
+      records: list.map(f => ({
+        id: f.id,
+        primary: `Doe ${normalizeTag(f.doe_tag)} — ${f.feeding_program || 'Flushing Program'}`,
+        secondary: `Body condition: ${f.body_condition} • ${f.start_date} to ${f.end_date}${f.group ? ` • Group ${f.group}` : ''}`,
+        date: f.start_date,
+        status: f.status,
+        goatTag: normalizeTag(f.doe_tag),
+        route: { tab: 'breeding_estimator' },
+      })),
+      route: { tab: 'breeding_estimator' },
+    };
+  }
+
+  if (/\b(buck\s+conditioning|conditioning|breeding\s+readiness|ready\s+bucks?|conditioned\s+bucks?|bucks?\s+ready\s+for\s+(?:mating|breeding))\b/.test(qLower)) {
+    const allCond = data.buckConditioningRecords || [];
+    const soldOrDeadIds = getSoldOrDeadIdentifiers(data.goats, data.sales, data.mortalities);
+    const activeQuarantineTags = new Set(
+      getActiveQuarantineEntries(data.goats, data.quarantineRecords, data.sales, todayStr)
+        .map(q => normalizeTag(q.tag))
+        .filter(Boolean)
+    );
+    const enrolledBuckTags = new Set(
+      allCond
+        .filter(c => c.health_status !== 'Flagged')
+        .map(c => normalizeTag(c.buck_tag))
+        .filter(Boolean)
+    );
+
+    const eligibleBucks = data.goats.filter(g => {
+      const tag = normalizeTag(g.tag_number);
+      if (!tag) return false;
+      if (isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(tag, soldOrDeadIds)) return false;
+      if (activeQuarantineTags.has(tag)) return false;
+      if (enrolledBuckTags.has(tag)) return false;
+      if (!isBreedingEligible(g, 'Male')) return false;
+      if (breedFilter.labels.length > 0 && !matchesBreedFilters(g.breed, breedFilter)) return false;
+      return true;
+    });
+
+    const asksReadyForMating =
+      /\b(ready\s+for\s+(?:mating|breeding)|conditioned\s+bucks?|breeding\s+readiness)\b/.test(qLower) ||
+      (/\bready\s+bucks?\b/.test(qLower) && !/\bfor\s+(?:buck\s+)?conditioning\b/.test(qLower));
+    const asksExplicitCondRecords =
+      asksReadyForMating ||
+      /\b(ongoing|in\s+progress|flagged|records?|history|logged|enrolled|currently\s+conditioning)\b/.test(qLower);
+    const asksReadyForConditioning =
+      !asksExplicitCondRecords &&
+      (/\b(ready|eligible|qualif\w*|available|can\s+be|needs?|needing|who\s+is|which\s+(?:animals?|goats?|bucks?)|animals?\s+(?:for|ready)|goats?\s+(?:for|ready)|bucks?\s+(?:for|ready)|to\s+enroll|enroll\w*|start\s+(?:buck\s+)?conditioning|due\s+for)\b/.test(
+        qLower
+      ) ||
+        allCond.length === 0);
+
+    // Single-animal eligibility check (e.g., "is buck 12 ready for buck conditioning?")
+    if (mentionedAnimal && asksReadyForConditioning) {
+      const g = mentionedAnimal.goat;
+      const tag = mentionedAnimal.tag;
+      let ready = false;
+      let reason = '';
+      if (!g) {
+        reason = `${tag} is in the Kids Nursery and has not reached adult buck conditioning criteria (minimum age 12 months, 35 kg).`;
+      } else if (enrolledBuckTags.has(tag)) {
+        const rec = allCond.find(c => normalizeTag(c.buck_tag) === tag);
+        reason = `${tag} is already enrolled in Buck Conditioning (Readiness: ${rec?.breeding_readiness || 'Conditioning'}, Health: ${rec?.health_status || 'Healthy'}).`;
+      } else if (activeQuarantineTags.has(tag)) {
+        reason = `${tag} is currently in Quarantine and must clear quarantine before conditioning.`;
+      } else if (isBreedingEligible(g, 'Male')) {
+        ready = true;
+        const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+        reason = `${tag} meets all Buck Conditioning criteria (Active Male${ageMo != null ? `, ${ageMo} months old` : ''}${g.weight_kg ? `, ${g.weight_kg} kg` : ''}, healthy & not quarantined).`;
+      } else {
+        reason =
+          getBreedingIneligibilityMessage(g, 'Male') ||
+          `${tag} has status "${g.status}" and is not currently Active for buck conditioning.`;
+      }
+
+      return {
+        query,
+        headline: ready ? `${tag} is ready for Buck Conditioning` : `${tag} is not ready for Buck Conditioning`,
+        summary: reason,
+        conversationalText: reason,
+        appliedFilters: {
+          domain: 'Breeding & Buck Conditioning',
+          dateRangeLabel: 'Current herd',
+          filters: [`Buck = ${tag}`, 'Check = Conditioning Eligibility'],
+          matchedCount: ready ? 1 : 0,
+        },
+        metrics: [
+          { label: 'Eligible', value: ready ? 'Yes' : 'No' },
+          { label: 'Min Age / Weight', value: '12 mo / 35 kg' },
+        ],
+        records: g
+          ? [
+              {
+                id: g.id,
+                primary: `Buck ${tag}${g.name ? ` (${g.name})` : ''} — ${g.breed}`,
+                secondary: `${g.gender} • Status: ${g.status}${g.weight_kg ? ` • ${g.weight_kg} kg` : ''}${g.group ? ` • Group ${g.group}` : ''}`,
+                status: ready ? 'Ready for Conditioning' : g.status,
+                goatTag: tag,
+                route: { tab: 'breeding_estimator' },
+              },
+            ]
+          : [],
+        route: { tab: 'breeding_estimator' },
+      };
+    }
+
+    if (asksReadyForConditioning) {
+      const filters: string[] = ['Eligibility = Active Male · ≥12 months · ≥35 kg · Not Quarantined/Enrolled'];
+      if (breedFilter.labels.length > 0) filters.push(`Breed = ${breedFilter.labels.join(' / ')}`);
+      const activeCondCount = allCond.filter(c => c.breeding_readiness === 'Conditioning').length;
+      const readyMatingCount = allCond.filter(c => c.breeding_readiness === 'Ready').length;
+      const sortedEligible = [...eligibleBucks].sort((a, b) =>
+        normalizeTag(a.tag_number).localeCompare(normalizeTag(b.tag_number), undefined, { numeric: true })
+      );
+
+      return {
+        query,
+        headline: `${pluralize(sortedEligible.length, 'buck')} ready for Buck Conditioning`,
+        summary: `${sortedEligible.length} eligible active bucks ready to enroll • ${activeCondCount} currently conditioning • ${readyMatingCount} ready for mating.`,
+        conversationalText:
+          sortedEligible.length === 0
+            ? `There are currently 0 active bucks waiting to enroll in Buck Conditioning (criteria: Active male, 12+ months old, 35+ kg, not quarantined, and not already enrolled).${activeCondCount > 0 || readyMatingCount > 0 ? ` Currently ${activeCondCount} conditioning and ${readyMatingCount} ready for mating.` : ''}`
+            : `I found ${pluralize(sortedEligible.length, 'eligible buck')} ready for Buck Conditioning (Active males, 12+ months, 35+ kg, not quarantined)${activeCondCount > 0 || readyMatingCount > 0 ? `, plus ${activeCondCount} currently conditioning and ${readyMatingCount} already ready for mating` : ''}.`,
+        briefing:
+          sortedEligible.length === 0
+            ? ['Criteria checked: Active Male, ≥ 12 months old, ≥ 35 kg, not in quarantine, not already enrolled.']
+            : [
+                `${pluralize(sortedEligible.length, 'buck')} meet all pre-breeding buck conditioning criteria and can be enrolled now.`,
+                ...sortedEligible.slice(0, 6).map(g => {
+                  const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+                  return `${normalizeTag(g.tag_number)}${g.name ? ` (${g.name})` : ''} — ${g.breed}${ageMo != null ? `, ${ageMo} mo` : ''}${g.weight_kg ? `, ${g.weight_kg} kg` : ''}${g.group ? `, Group ${g.group}` : ''}.`;
+                }),
+              ],
+        recommendation:
+          sortedEligible.length > 0
+            ? `Start a 30–45 day Buck Conditioning program (mineral supplementation, deworming, hoof & scrotal check) before introducing these bucks to breeding groups.`
+            : `Monitor young bucklings approaching 12 months / 35 kg or review already conditioned bucks in Breeding.`,
+        appliedFilters: {
+          domain: 'Breeding & Buck Conditioning',
+          dateRangeLabel: 'Current herd',
+          filters,
+          matchedCount: sortedEligible.length,
+        },
+        metrics: [
+          { label: 'Ready for Conditioning', value: String(sortedEligible.length) },
+          { label: 'Currently Conditioning', value: String(activeCondCount) },
+          { label: 'Ready for Mating', value: String(readyMatingCount) },
+          { label: 'Criteria', value: 'Male · ≥12m · ≥35kg' },
+        ],
+        records: sortedEligible.map(g => {
+          const tag = normalizeTag(g.tag_number);
+          const ageMo = g.dob ? getGoatAgeInMonths(g.dob) : null;
+          const wt = g.weight_kg ?? (g as any).weight;
+          return {
+            id: `cond-elig-${g.id}`,
+            primary: `Buck ${tag}${g.name ? ` (${g.name})` : ''} — ${g.breed || 'Goat'}`,
+            secondary: `Age: ${ageMo != null ? `${ageMo} mo` : 'Unknown'} • Weight: ${wt ? `${wt} kg` : 'Not weighed'}${g.group ? ` • Group ${g.group}` : ''}`,
+            status: 'Ready for Conditioning',
+            goatTag: tag,
+            route: { tab: 'breeding_estimator' },
+          };
+        }),
+        route: { tab: 'breeding_estimator' },
+      };
+    }
+
+    let list = allCond.filter(c => inWindow(c.start_date, win) || inWindow(c.end_date, win));
+    const filters: string[] = [];
+    if (mentionedAnimal) {
+      list = list.filter(c => normalizeTag(c.buck_tag) === mentionedAnimal.tag);
+      filters.push(`Buck = ${mentionedAnimal.tag}`);
+    }
+    if (asksReadyForMating) {
+      list = list.filter(c => c.breeding_readiness === 'Ready');
+      filters.push('Readiness = Ready for Mating');
+    } else if (/\bflagged\b/.test(qLower)) {
+      list = list.filter(c => c.health_status === 'Flagged');
+      filters.push('Health = Flagged');
+    }
+    const readyCount = list.filter(c => c.breeding_readiness === 'Ready').length;
+    const activeCondCount = list.filter(c => c.breeding_readiness === 'Conditioning').length;
+    return {
+      query,
+      headline: `${pluralize(list.length, 'buck conditioning record')}`,
+      summary: `${readyCount} ready for mating, ${activeCondCount} currently conditioning • ${eligibleBucks.length} eligible bucks ready to enroll.`,
+      conversationalText:
+        list.length === 0
+          ? `No buck conditioning records matched${win.hasExplicitRange ? ` for ${win.label}` : ''}. You currently have ${pluralize(eligibleBucks.length, 'eligible buck')} ready to enroll in Buck Conditioning.`
+          : `You have ${pluralize(list.length, 'buck conditioning record')}: ${readyCount} ready for mating and ${activeCondCount} currently conditioning (${eligibleBucks.length} more eligible bucks ready to enroll).`,
+      appliedFilters: {
+        domain: 'Breeding & Buck Conditioning',
+        dateRangeLabel: win.label,
+        filters: filters.length ? filters : ['All buck conditioning records'],
+        matchedCount: list.length,
+      },
+      metrics: [
+        { label: 'Records', value: String(list.length) },
+        { label: 'Ready for Mating', value: String(readyCount) },
+        { label: 'Conditioning', value: String(activeCondCount) },
+        { label: 'Ready to Enroll', value: String(eligibleBucks.length) },
+      ],
+      records: list.map(c => ({
+        id: c.id,
+        primary: `Buck ${normalizeTag(c.buck_tag)} — ${c.breeding_readiness}`,
+        secondary: `Body: ${c.body_condition} • Health: ${c.health_status} • ${c.start_date} to ${c.end_date}`,
+        date: c.start_date,
+        status: c.breeding_readiness,
+        goatTag: normalizeTag(c.buck_tag),
+        route: { tab: 'breeding_estimator' },
+      })),
+      route: { tab: 'breeding_estimator' },
+    };
+  }
+
+  // 7e-3. SUPPLIERS & SUPPLY DELIVERIES / INVOICES
+  if (/\b(supplier|suppliers|vendor|vendors|deliveries|delivery|supply\s+transactions?|supply\s+orders?|invoices?|unpaid\s+deliveries|pending\s+payments?)\b/.test(qLower)) {
+    const wantsDeliveries =
+      /\b(deliveries|delivery|transactions?|invoices?|unpaid|pending\s+payments?|orders?)\b/.test(qLower) ||
+      win.hasExplicitRange;
+
+    if (wantsDeliveries) {
+      let txList = data.supplyTransactions.filter(tx => inWindow(tx.date, win));
+      const filters: string[] = [];
+      if (/\b(unpaid|pending|owe|owing|partial)\b/.test(qLower)) {
+        txList = txList.filter(tx => tx.payment_status === 'Pending' || tx.payment_status === 'Partial');
+        filters.push('Payment = Pending / Partial');
+      } else if (/\bpaid\b/.test(qLower)) {
+        txList = txList.filter(tx => tx.payment_status === 'Paid');
+        filters.push('Payment = Paid');
+      }
+      const matchedSup = data.suppliers.find(s => qNoDatesLower.includes(s.name.toLowerCase()));
+      if (matchedSup) {
+        txList = txList.filter(tx => tx.supplier_id === matchedSup.id || tx.supplier_name.toLowerCase() === matchedSup.name.toLowerCase());
+        filters.push(`Supplier = ${matchedSup.name}`);
+      }
+      txList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const totalSpend = txList.reduce((sum, tx) => sum + (Number(tx.total_cost) || 0), 0);
+      const pendingCount = txList.filter(tx => tx.payment_status !== 'Paid').length;
+
+      return {
+        query,
+        headline: `${pluralize(txList.length, 'supply delivery')}${totalSpend > 0 ? ` (${formatCurrency(totalSpend)})` : ''}`,
+        summary: `${pendingCount} pending/partial payment · ${win.label}.`,
+        conversationalText:
+          txList.length === 0
+            ? `No supply deliveries were recorded for ${win.label}.`
+            : `You have ${pluralize(txList.length, 'supply delivery')} totaling ${formatCurrency(totalSpend)} (${win.label})${pendingCount > 0 ? `, with ${pendingCount} pending/partial payment` : ''}.`,
+        appliedFilters: {
+          domain: 'Suppliers & Deliveries',
+          dateRangeLabel: win.label,
+          filters: filters.length ? filters : ['All supply deliveries'],
+          matchedCount: txList.length,
+        },
+        metrics: [
+          { label: 'Deliveries', value: String(txList.length) },
+          { label: 'Total Value', value: formatCurrency(totalSpend) },
+          { label: 'Pending / Partial', value: String(pendingCount) },
+        ],
+        records: txList.slice(0, 50).map(tx => ({
+          id: tx.id,
+          primary: `${tx.item_name} (${tx.quantity} ${tx.unit}) — ${tx.supplier_name}`,
+          secondary: [
+            tx.invoice_number ? `Invoice: ${tx.invoice_number}` : '',
+            tx.received_by ? `Received by: ${tx.received_by}` : '',
+            tx.storage_location ? `Stored: ${tx.storage_location}` : '',
+          ]
+            .filter(Boolean)
+            .join(' • ') || tx.supply_type,
+          date: tx.date,
+          value: tx.total_cost ? formatCurrency(Number(tx.total_cost)) : `${tx.quantity} ${tx.unit}`,
+          status: tx.payment_status,
+          route: { tab: 'suppliers' },
+        })),
+        route: { tab: 'suppliers' },
+      };
+    }
+
+    let supList = [...data.suppliers];
+    const filters: string[] = [];
+    if (/\bpreferred\b/.test(qLower)) {
+      supList = supList.filter(s => s.status === 'Preferred');
+      filters.push('Status = Preferred');
+    } else if (/\binactive\b/.test(qLower)) {
+      supList = supList.filter(s => s.status === 'Inactive');
+      filters.push('Status = Inactive');
+    } else if (/\bactive\b/.test(qLower)) {
+      supList = supList.filter(s => s.status === 'Active' || s.status === 'Preferred');
+      filters.push('Status = Active / Preferred');
+    }
+    const matchedSupByName = supList.filter(s => qNoDatesLower.includes(s.name.toLowerCase()));
+    if (matchedSupByName.length > 0) {
+      supList = matchedSupByName;
+      filters.push(`Name = ${matchedSupByName.map(s => s.name).join(', ')}`);
+    }
+
+    return {
+      query,
+      headline: `${pluralize(supList.length, 'registered supplier')}`,
+      summary: `${pluralize(data.supplyTransactions.length, 'recorded supply delivery transaction')}.`,
+      conversationalText:
+        supList.length === 0
+          ? `No registered suppliers matched your search.`
+          : `You have ${pluralize(supList.length, 'registered supplier')} on file with ${pluralize(data.supplyTransactions.length, 'supply delivery')}.`,
+      appliedFilters: {
+        domain: 'Suppliers',
+        dateRangeLabel: 'Current supplier roster',
+        filters: filters.length ? filters : ['All suppliers'],
+        matchedCount: supList.length,
+      },
+      metrics: [
+        { label: 'Suppliers', value: String(supList.length) },
         { label: 'Deliveries', value: String(data.supplyTransactions.length) },
       ],
-      records: data.suppliers.map(s => ({
+      records: supList.map(s => ({
         id: s.id,
         primary: s.name,
-        secondary: `${s.category}${s.phone ? ` • ${s.phone}` : ''}`,
+        secondary: [s.category, s.contact_person ? `Contact: ${s.contact_person}` : '', s.phone, s.location]
+          .filter(Boolean)
+          .join(' • '),
         status: s.status,
         route: { tab: 'suppliers' },
       })),
@@ -6283,7 +7253,7 @@ export function runFarmAdvisorQuestion(
   // =========================================================================
   // 11. GENERAL STAFF / TEAM ROSTER (Staff & Vet on Daily Tasks only by default)
   // =========================================================================
-  if (/\b(staff|worker|workers|team|employee|employees|vet|vets|veterinarian)\b/.test(qLower)) {
+  if (/\b(staff|worker|workers|team|employee|employees|herdsman|herdsmen|caretakers?|attendants?|vet|vets|veterinarians?)\b/.test(qLower)) {
     const includeOwners = /\b(owner|owners|admin|admins|all\s+users)\b/.test(qLower);
     const { staffWorkers, vetWorkers, dailyTaskWorkers } = getDailyTaskWorkers(data.workers);
     const listedWorkers = includeOwners ? data.workers : dailyTaskWorkers;
@@ -6331,9 +7301,10 @@ export function runFarmAdvisorQuestion(
     g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDead)
   );
 
-  const matchedGroupMatch = qNoDatesLower.match(/\bgroup\s*([a-d])\b/i);
+  const matchedGroupMatch = qNoDatesLower.match(/\bgroup\s*([a-z0-9]+)\b/i);
   const matchedGroup = matchedGroupMatch ? matchedGroupMatch[1].toUpperCase() : null;
   const asksBreedBreakdown = /\b(breed\s+distribution|which\s+breed|most\s+common\s+breed|all\s+breeds?|list\s+breeds?|breeds?\s+(?:do\s+i\s+have|breakdown|list|count|on\s+(?:the\s+)?farm)|vs|compare)\b/.test(qLower);
+  const asksGroupBreakdown = /\b(all\s+groups?|list\s+groups?|groups?\s+breakdown|by\s+groups?)\b/.test(qLower);
   const asksBirthDateFilter = /\b(born|birth|births|kidded)\b/.test(qNoDatesLower) && Boolean(win.start || win.end);
   const asksAddedDateFilter = /\b(added|registered|new|purchased|bought|acquired)\b/.test(qNoDatesLower) && Boolean(win.start || win.end);
 
@@ -6341,9 +7312,10 @@ export function runFarmAdvisorQuestion(
     breedFilter.terms.length > 0 ||
     matchedGroup ||
     asksBreedBreakdown ||
+    asksGroupBreakdown ||
     asksBirthDateFilter ||
     asksAddedDateFilter ||
-    /\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|male|breed|breeds|group|active|healthy)\b/.test(qLower)
+    /\b(animal|animals|goat|goats|herd|doe|does|buck|bucks|female|females|male|males|breed|breeds|group|groups|active|healthy)\b/.test(qLower)
   ) {
     const asksStrictlyActive = /\b(active|healthy)\b/.test(qNoDatesLower) && !/\ball\b/.test(qNoDatesLower);
     let list = asksStrictlyActive
@@ -6375,7 +7347,7 @@ export function runFarmAdvisorQuestion(
       filters.push('Gender = Male');
     }
 
-    const effectiveGroupDim = asksBreedBreakdown || breedFilter.terms.length > 1 ? 'breed' : groupDim;
+    const effectiveGroupDim = asksGroupBreakdown ? 'group' : asksBreedBreakdown || breedFilter.terms.length > 1 ? 'breed' : groupDim;
     let groupedRows: QuestionGroupRow[] | undefined;
     if (effectiveGroupDim === 'breed' || effectiveGroupDim === 'status' || effectiveGroupDim === 'group') {
       const map = new Map<string, number>();
@@ -6475,7 +7447,9 @@ export function runFarmAdvisorQuestion(
   }
 
   // =========================================================================
-  // 12. UNIVERSAL TOKENIZED + FUZZY FALLBACK ACROSS ALL MODULES (Date-Window Aware!)
+  // 12. UNIVERSAL TOKENIZED + FUZZY FALLBACK ACROSS ALL 24 FARM COLLECTIONS
+  // Separates Primary Farm Records from Audit Activity Logs so noisy task logs
+  // never crowd out actual machinery, inventory, animal, or financial records.
   // =========================================================================
   const searchTerms = extractSearchTerms(stripDateExpressions(query));
 
@@ -6485,7 +7459,9 @@ export function runFarmAdvisorQuestion(
     return buildFarmPeriodReport(query, data, win, todayStr, formatCurrency);
   }
 
-  const hits: QuestionRecordRow[] = [];
+  type TaggedHit = QuestionRecordRow & { _module: string };
+  const primaryHits: TaggedHit[] = [];
+  const activityHits: TaggedHit[] = [];
   const effectiveTerms = searchTerms.length > 0 ? searchTerms : [qNoDatesLower || qLower];
   const matchesFields = (...fields: Array<string | undefined | null>) => {
     const combined = fields.filter(Boolean).join(' ');
@@ -6496,10 +7472,29 @@ export function runFarmAdvisorQuestion(
     return matchedCount >= Math.ceil(effectiveTerms.length * 0.7);
   };
 
+  // 1. Equipment & Machinery (date-aware when range provided)
+  data.machinery.forEach(m => {
+    if (win.hasExplicitRange && !inWindow(m.purchase_date, win) && !inWindow(m.last_service_date, win) && !inWindow(m.created_at, win)) return;
+    if (matchesFields(m.name, m.category, m.model_or_serial, m.storage_location, m.assigned_to, m.status, m.notes)) {
+      primaryHits.push({
+        _module: 'Equipment & Machinery',
+        id: `eq-${m.id}`,
+        primary: `Equipment: ${m.name}${Number(m.quantity) > 1 ? ` (×${m.quantity})` : ''}`,
+        secondary: `${m.category}${m.storage_location ? ` • ${m.storage_location}` : ''}`,
+        date: m.purchase_date || m.last_service_date,
+        value: m.purchase_cost ? formatCurrency(Number(m.purchase_cost)) : undefined,
+        status: m.status,
+        route: { tab: 'feed_supply', subTab: 'machinery' },
+      });
+    }
+  });
+
+  // 2. Inventory / Stock (Feeds, Fodder, Medications, Farm Inputs)
   if (!win.hasExplicitRange) {
     allStockItems.forEach(item => {
       if (matchesFields(item.name, item.category, item.supplier)) {
-        hits.push({
+        primaryHits.push({
+          _module: 'Inventory & Stock',
           id: `inv-${item.id}`,
           primary: `${item.category}: ${item.name}`,
           secondary: `Min threshold: ${item.min} ${item.unit}${item.supplier ? ` • Supplier: ${item.supplier}` : ''}`,
@@ -6509,20 +7504,10 @@ export function runFarmAdvisorQuestion(
         });
       }
     });
-    data.machinery.forEach(m => {
-      if (matchesFields(m.name, m.category, m.storage_location, m.notes)) {
-        hits.push({
-          id: `eq-${m.id}`,
-          primary: `Equipment: ${m.name}`,
-          secondary: `${m.category}${m.storage_location ? ` • ${m.storage_location}` : ''}`,
-          status: m.status,
-          route: { tab: 'feed_supply', subTab: 'machinery' },
-        });
-      }
-    });
     data.suppliers.forEach(s => {
-      if (matchesFields(s.name, s.category, s.phone, s.notes)) {
-        hits.push({
+      if (matchesFields(s.name, s.category, s.contact_person, s.phone, s.location, s.notes)) {
+        primaryHits.push({
+          _module: 'Suppliers',
           id: `sup-${s.id}`,
           primary: `Supplier: ${s.name}`,
           secondary: `${s.category}${s.phone ? ` • ${s.phone}` : ''}`,
@@ -6533,10 +7518,43 @@ export function runFarmAdvisorQuestion(
     });
   }
 
+  // 3. Supply Deliveries & Stock Movements
+  data.supplyTransactions.forEach(tx => {
+    if (!inWindow(tx.date, win)) return;
+    if (matchesFields(tx.item_name, tx.supplier_name, tx.invoice_number, tx.storage_location, tx.received_by, tx.notes)) {
+      primaryHits.push({
+        _module: 'Supply Deliveries',
+        id: `stx-${tx.id}`,
+        primary: `Delivery: ${tx.item_name} (${tx.quantity} ${tx.unit})`,
+        secondary: `Supplier: ${tx.supplier_name}${tx.invoice_number ? ` • Inv #${tx.invoice_number}` : ''}`,
+        date: tx.date,
+        value: tx.total_cost ? formatCurrency(Number(tx.total_cost)) : `${tx.quantity} ${tx.unit}`,
+        status: tx.payment_status,
+        route: { tab: 'suppliers' },
+      });
+    }
+  });
+  data.stockMovements.forEach(sm => {
+    if (!inWindow(sm.date, win)) return;
+    if (matchesFields(sm.item_name, sm.inventory_category, sm.movement_type, sm.handled_by, sm.notes, sm.reference_no)) {
+      primaryHits.push({
+        _module: 'Stock Movements',
+        id: `sm-${sm.id}`,
+        primary: `${sm.movement_type}: ${sm.item_name}`,
+        secondary: `${sm.inventory_category}${sm.handled_by ? ` • ${sm.handled_by}` : ''}`,
+        date: sm.date,
+        value: `${sm.quantity} ${sm.unit}`,
+        route: { tab: 'feed_supply', subTab: 'overview' },
+      });
+    }
+  });
+
+  // 4. Herd & Kids Nursery
   data.goats.forEach(g => {
     if (win.hasExplicitRange && !inWindow(g.dob, win) && !inWindow(g.created_at, win) && !inWindow(g.death_date, win)) return;
     if (matchesFields(g.tag_number, g.name, g.breed, g.status, g.group, g.notes, g.seller_name, g.death_cause)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Herd Registry',
         id: `g-${g.id}`,
         primary: `Goat ${normalizeTag(g.tag_number)}${g.name ? ` (${g.name})` : ''}`,
         secondary: `${g.breed} • ${g.gender}${g.group ? ` • Group ${g.group}` : ''}`,
@@ -6549,7 +7567,8 @@ export function runFarmAdvisorQuestion(
   data.kidGrowthRecords.forEach(k => {
     if (win.hasExplicitRange && !inWindow(k.dob, win) && !inWindow(k.created_at, win)) return;
     if (matchesFields(k.kid_tag, k.kid_name, k.breed, k.status, k.dam_tag, k.sire_tag, k.notes)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Kids Nursery',
         id: `kid-${k.id}`,
         primary: `Kid ${normalizeTag(k.kid_tag)} (${k.breed})`,
         secondary: `Dam: ${k.dam_tag || '—'} • Status: ${k.status}`,
@@ -6560,10 +7579,13 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
+
+  // 5. Health, Mortality, Vaccinations, Quarantine
   data.health.forEach(h => {
     if (!inWindow(h.checkup_date || h.date, win)) return;
     if (matchesFields(h.condition, h.diagnosis, h.treatment, h.goat_id, h.vet_name, h.notes, h.checkup_type)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Health Records',
         id: `h-${h.id}`,
         primary: `Health: ${normalizeTag(h.goat_id)} — ${h.condition}`,
         secondary: `${h.treatment || 'Observation'}${h.vet_name ? ` • Vet: ${h.vet_name}` : ''}`,
@@ -6577,7 +7599,8 @@ export function runFarmAdvisorQuestion(
   data.mortalities.forEach(m => {
     if (!inWindow(m.death_date || m.created_at, win)) return;
     if (matchesFields(m.goat_id, m.goat_name, m.breed, m.death_cause, m.custom_cause, m.death_examiner, m.death_notes)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Mortality',
         id: `mort-${m.id}`,
         primary: `Mortality: Goat ${normalizeTag(m.goat_id)} — ${m.death_cause}`,
         secondary: `${m.breed ? `${m.breed} • ` : ''}${m.death_examiner || m.death_notes || 'Logged mortality'}`,
@@ -6588,24 +7611,11 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
-  data.breeding.forEach(b => {
-    if (!inWindow(b.mating_date || b.actual_birth_date || b.expected_birth, win)) return;
-    if (matchesFields(b.female_id, b.male_id, b.breed, b.status, b.conception_status, b.notes)) {
-      hits.push({
-        id: `br-${b.id}`,
-        primary: `Breeding: Dam ${normalizeTag(b.female_id)} × Sire ${normalizeTag(b.male_id) || 'Unknown'}`,
-        secondary: `Mated: ${b.mating_date || 'Unknown'} • Due: ${b.expected_birth || 'Unknown'}`,
-        date: b.mating_date || b.expected_birth,
-        status: b.status || b.conception_status || 'Active',
-        goatTag: normalizeTag(b.female_id),
-        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
-      });
-    }
-  });
   data.vaccinationEvents.forEach(v => {
     if (!inWindow(v.date, win)) return;
     if (matchesFields(v.vaccine_name, v.target_label, v.dose, v.notes, v.administrator)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Vaccinations',
         id: `vac-${v.id}`,
         primary: `Vaccination: ${v.vaccine_name}`,
         secondary: `${v.target_label} (${v.animal_count} animals)`,
@@ -6618,7 +7628,8 @@ export function runFarmAdvisorQuestion(
   data.quarantineRecords.forEach(q => {
     if (!inWindow(q.start_date, win)) return;
     if (matchesFields(q.goat_id, q.breed, q.reason, q.pen_location, q.status, q.notes)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Quarantine',
         id: `qr-${q.id}`,
         primary: `Quarantine: ${normalizeTag(q.goat_id)} — ${q.reason}`,
         secondary: q.pen_location,
@@ -6629,10 +7640,80 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
+
+  // 6. Breeding, Doe Flushing & Buck Conditioning
+  data.breeding.forEach(b => {
+    if (!inWindow(b.mating_date || b.actual_birth_date || b.expected_birth, win)) return;
+    if (matchesFields(b.female_id, b.male_id, b.breed, b.status, b.conception_status, b.notes)) {
+      primaryHits.push({
+        _module: 'Breeding',
+        id: `br-${b.id}`,
+        primary: `Breeding: Dam ${normalizeTag(b.female_id)} × Sire ${normalizeTag(b.male_id) || 'Unknown'}`,
+        secondary: `Mated: ${b.mating_date || 'Unknown'} • Due: ${b.expected_birth || 'Unknown'}`,
+        date: b.mating_date || b.expected_birth,
+        status: b.status || b.conception_status || 'Active',
+        goatTag: normalizeTag(b.female_id),
+        route: { tab: 'breeding_estimator', subTab: 'pregnancy_kidding' },
+      });
+    }
+  });
+  (data.doeFlushingRecords || []).forEach(f => {
+    if (!inWindow(f.start_date, win)) return;
+    if (matchesFields(f.doe_tag, f.feeding_program, f.body_condition, f.status, f.group, f.notes)) {
+      primaryHits.push({
+        _module: 'Doe Flushing',
+        id: `fl-${f.id}`,
+        primary: `Doe Flushing: ${normalizeTag(f.doe_tag)} — ${f.feeding_program}`,
+        secondary: `Body: ${f.body_condition} • ${f.start_date} to ${f.end_date}`,
+        date: f.start_date,
+        status: f.status,
+        goatTag: normalizeTag(f.doe_tag),
+        route: { tab: 'breeding_estimator' },
+      });
+    }
+  });
+  (data.buckConditioningRecords || []).forEach(c => {
+    if (!inWindow(c.start_date, win)) return;
+    if (matchesFields(c.buck_tag, c.breeding_readiness, c.body_condition, c.health_status, c.group, c.notes)) {
+      primaryHits.push({
+        _module: 'Buck Conditioning',
+        id: `bc-${c.id}`,
+        primary: `Buck Conditioning: ${normalizeTag(c.buck_tag)} — ${c.breeding_readiness}`,
+        secondary: `Body: ${c.body_condition} • Health: ${c.health_status}`,
+        date: c.start_date,
+        status: c.breeding_readiness,
+        goatTag: normalizeTag(c.buck_tag),
+        route: { tab: 'breeding_estimator' },
+      });
+    }
+  });
+
+  // 7. Sales, Expenses & Milk
+  data.sales.forEach(s => {
+    if (!inWindow(s.sale_date, win)) return;
+    if (matchesFields(s.goat_id, s.buyer_name, s.group, s.seller_name)) {
+      const matchedG = data.goats.find(x => normalizeTag(x.tag_number) === normalizeTag(s.goat_id));
+      const bPrice = Number(s.purchase_price ?? matchedG?.purchase_price ?? 0);
+      const sPrice = Number(s.price) || 0;
+      const netP = s.profit_loss != null ? Number(s.profit_loss) : sPrice - bPrice;
+      const netLbl = `${netP >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netP))}`;
+      primaryHits.push({
+        _module: 'Sales',
+        id: `sale-${s.id}`,
+        primary: `Sale: ${normalizeTag(s.goat_id)} → ${s.buyer_name}`,
+        secondary: `Buying: ${formatCurrency(bPrice)} • Selling: ${formatCurrency(sPrice)} • Net Profit: ${netLbl}`,
+        date: s.sale_date,
+        value: `Net ${netLbl}`,
+        goatTag: normalizeTag(s.goat_id),
+        route: { tab: 'reports', subTab: 'sales' },
+      });
+    }
+  });
   data.expenses.forEach(e => {
     if (!inWindow(e.date, win)) return;
     if (matchesFields(e.title, e.category, e.notes, e.submitted_by)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Expenses',
         id: `e-${e.id}`,
         primary: `Expense: ${e.title}`,
         secondary: e.category,
@@ -6642,23 +7723,11 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
-  data.sales.forEach(s => {
-    if (!inWindow(s.sale_date, win)) return;
-    if (matchesFields(s.goat_id, s.buyer_name, s.group, s.seller_name)) {
-      hits.push({
-        id: `sale-${s.id}`,
-        primary: `Sale: ${normalizeTag(s.goat_id)} → ${s.buyer_name}`,
-        date: s.sale_date,
-        value: formatCurrency(s.price),
-        goatTag: normalizeTag(s.goat_id),
-        route: { tab: 'reports', subTab: 'sales' },
-      });
-    }
-  });
   data.milk.forEach(m => {
     if (!inWindow(m.date, win)) return;
     if (matchesFields(m.goat_id, `${m.total_liters}`)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Milk Logs',
         id: `milk-${m.id}`,
         primary: `Milk: ${normalizeTag(m.goat_id)} — ${m.total_liters} L`,
         secondary: `AM ${m.morning_liters} L • PM ${m.evening_liters} L`,
@@ -6668,10 +7737,13 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
+
+  // 8. Tasks & Daily Reports
   data.farmTasks.forEach(t => {
     if (!inWindow(t.due_date, win)) return;
     if (matchesFields(t.title, t.description, t.assigned_to_name, t.category)) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Daily Tasks',
         id: `t-${t.id}`,
         primary: `Task: ${t.title}`,
         secondary: t.assigned_to_name || t.assigned_to_role || 'Staff',
@@ -6684,7 +7756,8 @@ export function runFarmAdvisorQuestion(
   data.dailyReports.forEach(r => {
     if (!inWindow(r.date, win)) return;
     if (matchesFields(r.reporter_name, r.role, r.notes, ...(r.reported_issues || []))) {
-      hits.push({
+      primaryHits.push({
+        _module: 'Team Reports',
         id: `dr-${r.id}`,
         primary: `${r.role} Report — ${r.reporter_name}`,
         secondary: r.reported_issues?.length ? r.reported_issues.join('; ') : r.notes || 'Submitted',
@@ -6694,20 +7767,37 @@ export function runFarmAdvisorQuestion(
       });
     }
   });
-  data.activities.forEach(a => {
-    if (!inWindow((a.timestamp || '').slice(0, 10), win)) return;
-    if (matchesFields(a.action, a.details, a.user_name, a.category)) {
-      hits.push({
-        id: `a-${a.id}`,
-        primary: a.action,
-        secondary: `${a.user_name} • ${a.category}`,
-        date: (a.timestamp || '').slice(0, 10),
-        route: { tab: 'activity_logs' },
-      });
-    }
-  });
 
+  // 9. Audit Activity Logs (only mixed in if user asked for history/logs OR no primary farm records matched)
+  const wantsAuditLogs = /\b(activity|activities|audit|history|log|logs|logged)\b/.test(qLower);
+  if (wantsAuditLogs || primaryHits.length === 0) {
+    data.activities.forEach(a => {
+      if (isAuthNoiseActivity(a)) return;
+      if (!inWindow((a.timestamp || '').slice(0, 10), win)) return;
+      if (matchesFields(a.action, a.details, a.user_name, a.category)) {
+        activityHits.push({
+          _module: 'Activity Logs',
+          id: `a-${a.id}`,
+          primary: a.action,
+          secondary: `${a.user_name} • ${a.category}`,
+          date: (a.timestamp || '').slice(0, 10),
+          route: { tab: 'activity_logs' },
+        });
+      }
+    });
+  }
+
+  const hits: TaggedHit[] = wantsAuditLogs ? [...primaryHits, ...activityHits] : primaryHits.length > 0 ? primaryHits : activityHits;
   hits.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  const moduleCounts = new Map<string, number>();
+  hits.forEach(h => moduleCounts.set(h._module, (moduleCounts.get(h._module) || 0) + 1));
+  const groupedRows: QuestionGroupRow[] | undefined =
+    moduleCounts.size > 1
+      ? Array.from(moduleCounts.entries())
+          .map(([group, count]) => ({ group, count }))
+          .sort((a, b) => b.count - a.count)
+      : undefined;
 
   return {
     query,
@@ -6717,14 +7807,14 @@ export function runFarmAdvisorQuestion(
         : `No records matched "${query}"`,
     summary:
       hits.length > 0
-        ? `Matched across your farm records (${win.label}).`
-        : 'Try asking about today’s report, sales, expenses, dead animals, herd breeds, quarantine list, stock levels, or daily tasks.',
+        ? `Matched across ${Array.from(moduleCounts.keys()).join(', ')} (${win.label}).`
+        : 'Try asking about today’s report, machines/equipment, sales, expenses, dead animals, herd breeds, quarantine list, stock levels, suppliers, or daily tasks.',
     conversationalText:
       hits.length > 0
-        ? `I found ${pluralize(hits.length, 'record')} matching "${query}"${win.hasExplicitRange ? ` (${win.label})` : ''}.`
-        : `I couldn't find any farm records matching "${query}"${win.hasExplicitRange ? ` for ${win.label}` : ''}. You can ask for today's report, sales or dead animals for any date range, herd breeds and statuses, quarantine list, stock levels, or daily tasks.`,
+        ? `I found ${pluralize(hits.length, 'record')} matching "${query}"${moduleCounts.size === 1 ? ` in ${Array.from(moduleCounts.keys())[0]}` : ` across ${Array.from(moduleCounts.keys()).join(', ')}`}${win.hasExplicitRange ? ` (${win.label})` : ''}.`
+        : `I couldn't find any farm records matching "${query}"${win.hasExplicitRange ? ` for ${win.label}` : ''}. You can ask about machines and equipment, today's report, sales, expenses, dead animals, herd breeds and statuses, quarantine list, stock levels, suppliers, or daily tasks.`,
     appliedFilters: {
-      domain: 'All Farm Records',
+      domain: moduleCounts.size === 1 ? Array.from(moduleCounts.keys())[0] : 'All Farm Records',
       dateRangeLabel: win.label,
       startDate: win.start,
       endDate: win.end,
@@ -6732,7 +7822,8 @@ export function runFarmAdvisorQuestion(
       matchedCount: hits.length,
     },
     metrics: hits.length > 0 ? [{ label: 'Matches', value: String(hits.length) }] : [],
-    records: hits.slice(0, 40),
+    groupedRows,
+    records: hits.slice(0, 40).map(({ _module: _unused, ...row }) => row),
   };
 }
 

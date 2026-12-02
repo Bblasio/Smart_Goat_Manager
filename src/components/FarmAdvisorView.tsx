@@ -89,6 +89,8 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
     suppliers,
     supplyTransactions,
     dailyReports,
+    doeFlushingRecords,
+    buckConditioningRecords,
     addFarmTask,
     acknowledgeDailyReport,
   } = useFarm();
@@ -167,6 +169,8 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
       suppliers,
       supplyTransactions,
       dailyReports,
+      doeFlushingRecords,
+      buckConditioningRecords,
       ownerName: user?.owner_name,
     }),
     [
@@ -192,6 +196,8 @@ export const FarmAdvisorView: React.FC<FarmAdvisorViewProps> = () => {
       suppliers,
       supplyTransactions,
       dailyReports,
+      doeFlushingRecords,
+      buckConditioningRecords,
       user?.owner_name,
     ]
   );

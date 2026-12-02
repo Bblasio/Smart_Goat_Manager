@@ -98,8 +98,18 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   const escapeCsv = (val: any): string => {
     if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
-    return `"${str}"`;
+    let str = String(val);
+    const trimmed = str.trimStart();
+    if (
+      trimmed.startsWith('=') ||
+      trimmed.startsWith('@') ||
+      trimmed.startsWith('\t') ||
+      trimmed.startsWith('\r') ||
+      ((trimmed.startsWith('+') || trimmed.startsWith('-')) && !/^[+-]?\d[\d\s,.:/-]*$/.test(trimmed))
+    ) {
+      str = `'${str}`;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
   };
 
   const handleDownloadReport = (format: 'all' | 'sales' | 'gestation' | 'inventory' | 'financial' | 'herd_health' | 'herd' | 'health' = 'herd_health') => {

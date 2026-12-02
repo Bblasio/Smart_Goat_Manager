@@ -26,7 +26,16 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { exportSalesReportPDF } from '../utils/pdfExport';
-import { downloadSalesReportExcel } from '../utils/excelExport';
+import { downloadSalesReportExcel, sanitizeSpreadsheetCell } from '../utils/excelExport';
+import { sanitizeSafeImageUrl } from '../utils/safeStorage';
+
+const escapeHtml = (val: unknown): string =>
+  String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 export type ReportCategory = 'summary' | 'sales' | 'expenditure' | 'milk' | 'health' | 'breeding';
 export type DurationPreset = 'today' | 'yesterday' | 'specific_day' | '2days' | 'week' | 'month' | 'custom';
@@ -256,11 +265,12 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
 
   // Build printable HTML string for standalone rendering or iframe printing
   const generatePrintableHTML = () => {
-    const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
-    const activeEmail = user?.email || 'farm@smartgoatfarm.com';
-    const activePhone = user?.phone || '—';
-    const activeLocation = user?.location || '—';
-    const logoImg = user?.logo_url ? `<img src="${user.logo_url}" alt="Logo" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid #ddd;" />` : `<img src="/images/nav/profile.jpg" alt="Logo" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid #ddd;" />`;
+    const activeFarmName = escapeHtml(user?.farm_name || farmName || 'Smart Goat Farm');
+    const activeEmail = escapeHtml(user?.email || 'farm@smartgoatfarm.com');
+    const activePhone = escapeHtml(user?.phone || '—');
+    const activeLocation = escapeHtml(user?.location || '—');
+    const safeLogoSrc = escapeHtml(sanitizeSafeImageUrl(user?.logo_url) || '/images/nav/profile.jpg');
+    const logoImg = `<img src="${safeLogoSrc}" alt="Logo" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid #ddd;" />`;
 
     let reportTitle = 'FARM OPERATIONS & PRODUCTION REPORT';
     if (reportCategory === 'sales') reportTitle = 'OFFICIAL GOAT SALES & COMMERCIAL REVENUE LEDGER';
@@ -380,9 +390,9 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 return `
                   <tr style="background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
                     <td style="padding:7px 8px;text-align:center;color:#475569;">${idx + 1}</td>
-                    <td style="padding:7px 8px;font-weight:500;">${formattedSaleDate}</td>
-                    <td style="padding:7px 8px;font-weight:bold;">${s.goat_id}</td>
-                    <td style="padding:7px 8px;">${s.buyer_name || 'Buyer'}</td>
+                    <td style="padding:7px 8px;font-weight:500;">${escapeHtml(formattedSaleDate)}</td>
+                    <td style="padding:7px 8px;font-weight:bold;">${escapeHtml(s.goat_id)}</td>
+                    <td style="padding:7px 8px;">${escapeHtml(s.buyer_name || 'Buyer')}</td>
                     <td style="padding:7px 8px;text-align:right;color:#1e293b;">
                       ${bPrice.toLocaleString()}
                     </td>
@@ -440,10 +450,10 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             ${filteredExpenses.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No expenditures recorded in this duration.</td></tr>` :
               filteredExpenses.map((e, idx) => `
                 <tr style="background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
-                  <td style="padding:6px 8px;font-family:monospace;">${e.date}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${e.category}</td>
-                  <td style="padding:6px 8px;">${e.title}${e.notes ? ` <span style="color:#64748b;font-size:10px;">(${e.notes})</span>` : ''}</td>
-                  <td style="padding:6px 8px;font-family:monospace;">${e.receipt_number || '—'}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(e.date)}</td>
+                  <td style="padding:6px 8px;font-weight:bold;">${escapeHtml(e.category)}</td>
+                  <td style="padding:6px 8px;">${escapeHtml(e.title)}${e.notes ? ` <span style="color:#64748b;font-size:10px;">(${escapeHtml(e.notes)})</span>` : ''}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(e.receipt_number || '—')}</td>
                   <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#b91c1c;">KES ${Number(e.amount).toLocaleString()}</td>
                 </tr>
               `).join('')
@@ -483,10 +493,10 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
                 const recordedLoss = Number(m.financial_loss ?? bPrice);
                 return `
                   <tr style="background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
-                    <td style="padding:6px 8px;font-family:monospace;">${m.death_date || '—'}</td>
-                    <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${m.goat_id || '—'}</td>
-                    <td style="padding:6px 8px;">${g?.name ? `${g.name} (${g.breed})` : (g?.breed || 'Herd Stock')}</td>
-                    <td style="padding:6px 8px;color:#b91c1c;">${m.death_cause || 'Deceased'}</td>
+                    <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(m.death_date || '—')}</td>
+                    <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${escapeHtml(m.goat_id || '—')}</td>
+                    <td style="padding:6px 8px;">${escapeHtml(g?.name ? `${g.name} (${g.breed})` : (g?.breed || 'Herd Stock'))}</td>
+                    <td style="padding:6px 8px;color:#b91c1c;">${escapeHtml(m.death_cause || 'Deceased')}</td>
                     <td style="padding:6px 8px;text-align:right;font-family:monospace;color:#475569;">KES ${bPrice.toLocaleString()}</td>
                     <td style="padding:6px 8px;text-align:right;font-weight:bold;font-family:monospace;color:#b91c1c;">-KES ${recordedLoss.toLocaleString()}</td>
                   </tr>
@@ -568,12 +578,12 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             ${filteredHealth.length === 0 ? `<tr><td colspan="6" style="padding:10px;text-align:center;color:#64748b;">No medical records in this duration.</td></tr>` :
               filteredHealth.map((h, idx) => `
                 <tr style="background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
-                  <td style="padding:6px 8px;font-family:monospace;">${h.checkup_date}</td>
-                  <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${h.goat_id}</td>
-                  <td style="padding:6px 8px;">${h.condition}</td>
-                  <td style="padding:6px 8px;">${h.treatment}</td>
-                  <td style="padding:6px 8px;">${h.vet_name || '—'}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${h.status || 'Treated'}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(h.checkup_date)}</td>
+                  <td style="padding:6px 8px;font-weight:bold;font-family:monospace;">${escapeHtml(h.goat_id)}</td>
+                  <td style="padding:6px 8px;">${escapeHtml(h.condition)}</td>
+                  <td style="padding:6px 8px;">${escapeHtml(h.treatment)}</td>
+                  <td style="padding:6px 8px;">${escapeHtml(h.vet_name || '—')}</td>
+                  <td style="padding:6px 8px;font-weight:bold;">${escapeHtml(h.status || 'Treated')}</td>
                 </tr>
               `).join('')
             }
@@ -608,11 +618,11 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
             ${filteredBreeding.length === 0 ? `<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">No breeding events in this duration.</td></tr>` :
               filteredBreeding.map((b, idx) => `
                 <tr style="background:${idx % 2 === 1 ? '#f4fbf8' : '#ffffff'};">
-                  <td style="padding:6px 8px;font-family:monospace;">${b.mating_date}</td>
-                  <td style="padding:6px 8px;font-weight:bold;font-family:monospace;color:#7e22ce;">${b.female_id}</td>
-                  <td style="padding:6px 8px;font-family:monospace;">${b.male_id}</td>
-                  <td style="padding:6px 8px;font-family:monospace;">${b.expected_birth || '—'}</td>
-                  <td style="padding:6px 8px;font-weight:bold;">${b.status || 'Active'}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(b.mating_date)}</td>
+                  <td style="padding:6px 8px;font-weight:bold;font-family:monospace;color:#7e22ce;">${escapeHtml(b.female_id)}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(b.male_id)}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${escapeHtml(b.expected_birth || '—')}</td>
+                  <td style="padding:6px 8px;font-weight:bold;">${escapeHtml(b.status || 'Active')}</td>
                 </tr>
               `).join('')
             }
@@ -838,7 +848,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
     <div style="width: 44%;">
       <div style="border-bottom: 1.5px solid #475569; height: 36px; margin-bottom: 6px;"></div>
       <div style="font-weight: bold; color: #0f172a;">Farm Administrator / Manager Signature</div>
-      <div style="color: #64748b; font-size: 10px; margin-top: 2px;">Name: ${user?.owner_name || 'Farm Manager'} • Date: _________________</div>
+      <div style="color: #64748b; font-size: 10px; margin-top: 2px;">Name: ${escapeHtml(user?.owner_name || 'Farm Manager')} • Date: _________________</div>
     </div>
     <div style="width: 44%; text-align: right;">
       <div style="border-bottom: 1.5px solid #475569; height: 36px; margin-bottom: 6px;"></div>
@@ -1375,7 +1385,7 @@ export const FarmReportModal: React.FC<FarmReportModalProps> = ({
   // 3. Download Clean, Structured CSV (with \uFEFF UTF-8 BOM for Microsoft Excel)
   const handleExportCSV = () => {
     const rows: string[][] = [];
-    const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escapeCsv = (val: any) => `"${String(sanitizeSpreadsheetCell(String(val ?? ''))).replace(/"/g, '""')}"`;
     const activeFarmName = user?.farm_name || farmName || 'Smart Goat Farm';
     const cleanFarm = activeFarmName.replace(/[^a-zA-Z0-9]/g, '_');
 

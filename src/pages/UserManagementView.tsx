@@ -29,6 +29,7 @@ import { ButtonLoader } from '../components/loaders';
 import { exportBrandedSectionPDF } from '../utils/pdfExport';
 import { downloadBrandedExcel } from '../utils/excelExport';
 import { OwnerExportMenu } from '../components/OwnerExportMenu';
+import { evaluatePasswordPolicy, generateStrongStaffPassword } from '../utils/passwordPolicy';
 
 const ALL_PRIVILEGES = [
   { id: 'tasks', label: 'Daily Tasks', desc: 'Execute daily farm tasks & chores' },
@@ -102,7 +103,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   };
 
   const handleOpenAddStaff = () => {
-    const pin = Math.floor(1000 + Math.random() * 9000);
     setStaffForm({
       full_name: '',
       username: '',
@@ -111,7 +111,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
       location: 'Barn 1 - Production',
       role: 'Staff',
       permissions: ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
-      password: `Staff@${pin}`,
+      password: generateStrongStaffPassword(),
     });
     setEditingWorkerId(null);
     setIsEditWorkerModalOpen(false);
@@ -145,9 +145,9 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   };
 
   const handleGeneratePassword = () => {
-    const pin = Math.floor(1000 + Math.random() * 9000);
-    setStaffForm(prev => ({ ...prev, password: `Staff@${pin}` }));
-    showToast(`Generated password: Staff@${pin}`, 'info');
+    const strongPass = generateStrongStaffPassword();
+    setStaffForm(prev => ({ ...prev, password: strongPass }));
+    showToast(`Generated strong password: ${strongPass}`, 'info');
   };
 
   const togglePermission = (permId: string) => {
@@ -204,6 +204,14 @@ Sign in: Use these credentials to sign into the Lula Farm system.`;
     if (!staffForm.email.trim()) {
       showToast('Login email is required', 'error');
       return;
+    }
+    const candidatePass = (staffForm.password || '').trim();
+    if (!isEditWorkerModalOpen || candidatePass.length > 0) {
+      const policy = evaluatePasswordPolicy(candidatePass);
+      if (!policy.isValid) {
+        showToast(`Password requires ${policy.missingPolicies.join(', ')}`, 'error');
+        return;
+      }
     }
 
     setIsSubmittingStaff(true);

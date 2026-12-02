@@ -1265,18 +1265,26 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
       showToast('No mortality records to export.', 'info');
       return;
     }
+    const safeCell = (v: unknown) => {
+      let s = String(v ?? '');
+      const t = s.trimStart();
+      if (t.startsWith('=') || t.startsWith('@') || t.startsWith('\t') || t.startsWith('\r') || ((t.startsWith('+') || t.startsWith('-')) && !/^[+-]?\d[\d\s,.:/-]*$/.test(t))) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const headers = ['Tag Number', 'Name', 'Breed', 'Gender', 'Date of Death', 'Cause of Death', 'Age at Death', 'Weight (kg)', 'Attending Examiner', 'Notes'];
     const rows = mortalityList.map(item => [
-      `"${(item.goat_id || '').replace(/"/g, '""')}"`,
-      `"${(item.name || '').replace(/"/g, '""')}"`,
-      `"${(item.breed || '').replace(/"/g, '""')}"`,
-      `"${(item.gender || '').replace(/"/g, '""')}"`,
-      `"${(item.death_date || '').replace(/"/g, '""')}"`,
-      `"${(item.death_cause || '').replace(/"/g, '""')}"`,
-      `"${(item.death_age || '').replace(/"/g, '""')}"`,
+      safeCell(item.goat_id),
+      safeCell(item.name),
+      safeCell(item.breed),
+      safeCell(item.gender),
+      safeCell(item.death_date),
+      safeCell(item.death_cause),
+      safeCell(item.death_age),
       item.death_weight_kg !== undefined ? item.death_weight_kg : '',
-      `"${(item.death_examiner || '').replace(/"/g, '""')}"`,
-      `"${(item.death_notes || '').replace(/"/g, '""')}"`,
+      safeCell(item.death_examiner),
+      safeCell(item.death_notes),
     ]);
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

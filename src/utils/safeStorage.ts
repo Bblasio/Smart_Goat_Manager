@@ -3,24 +3,40 @@
  * Prevents QuotaExceededError crashes when storing large profiles, base64 images, or logs.
  */
 
+/**
+ * Validates image/logo URLs to block dangerous schemes (javascript:, vbscript:, data:text/html).
+ */
+export const sanitizeSafeImageUrl = (url: unknown): string => {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|bmp);base64,[a-z0-9+/=\s]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+};
+
 export const sanitizeProfileForLocalCache = (profile: any): any => {
   if (!profile || typeof profile !== 'object') return profile;
   const clone = { ...profile };
-  // If logo_url is a massive base64 image or long data URL (> 1500 chars), strip it from local cache.
-  // The full logo remains in Firebase RTDB / Cloud storage.
-  if (
-    clone.logo_url &&
-    typeof clone.logo_url === 'string' &&
-    (clone.logo_url.startsWith('data:') || clone.logo_url.length > 1500)
-  ) {
-    clone.logo_url = '';
+  delete clone.password;
+  if (clone.logo_url) {
+    const safeUrl = sanitizeSafeImageUrl(clone.logo_url);
+    // If logo_url is unsafe, a massive base64 image, or long data URL (> 1500 chars), strip it from local cache.
+    if (!safeUrl || safeUrl.startsWith('data:') || safeUrl.length > 1500) {
+      clone.logo_url = '';
+    } else {
+      clone.logo_url = safeUrl;
+    }
   }
   return clone;
 };
 
 /**
- * Sanitizes records payload before caching locally to prevent 5MB storage quota exhaustion.
- * Strips huge inline base64 images from photos.
+ * Sanitizes records payload before caching locally to prevent 5MB storage quota exhaustion
+ * and strip any sensitive credentials or unsafe URLs.
  */
 export const sanitizeRecordsForLocalCache = (payload: any): any => {
   if (!payload || typeof payload !== 'object') return payload;
@@ -28,10 +44,21 @@ export const sanitizeRecordsForLocalCache = (payload: any): any => {
 
   if (Array.isArray(clean.goats)) {
     clean.goats = clean.goats.map((g: any) => {
-      if (g && typeof g.photo_url === 'string' && (g.photo_url.startsWith('data:') || g.photo_url.length > 1500)) {
+      if (!g || typeof g !== 'object') return g;
+      const safePhoto = g.photo_url ? sanitizeSafeImageUrl(g.photo_url) : undefined;
+      if (!safePhoto || safePhoto.startsWith('data:') || safePhoto.length > 1500) {
         return { ...g, photo_url: undefined };
       }
-      return g;
+      return { ...g, photo_url: safePhoto };
+    });
+  }
+
+  if (Array.isArray(clean.workers)) {
+    clean.workers = clean.workers.map((w: any) => {
+      if (!w || typeof w !== 'object') return w;
+      const copy = { ...w };
+      delete copy.password;
+      return copy;
     });
   }
 

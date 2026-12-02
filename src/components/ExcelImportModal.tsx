@@ -171,12 +171,29 @@ const parseNumericCell = (val: any): number | undefined => {
   return Number.isFinite(num) ? num : undefined;
 };
 
+const DANGEROUS_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_IMPORT_ROWS = 10000;
+
+const sanitizeImportedCellValue = (val: any): any => {
+  if (typeof val !== 'string') return val;
+  const trimmed = val.trimStart();
+  if (trimmed.startsWith('=') || trimmed.startsWith('@') || trimmed.startsWith('\t') || trimmed.startsWith('\r')) {
+    return trimmed.replace(/^[=@\t\r]+/, '');
+  }
+  return val;
+};
+
 const normalizeRowObject = (row: Record<string, any>): Record<string, any> => {
-  const normalized: Record<string, any> = {};
+  const normalized: Record<string, any> = Object.create(null);
   Object.entries(row).forEach(([k, v]) => {
     const cleanHeader = String(k || '').replace(/^\uFEFF/, '').trim();
-    if (!cleanHeader) return;
-    normalized[cleanHeader] = v;
+    if (!cleanHeader || DANGEROUS_OBJECT_KEYS.has(cleanHeader.toLowerCase())) return;
+    Object.defineProperty(normalized, cleanHeader, {
+      value: sanitizeImportedCellValue(v),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
   });
   return normalized;
 };
@@ -782,7 +799,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
   const extractCleanRows = (sheet: XLSX.WorkSheet): Record<string, any>[] => {
     const raw: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-    return raw.map(normalizeRowObject).filter(r => !isEmptyRow(r));
+    return raw.slice(0, MAX_IMPORT_ROWS).map(normalizeRowObject).filter(r => !isEmptyRow(r));
   };
 
   const processWorkbook = (file: File) => {

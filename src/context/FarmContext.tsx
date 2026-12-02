@@ -80,6 +80,12 @@ import {
 } from '../utils/safeStorage';
 import { createQuarantineBiosecurityTasks, getDailyFarmOperationTasks } from '../utils/taskHelper';
 import { createInitialQuarantineRoutines, ensureArray } from '../utils/quarantineHelper';
+import {
+  hashStaffPassword,
+  verifyStaffPassword,
+  stripWorkerPassword,
+  stripWorkersPasswords,
+} from '../utils/passwordPolicy';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
 
@@ -1700,7 +1706,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
         const finalWorkers = [...pendingAdded, ...parsedWorkers];
         try {
-          localStorage.setItem('sgm_farm_workers', JSON.stringify(finalWorkers));
+          localStorage.setItem('sgm_farm_workers', JSON.stringify(stripWorkersPasswords(finalWorkers)));
         } catch {
           // ignore
         }
@@ -2933,7 +2939,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error: 'This account has no password configured. Please contact the farm administrator.',
       };
     }
-    if (cleanPassword !== assignedPassword) {
+    const isPasswordMatch = await verifyStaffPassword(cleanPassword, assignedPassword);
+    if (!isPasswordMatch) {
       void recordAuthActivity({
         action: 'Failed login',
         userId: matchedWorker.id,
@@ -3025,7 +3032,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeSetItem('sgm_is_demo', 'false');
     safeSetItem('sgm_active_role', assignedRole);
     if (assignedRole !== 'Owner') {
-      safeSetItem('sgm_active_staff_user', JSON.stringify(matchedWorker));
+      safeSetItem('sgm_active_staff_user', JSON.stringify(stripWorkerPassword(matchedWorker)));
     } else {
       safeRemoveItem('sgm_active_staff_user');
     }
@@ -6656,21 +6663,22 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const usernameResolved = data.username?.trim() || (data.email ? data.email.trim().split('@')[0] : '');
+    const hashedPassword = await hashStaffPassword(data.password || 'Staff@1024Ax');
     const newRecord: WorkerRecord = {
       ...data,
       id,
       username: usernameResolved,
       role: data.role || 'Staff',
-      password: data.password || 'password123',
+      password: hashedPassword,
       permissions: data.permissions || ['tasks', 'records', 'feeding', 'health', 'breeding', 'finances'],
       created_at: new Date().toISOString(),
     };
 
     setWorkers(prev => {
       const updated = [newRecord, ...prev];
-      persistRecordsLocally(activeUid, { workers: updated });
+      persistRecordsLocally(activeUid, { workers: stripWorkersPasswords(updated) });
       try {
-        localStorage.setItem('sgm_farm_workers', JSON.stringify(updated));
+        localStorage.setItem('sgm_farm_workers', JSON.stringify(stripWorkersPasswords(updated)));
       } catch {
         // ignore
       }
@@ -6771,6 +6779,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const definedUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
+    if (typeof definedUpdates.password === 'string' && definedUpdates.password.trim()) {
+      definedUpdates.password = await hashStaffPassword(definedUpdates.password);
+    }
 
     const fullUpdated: WorkerRecord = {
       ...(oldWorker || {
@@ -6792,9 +6803,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updated = exists
         ? prev.map(w => (w.id === id || String(w.id).toLowerCase() === String(id).toLowerCase()) ? fullUpdated : w)
         : [...prev, fullUpdated];
-      persistRecordsLocally(activeUid, { workers: updated });
+      persistRecordsLocally(activeUid, { workers: stripWorkersPasswords(updated) });
       try {
-        localStorage.setItem('sgm_farm_workers', JSON.stringify(updated));
+        localStorage.setItem('sgm_farm_workers', JSON.stringify(stripWorkersPasswords(updated)));
       } catch {}
       return updated;
     });
@@ -6803,7 +6814,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeStaffUser && (activeStaffUser.id === id || activeStaffUser.username === oldWorker?.username || activeStaffUser.email === oldWorker?.email)) {
       setActiveStaffUserState(fullUpdated);
       try {
-        localStorage.setItem('sgm_active_staff_user', JSON.stringify(fullUpdated));
+        localStorage.setItem('sgm_active_staff_user', JSON.stringify(stripWorkerPassword(fullUpdated)));
       } catch {}
     }
 

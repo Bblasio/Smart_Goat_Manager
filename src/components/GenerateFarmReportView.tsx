@@ -712,15 +712,23 @@ export const GenerateFarmReportView: React.FC<GenerateFarmReportViewProps> = ({
       csvRows.push(`Reporting Period,${periodLabel} (${startDate} to ${endDate})`);
       csvRows.push(`Generated Date,${todayStr}`);
       csvRows.push('');
+      const safeCell = (v: unknown) => {
+        let s = String(v ?? '');
+        const t = s.trimStart();
+        if (t.startsWith('=') || t.startsWith('@') || t.startsWith('\t') || t.startsWith('\r') || ((t.startsWith('+') || t.startsWith('-')) && !/^[+-]?\d[\d\s,.:/-]*$/.test(t))) {
+          s = `'${s}`;
+        }
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       csvRows.push('--- Key Overview Metrics ---');
       overviewCards.forEach(c => {
-        csvRows.push(`"${c.label}","${c.value}","${c.subtext}"`);
+        csvRows.push(`${safeCell(c.label)},${safeCell(c.value)},${safeCell(c.subtext)}`);
       });
       csvRows.push('');
       csvRows.push('--- Recent Activities & Logs ---');
       csvRows.push('Date,Activity,Details');
       recentActivities.forEach(row => {
-        csvRows.push(`"${row.date}","${row.activity}","${row.details.replace(/"/g, '""')}"`);
+        csvRows.push(`${safeCell(row.date)},${safeCell(row.activity)},${safeCell(row.details)}`);
       });
 
       const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });

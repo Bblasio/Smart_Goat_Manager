@@ -382,18 +382,26 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
       return;
     }
 
+    const safeCell = (v: unknown) => {
+      let s = String(v ?? '');
+      const t = s.trimStart();
+      if (t.startsWith('=') || t.startsWith('@') || t.startsWith('\t') || t.startsWith('\r') || ((t.startsWith('+') || t.startsWith('-')) && !/^[+-]?\d[\d\s,.:/-]*$/.test(t))) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const headers = ['Date & Time', 'Staff', 'Role', 'Action', 'Module', 'Description'];
     const rows = filteredActivities.map(a => {
       const actionMeta = getActionMeta(a);
       const modName = getModuleName(a);
       const desc = getDescriptionText(a);
       return [
-        `"${formatDateTime(a.timestamp)}"`,
-        `"${(a.user_name || 'System Operator').replace(/"/g, '""')}"`,
-        `"${a.user_role || 'Staff'}"`,
-        `"${actionMeta.label}"`,
-        `"${modName}"`,
-        `"${desc.replace(/"/g, '""')}"`,
+        safeCell(formatDateTime(a.timestamp)),
+        safeCell(a.user_name || 'System Operator'),
+        safeCell(a.user_role || 'Staff'),
+        safeCell(actionMeta.label),
+        safeCell(modName),
+        safeCell(desc),
       ];
     });
 

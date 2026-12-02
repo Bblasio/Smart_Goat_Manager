@@ -15,6 +15,24 @@ import {
 } from '../types';
 
 /**
+ * Neutralizes spreadsheet formula injection (CSV/XLSX macro injection) on user-supplied strings.
+ * Prefixes values starting with '=', '@', '\t', '\r', or non-numeric '+'/'-' with a single quote.
+ */
+export const sanitizeSpreadsheetCell = <T>(val: T): T | string => {
+  if (typeof val !== 'string') return val;
+  const trimmed = val.trimStart();
+  if (!trimmed) return val;
+  const first = trimmed[0];
+  if (first === '=' || first === '@' || first === '\t' || first === '\r') {
+    return `'${val}`;
+  }
+  if ((first === '+' || first === '-') && !/^[+-]?\d[\d\s,.:/-]*$/.test(trimmed)) {
+    return `'${val}`;
+  }
+  return val;
+};
+
+/**
  * Resolves clean ear tag without leading hash
  */
 export const resolveGoatTag = (g: GoatRecord): string => {
@@ -1394,7 +1412,8 @@ export const downloadBrandedExcel = async (options: BrandedExcelOptions): Promis
 
           sheet.columns.forEach((col, cIdx) => {
             const rawVal = rowVals[cIdx];
-            const val = rawVal === undefined || rawVal === null || rawVal === '' ? '—' : rawVal;
+            const baseVal = rawVal === undefined || rawVal === null || rawVal === '' ? '—' : rawVal;
+            const val = typeof baseVal === 'string' ? sanitizeSpreadsheetCell(baseVal) : baseVal;
             const cell = row.getCell(cIdx + 1);
             cell.value = val;
             cell.alignment = {

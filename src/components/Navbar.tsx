@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { formatActiveDurationCompact } from '../utils/dateHelper';
+import { formatActiveDurationCompact, resolveEstablishmentDateString } from '../utils/dateHelper';
 import { AppView } from '../types';
 import { SignOutConfirmationModal } from './SignOutConfirmationModal';
 import {
@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-black border border-stone-300" title={`${daysActive} days recorded`}>
                   <Calendar className="w-3 h-3" />
-                  {formatActiveDurationCompact(daysActive)} active
+                  {formatActiveDurationCompact(daysActive, resolveEstablishmentDateString(user) || user?.created_at)} active
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs">

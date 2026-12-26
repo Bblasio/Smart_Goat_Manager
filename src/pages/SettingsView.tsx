@@ -137,7 +137,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [primaryBreedVal, setPrimaryBreedVal] = useState(user?.primary_breed || 'Boer & Dairy Galla');
   const [productionFocusVal, setProductionFocusVal] = useState(user?.production_focus || 'Dairy & Breeding Stock');
   const [grazingSystemVal, setGrazingSystemVal] = useState(user?.grazing_system || 'Zero-Grazing / Intensive');
-  const [foundedYearVal, setFoundedYearVal] = useState(user?.founded_year || '2021');
+  const getInitialEstDate = (u?: typeof user) => {
+    if (u?.established_date?.trim()) return u.established_date.trim().slice(0, 10);
+    const yr = (u?.established_year || u?.founded_year || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(yr)) return yr.slice(0, 10);
+    if (/^\d{4}$/.test(yr)) return `${yr}-01-01`;
+    return '';
+  };
+  const [establishedDateVal, setEstablishedDateVal] = useState(getInitialEstDate(user));
   const [bioVal, setBioVal] = useState(user?.bio || 'Dedicated to high-yield caprine genetics and dairy management.');
 
   // App Settings state (synced with localStorage)
@@ -205,7 +212,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       if (user.primary_breed) setPrimaryBreedVal(user.primary_breed);
       if (user.production_focus) setProductionFocusVal(user.production_focus);
       if (user.grazing_system) setGrazingSystemVal(user.grazing_system);
-      if (user.founded_year) setFoundedYearVal(user.founded_year);
+      const nextEstDate = getInitialEstDate(user);
+      if (nextEstDate) {
+        setEstablishedDateVal(nextEstDate);
+      }
       if (user.bio) setBioVal(user.bio);
     }
   }, [user]);
@@ -308,7 +318,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         primary_breed: primaryBreedVal.trim(),
         production_focus: productionFocusVal.trim(),
         grazing_system: grazingSystemVal.trim(),
-        founded_year: foundedYearVal.trim(),
+        established_date: establishedDateVal.trim(),
+        founded_year: establishedDateVal.trim() ? establishedDateVal.trim().slice(0, 4) : '',
+        established_year: establishedDateVal.trim() ? establishedDateVal.trim().slice(0, 4) : '',
         bio: bioVal.trim(),
       });
       setLocationVal(combinedLocation);
@@ -718,6 +730,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={farmSizeVal}
                     onChange={e => setFarmSizeVal(e.target.value)}
                     placeholder="e.g. 10 Acres"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="input-settings-established-date"
+                    className="block text-stone-700 dark:text-stone-300 font-semibold mb-1"
+                  >
+                    Date of Establishment
+                  </label>
+                  <input
+                    id="input-settings-established-date"
+                    type="date"
+                    max={new Date().toISOString().split('T')[0]}
+                    value={establishedDateVal}
+                    onChange={e => setEstablishedDateVal(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-stone-400 focus:outline-none"
                   />
                 </div>

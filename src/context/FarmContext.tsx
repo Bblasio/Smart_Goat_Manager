@@ -87,6 +87,7 @@ import {
   stripWorkerPassword,
   stripWorkersPasswords,
 } from '../utils/passwordPolicy';
+import { parseLocalDateString, resolveEstablishmentDateString } from '../utils/dateHelper';
 
 export type SyncStatus = 'connected' | 'connecting' | 'local_fallback' | 'error';
 
@@ -139,6 +140,8 @@ interface FarmContextType {
       production_focus?: string;
       grazing_system?: string;
       founded_year?: string;
+      established_year?: string;
+      established_date?: string;
     }
   ) => Promise<{ success: boolean; error?: string }>;
   updateFarmProfile: (profile: Partial<FarmUser>) => Promise<{ success: boolean; error?: string }>;
@@ -885,6 +888,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           production_focus: initialCachedUser?.production_focus || '',
           grazing_system: initialCachedUser?.grazing_system || '',
           founded_year: initialCachedUser?.founded_year || '',
+          established_year: initialCachedUser?.established_year || initialCachedUser?.founded_year || '',
+          established_date: initialCachedUser?.established_date || '',
           logo_url: initialCachedUser?.logo_url || '',
           created_at: initialCachedUser?.created_at || new Date().toISOString(),
         };
@@ -965,7 +970,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
               bio: val.bio || immediateUser.bio || '',
               production_focus: val.production_focus || val.productionFocus || immediateUser.production_focus || '',
               grazing_system: val.grazing_system || val.grazingSystem || immediateUser.grazing_system || '',
-              founded_year: val.founded_year || val.foundedYear || immediateUser.founded_year || '',
+              founded_year: val.founded_year || val.foundedYear || val.established_year || immediateUser.founded_year || '',
+              established_year: val.established_year || val.establishedYear || val.founded_year || val.foundedYear || immediateUser.established_year || '',
+              established_date: val.established_date || val.establishedDate || immediateUser.established_date || '',
               logo_url: val.logo_url || val.logoUrl || immediateUser.logo_url || '',
               created_at: val.created_at || immediateUser.created_at,
             };
@@ -1123,7 +1130,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           bio: profile.bio || prev?.bio || '',
           production_focus: profile.production_focus || profile.productionFocus || prev?.production_focus || '',
           grazing_system: profile.grazing_system || profile.grazingSystem || prev?.grazing_system || '',
-          founded_year: profile.founded_year || profile.foundedYear || prev?.founded_year || '',
+          founded_year: profile.founded_year || profile.foundedYear || profile.established_year || prev?.founded_year || '',
+          established_year: profile.established_year || profile.establishedYear || profile.founded_year || profile.foundedYear || prev?.established_year || '',
+          established_date: profile.established_date || profile.establishedDate || prev?.established_date || '',
           logo_url: profile.logo_url || profile.logoUrl || prev?.logo_url || '',
           created_at: profile.created_at || prev?.created_at || new Date().toISOString(),
         };
@@ -2763,6 +2772,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           production_focus: cachedProfile.production_focus || 'Dairy & Breeding Stock',
           grazing_system: cachedProfile.grazing_system || 'Zero-Grazing / Intensive',
           founded_year: cachedProfile.founded_year || '2021',
+          established_year: cachedProfile.established_year || cachedProfile.founded_year || '2021',
+          established_date: cachedProfile.established_date || '',
           created_at: cachedProfile.created_at || new Date().toISOString(),
         };
 
@@ -3095,6 +3106,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       production_focus?: string;
       grazing_system?: string;
       founded_year?: string;
+      established_year?: string;
+      established_date?: string;
     }
   ): Promise<{ success: boolean; error?: string }> => {
     try {
@@ -3136,6 +3149,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         production_focus: profileDetails?.production_focus?.trim() || '',
         grazing_system: profileDetails?.grazing_system?.trim() || '',
         founded_year: profileDetails?.founded_year?.trim() || '',
+        established_year: profileDetails?.established_year?.trim() || profileDetails?.founded_year?.trim() || '',
+        established_date: profileDetails?.established_date?.trim() || '',
         created_at: new Date().toISOString(),
       };
 
@@ -3325,6 +3340,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           production_focus: merged.production_focus || '',
           grazing_system: merged.grazing_system || '',
           founded_year: merged.founded_year || '',
+          established_year: merged.established_year || merged.founded_year || '',
+          established_date: merged.established_date || '',
           logo_url: merged.logo_url || '',
           updated_at: new Date().toISOString(),
           created_at: merged.created_at || new Date().toISOString(),
@@ -8597,6 +8614,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             production_focus: user?.production_focus || '',
             grazing_system: user?.grazing_system || '',
             founded_year: user?.founded_year || '',
+            established_year: user?.established_year || user?.founded_year || '',
+            established_date: user?.established_date || '',
             logo_url: user?.logo_url || '',
             created_at: user?.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -8794,15 +8813,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const rawEstYear = user?.established_year || user?.founded_year;
-  const parsedEstYear = rawEstYear ? parseInt(rawEstYear, 10) : null;
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const estDateStr = resolveEstablishmentDateString(user);
+  const parsedEstDate = parseLocalDateString(estDateStr);
 
   let daysActive = 1;
-  if (parsedEstYear && !isNaN(parsedEstYear) && parsedEstYear > 1900 && parsedEstYear <= currentYear) {
-    // Calculated from January 1 of the established year through today
-    const estDate = new Date(parsedEstYear, 0, 1);
-    daysActive = Math.max(1, Math.floor((now.getTime() - estDate.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+  if (parsedEstDate && parsedEstDate <= todayLocal) {
+    daysActive = Math.max(1, Math.floor((todayLocal.getTime() - parsedEstDate.getTime()) / (1000 * 60 * 60 * 24)) + 1);
   } else {
     const createdDate = user?.created_at ? new Date(user.created_at) : now;
     daysActive = Math.max(1, Math.floor((now.getTime() - createdDate.getTime()) / (1000 * 60 * 60 * 24)));

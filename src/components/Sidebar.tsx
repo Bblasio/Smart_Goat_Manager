@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
-import { formatActiveDuration, formatActiveDurationCompact } from '../utils/dateHelper';
+import { formatActiveDuration, resolveEstablishmentDateString } from '../utils/dateHelper';
 import {
   LayoutGrid,
   ClipboardList,
@@ -387,10 +387,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </h2>
               <span
                 className="text-[10px] text-white flex items-center gap-1 font-semibold mt-0.5"
-                title={daysActive ? `Farm active for ${formatActiveDuration(daysActive)}` : 'Active Herd'}
+                title={daysActive ? `Farm active for ${formatActiveDuration(daysActive, resolveEstablishmentDateString(user) || user?.created_at)}` : 'Active Herd'}
               >
                 <span className="truncate">
-                  {daysActive ? `${formatActiveDuration(daysActive)} active` : 'Active Herd'}
+                  {daysActive ? `${formatActiveDuration(daysActive, resolveEstablishmentDateString(user) || user?.created_at)} active` : 'Active Herd'}
                 </span>
               </span>
             </div>

@@ -329,6 +329,7 @@ export interface FarmUser {
   bio?: string;
   founded_year?: string;
   established_year?: string;
+  established_date?: string;
   farm_type?: string;
   production_focus?: string;
   grazing_system?: string;

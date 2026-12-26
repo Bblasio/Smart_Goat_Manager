@@ -3,20 +3,151 @@
  */
 
 /**
- * Format days active into a realistic human-friendly string in years, months, and days.
- * E.g., 500 days -> "1 yr, 4 mos, 15 days"
- * E.g., 75 days -> "2 mos, 15 days"
- * E.g., 18 days -> "18 days"
- * E.g., 1 day -> "1 day"
+ * Resolves a local-midnight Date from a YYYY-MM-DD string or legacy 4-digit year string.
+ * Returns null if missing, invalid, or in the future.
  */
-export function formatActiveDuration(days: number): string {
-  if (!days || days <= 0) return '0days';
-  if (days === 1) return '1day';
+export function parseLocalDateString(value?: string): Date | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
 
-  const years = Math.floor(days / 365);
-  const remDaysAfterYears = days % 365;
-  const months = Math.floor(remDaysAfterYears / 30);
-  const remDays = remDaysAfterYears % 30;
+  const fullMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (fullMatch) {
+    const year = parseInt(fullMatch[1], 10);
+    const month = parseInt(fullMatch[2], 10);
+    const day = parseInt(fullMatch[3], 10);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
+      return parsed;
+    }
+    return null;
+  }
+
+  if (/^\d{4}$/.test(trimmed)) {
+    const year = parseInt(trimmed, 10);
+    if (year > 1900 && year <= new Date().getFullYear()) {
+      return new Date(year, 0, 1);
+    }
+    return null;
+  }
+
+  const fallback = new Date(trimmed);
+  if (isNaN(fallback.getTime())) return null;
+  return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+}
+
+/**
+ * Resolves the farm's best available establishment date string (YYYY-MM-DD or legacy YYYY).
+ */
+export function resolveEstablishmentDateString(source?: {
+  established_date?: string;
+  established_year?: string;
+  founded_year?: string;
+} | null): string {
+  if (!source) return '';
+  if (source.established_date?.trim()) return source.established_date.trim();
+  const legacy = source.established_year?.trim() || source.founded_year?.trim() || '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(legacy)) return legacy.slice(0, 10);
+  if (/^\d{4}$/.test(legacy)) return `${legacy}-01-01`;
+  return '';
+}
+
+/**
+ * Computes exact calendar years, months, and days between two local dates.
+ */
+export function getCalendarElapsed(
+  start: Date,
+  end: Date = new Date()
+): { years: number; months: number; days: number } {
+  const s = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const e = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  if (e < s) return { years: 0, months: 0, days: 0 };
+
+  let years = e.getFullYear() - s.getFullYear();
+  let months = e.getMonth() - s.getMonth();
+  let days = e.getDate() - s.getDate();
+
+  if (days < 0) {
+    months -= 1;
+    const prevMonthEnd = new Date(e.getFullYear(), e.getMonth(), 0);
+    days += prevMonthEnd.getDate();
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  return {
+    years: Math.max(0, years),
+    months: Math.max(0, months),
+    days: Math.max(0, days),
+  };
+}
+
+/**
+ * Formats a farm's establishment date for display (e.g., "Mar 15, 2021" or "Year 2021").
+ */
+export function formatEstablishmentDate(source?: {
+  established_date?: string;
+  established_year?: string;
+  founded_year?: string;
+} | null): string {
+  if (!source) return '';
+  const full = source.established_date?.trim();
+  if (full) {
+    const parsed = parseLocalDateString(full);
+    if (parsed) {
+      return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+  }
+  const legacy = source.established_year?.trim() || source.founded_year?.trim() || '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(legacy)) {
+    const parsed = parseLocalDateString(legacy);
+    if (parsed) {
+      return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+  }
+  if (/^\d{4}$/.test(legacy)) {
+    return `Year ${legacy}`;
+  }
+  return '';
+}
+
+/**
+ * Format active duration into a human-friendly string in years, months, and days.
+ * When startDate is provided, uses exact calendar math (accounting for real month lengths & leap years).
+ */
+export function formatActiveDuration(days: number, startDate?: string): string {
+  const parsedStart = parseLocalDateString(startDate);
+  let years = 0;
+  let months = 0;
+  let remDays = 0;
+
+  if (parsedStart) {
+    const elapsed = getCalendarElapsed(parsedStart, new Date());
+    years = elapsed.years;
+    months = elapsed.months;
+    remDays = elapsed.days;
+  } else {
+    if (!days || days <= 0) return '0days';
+    if (days === 1) return '1day';
+    years = Math.floor(days / 365);
+    const remDaysAfterYears = days % 365;
+    months = Math.floor(remDaysAfterYears / 30);
+    remDays = remDaysAfterYears % 30;
+  }
 
   const parts: string[] = [];
 
@@ -27,26 +158,36 @@ export function formatActiveDuration(days: number): string {
     parts.push(`${months}${months === 1 ? 'month' : 'months'}`);
   }
   if (parts.length === 0) {
-    parts.push(`${remDays}${remDays === 1 ? 'day' : 'days'}`);
+    const safeDays = Math.max(0, remDays);
+    parts.push(`${safeDays}${safeDays === 1 ? 'day' : 'days'}`);
   }
 
   return parts.join(', ');
 }
 
 /**
- * Format days active into a compact badge string in years, months, and days.
- * E.g., 500 days -> "1y 4m 15d"
- * E.g., 75 days -> "2m 15d"
- * E.g., 18 days -> "18d"
+ * Format active duration into a compact badge string in years, months, and days.
+ * When startDate is provided, uses exact calendar math.
  */
-export function formatActiveDurationCompact(days: number): string {
-  if (!days || days <= 0) return '0d';
-  if (days === 1) return '1d';
+export function formatActiveDurationCompact(days: number, startDate?: string): string {
+  const parsedStart = parseLocalDateString(startDate);
+  let years = 0;
+  let months = 0;
+  let remDays = 0;
 
-  const years = Math.floor(days / 365);
-  const remDaysAfterYears = days % 365;
-  const months = Math.floor(remDaysAfterYears / 30);
-  const remDays = remDaysAfterYears % 30;
+  if (parsedStart) {
+    const elapsed = getCalendarElapsed(parsedStart, new Date());
+    years = elapsed.years;
+    months = elapsed.months;
+    remDays = elapsed.days;
+  } else {
+    if (!days || days <= 0) return '0d';
+    if (days === 1) return '1d';
+    years = Math.floor(days / 365);
+    const remDaysAfterYears = days % 365;
+    months = Math.floor(remDaysAfterYears / 30);
+    remDays = remDaysAfterYears % 30;
+  }
 
   const parts: string[] = [];
 

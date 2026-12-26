@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useFarm } from '../context/FarmContext';
 import { FarmUser } from '../types';
-import { formatActiveDuration } from '../utils/dateHelper';
+import { formatActiveDuration, formatEstablishmentDate, resolveEstablishmentDateString } from '../utils/dateHelper';
 import {
   Building2,
   MapPin,
@@ -68,7 +68,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editGrazingSystem, setEditGrazingSystem] = useState(user?.grazing_system || '');
   const [editPhone, setEditPhone] = useState(user?.phone || '');
   const [editBio, setEditBio] = useState(user?.bio || '');
-  const [editFoundedYear, setEditFoundedYear] = useState(user?.founded_year || '');
+  const [editEstablishedDate, setEditEstablishedDate] = useState(resolveEstablishmentDateString(user));
   const [editLogoUrl, setEditLogoUrl] = useState(user?.logo_url || '');
 
   // Synchronize edit fields when user state updates while not editing
@@ -86,7 +86,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setEditGrazingSystem(user.grazing_system || '');
       setEditPhone(user.phone || '');
       setEditBio(user.bio || '');
-      setEditFoundedYear(user.founded_year || '');
+      setEditEstablishedDate(resolveEstablishmentDateString(user));
       setEditLogoUrl(user.logo_url || '');
     }
   }, [user, farmName, isEditing]);
@@ -120,7 +120,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setEditGrazingSystem(user?.grazing_system || '');
     setEditPhone(user?.phone || '');
     setEditBio(user?.bio || '');
-    setEditFoundedYear(user?.founded_year || '');
+    setEditEstablishedDate(resolveEstablishmentDateString(user));
     setEditLogoUrl(user?.logo_url || '');
     setErrorStatus(null);
     setSaveStatus(null);
@@ -196,7 +196,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       grazing_system: editGrazingSystem.trim(),
       phone: editPhone.trim(),
       bio: editBio.trim(),
-      founded_year: editFoundedYear.trim(),
+      established_date: editEstablishedDate.trim(),
+      founded_year: editEstablishedDate.trim() ? editEstablishedDate.trim().slice(0, 4) : '',
+      established_year: editEstablishedDate.trim() ? editEstablishedDate.trim().slice(0, 4) : '',
       logo_url: editLogoUrl.trim(),
     };
 
@@ -261,13 +263,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     {user.production_focus}
                   </span>
                 )}
-                {user?.founded_year && (
+                {formatEstablishmentDate(user) && (
                   <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
-                    Est. {user.founded_year}
+                    Est. {formatEstablishmentDate(user)}
                   </span>
                 )}
                 <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-white/10 text-stone-200 border border-white/15">
-                  Active for {formatActiveDuration(daysActive)}
+                  Active for {formatActiveDuration(daysActive, resolveEstablishmentDateString(user) || user?.created_at)}
                 </span>
               </div>
               <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-white">
@@ -443,10 +445,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
-                    Established Year
+                    Date of Establishment
                   </div>
                   <div className="font-semibold text-stone-900">
-                    {user?.founded_year ? `Year ${user.founded_year}` : '—'}
+                    {formatEstablishmentDate(user) || '—'}
                   </div>
                 </div>
               </div>
@@ -695,15 +697,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Founded Year
+                  <label htmlFor="input-edit-founded" className="block text-xs font-semibold text-stone-700 mb-1">
+                    Date of Establishment
                   </label>
                   <input
                     id="input-edit-founded"
-                    type="text"
-                    placeholder="e.g. 2021"
-                    value={editFoundedYear}
-                    onChange={e => setEditFoundedYear(e.target.value)}
+                    type="date"
+                    max={new Date().toISOString().split('T')[0]}
+                    value={editEstablishedDate}
+                    onChange={e => setEditEstablishedDate(e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>

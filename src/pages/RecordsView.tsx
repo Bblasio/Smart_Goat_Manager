@@ -195,6 +195,16 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   const [dateFilter, setDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
   const [invoiceSales, setInvoiceSales] = useState<SaleRecord[] | null>(null);
 
+  const openInvoiceForSale = (sale: SaleRecord) => {
+    const inv = sale.invoice_number?.trim();
+    if (inv) {
+      const grouped = sales.filter((s) => s.invoice_number?.trim() === inv);
+      setInvoiceSales(grouped.length > 0 ? grouped : [sale]);
+    } else {
+      setInvoiceSales([sale]);
+    }
+  };
+
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
@@ -2722,7 +2732,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setInvoiceSales([item])}
+                        onClick={() => openInvoiceForSale(item)}
                         className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-lg cursor-pointer"
                         title="Generate invoice"
                       >
@@ -2816,7 +2826,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
                             <button
                               id={`btn-inv-sale-${item.id}`}
                               type="button"
-                              onClick={() => setInvoiceSales([item])}
+                              onClick={() => openInvoiceForSale(item)}
                               className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors cursor-pointer"
                               title="Generate invoice"
                             >
@@ -3295,6 +3305,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
         onClose={() => setInvoiceSales(null)}
         sales={invoiceSales || []}
         goats={goats}
+        kids={kidGrowthRecords}
       />
     </div>
   );

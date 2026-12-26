@@ -12,6 +12,7 @@ import {
   createDefaultDateFilter,
   matchesDateFilter,
   formatDateFilterLabel,
+  generateInvoiceNumber,
 } from '../utils/dateFilter';
 import {
   TrendingUp,
@@ -99,11 +100,29 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const [expReceipt, setExpReceipt] = useState('');
   const [expNotes, setExpNotes] = useState('');
 
-  // New Revenue (Sale) form state
-  const [revGoatId, setRevGoatId] = useState('');
+  const openInvoiceForSale = (sale: SaleRecord) => {
+    const inv = (sale.invoice_number || '').trim();
+    if (inv) {
+      const grouped = sales.filter(s => (s.invoice_number || '').trim() === inv);
+      setInvoiceSales(grouped.length > 0 ? grouped : [sale]);
+    } else {
+      setInvoiceSales([sale]);
+    }
+  };
+
+  interface SaleLineItem {
+    key: string;
+    tag: string;
+    label: string;
+    kind: 'goat' | 'kid';
+    goatId?: string;
+    buyingPrice: string;
+    salePrice: string;
+  }
+
+  // New Revenue (Sale) form state — supports 1 or multiple goats/kids on one invoice
+  const [revItems, setRevItems] = useState<SaleLineItem[]>([]);
   const [revBuyer, setRevBuyer] = useState('');
-  const [revBuyingPrice, setRevBuyingPrice] = useState('');
-  const [revPrice, setRevPrice] = useState('');
   const [revDate, setRevDate] = useState(todayStr);
   const [revError, setRevError] = useState<string | null>(null);
 
@@ -114,6 +133,59 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       return !goatTags.has(kTag);
     });
   }, [goats, kidGrowthRecords]);
+
+  const handleAddRevAnimal = (selectedTag: string) => {
+    if (!selectedTag) return;
+    setRevError(null);
+    const upper = selectedTag.trim().toUpperCase();
+    const cleanNoHash = upper.replace(/^#+/, '');
+
+    if (revItems.some(i => i.tag.replace(/^#+/, '').toUpperCase() === cleanNoHash)) {
+      return;
+    }
+
+    const g = goats.find(
+      item =>
+        item.tag_number.toUpperCase() === upper ||
+        item.tag_number.replace(/^#+/, '').toUpperCase() === cleanNoHash ||
+        item.id === selectedTag
+    );
+    if (g) {
+      setRevItems(prev => [
+        ...prev,
+        {
+          key: `g-${g.id}`,
+          tag: g.tag_number,
+          label: `${g.tag_number}${g.name ? ` • ${g.name}` : ''}`,
+          kind: 'goat',
+          goatId: g.id,
+          buyingPrice: g.purchase_price != null && g.purchase_price > 0 ? String(g.purchase_price) : '',
+          salePrice: '',
+        },
+      ]);
+      return;
+    }
+
+    const k = nurseryKidsForSale.find(
+      item =>
+        (item.kid_tag || '').toUpperCase() === upper ||
+        (item.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanNoHash ||
+        item.id === selectedTag
+    );
+    if (k) {
+      setRevItems(prev => [
+        ...prev,
+        {
+          key: `k-${k.id}`,
+          tag: k.kid_tag,
+          label: `${k.kid_tag}${k.kid_name ? ` • ${k.kid_name}` : ''} (Kid)`,
+          kind: 'kid',
+          buyingPrice: '',
+          salePrice: '',
+        },
+      ]);
+    }
+  };
 
   // Financial aggregates
   const grossSalesRevenue = useMemo(() => {
@@ -465,84 +537,86 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const handleCreateRevenue = async (e: React.FormEvent) => {
     e.preventDefault();
     setRevError(null);
-    if (!revGoatId.trim()) {
-      setRevError('Please select a goat or kid to sell.');
+    if (revItems.length === 0) {
+      setRevError('Please select at least one goat or kid to sell.');
       return;
     }
 
-    const trimmedInput = revGoatId.trim();
-    const upperInput = trimmedInput.toUpperCase();
-    const cleanInputNoHash = upperInput.replace(/^#+/, '');
-
-    const existingGoat = goats.find(
-      g => g.tag_number.toUpperCase() === upperInput ||
-           g.tag_number.replace(/^#+/, '').toUpperCase() === cleanInputNoHash ||
-           g.id === trimmedInput ||
-           (g.name && g.name.trim().toLowerCase() === trimmedInput.toLowerCase())
-    );
-    const existingKid = !existingGoat
-      ? kidGrowthRecords.find(
-          k => (k.kid_tag || '').toUpperCase() === upperInput ||
-               (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanInputNoHash ||
-               k.id === trimmedInput ||
-               (k.kid_name && k.kid_name.trim().toLowerCase() === trimmedInput.toLowerCase())
-        )
-      : undefined;
-
-    if (!existingGoat && !existingKid) {
-      setRevError(`"${trimmedInput}" was not found in your goats or kids list.`);
-      return;
-    }
-
-    if (existingGoat?.status === 'Sold' || existingKid?.status === 'Sold') {
-      const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
-      setRevError(`${label} is already marked as Sold.`);
-      return;
-    }
-
-    if (existingGoat?.status === 'Dead' || existingKid?.status === 'Dead') {
-      const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
-      setRevError(`${label} is recorded as Deceased / Dead.`);
-      return;
-    }
-
-    if (!revPrice || Number(revPrice) <= 0) {
-      setRevError('Please enter a valid sale price.');
-      return;
+    for (const item of revItems) {
+      const numericPrice = Number(item.salePrice);
+      if (!item.salePrice || isNaN(numericPrice) || numericPrice <= 0) {
+        setRevError(`Please enter a valid sale price for ${item.tag}.`);
+        return;
+      }
+      if (item.kind === 'goat') {
+        const g = goats.find(x => x.id === item.goatId || x.tag_number === item.tag);
+        if (!g) {
+          setRevError(`"${item.tag}" was not found in your herd.`);
+          return;
+        }
+        if (g.status === 'Sold' || g.status === 'Dead') {
+          setRevError(`${item.tag} is marked as ${g.status}.`);
+          return;
+        }
+      } else {
+        const k = kidGrowthRecords.find(x => x.kid_tag === item.tag);
+        if (k && (k.status === 'Sold' || k.status === 'Dead')) {
+          setRevError(`${item.tag} is marked as ${k.status}.`);
+          return;
+        }
+      }
     }
 
     setIsSubmitting(true);
     try {
-      const numericPrice = Number(revPrice);
-      const baseCost = existingGoat ? Number(existingGoat.purchase_price || 0) : 0;
-      const buyingCost = revBuyingPrice !== '' ? (Number(revBuyingPrice) || 0) : baseCost;
-      const profitLossVal = numericPrice - buyingCost;
-      const soldTag = existingGoat ? existingGoat.tag_number : existingKid!.kid_tag;
+      const saleDateVal = revDate || todayStr;
+      const buyerNameVal = revBuyer.trim() || 'Verified Buyer';
+      const sharedInvoiceNo = generateInvoiceNumber(saleDateVal);
+      const createdSales: SaleRecord[] = [];
+      let totalSale = 0;
+      let totalBuying = 0;
 
-      const createdSale = await addSale({
-        goat_id: soldTag,
-        buyer_name: revBuyer.trim() || 'Verified Buyer',
-        price: numericPrice,
-        purchase_price: buyingCost,
-        profit_loss: profitLossVal,
-        sale_date: revDate || todayStr,
-      });
+      for (const item of revItems) {
+        const numericPrice = Number(item.salePrice);
+        const existingGoat = item.kind === 'goat' ? goats.find(g => g.id === item.goatId || g.tag_number === item.tag) : undefined;
+        const baseCost = existingGoat ? Number(existingGoat.purchase_price || 0) : 0;
+        const buyingCost = item.buyingPrice !== '' ? (Number(item.buyingPrice) || 0) : baseCost;
+        const profitLossVal = numericPrice - buyingCost;
 
-      if (existingGoat && revBuyingPrice !== '' && existingGoat.purchase_price !== buyingCost) {
-        await updateGoat(existingGoat.id, { purchase_price: buyingCost }).catch(() => {});
+        const created = await addSale({
+          goat_id: item.tag,
+          buyer_name: buyerNameVal,
+          invoice_number: sharedInvoiceNo,
+          price: numericPrice,
+          purchase_price: buyingCost,
+          profit_loss: profitLossVal,
+          sale_date: saleDateVal,
+          seller_name: existingGoat?.seller_name,
+          group: existingGoat?.group,
+        });
+
+        if (existingGoat && item.buyingPrice !== '' && existingGoat.purchase_price !== buyingCost) {
+          await updateGoat(existingGoat.id, { purchase_price: buyingCost }).catch(() => {});
+        }
+
+        createdSales.push(created);
+        totalSale += numericPrice;
+        totalBuying += buyingCost;
       }
 
-      setRevGoatId('');
+      const netTotal = totalSale - totalBuying;
+      const soldCount = createdSales.length;
+      setRevItems([]);
       setRevBuyer('');
-      setRevBuyingPrice('');
-      setRevPrice('');
       setRevError(null);
       setShowAddRevenueModal(false);
-      if (autoOpenInvoice && createdSale) {
-        setInvoiceSales([createdSale]);
+      if (autoOpenInvoice && createdSales.length > 0) {
+        setInvoiceSales(createdSales);
       }
       setSuccessToast(
-        `${existingKid ? 'Kid' : 'Goat'} ${soldTag} sold! Selling: ${formatCurrency(numericPrice)} • Buying: ${formatCurrency(buyingCost)} • Net Profit: ${profitLossVal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(profitLossVal))}.`
+        soldCount > 1
+          ? `${soldCount} animals sold under ${sharedInvoiceNo}! Total: ${formatCurrency(totalSale)} • Net: ${netTotal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netTotal))}.`
+          : `${createdSales[0]?.goat_id} sold! Total: ${formatCurrency(totalSale)} • Net: ${netTotal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(netTotal))}.`
       );
       setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: any) {
@@ -1384,7 +1458,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                             type="button"
                             onClick={() => {
                               const found = sales.find(s => s.id === entry.originalId);
-                              if (found) setInvoiceSales([found]);
+                              if (found) openInvoiceForSale(found);
                             }}
                             className="p-1 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                             title="Generate invoice"
@@ -1426,7 +1500,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                           type="button"
                           onClick={() => {
                             const found = sales.find(s => s.id === entry.originalId);
-                            if (found) setInvoiceSales([found]);
+                            if (found) openInvoiceForSale(found);
                           }}
                           className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                           title="Generate invoice"
@@ -1622,7 +1696,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                             type="button"
                             onClick={() => {
                               const found = sales.find(s => s.id === entry.originalId);
-                              if (found) setInvoiceSales([found]);
+                              if (found) openInvoiceForSale(found);
                             }}
                             className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
                             title="Generate invoice"
@@ -1870,7 +1944,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           id="modal-log-revenue"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
         >
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-stone-200 animate-scale-in">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-stone-200 animate-scale-in">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -1878,7 +1952,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 </div>
                 <div>
                   <h4 className="font-bold text-stone-900 text-base">Log Farm Revenue / Sale</h4>
-                  <p className="text-xs text-stone-500">Record animal sale proceeds or dairy commercial revenue</p>
+                  <p className="text-xs text-stone-500">Select one or multiple goats/kids for a single invoice</p>
                 </div>
               </div>
               <button
@@ -1901,7 +1975,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Goat / Kid *
+                    Add Goat / Kid *
                   </label>
                   <span className="text-[11px] text-stone-500">
                     {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length +
@@ -1915,89 +1989,128 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     No goats or kids currently registered.
                   </div>
                 ) : (
-                  <>
-                    <select
-                      id="input-revenue-goat-id"
-                      value={revGoatId}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setRevGoatId(val);
-                        setRevError(null);
-                        const sel = goats.find(g => g.tag_number === val);
-                        if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
-                          setRevBuyingPrice(String(sel.purchase_price));
-                        } else {
-                          setRevBuyingPrice('');
-                        }
-                      }}
-                      className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
-                    >
-                      <option value="">-- Select Goat or Kid --</option>
-                      {goats.length > 0 && (
-                        <optgroup label="Goats">
-                          {goats.map(g => (
+                  <select
+                    id="input-revenue-goat-id"
+                    value=""
+                    onChange={e => handleAddRevAnimal(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  >
+                    <option value="">
+                      {revItems.length > 0 ? '+ Add another Goat or Kid...' : '-- Select Goat or Kid --'}
+                    </option>
+                    {goats.length > 0 && (
+                      <optgroup label="Goats">
+                        {goats.map(g => {
+                          const alreadyPicked = revItems.some(i => i.tag.replace(/^#+/, '').toUpperCase() === g.tag_number.replace(/^#+/, '').toUpperCase());
+                          const unavailable = g.status === 'Sold' || g.status === 'Dead' || alreadyPicked;
+                          return (
                             <option
                               key={`g-${g.id}`}
                               value={g.tag_number}
-                              disabled={g.status === 'Sold' || g.status === 'Dead'}
+                              disabled={unavailable}
                             >
-                              {g.tag_number}{g.name ? ` (${g.name})` : ''} - {g.breed}{g.status === 'Sold' ? ' [Sold]' : g.status === 'Dead' ? ' [Dead]' : ''}
+                              {g.tag_number}{g.name ? ` (${g.name})` : ''} - {g.breed}
+                              {alreadyPicked ? ' [Added]' : g.status === 'Sold' ? ' [Sold]' : g.status === 'Dead' ? ' [Dead]' : ''}
                             </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {nurseryKidsForSale.length > 0 && (
-                        <optgroup label="Kids">
-                          {nurseryKidsForSale.map(k => (
+                          );
+                        })}
+                      </optgroup>
+                    )}
+                    {nurseryKidsForSale.length > 0 && (
+                      <optgroup label="Kids">
+                        {nurseryKidsForSale.map(k => {
+                          const alreadyPicked = revItems.some(i => i.tag.replace(/^#+/, '').toUpperCase() === (k.kid_tag || '').replace(/^#+/, '').toUpperCase());
+                          const unavailable = k.status === 'Sold' || k.status === 'Dead' || alreadyPicked;
+                          return (
                             <option
                               key={`k-${k.id}`}
                               value={k.kid_tag}
-                              disabled={k.status === 'Sold' || k.status === 'Dead'}
+                              disabled={unavailable}
                             >
-                              {k.kid_tag}{k.kid_name ? ` (${k.kid_name})` : ''} - {k.breed} [Kid]{k.status === 'Sold' ? ' [Sold]' : k.status === 'Dead' ? ' [Dead]' : ''}
+                              {k.kid_tag}{k.kid_name ? ` (${k.kid_name})` : ''} - {k.breed} [Kid]
+                              {alreadyPicked ? ' [Added]' : k.status === 'Sold' ? ' [Sold]' : k.status === 'Dead' ? ' [Dead]' : ''}
                             </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-
-                    {revGoatId && (() => {
-                      const trimmed = revGoatId.trim().toUpperCase();
-                      const cleanNoHash = trimmed.replace(/^#+/, '');
-                      const selGoat = goats.find(
-                        g => g.tag_number.toUpperCase() === trimmed ||
-                             g.tag_number.replace(/^#+/, '').toUpperCase() === cleanNoHash ||
-                             (g.name && g.name.trim().toUpperCase() === trimmed) ||
-                             g.id === revGoatId.trim()
-                      );
-                      const selKid = !selGoat
-                        ? kidGrowthRecords.find(
-                            k => (k.kid_tag || '').toUpperCase() === trimmed ||
-                                 (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanNoHash ||
-                                 (k.kid_name && k.kid_name.trim().toUpperCase() === trimmed) ||
-                                 k.id === revGoatId.trim()
-                          )
-                        : undefined;
-                      if (!selGoat && !selKid) return null;
-                      const previewBuying = revBuyingPrice !== '' ? (parseFloat(revBuyingPrice) || 0) : Number(selGoat?.purchase_price || 0);
-                      const previewSelling = parseFloat(revPrice) || 0;
-                      const previewNet = previewSelling - previewBuying;
-                      return (
-                        <div className="mt-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200/70 rounded-lg text-[11px] text-emerald-900 flex items-center justify-between gap-2">
-                          <span className="truncate font-medium">
-                            {selGoat ? `${selGoat.tag_number}${selGoat.name ? ` • ${selGoat.name}` : ''}` : `${selKid?.kid_tag}${selKid?.kid_name ? ` • ${selKid.kid_name}` : ''} (Kid)`}
-                          </span>
-                          {previewSelling > 0 && (
-                            <span className={`font-semibold shrink-0 ${previewNet >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                              Net: {previewNet >= 0 ? '+' : '-'}{formatCurrency(Math.abs(previewNet))}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </>
+                          );
+                        })}
+                      </optgroup>
+                    )}
+                  </select>
                 )}
               </div>
+
+              {revItems.length > 0 && (
+                <div className="border border-stone-200 rounded-lg overflow-hidden">
+                  <div className="grid grid-cols-12 gap-2 px-2.5 py-1.5 bg-stone-50 border-b border-stone-200 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                    <div className="col-span-5">Animal</div>
+                    <div className="col-span-3">Buying</div>
+                    <div className="col-span-3">Sale Price *</div>
+                    <div className="col-span-1" />
+                  </div>
+                  <div className="max-h-44 overflow-y-auto divide-y divide-stone-100">
+                    {revItems.map(item => (
+                      <div key={item.key} className="grid grid-cols-12 gap-2 px-2.5 py-1.5 items-center">
+                        <div className="col-span-5 text-xs font-medium text-stone-800 truncate" title={item.label}>
+                          {item.label}
+                        </div>
+                        <div className="col-span-3">
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={item.buyingPrice}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setRevItems(prev => prev.map(r => (r.key === item.key ? { ...r, buyingPrice: val } : r)));
+                            }}
+                            className="w-full px-2 py-1 text-xs bg-white border border-stone-300 rounded focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-600"
+                          />
+                        </div>
+                        <div className="col-span-3">
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            placeholder="0"
+                            value={item.salePrice}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setRevItems(prev => prev.map(r => (r.key === item.key ? { ...r, salePrice: val } : r)));
+                            }}
+                            className="w-full px-2 py-1 text-xs bg-white border border-stone-300 rounded focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-600"
+                          />
+                        </div>
+                        <div className="col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setRevItems(prev => prev.filter(r => r.key !== item.key))}
+                            className="text-stone-400 hover:text-rose-600 text-sm leading-none p-1 cursor-pointer"
+                            title="Remove"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {(() => {
+                    const totalS = revItems.reduce((s, r) => s + (Number(r.salePrice) || 0), 0);
+                    const totalB = revItems.reduce((s, r) => s + (Number(r.buyingPrice) || 0), 0);
+                    const net = totalS - totalB;
+                    return (
+                      <div className="px-2.5 py-1.5 bg-emerald-50/80 border-t border-emerald-200/70 flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-emerald-900">
+                          {revItems.length} item{revItems.length === 1 ? '' : 's'} • Total: <span className="font-bold">{formatCurrency(totalS)}</span>
+                        </span>
+                        {totalS > 0 && (
+                          <span className={`font-semibold ${net >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                            Net: {net >= 0 ? '+' : '-'}{formatCurrency(Math.abs(net))}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -2029,39 +2142,6 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Buying Price ({currency})
-                  </label>
-                  <input
-                    id="input-revenue-buying-price"
-                    type="number"
-                    min="0"
-                    value={revBuyingPrice}
-                    onChange={e => setRevBuyingPrice(e.target.value)}
-                    placeholder="0"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Sale Price ({currency}) *
-                  </label>
-                  <input
-                    id="input-revenue-price"
-                    type="number"
-                    min="1"
-                    required
-                    value={revPrice}
-                    onChange={e => setRevPrice(e.target.value)}
-                    placeholder="0"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
-                  />
-                </div>
-              </div>
-
               <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700 cursor-pointer select-none">
                   <input
@@ -2083,10 +2163,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   <button
                     id="btn-submit-revenue"
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || revItems.length === 0}
                     className="px-4 py-2 text-xs font-semibold text-white bg-[#0F6E56] hover:bg-[#085041] disabled:opacity-50 rounded-lg shadow-xs transition-colors"
                   >
-                    {isSubmitting ? 'Saving...' : 'Save Sale'}
+                    {isSubmitting ? 'Saving...' : revItems.length > 1 ? `Save Sale (${revItems.length})` : 'Save Sale'}
                   </button>
                 </div>
               </div>

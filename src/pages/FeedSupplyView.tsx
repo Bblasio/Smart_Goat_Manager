@@ -1422,8 +1422,8 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
 
       {/* Search & Category Filter Bar */}
       <div className="bg-white dark:bg-[#131F1A] rounded-2xl border border-white dark:border-stone-800 p-4 shadow-xs space-y-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="relative w-full sm:w-80">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400/70" />
             <input
               type="text"
@@ -1437,7 +1437,7 @@ export const FeedSupplyView: React.FC<FeedSupplyViewProps> = ({
               }
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-emerald-50/35 dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 text-stone-900 dark:text-stone-100"
+              className="w-full h-9 pl-9 pr-4 text-xs sm:text-sm bg-emerald-50/35 dark:bg-[#0F1B16] border border-stone-300 dark:border-stone-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 text-stone-900 dark:text-stone-100"
             />
           </div>
         </div>

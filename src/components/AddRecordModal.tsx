@@ -3,9 +3,10 @@ import { useFarm } from '../context/FarmContext';
 import { useToast } from '../context/ToastContext';
 import { useUnits } from '../context/UnitsContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
-import { RecordType, ExpenseCategory, UserRole } from '../types';
-import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck } from 'lucide-react';
+import { RecordType, ExpenseCategory, UserRole, SaleRecord } from '../types';
+import { X, Check, Baby, Milk, Stethoscope, FileSpreadsheet, ShieldCheck, FileText } from 'lucide-react';
 import { ExcelImportModal } from './ExcelImportModal';
+import { SalesInvoiceModal } from './SalesInvoiceModal';
 import { ButtonLoader } from './loaders';
 import {
   isGoatKid,
@@ -56,6 +57,13 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
     () => getSoldOrDeadIdentifiers(goats, sales, mortalities, kidGrowthRecords),
     [goats, sales, mortalities, kidGrowthRecords]
   );
+  const nurseryKidsForSale = useMemo(() => {
+    const goatTags = new Set(goats.map(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase()));
+    return kidGrowthRecords.filter(k => {
+      const kTag = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+      return !goatTags.has(kTag);
+    });
+  }, [goats, kidGrowthRecords]);
   const { showToast } = useToast();
   const { runWithLoading } = useActionLoading();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -133,6 +141,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [salePrice, setSalePrice] = useState('');
   const [saleBuyingPrice, setSaleBuyingPrice] = useState('');
   const [saleDate, setSaleDate] = useState(todayStr);
+  const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
+  const [createdInvoiceSale, setCreatedInvoiceSale] = useState<SaleRecord | null>(null);
 
   // Worker form state
   const [workerName, setWorkerName] = useState('');
@@ -411,29 +421,49 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
         setHealthTreatment('');
       } else if (recordType === 'sale') {
         if (!saleGoatId.trim()) {
-          setErrorMsg('Goat Tag ID or Name is required.');
+          setErrorMsg('Please select a goat or kid to sell.');
           return;
         }
         const trimmedInput = saleGoatId.trim();
+        const upperInput = trimmedInput.toUpperCase();
+        const cleanNoHash = upperInput.replace(/^#+/, '');
         const existingGoat = goats.find(
-          g => g.tag_number.toUpperCase() === trimmedInput.toUpperCase() ||
+          g => g.tag_number.toUpperCase() === upperInput ||
+               g.tag_number.replace(/^#+/, '').toUpperCase() === cleanNoHash ||
                g.id === trimmedInput ||
                (g.name && g.name.trim().toLowerCase() === trimmedInput.toLowerCase())
         );
-        if (!existingGoat) {
-          setErrorMsg(`Cannot sell goat: "${trimmedInput}" was not found in your herd list by Tag ID or Name.`);
+        const existingKid = !existingGoat
+          ? kidGrowthRecords.find(
+              k => (k.kid_tag || '').toUpperCase() === upperInput ||
+                   (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanNoHash ||
+                   k.id === trimmedInput ||
+                   (k.kid_name && k.kid_name.trim().toLowerCase() === trimmedInput.toLowerCase())
+            )
+          : undefined;
+        if (!existingGoat && !existingKid) {
+          setErrorMsg(`"${trimmedInput}" was not found in your goats or kids list.`);
           return;
         }
-        if (existingGoat.status === 'Sold') {
-          setErrorMsg(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is already marked as Sold.`);
+        if (existingGoat?.status === 'Sold' || existingKid?.status === 'Sold') {
+          const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
+          setErrorMsg(`${label} is already marked as Sold.`);
           return;
         }
         if (
-          isGoatStatusExited(existingGoat.status, existingGoat.death_date) ||
-          isIdentifierSoldOrDead(existingGoat.tag_number, soldOrDeadIds) ||
-          isIdentifierSoldOrDead(existingGoat.id, soldOrDeadIds)
+          (existingGoat && (
+            isGoatStatusExited(existingGoat.status, existingGoat.death_date) ||
+            isIdentifierSoldOrDead(existingGoat.tag_number, soldOrDeadIds) ||
+            isIdentifierSoldOrDead(existingGoat.id, soldOrDeadIds)
+          )) ||
+          (existingKid && (
+            existingKid.status === 'Dead' ||
+            isIdentifierSoldOrDead(existingKid.kid_tag, soldOrDeadIds) ||
+            isIdentifierSoldOrDead(existingKid.id, soldOrDeadIds)
+          ))
         ) {
-          setErrorMsg(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is recorded as Deceased / Sold.`);
+          const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
+          setErrorMsg(`${label} is recorded as Deceased / Sold.`);
           return;
         }
 
@@ -442,26 +472,31 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           setErrorMsg('Please enter a valid sale price.');
           return;
         }
-        const purchaseCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : Number(existingGoat.purchase_price || 0);
-        await addSale({
-          goat_id: existingGoat.tag_number,
+        const baseCost = existingGoat ? Number(existingGoat.purchase_price || 0) : 0;
+        const purchaseCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : baseCost;
+        const soldTag = existingGoat ? existingGoat.tag_number : existingKid!.kid_tag;
+        const createdSale = await addSale({
+          goat_id: soldTag,
           buyer_name: saleBuyer.trim() || 'Private Buyer',
           price: numericPrice,
           sale_date: saleDate,
           purchase_price: purchaseCost,
           profit_loss: numericPrice - purchaseCost,
-          seller_name: existingGoat.seller_name,
-          group: existingGoat.group,
+          seller_name: existingGoat?.seller_name,
+          group: existingGoat?.group,
         });
-        if (saleBuyingPrice !== '' && existingGoat.purchase_price !== purchaseCost) {
+        if (existingGoat && saleBuyingPrice !== '' && existingGoat.purchase_price !== purchaseCost) {
           await updateGoat(existingGoat.id, { purchase_price: purchaseCost }).catch(() => {});
         }
         const profitLossVal = numericPrice - purchaseCost;
-        setSuccessMsg(`Sale of ${existingGoat.tag_number.replace(/^#+/, '')} recorded! Sale Price: ${formatCurrency(numericPrice)} • Buying Price: ${formatCurrency(purchaseCost)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}.`);
+        setSuccessMsg(`Sale of ${soldTag.replace(/^#+/, '')} recorded! Sale Price: ${formatCurrency(numericPrice)} • Buying Price: ${formatCurrency(purchaseCost)} • Profit: ${profitLossVal >= 0 ? `+${formatCurrency(profitLossVal)}` : formatCurrency(profitLossVal)}.`);
         setSaleGoatId('');
         setSaleBuyer('');
         setSalePrice('');
         setSaleBuyingPrice('');
+        if (autoGenerateInvoice && createdSale) {
+          setCreatedInvoiceSale(createdSale);
+        }
       } else if (recordType === 'expense') {
         if (!expTitle.trim()) {
           setErrorMsg('Expense description is required.');
@@ -1302,138 +1337,108 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Select Goat by ID or Name to Sell *
+                    Goat / Kid *
                   </label>
-                  <span className="text-[11px] text-stone-500 font-medium">
-                    {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).length} available to sell
+                  <span className="text-[11px] text-stone-500">
+                    {goats.filter(g => !isGoatStatusExited(g.status, g.death_date) && !isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) && !isIdentifierSoldOrDead(g.id, soldOrDeadIds)).length +
+                      nurseryKidsForSale.filter(k => k.status !== 'Sold' && k.status !== 'Dead').length}{' '}
+                    available
                   </span>
                 </div>
 
-                {goats.length === 0 ? (
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                    ⚠️ No goats currently registered in your herd. You must first register a goat before you can record a sale.
+                {goats.length === 0 && nurseryKidsForSale.length === 0 ? (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                    No goats or kids currently registered.
                   </div>
                 ) : (
                   <>
-                    <div className="space-y-2">
-                      <select
-                        id="select-sale-goat-id"
-                        value={saleGoatId}
-                        onChange={e => {
-                          const val = e.target.value;
-                          setSaleGoatId(val);
-                          const trimmed = val.trim().toUpperCase();
-                          const sel = goats.find(
-                            g => g.tag_number.toUpperCase() === trimmed ||
-                                 (g.name && g.name.trim().toUpperCase() === trimmed) ||
-                                 g.id === val.trim()
-                          );
-                          if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
-                            setSaleBuyingPrice(String(sel.purchase_price));
-                          } else {
-                            setSaleBuyingPrice('');
-                          }
-                        }}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono bg-white"
-                      >
-                        <option value="">-- Choose Goat from Herd or Type Below --</option>
-                        {goats.map(g => {
-                          const exited = isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(g.id, soldOrDeadIds);
-                          return (
-                            <option
-                              key={g.id}
-                              value={g.tag_number}
-                              disabled={exited}
-                            >
-                              {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Already Sold' : exited ? ' — Deceased / Sold' : ''}
-                            </option>
-                          );
-                        })}
-                      </select>
-
-                      <div className="relative">
-                        <input
-                          id="input-sale-goat-id-or-name"
-                          type="text"
-                          placeholder="Or type Goat ear tag or name..."
-                          value={saleGoatId}
-                          onChange={e => {
-                            const val = e.target.value;
-                            setSaleGoatId(val);
-                            const trimmed = val.trim().toUpperCase();
-                            const sel = goats.find(
-                              g => g.tag_number.toUpperCase() === trimmed ||
-                                   (g.name && g.name.trim().toUpperCase() === trimmed) ||
-                                   g.id === val.trim()
+                    <select
+                      id="select-sale-goat-id"
+                      value={saleGoatId}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setSaleGoatId(val);
+                        const trimmed = val.trim().toUpperCase();
+                        const sel = goats.find(
+                          g => g.tag_number.toUpperCase() === trimmed ||
+                               (g.name && g.name.trim().toUpperCase() === trimmed) ||
+                               g.id === val.trim()
+                        );
+                        if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
+                          setSaleBuyingPrice(String(sel.purchase_price));
+                        } else {
+                          setSaleBuyingPrice('');
+                        }
+                      }}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 bg-white"
+                    >
+                      <option value="">-- Select Goat or Kid --</option>
+                      {goats.length > 0 && (
+                        <optgroup label="Goats">
+                          {goats.map(g => {
+                            const exited = isGoatStatusExited(g.status, g.death_date) || isIdentifierSoldOrDead(g.tag_number, soldOrDeadIds) || isIdentifierSoldOrDead(g.id, soldOrDeadIds);
+                            return (
+                              <option
+                                key={`g-${g.id}`}
+                                value={g.tag_number}
+                                disabled={exited}
+                              >
+                                {g.tag_number}{g.name ? ` (${g.name})` : ''} - {g.breed}{g.status === 'Sold' ? ' [Sold]' : exited ? ' [Deceased / Sold]' : ''}
+                              </option>
                             );
-                            if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
-                              setSaleBuyingPrice(String(sel.purchase_price));
-                            }
-                          }}
-                          className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
-                        />
-                      </div>
-                    </div>
+                          })}
+                        </optgroup>
+                      )}
+                      {nurseryKidsForSale.length > 0 && (
+                        <optgroup label="Kids">
+                          {nurseryKidsForSale.map(k => {
+                            const exited = k.status === 'Sold' || k.status === 'Dead' || isIdentifierSoldOrDead(k.kid_tag, soldOrDeadIds) || isIdentifierSoldOrDead(k.id, soldOrDeadIds);
+                            return (
+                              <option
+                                key={`k-${k.id}`}
+                                value={k.kid_tag}
+                                disabled={exited}
+                              >
+                                {k.kid_tag}{k.kid_name ? ` (${k.kid_name})` : ''} - {k.breed} [Kid]{k.status === 'Sold' ? ' [Sold]' : exited ? ' [Deceased / Sold]' : ''}
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                      )}
+                    </select>
 
-                    {/* Buying Price and Live Profit/Loss feedback when goat is selected */}
                     {saleGoatId && (() => {
                       const trimmed = saleGoatId.trim().toUpperCase();
-                      const sel = goats.find(
+                      const cleanNoHash = trimmed.replace(/^#+/, '');
+                      const selGoat = goats.find(
                         g => g.tag_number.toUpperCase() === trimmed ||
+                             g.tag_number.replace(/^#+/, '').toUpperCase() === cleanNoHash ||
                              (g.name && g.name.trim().toUpperCase() === trimmed) ||
                              g.id === saleGoatId.trim()
                       );
-                      if (!sel) return null;
-                      const initialCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : Number(sel.purchase_price || 0);
+                      const selKid = !selGoat
+                        ? kidGrowthRecords.find(
+                            k => (k.kid_tag || '').toUpperCase() === trimmed ||
+                                 (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanNoHash ||
+                                 (k.kid_name && k.kid_name.trim().toUpperCase() === trimmed) ||
+                                 k.id === saleGoatId.trim()
+                          )
+                        : undefined;
+                      if (!selGoat && !selKid) return null;
+                      const initialCost = saleBuyingPrice !== '' ? (parseFloat(saleBuyingPrice) || 0) : Number(selGoat?.purchase_price || 0);
                       const salePriceNum = parseFloat(salePrice) || 0;
                       const profitLoss = salePriceNum - initialCost;
 
                       return (
-                        <div className="mt-2.5 p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2 text-xs">
-                          <div className="flex items-center justify-between flex-wrap gap-2">
-                            <span className="font-bold text-stone-900 text-sm">
-                              {sel.tag_number.replace(/^#+/, '')} {sel.name ? `• ${sel.name}` : ''} ({sel.breed})
+                        <div className="mt-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200/70 rounded-lg text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+                          <span className="truncate font-medium">
+                            {selGoat ? `${selGoat.tag_number.replace(/^#+/, '')}${selGoat.name ? ` • ${selGoat.name}` : ''}` : `${selKid?.kid_tag.replace(/^#+/, '')}${selKid?.kid_name ? ` • ${selKid.kid_name}` : ''} (Kid)`}
+                          </span>
+                          {salePriceNum > 0 && (
+                            <span className={`font-semibold shrink-0 ${profitLoss >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                              {profitLoss >= 0 ? `+${formatCurrency(profitLoss)}` : formatCurrency(profitLoss)}
                             </span>
-                            <div className="flex items-center gap-1.5">
-                              {sel.group && (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                                  Group {sel.group}
-                                </span>
-                              )}
-                              <span className="text-[11px] font-mono bg-stone-200 px-2 py-0.5 rounded-md text-stone-700">
-                                {sel.status || 'Active'}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-stone-200 text-xs">
-                            <div className="p-2 rounded-lg bg-white border border-stone-200">
-                              <span className="text-stone-500 block text-[11px]">Buying Price (Cost):</span>
-                              <span className="font-bold font-mono text-sm text-stone-900">
-                                {initialCost > 0 ? formatCurrency(initialCost) : '0.00 (Unspecified)'}
-                              </span>
-                              {sel.seller_name && (
-                                <span className="text-[10px] text-stone-500 block truncate mt-0.5">Seller: {sel.seller_name}</span>
-                              )}
-                            </div>
-
-                            <div className={`p-2 rounded-lg border ${
-                              salePriceNum > 0
-                                ? profitLoss >= 0
-                                  ? 'bg-emerald-50 border-white text-emerald-900'
-                                  : 'bg-rose-50 border-rose-200 text-rose-900'
-                                : 'bg-stone-100 border-stone-200 text-stone-600'
-                            }`}>
-                              <span className="block text-[11px] font-medium">Profit / Loss:</span>
-                              <span className="font-bold font-mono text-sm">
-                                {salePriceNum > 0
-                                  ? profitLoss >= 0
-                                    ? `+${formatCurrency(profitLoss)} (Profit)`
-                                    : `${formatCurrency(profitLoss)} (Loss)`
-                                  : 'Enter Sale Price'}
-                              </span>
-                            </div>
-                          </div>
+                          )}
                         </div>
                       );
                     })()}
@@ -1441,7 +1446,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Buyer Name *
@@ -1449,14 +1454,28 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   <input
                     id="input-sale-buyer"
                     type="text"
-                    placeholder="David Mwangi"
+                    placeholder="Buyer name"
                     value={saleBuyer}
                     onChange={e => setSaleBuyer(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                     required
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Sale Date
+                  </label>
+                  <input
+                    id="input-sale-date"
+                    type="date"
+                    value={saleDate}
+                    onChange={e => setSaleDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  />
+                </div>
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Buying Price ({currency})
@@ -1466,10 +1485,10 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="0.00"
+                    placeholder="0"
                     value={saleBuyingPrice}
                     onChange={e => setSaleBuyingPrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono bg-stone-50"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                   />
                 </div>
 
@@ -1482,26 +1501,13 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                     type="number"
                     step="0.01"
                     min="1"
-                    placeholder="25000"
+                    placeholder="0"
                     value={salePrice}
                     onChange={e => setSalePrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                     required
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Sale Date
-                </label>
-                <input
-                  id="input-sale-date"
-                  type="date"
-                  value={saleDate}
-                  onChange={e => setSaleDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
-                />
               </div>
             </>
           )}
@@ -1726,24 +1732,39 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
           )}
 
           {/* Submit Action */}
-          <div className="pt-3 border-t border-stone-200 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded-xl transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <ButtonLoader
-              id="btn-submit-record"
-              type="submit"
-              isLoading={isSubmitting}
-              loadingText="Saving Record..."
-              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
-            >
-              Save Record
-            </ButtonLoader>
+          <div className="pt-3 border-t border-stone-200 flex items-center justify-between gap-3">
+            {recordType === 'sale' ? (
+              <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoGenerateInvoice}
+                  onChange={e => setAutoGenerateInvoice(e.target.checked)}
+                  className="rounded border-stone-300 text-emerald-700 focus:ring-emerald-500"
+                />
+                <span>Generate invoice</span>
+              </label>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 text-xs font-semibold text-stone-600 hover:text-stone-900 rounded-lg transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <ButtonLoader
+                id="btn-submit-record"
+                type="submit"
+                isLoading={isSubmitting}
+                loadingText="Saving Record..."
+                className="px-5 py-2 bg-[#0F6E56] hover:bg-[#085041] text-white font-semibold text-xs rounded-lg shadow-xs cursor-pointer"
+              >
+                Save Record
+              </ButtonLoader>
+            </div>
           </div>
         </form>
       </div>
@@ -1761,6 +1782,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             ? 'milk'
             : 'goats'
         }
+      />
+
+      {/* Sales Invoice Preview & PDF Modal */}
+      <SalesInvoiceModal
+        isOpen={!!createdInvoiceSale}
+        onClose={() => setCreatedInvoiceSale(null)}
+        sales={createdInvoiceSale ? [createdInvoiceSale] : []}
+        goats={goats}
+        kids={kidGrowthRecords}
       />
     </div>
   );

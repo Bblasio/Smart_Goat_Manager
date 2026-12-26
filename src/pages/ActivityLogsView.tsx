@@ -21,6 +21,8 @@ import {
 import { exportBrandedSectionPDF } from '../utils/pdfExport';
 import { downloadBrandedExcel } from '../utils/excelExport';
 import { OwnerExportMenu } from '../components/OwnerExportMenu';
+import { PeriodFilterControls } from '../components/DatePeriodFilterBar';
+import { DateFilterState, createDefaultDateFilter, matchesDateFilter, formatDateFilterLabel } from '../utils/dateFilter';
 
 interface ActivityLogsViewProps {
   onNavigate?: (view: AppView, subTab?: string) => void;
@@ -44,7 +46,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
   // Filters state (no category filter pills per audit table spec)
   const [searchQuery, setSearchQuery] = useState('');
   const [userFilter, setUserFilter] = useState<string>('all');
-  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number | 'all'>(25);
   const [expandedMobileIds, setExpandedMobileIds] = useState<Record<string, boolean>>({});
@@ -299,18 +301,8 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
         }
       }
 
-      if (dateFilter !== 'all') {
-        const itemTime = new Date(item.timestamp || 0).getTime();
-        if (dateFilter === 'today') {
-          const todayStart = new Date().setHours(0, 0, 0, 0);
-          if (itemTime < todayStart) return false;
-        } else if (dateFilter === '7days') {
-          const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
-          if (itemTime < sevenDaysAgo) return false;
-        } else if (dateFilter === '30days') {
-          const thirtyDaysAgo = now - 30 * 24 * 3600 * 1000;
-          if (itemTime < thirtyDaysAgo) return false;
-        }
+      if (!matchesDateFilter(item.timestamp, dateFilter)) {
+        return false;
       }
 
       return true;
@@ -495,7 +487,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
                     {
                       sheetName: 'Activity Logs',
                       title: 'Farm Activity Audit Logs',
-                      subtitle: `Events: ${list.length} | Date Filter: ${dateFilter}`,
+                      subtitle: `Events: ${list.length} | Date Filter: ${formatDateFilterLabel(dateFilter)}`,
                       columns: [
                         { header: 'No', width: 7, align: 'center' },
                         { header: 'Date & Time', width: 20, align: 'left' },
@@ -579,43 +571,36 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = () => {
 
       {/* Search & Filter Toolbar */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 shadow-2xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <PeriodFilterControls
+            value={dateFilter}
+            onApply={setDateFilter}
+            idPrefix="activity-period"
+          />
+
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search activity by staff, action, module, or description..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+              className="w-full h-9 pl-9 pr-3 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600"
             />
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <select
-              value={userFilter}
-              onChange={e => setUserFilter(e.target.value)}
-              className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-            >
-              <option value="all">All Staff</option>
-              {distinctUsers.map(u => (
-                <option key={u.id} value={u.name}>
-                  {u.name} ({u.role})
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={dateFilter}
-              onChange={e => setDateFilter(e.target.value as any)}
-              className="px-3 py-2 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-stone-400"
-            >
-              <option value="all">All Time</option>
-              <option value="today">Today</option>
-              <option value="7days">Last 7 Days</option>
-              <option value="30days">Last 30 Days</option>
-            </select>
-          </div>
+          <select
+            value={userFilter}
+            onChange={e => setUserFilter(e.target.value)}
+            className="h-9 px-3 bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 shrink-0"
+          >
+            <option value="all">All Staff</option>
+            {distinctUsers.map(u => (
+              <option key={u.id} value={u.name}>
+                {u.name} ({u.role})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

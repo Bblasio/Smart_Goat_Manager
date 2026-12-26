@@ -186,6 +186,13 @@ export interface SaleRecord {
   profit_loss?: number;
   seller_name?: string;
   group?: string;
+  invoice_number?: string;
+  buyer_phone?: string;
+  buyer_email?: string;
+  buyer_location?: string;
+  payment_method?: string;
+  payment_status?: 'Paid' | 'Pending' | 'Partial';
+  notes?: string;
 }
 
 export type ExpenseCategory = 'Feed' | 'Vet' | 'Equipment' | 'Labor' | 'Other';

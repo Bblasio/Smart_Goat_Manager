@@ -34,6 +34,8 @@ import {
 import { exportBrandedSectionPDF } from '../../utils/pdfExport';
 import { downloadBrandedExcel } from '../../utils/excelExport';
 import { OwnerExportMenu } from '../OwnerExportMenu';
+import { PeriodFilterControls } from '../DatePeriodFilterBar';
+import { DateFilterState, createDefaultDateFilter, matchesDateFilter } from '../../utils/dateFilter';
 
 interface VaccinationScheduleModuleProps {
   onNavigateToTasks?: () => void;
@@ -88,6 +90,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
   const [expandedEventIds, setExpandedEventIds] = useState<Record<string, boolean>>({});
 
   const toggleEventExpand = (id: string) => {
@@ -424,6 +427,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       if (scopeFilter !== 'all' && evt.scope !== scopeFilter) {
         return false;
       }
+      // Period date filter
+      const evtDate = vaccinationSubTab === 'history'
+        ? (evt.administration_date || (evt as any).completed_date || evt.date)
+        : evt.date;
+      if (!matchesDateFilter(evtDate, dateFilter)) {
+        return false;
+      }
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -438,7 +448,7 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
       }
       return true;
     });
-  }, [vaccinationSubTab, scheduledEventsList, completedEventsList, statusFilter, scopeFilter, searchQuery]);
+  }, [vaccinationSubTab, scheduledEventsList, completedEventsList, statusFilter, scopeFilter, searchQuery, dateFilter]);
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
@@ -1024,8 +1034,13 @@ export const VaccinationScheduleModule: React.FC<VaccinationScheduleModuleProps>
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="p-3 sm:p-4 border-b border-white dark:border-stone-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
+        <div className="p-3 sm:p-4 border-b border-white dark:border-stone-800 flex flex-wrap items-center gap-2.5">
+          <PeriodFilterControls
+            value={dateFilter}
+            onApply={setDateFilter}
+            idPrefix="vaccination-period"
+          />
+          <div className="relative flex-1 min-w-[200px]">
             <input
               type="text"
               placeholder={vaccinationSubTab === 'schedules' ? "Search schedules by vaccine, group or tag..." : "Search completed history by vaccine, tag, examiner..."}

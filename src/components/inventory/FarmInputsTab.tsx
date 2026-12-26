@@ -104,8 +104,8 @@ export const FarmInputsTab: React.FC<FarmInputsTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Search, Filter & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-white dark:border-stone-800 shadow-2xs">
-        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#131F1A] p-4 rounded-2xl border border-white dark:border-stone-800 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
             <input

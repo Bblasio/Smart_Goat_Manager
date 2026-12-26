@@ -30,6 +30,7 @@ import {
   DailyReportRecord,
   GoatWeightLog
 } from '../types';
+import { generateInvoiceNumber } from '../utils/dateFilter';
 import {
   initialFarmUser,
   initialGoats,
@@ -158,7 +159,8 @@ interface FarmContextType {
   updateHealth: (id: string, updates: Partial<HealthRecord>) => Promise<void>;
   deleteHealth: (id: string) => Promise<void>;
   bulkDeleteHealth: (ids: string[]) => Promise<void>;
-  addSale: (sale: Omit<SaleRecord, 'id'>) => Promise<void>;
+  addSale: (sale: Omit<SaleRecord, 'id'>) => Promise<SaleRecord>;
+  updateSale: (id: string, updates: Partial<SaleRecord>) => Promise<void>;
   deleteSale: (id: string, returnToFarm?: boolean) => Promise<void>;
   bulkDeleteSales: (ids: string[]) => Promise<void>;
   addExpense: (expense: Omit<ExpenseRecord, 'id'>) => Promise<void>;
@@ -6372,6 +6374,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const profitLoss = salePrice - purchasePrice;
     const sellerName = data.seller_name || matchedGoat?.seller_name || '';
     const goatGroup = data.group || matchedGoat?.group || '';
+    const invoiceNumber = (data.invoice_number || '').trim() || generateInvoiceNumber(data.sale_date);
+    const paymentMethod = (data.payment_method || '').trim() || 'Cash';
+    const paymentStatus: 'Paid' | 'Pending' | 'Partial' = data.payment_status || 'Paid';
 
     const newRecord: SaleRecord = {
       ...data,
@@ -6380,6 +6385,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       profit_loss: profitLoss,
       seller_name: sellerName,
       group: goatGroup,
+      invoice_number: invoiceNumber,
+      payment_method: paymentMethod,
+      payment_status: paymentStatus,
+      ...(data.buyer_phone !== undefined ? { buyer_phone: data.buyer_phone } : {}),
+      ...(data.buyer_email !== undefined ? { buyer_email: data.buyer_email } : {}),
+      ...(data.buyer_location !== undefined ? { buyer_location: data.buyer_location } : {}),
+      ...(data.notes !== undefined ? { notes: data.notes } : {}),
     };
 
     setSales(prev => {
@@ -6497,7 +6509,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     // Write to canonical root nodes in Realtime Database
-    await syncWriteToRtdb('sales', id, {
+    const rtdbSalePayload: Record<string, any> = {
       goat_id: newRecord.goat_id,
       buyer_name: newRecord.buyer_name,
       price: newRecord.price,
@@ -6506,7 +6518,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       profit_loss: profitLoss,
       seller_name: sellerName,
       group: goatGroup,
-    });
+      invoice_number: invoiceNumber,
+      payment_method: paymentMethod,
+      payment_status: paymentStatus,
+    };
+    if (newRecord.buyer_phone !== undefined) rtdbSalePayload.buyer_phone = newRecord.buyer_phone;
+    if (newRecord.buyer_email !== undefined) rtdbSalePayload.buyer_email = newRecord.buyer_email;
+    if (newRecord.buyer_location !== undefined) rtdbSalePayload.buyer_location = newRecord.buyer_location;
+    if (newRecord.notes !== undefined) rtdbSalePayload.notes = newRecord.notes;
+
+    await syncWriteToRtdb('sales', id, rtdbSalePayload);
 
     if (matchedSaleGoatId) {
       await syncWriteToRtdb('goats', matchedSaleGoatId, {
@@ -6518,8 +6539,30 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logActivity(
       `Recorded sale: Goat #${newRecord.goat_id}`,
       'General',
-      `Buyer: ${newRecord.buyer_name} • Revenue: $${newRecord.price} • Date: ${newRecord.sale_date}`
+      `Invoice: ${invoiceNumber} • Buyer: ${newRecord.buyer_name} • Revenue: $${newRecord.price} • Date: ${newRecord.sale_date}`
     );
+
+    return newRecord;
+  };
+
+  const updateSale = async (id: string, updates: Partial<SaleRecord>) => {
+    const activeUid = firebaseUser?.uid || auth.currentUser?.uid || user?.uid || 'one_farm';
+    const sanitized: Record<string, any> = {};
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v !== undefined && k !== 'id') {
+        sanitized[k] = v;
+      }
+    });
+
+    setSales(prev => {
+      const updated = prev.map(s => (s.id === id ? { ...s, ...sanitized } : s));
+      persistRecordsLocally(activeUid, { sales: updated });
+      return updated;
+    });
+
+    if (Object.keys(sanitized).length > 0) {
+      await syncWriteToRtdb('sales', id, sanitized);
+    }
   };
 
   const deleteSale = async (id: string, returnToFarm: boolean = false) => {
@@ -6558,8 +6601,26 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (restoredGoatId) {
         await syncWriteToRtdb('goats', restoredGoatId, { status: 'Active' });
       }
+      const cleanTagNoHash = cleanGoatInput.replace(/^#+/, '');
+      const matchedSoldKid = kidGrowthRecords.find(k => {
+        const kClean = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+        return k.status === 'Sold' && (kClean === cleanTagNoHash || k.id === targetSale.goat_id.trim());
+      });
+      const restoredKidId = matchedSoldKid?.id || null;
+      if (restoredKidId) {
+        setKidGrowthRecords(prevKids => {
+          const updatedKids = prevKids.map(k =>
+            k.id === restoredKidId ? { ...k, status: 'Weaned' as const } : k
+          );
+          persistRecordsLocally(activeUid, { kid_growth: updatedKids });
+          return updatedKids;
+        });
+        if (!restoredKidId.startsWith('temp-')) {
+          await syncWriteToRtdb('kid_growth', restoredKidId, { status: 'Weaned' });
+        }
+      }
       await logActivity(
-        `Deleted sale record #${id} and returned Goat #${targetSale.goat_id} back to farm herd`,
+        `Deleted sale record #${id} and returned ${restoredKidId && !restoredGoatId ? 'Kid' : 'Goat'} #${targetSale.goat_id} back to farm herd`,
         'General'
       );
     } else {
@@ -9099,6 +9160,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteHealth,
         bulkDeleteHealth,
         addSale,
+        updateSale,
         deleteSale,
         bulkDeleteSales,
         addExpense,

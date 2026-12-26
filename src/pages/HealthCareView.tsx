@@ -43,6 +43,8 @@ import { useConfirmDialog } from '../context/ConfirmDialogContext';
 import { downloadMortalityExcel, downloadBrandedExcel } from '../utils/excelExport';
 import { exportBrandedSectionPDF, exportMortalityPDF } from '../utils/pdfExport';
 import { OwnerExportMenu } from '../components/OwnerExportMenu';
+import { PeriodFilterControls } from '../components/DatePeriodFilterBar';
+import { DateFilterState, createDefaultDateFilter, matchesDateFilter } from '../utils/dateFilter';
 import {
   getSoldOrDeadIdentifiers,
   isIdentifierSoldOrDead,
@@ -118,6 +120,8 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
   const [isQuarantineActionModalOpen, setIsQuarantineActionModalOpen] = useState(false);
   const [expandedMortalityIds, setExpandedMortalityIds] = useState<Record<string, boolean>>({});
   const [expandedHealthIds, setExpandedHealthIds] = useState<Record<string, boolean>>({});
+  const [healthDateFilter, setHealthDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
+  const [mortalityDateFilter, setMortalityDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
 
   const toggleMortalityExpand = (id: string) => {
     setExpandedMortalityIds(prev => ({ ...prev, [id]: !prev[id] }));
@@ -1106,9 +1110,9 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
         }
       }
 
-      return true;
+      return matchesDateFilter(record.checkup_date || (record as any).date, healthDateFilter);
     });
-  }, [baseRecords, searchTerm, filterType]);
+  }, [baseRecords, searchTerm, filterType, healthDateFilter]);
 
   // Clinical records pagination
   const [healthPage, setHealthPage] = useState<number>(1);
@@ -1225,17 +1229,22 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
 
   // Search filtered mortality records
   const filteredMortalityList = useMemo(() => {
-    if (!searchTerm.trim()) return mortalityList;
-    const term = searchTerm.toLowerCase();
-    return mortalityList.filter(item =>
-      item.goat_id.toLowerCase().includes(term) ||
-      (item.name && item.name.toLowerCase().includes(term)) ||
-      item.death_cause.toLowerCase().includes(term) ||
-      item.death_examiner.toLowerCase().includes(term) ||
-      item.death_notes.toLowerCase().includes(term) ||
-      item.breed.toLowerCase().includes(term)
-    );
-  }, [mortalityList, searchTerm]);
+    const term = searchTerm.trim().toLowerCase();
+    return mortalityList.filter(item => {
+      if (!matchesDateFilter(item.death_date || (item as any).created_at, mortalityDateFilter)) {
+        return false;
+      }
+      if (!term) return true;
+      return (
+        item.goat_id.toLowerCase().includes(term) ||
+        (item.name && item.name.toLowerCase().includes(term)) ||
+        item.death_cause.toLowerCase().includes(term) ||
+        item.death_examiner.toLowerCase().includes(term) ||
+        item.death_notes.toLowerCase().includes(term) ||
+        item.breed.toLowerCase().includes(term)
+      );
+    });
+  }, [mortalityList, searchTerm, mortalityDateFilter]);
 
   // Mortality records pagination
   const [mortalityPage, setMortalityPage] = useState<number>(1);
@@ -2014,6 +2023,11 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
+              <PeriodFilterControls
+                value={mortalityDateFilter}
+                onApply={setMortalityDateFilter}
+                idPrefix="mortality-period"
+              />
               <div className="relative w-full sm:w-52">
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -2497,6 +2511,12 @@ export const HealthCareView: React.FC<HealthCareViewProps> = ({
                   </>
                 )}
               </select>
+
+              <PeriodFilterControls
+                value={healthDateFilter}
+                onApply={setHealthDateFilter}
+                idPrefix="health-period"
+              />
 
               <div className="relative flex-1 sm:flex-none sm:w-60">
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />

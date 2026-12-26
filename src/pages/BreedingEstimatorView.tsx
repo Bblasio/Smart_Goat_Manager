@@ -27,6 +27,8 @@ import {
 import { RecordKiddingModal } from '../components/RecordKiddingModal';
 import { DoeFlushingBuckConditioning } from '../components/DoeFlushingBuckConditioning';
 import { Pagination } from '../components/Pagination';
+import { PeriodFilterControls } from '../components/DatePeriodFilterBar';
+import { DateFilterState, createDefaultDateFilter, matchesDateFilter } from '../utils/dateFilter';
 import { useToast } from '../context/ToastContext';
 import { useActionLoading } from '../context/ActionLoadingContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
@@ -497,6 +499,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   // Mated Records Table Filters
   const [matingTableFilter, setMatingTableFilter] = useState<'awaiting' | 'failed' | 'all'>('awaiting');
   const [matingSearchQuery, setMatingSearchQuery] = useState('');
+  const [matingDateFilter, setMatingDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
 
   // Partitioned real records
   const pendingAndSuspectedMated = useMemo(() => {
@@ -531,8 +534,10 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
       );
     }
 
+    list = list.filter(b => matchesDateFilter(b.mating_date, matingDateFilter));
+
     return list;
-  }, [matingTableFilter, pendingAndSuspectedMated, failedMated, matingSearchQuery]);
+  }, [matingTableFilter, pendingAndSuspectedMated, failedMated, matingSearchQuery, matingDateFilter]);
 
   // Mated pagination
   const [matedPage, setMatedPage] = useState<number>(1);
@@ -565,6 +570,7 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
   // Pregnancy View Filters
   const [pregnancyTabFilter, setPregnancyTabFilter] = useState<'active' | 'delivered'>('active');
   const [pregnancySearchQuery, setPregnancySearchQuery] = useState('');
+  const [pregnancyDateFilter, setPregnancyDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
 
   const displayedPregnancyRecords = useMemo(() => {
     let list = pregnancyTabFilter === 'active' ? activeConfirmedDoes : deliveredConfirmedRecords;
@@ -578,8 +584,14 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
           b.breed?.toLowerCase().includes(q)
       );
     }
+    list = list.filter(b =>
+      matchesDateFilter(
+        pregnancyTabFilter === 'delivered' ? (b.actual_birth_date || b.mating_date) : b.mating_date,
+        pregnancyDateFilter
+      )
+    );
     return list;
-  }, [pregnancyTabFilter, activeConfirmedDoes, deliveredConfirmedRecords, pregnancySearchQuery]);
+  }, [pregnancyTabFilter, activeConfirmedDoes, deliveredConfirmedRecords, pregnancySearchQuery, pregnancyDateFilter]);
 
   // Pregnancy pagination
   const [pregnancyPage, setPregnancyPage] = useState<number>(1);
@@ -825,6 +837,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
               {/* Search & Status Filters */}
               <div className="flex items-center gap-2 flex-wrap">
+                <PeriodFilterControls
+                  value={matingDateFilter}
+                  onApply={setMatingDateFilter}
+                  idPrefix="mating-period"
+                />
                 <div className="relative min-w-[140px]">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400" />
                   <input
@@ -1251,6 +1268,11 @@ export const BreedingEstimatorView: React.FC<BreedingEstimatorViewProps> = ({ on
 
               {/* Search & Owner Export */}
               <div className="flex items-center gap-2 flex-wrap">
+                <PeriodFilterControls
+                  value={pregnancyDateFilter}
+                  onApply={setPregnancyDateFilter}
+                  idPrefix="pregnancy-period"
+                />
                 <div className="relative min-w-[160px]">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600/70 dark:text-emerald-400" />
                   <input

@@ -15,6 +15,8 @@ import { QuarantineActionModal } from './QuarantineActionModal';
 import { exportBrandedSectionPDF } from '../utils/pdfExport';
 import { downloadBrandedExcel } from '../utils/excelExport';
 import { OwnerExportMenu } from './OwnerExportMenu';
+import { PeriodFilterControls } from './DatePeriodFilterBar';
+import { DateFilterState, createDefaultDateFilter, matchesDateFilter } from '../utils/dateFilter';
 import {
   MapPin,
   Calendar,
@@ -78,7 +80,7 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'under_review' | 'ready'>('all');
   const [penFilter, setPenFilter] = useState<string>('all');
-  const [dateRangeFilter, setDateRangeFilter] = useState<string>('30');
+  const [dateFilter, setDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
 
   const [isIsolateModalOpen, setIsIsolateModalOpen] = useState(false);
   const [selectedTaskGoatId, setSelectedTaskGoatId] = useState<string | null>(null);
@@ -225,9 +227,14 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
         if (info.penLocation.toLowerCase() !== penFilter.toLowerCase()) return false;
       }
 
+      // Period Date Filter
+      if (!matchesDateFilter(goat.quarantine_start_date || info.startDateStr, dateFilter)) {
+        return false;
+      }
+
       return true;
     });
-  }, [activeQuarantineGoats, quarantineRecords, searchQuery, statusFilter, penFilter]);
+  }, [activeQuarantineGoats, quarantineRecords, searchQuery, statusFilter, penFilter, dateFilter]);
 
   const [isolateDefaultTag, setIsolateDefaultTag] = useState<string>('');
 
@@ -704,25 +711,12 @@ export const QuarantineMonitorWidget: React.FC<QuarantineMonitorWidgetProps> = (
                   </select>
                 </div>
 
-                {/* Filter: Date Range */}
-                <div className="px-3 py-1.5 border border-white dark:border-stone-800 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/30 flex items-center gap-2 min-w-[150px]">
-                  <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <div className="flex-1">
-                    <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase block">
-                      Date range
-                    </span>
-                    <select
-                      value={dateRangeFilter}
-                      onChange={e => setDateRangeFilter(e.target.value)}
-                      className="text-xs font-semibold text-stone-800 dark:text-stone-200 bg-transparent border-none p-0 focus:outline-none cursor-pointer w-full"
-                    >
-                      <option value="30">Last 30 days</option>
-                      <option value="14">Last 14 days</option>
-                      <option value="7">Last 7 days</option>
-                      <option value="all">All time</option>
-                    </select>
-                  </div>
-                </div>
+                {/* Filter: Period (Daily / Weekly / Monthly / Custom) */}
+                <PeriodFilterControls
+                  value={dateFilter}
+                  onApply={setDateFilter}
+                  idPrefix="quarantine-period"
+                />
               </>
             )}
           </div>

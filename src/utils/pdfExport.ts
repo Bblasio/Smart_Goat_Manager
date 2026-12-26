@@ -4,7 +4,7 @@
  */
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { GoatRecord, SaleRecord, ExpenseRecord, MortalityRecord } from '../types';
+import { GoatRecord, KidGrowthRecord, SaleRecord, ExpenseRecord, MortalityRecord } from '../types';
 import {
   resolveGoatTag,
   resolveGoatGroup,
@@ -1956,6 +1956,287 @@ export const exportExpenditurePDF = async (options: ExpenditurePDFOptions): Prom
     ],
     sections,
   });
+};
+
+export interface SaleInvoicePDFOptions {
+  sales: SaleRecord[];
+  goats?: GoatRecord[];
+  kids?: KidGrowthRecord[];
+  invoiceNumber: string;
+  invoiceDate: string;
+  paymentStatus?: 'Paid' | 'Pending' | 'Partial';
+  paymentMethod?: string;
+  buyerName: string;
+  buyerPhone?: string;
+  buyerEmail?: string;
+  buyerLocation?: string;
+  notes?: string;
+  currency?: string;
+  farmName?: string;
+  userEmail?: string;
+  farmLocation?: string;
+  farmPhone?: string;
+  farmLogo?: string;
+  filename?: string;
+}
+
+/**
+ * Generates a buyer-facing branded PDF invoice (excludes internal purchase price / profit).
+ */
+export const exportSaleInvoicePDF = async (options: SaleInvoicePDFOptions): Promise<boolean> => {
+  try {
+    const {
+      sales,
+      goats = [],
+      kids = [],
+      invoiceNumber,
+      invoiceDate,
+      paymentStatus = 'Paid',
+      paymentMethod = 'Cash',
+      buyerName,
+      buyerPhone,
+      buyerEmail,
+      buyerLocation,
+      notes,
+      currency = 'KES',
+      farmName = 'Lula Farm',
+      userEmail = '',
+      farmLocation = '',
+      farmPhone = '',
+      farmLogo,
+      filename,
+    } = options;
+
+    if (!sales || sales.length === 0) return false;
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const leftMargin = 14;
+    const rightMargin = 14;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const contentWidth = pageWidth - leftMargin - rightMargin;
+    const rightX = pageWidth - rightMargin;
+
+    const logoDataUrl = await resolveFarmLogoDataUrl(farmLogo);
+
+    // Custom header matching reference invoice: logo + farm info on left, INVOICE only on right
+    const headerTopY = 12;
+    const logoSize = 16;
+    let textStartX = leftMargin;
+    if (logoDataUrl) {
+      try {
+        const format = logoDataUrl.includes('image/png') ? 'PNG' : logoDataUrl.includes('image/webp') ? 'WEBP' : 'JPEG';
+        doc.addImage(logoDataUrl, format, leftMargin, headerTopY, logoSize, logoSize);
+        textStartX = leftMargin + logoSize + 4;
+      } catch {
+        // Ignore invalid logo format
+      }
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.setTextColor(14, 56, 44);
+    doc.text(farmName || 'Lula Farm', textStartX, headerTopY + 5.5);
+
+    const contactLine = [userEmail, farmPhone].filter(Boolean).join('  |  ');
+    if (contactLine) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 110, 86);
+      doc.text(contactLine, textStartX, headerTopY + 10.5);
+    }
+
+    if (farmLocation) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(farmLocation, textStartX, headerTopY + 15);
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.setTextColor(14, 56, 44);
+    doc.text('INVOICE', rightX, headerTopY + 8, { align: 'right' });
+
+    const dividerY = headerTopY + logoSize + 5;
+    doc.setDrawColor(14, 56, 44);
+    doc.setLineWidth(0.5);
+    doc.line(leftMargin, dividerY, rightX, dividerY);
+
+    // Two rounded meta cards: BILL TO (left) and Invoice No. / Invoice Date (right)
+    const metaTopY = dividerY + 6;
+    const billBoxW = contentWidth * 0.56;
+    const metaBoxX = leftMargin + billBoxW + 6;
+    const metaBoxW = contentWidth - billBoxW - 6;
+
+    const extraBuyerLines: string[] = [];
+    if (buyerPhone?.trim()) extraBuyerLines.push(buyerPhone.trim());
+    if (buyerEmail?.trim()) extraBuyerLines.push(buyerEmail.trim());
+    if (buyerLocation?.trim()) extraBuyerLines.push(buyerLocation.trim());
+    const boxHeight = Math.max(24, 18 + extraBuyerLines.length * 4.5);
+
+    doc.setFillColor(246, 250, 248);
+    doc.setDrawColor(209, 229, 221);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(leftMargin, metaTopY, billBoxW, boxHeight, 2.2, 2.2, 'FD');
+
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 110, 86);
+    doc.text('BILL TO', leftMargin + 4.5, metaTopY + 6);
+
+    doc.setFontSize(10.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text(buyerName || 'Customer', leftMargin + 4.5, metaTopY + 13);
+
+    if (extraBuyerLines.length > 0) {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      extraBuyerLines.forEach((line, i) => {
+        doc.text(line, leftMargin + 4.5, metaTopY + 18 + i * 4.4);
+      });
+    }
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(metaBoxX, metaTopY, metaBoxW, boxHeight, 2.2, 2.2, 'FD');
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text('Invoice No.', metaBoxX + 4.5, metaTopY + 8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text(invoiceNumber, metaBoxX + metaBoxW - 4.5, metaTopY + 8, { align: 'right' });
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text('Invoice Date', metaBoxX + 4.5, metaTopY + 15);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(15, 23, 42);
+    doc.text(invoiceDate, metaBoxX + metaBoxW - 4.5, metaTopY + 15, { align: 'right' });
+
+    const findGoat = (ref: string) => {
+      const clean = (ref || '').trim().toUpperCase();
+      return goats.find(
+        g =>
+          (g.tag_number || '').trim().toUpperCase() === clean ||
+          g.id === ref ||
+          (g.name && g.name.trim().toUpperCase() === clean)
+      );
+    };
+
+    const findKid = (ref: string) => {
+      const clean = (ref || '').trim().replace(/^#+/, '').toUpperCase();
+      return kids.find(
+        k =>
+          (k.kid_tag || '').trim().replace(/^#+/, '').toUpperCase() === clean ||
+          k.id === ref ||
+          (k.kid_name && k.kid_name.trim().toUpperCase() === clean)
+      );
+    };
+
+    const tableRows = sales.map((s, idx) => {
+      const goat = findGoat(s.goat_id);
+      const kid = !goat ? findKid(s.goat_id) : undefined;
+      const tag = goat?.tag_number || kid?.kid_tag || s.goat_id || '—';
+      const desc = goat?.name
+        ? `${goat.name} (${s.sale_date || invoiceDate})`
+        : kid
+        ? `${kid.kid_name || 'Kid'} (${s.sale_date || invoiceDate})`
+        : `Livestock Sale (${s.sale_date || invoiceDate})`;
+      const breedSex = goat
+        ? [goat.breed, goat.gender].filter(Boolean).join(' / ') || 'Goat'
+        : kid
+        ? [kid.breed, kid.gender].filter(Boolean).join(' / ') || 'Kid'
+        : s.group || 'Goat';
+      const price = Number(s.price) || 0;
+      const formattedPrice = price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return [
+        String(idx + 1),
+        tag,
+        desc,
+        breedSex,
+        '1',
+        formattedPrice,
+        formattedPrice,
+      ];
+    });
+
+    const subtotal = sales.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const formattedSubtotal = subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    autoTable(doc, {
+      startY: metaTopY + boxHeight + 7,
+      margin: { left: leftMargin, right: rightMargin },
+      head: [['NO', 'TAG / ID', 'DESCRIPTION', 'BREED / SEX', 'QTY', `UNIT PRICE (${currency})`, `AMOUNT (${currency})`]],
+      body: tableRows,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [14, 56, 44],
+        textColor: [255, 255, 255],
+        fontSize: 7.4,
+        fontStyle: 'bold',
+        halign: 'left',
+        cellPadding: 3,
+        lineColor: [14, 56, 44],
+        lineWidth: 0.2,
+      },
+      bodyStyles: {
+        fillColor: [255, 255, 255],
+        fontSize: 8.2,
+        textColor: [30, 41, 59],
+        cellPadding: 3.3,
+        lineColor: [203, 213, 225],
+        lineWidth: 0.25,
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'left' },
+        1: { cellWidth: 23, fontStyle: 'bold' },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 33 },
+        4: { cellWidth: 12, halign: 'left' },
+        5: { cellWidth: 32, halign: 'right' },
+        6: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+      },
+      didParseCell: (data) => {
+        if (data.section === 'head' && (data.column.index === 5 || data.column.index === 6)) {
+          data.cell.styles.halign = 'right';
+        }
+      },
+    });
+
+    const cursorY = ((doc as any).lastAutoTable?.finalY || metaTopY + boxHeight + 25) + 7;
+
+    const totalsBoxW = 78;
+    const totalsX = rightX - totalsBoxW;
+
+    doc.setFontSize(8.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(71, 85, 105);
+    doc.text('Subtotal', totalsX + 3, cursorY + 4);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text(`${currency} ${formattedSubtotal}`, rightX - 3, cursorY + 4, { align: 'right' });
+
+    doc.setFillColor(14, 56, 44);
+    doc.roundedRect(totalsX, cursorY + 8, totalsBoxW, 11, 2, 2, 'F');
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text('TOTAL', totalsX + 4, cursorY + 15);
+    doc.text(`${currency} ${formattedSubtotal}`, rightX - 4, cursorY + 15, { align: 'right' });
+
+    const safeInv = (invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+    doc.save(`${filename || safeInv}.pdf`);
+    return true;
+  } catch (err) {
+    console.error('Failed to export sale invoice PDF:', err);
+    return false;
+  }
 };
 
 

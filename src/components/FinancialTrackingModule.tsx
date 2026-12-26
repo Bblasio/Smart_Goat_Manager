@@ -3,8 +3,16 @@ import { useFarm } from '../context/FarmContext';
 import { useUnits } from '../context/UnitsContext';
 import { useToast } from '../context/ToastContext';
 import { useConfirmDialog } from '../context/ConfirmDialogContext';
-import { ExpenseCategory } from '../types';
+import { ExpenseCategory, SaleRecord } from '../types';
 import { Pagination } from './Pagination';
+import { SalesInvoiceModal } from './SalesInvoiceModal';
+import { DatePeriodFilterBar, PeriodFilterControls } from './DatePeriodFilterBar';
+import {
+  DateFilterState,
+  createDefaultDateFilter,
+  matchesDateFilter,
+  formatDateFilterLabel,
+} from '../utils/dateFilter';
 import {
   TrendingUp,
   TrendingDown,
@@ -23,7 +31,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Wheat,
-  Briefcase
+  Briefcase,
+  FileText
 } from 'lucide-react';
 import { StatCard } from './StatCard';
 import { OwnerExportMenu } from './OwnerExportMenu';
@@ -48,7 +57,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   initialView = 'all',
   mode = 'full',
 }) => {
-  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, updateGoat, mortalities = [], farmName, activeRole, user } = useFarm();
+  const { sales, expenses, addExpense, deleteExpense, addSale, deleteSale, goats, kidGrowthRecords = [], updateGoat, mortalities = [], farmName, activeRole, user } = useFarm();
   const isOwner = activeRole === 'Owner';
   const { currency, formatCurrency } = useUnits();
   const { showToast } = useToast();
@@ -76,6 +85,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   }, [initialView, mode]);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState<DateFilterState>(() => createDefaultDateFilter('all'));
+  const [invoiceSales, setInvoiceSales] = useState<SaleRecord[] | null>(null);
+  const [selectedSaleIds, setSelectedSaleIds] = useState<string[]>([]);
+  const [autoOpenInvoice, setAutoOpenInvoice] = useState(true);
 
   // New Expense form state
   const todayStr = new Date().toISOString().split('T')[0];
@@ -93,6 +106,14 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
   const [revPrice, setRevPrice] = useState('');
   const [revDate, setRevDate] = useState(todayStr);
   const [revError, setRevError] = useState<string | null>(null);
+
+  const nurseryKidsForSale = useMemo(() => {
+    const goatTags = new Set(goats.map(g => (g.tag_number || '').replace(/^#+/, '').trim().toUpperCase()));
+    return kidGrowthRecords.filter(k => {
+      const kTag = (k.kid_tag || '').replace(/^#+/, '').trim().toUpperCase();
+      return !goatTags.has(kTag);
+    });
+  }, [goats, kidGrowthRecords]);
 
   // Financial aggregates
   const grossSalesRevenue = useMemo(() => {
@@ -177,6 +198,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     profit_loss?: number;
     goatId?: string;
     buyerName?: string;
+    invoiceNumber?: string;
   }
 
   const unifiedLedger = useMemo(() => {
@@ -208,6 +230,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         profit_loss: profitLoss,
         goatId: s.goat_id,
         buyerName: s.buyer_name,
+        invoiceNumber: s.invoice_number,
       });
     });
 
@@ -288,6 +311,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       if (activeFilter === 'vet' && entry.category !== 'Vet') return false;
       if (activeFilter === 'equipment' && entry.category !== 'Equipment') return false;
 
+      // Period date filter check
+      if (!matchesDateFilter(entry.date, dateFilter)) return false;
+
       // Search query check
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -296,42 +322,48 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         const matchesCategory = entry.category.toLowerCase().includes(query);
         const matchesDate = entry.date.toLowerCase().includes(query);
         const matchesAmount = entry.amount.toString().includes(query);
-        if (!matchesTitle && !matchesRef && !matchesCategory && !matchesDate && !matchesAmount) {
+        const matchesInvoice = (entry.invoiceNumber || '').toLowerCase().includes(query);
+        if (!matchesTitle && !matchesRef && !matchesCategory && !matchesDate && !matchesAmount && !matchesInvoice) {
           return false;
         }
       }
 
       return true;
     });
-  }, [unifiedLedger, activeFilter, searchQuery]);
+  }, [unifiedLedger, activeFilter, searchQuery, dateFilter]);
 
   const filteredSalesForExport = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return sales;
-    return sales.filter(
-      s =>
+    return sales.filter(s => {
+      if (!matchesDateFilter(s.sale_date, dateFilter)) return false;
+      if (!q) return true;
+      return (
         (s.goat_id || '').toLowerCase().includes(q) ||
         (s.buyer_name || '').toLowerCase().includes(q) ||
         (s.sale_date || '').toLowerCase().includes(q) ||
+        (s.invoice_number || '').toLowerCase().includes(q) ||
         String(s.price || '').includes(q)
-    );
-  }, [sales, searchQuery]);
+      );
+    });
+  }, [sales, searchQuery, dateFilter]);
 
   const filteredExpensesForExport = useMemo(() => {
     const base = expenses.filter(
       e => !e.id.startsWith('exp-mort-') && !e.title?.toLowerCase().includes('mortality outflow loss')
     );
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
-      e =>
+    return base.filter(e => {
+      if (!matchesDateFilter(e.date, dateFilter)) return false;
+      if (!q) return true;
+      return (
         (e.title || '').toLowerCase().includes(q) ||
         (e.category || '').toLowerCase().includes(q) ||
         (e.receipt_number || '').toLowerCase().includes(q) ||
         (e.notes || '').toLowerCase().includes(q) ||
         (e.date || '').toLowerCase().includes(q)
-    );
-  }, [expenses, searchQuery]);
+      );
+    });
+  }, [expenses, searchQuery, dateFilter]);
 
   const filteredMortalityLossesForExport = useMemo(() => {
     const handledTags = new Set<string>();
@@ -368,14 +400,16 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         }
       });
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      r =>
+    return rows.filter(r => {
+      if (!matchesDateFilter(r.date, dateFilter)) return false;
+      if (!q) return true;
+      return (
         r.goatTag.toLowerCase().includes(q) ||
         r.cause.toLowerCase().includes(q) ||
         r.date.toLowerCase().includes(q)
-    );
-  }, [mortalities, goats, searchQuery]);
+      );
+    });
+  }, [mortalities, goats, searchQuery, dateFilter]);
 
   // Pagination for financial transactions
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -391,7 +425,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [unifiedLedger.length, activeFilter, searchQuery]);
+  }, [unifiedLedger.length, activeFilter, searchQuery, dateFilter]);
 
   const paginatedLedger = useMemo(() => {
     if (pageSize === 'all') return filteredLedger;
@@ -432,29 +466,43 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     e.preventDefault();
     setRevError(null);
     if (!revGoatId.trim()) {
-      setRevError('Please select a goat from the herd.');
+      setRevError('Please select a goat or kid to sell.');
       return;
     }
 
     const trimmedInput = revGoatId.trim();
+    const upperInput = trimmedInput.toUpperCase();
+    const cleanInputNoHash = upperInput.replace(/^#+/, '');
+
     const existingGoat = goats.find(
-      g => g.tag_number.toUpperCase() === trimmedInput.toUpperCase() ||
+      g => g.tag_number.toUpperCase() === upperInput ||
+           g.tag_number.replace(/^#+/, '').toUpperCase() === cleanInputNoHash ||
            g.id === trimmedInput ||
            (g.name && g.name.trim().toLowerCase() === trimmedInput.toLowerCase())
     );
+    const existingKid = !existingGoat
+      ? kidGrowthRecords.find(
+          k => (k.kid_tag || '').toUpperCase() === upperInput ||
+               (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanInputNoHash ||
+               k.id === trimmedInput ||
+               (k.kid_name && k.kid_name.trim().toLowerCase() === trimmedInput.toLowerCase())
+        )
+      : undefined;
 
-    if (!existingGoat) {
-      setRevError(`Cannot sell goat: "${trimmedInput}" is not in your herd list by Tag ID or Name.`);
+    if (!existingGoat && !existingKid) {
+      setRevError(`"${trimmedInput}" was not found in your goats or kids list.`);
       return;
     }
 
-    if (existingGoat.status === 'Sold') {
-      setRevError(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is already marked as Sold.`);
+    if (existingGoat?.status === 'Sold' || existingKid?.status === 'Sold') {
+      const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
+      setRevError(`${label} is already marked as Sold.`);
       return;
     }
 
-    if (existingGoat.status === 'Dead') {
-      setRevError(`Cannot sell goat: Goat ${existingGoat.tag_number}${existingGoat.name ? ` (${existingGoat.name})` : ''} is recorded as Deceased / Dead in farm records.`);
+    if (existingGoat?.status === 'Dead' || existingKid?.status === 'Dead') {
+      const label = existingGoat ? existingGoat.tag_number : existingKid?.kid_tag;
+      setRevError(`${label} is recorded as Deceased / Dead.`);
       return;
     }
 
@@ -466,11 +514,13 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
     setIsSubmitting(true);
     try {
       const numericPrice = Number(revPrice);
-      const buyingCost = revBuyingPrice !== '' ? (Number(revBuyingPrice) || 0) : Number(existingGoat.purchase_price || 0);
+      const baseCost = existingGoat ? Number(existingGoat.purchase_price || 0) : 0;
+      const buyingCost = revBuyingPrice !== '' ? (Number(revBuyingPrice) || 0) : baseCost;
       const profitLossVal = numericPrice - buyingCost;
+      const soldTag = existingGoat ? existingGoat.tag_number : existingKid!.kid_tag;
 
-      await addSale({
-        goat_id: existingGoat.tag_number,
+      const createdSale = await addSale({
+        goat_id: soldTag,
         buyer_name: revBuyer.trim() || 'Verified Buyer',
         price: numericPrice,
         purchase_price: buyingCost,
@@ -478,7 +528,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
         sale_date: revDate || todayStr,
       });
 
-      if (revBuyingPrice !== '' && existingGoat.purchase_price !== buyingCost) {
+      if (existingGoat && revBuyingPrice !== '' && existingGoat.purchase_price !== buyingCost) {
         await updateGoat(existingGoat.id, { purchase_price: buyingCost }).catch(() => {});
       }
 
@@ -488,12 +538,15 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
       setRevPrice('');
       setRevError(null);
       setShowAddRevenueModal(false);
+      if (autoOpenInvoice && createdSale) {
+        setInvoiceSales([createdSale]);
+      }
       setSuccessToast(
-        `Goat ${existingGoat.tag_number} sold! Selling: ${formatCurrency(numericPrice)} • Buying: ${formatCurrency(buyingCost)} • Net Profit: ${profitLossVal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(profitLossVal))}.`
+        `${existingKid ? 'Kid' : 'Goat'} ${soldTag} sold! Selling: ${formatCurrency(numericPrice)} • Buying: ${formatCurrency(buyingCost)} • Net Profit: ${profitLossVal >= 0 ? '+' : '-'}${formatCurrency(Math.abs(profitLossVal))}.`
       );
       setTimeout(() => setSuccessToast(null), 4000);
     } catch (err: any) {
-      setRevError(err?.message || 'Failed to record goat sale');
+      setRevError(err?.message || 'Failed to record sale');
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -674,9 +727,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     userEmail: user?.email || 'farmlula7@gmail.com',
                     farmLocation: user?.location || 'Sidindi, Kenya',
                     farmLogo: farmLogo || undefined,
-                    periodStr: searchQuery.trim()
-                      ? `Filtered: "${searchQuery.trim()}"`
-                      : `${filteredSalesForExport.length} Sale(s)`,
+                    periodStr: [
+                      dateFilter.mode !== 'all' ? formatDateFilterLabel(dateFilter) : '',
+                      searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : '',
+                    ].filter(Boolean).join(' • ') || `${filteredSalesForExport.length} Sale(s)`,
                     filename: 'sales_report',
                   });
                   if (ok) showToast(`Exported ${filteredSalesForExport.length} sales records to PDF.`, 'success');
@@ -692,14 +746,29 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     goats,
                     resolvedFarmName,
                     undefined,
-                    searchQuery.trim()
-                      ? `Filtered: "${searchQuery.trim()}"`
-                      : `${filteredSalesForExport.length} Sale(s)`,
+                    [
+                      dateFilter.mode !== 'all' ? formatDateFilterLabel(dateFilter) : '',
+                      searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : '',
+                    ].filter(Boolean).join(' • ') || `${filteredSalesForExport.length} Sale(s)`,
                     'sales_report'
                   );
                   if (ok) showToast(`Exported ${filteredSalesForExport.length} sales records to Excel (.xlsx).`, 'success');
                 }}
               />
+              {selectedSaleIds.length > 0 && (
+                <button
+                  type="button"
+                  id="btn-generate-bulk-invoice"
+                  onClick={() => {
+                    const picked = sales.filter(s => selectedSaleIds.includes(s.id));
+                    if (picked.length > 0) setInvoiceSales(picked);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-stone-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span>Generate Invoice ({selectedSaleIds.length})</span>
+                </button>
+              )}
               <button
                 type="button"
                 id="btn-log-revenue-trigger"
@@ -789,7 +858,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   userEmail: user?.email || 'farmlula7@gmail.com',
                   farmLocation: user?.location || 'Sidindi, Kenya',
                   farmLogo: user?.logo_url,
-                  periodStr: searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : undefined,
+                  periodStr: [
+                    dateFilter.mode !== 'all' ? formatDateFilterLabel(dateFilter) : '',
+                    searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : '',
+                  ].filter(Boolean).join(' • ') || undefined,
                   filename: 'expenditure_report',
                 });
                 if (ok) showToast('Exported Expenditure Report to PDF.', 'success');
@@ -805,7 +877,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   mortalities: filteredMortalityLossesForExport,
                   currency,
                   farmName: resolvedFarmName,
-                  periodStr: searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : undefined,
+                  periodStr: [
+                    dateFilter.mode !== 'all' ? formatDateFilterLabel(dateFilter) : '',
+                    searchQuery.trim() ? `Filtered: "${searchQuery.trim()}"` : '',
+                  ].filter(Boolean).join(' • ') || undefined,
                   filename: 'expenditure_report',
                 });
                 if (ok) showToast('Exported Expenditure Report to Excel (.xlsx).', 'success');
@@ -871,7 +946,10 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
                 const ok = await exportBrandedSectionPDF({
                   title: 'FINANCIAL LEDGER & CASH FLOW',
-                  subtitle: `${filteredLedger.length} transaction(s)`,
+                  subtitle: [
+                    dateFilter.mode !== 'all' ? formatDateFilterLabel(dateFilter) : '',
+                    `${filteredLedger.length} transaction(s)`,
+                  ].filter(Boolean).join(' • '),
                   orientation: 'landscape',
                   farmName: resolvedFarmName,
                   userEmail: user?.email || 'farmlula7@gmail.com',
@@ -1097,120 +1175,129 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
       {/* Summary Table with Filtering & Search */}
       <div className="bg-white dark:bg-[#131F1A] border border-white dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden">
-        {/* Table Filter Tabs and Search Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-white dark:border-stone-800 bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col min-[1000px]:flex-row min-[1000px]:items-center justify-between gap-3">
-          {mode === 'expenses_only' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
-              <button
-                type="button"
-                id="filter-all-expenses"
-                onClick={() => setActiveFilter('expense')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'expense'
-                    ? 'bg-[#0F6E56] text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
-                }`}
-              >
-                All Expenses ({expenses.length})
-              </button>
-              <button
-                type="button"
-                id="filter-feed-only"
-                onClick={() => setActiveFilter('feed')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'feed'
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100'
-                }`}
-              >
-                Feed ({expenses.filter(e => e.category === 'Feed').length})
-              </button>
-              <button
-                type="button"
-                id="filter-vet-only"
-                onClick={() => setActiveFilter('vet')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'vet'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100'
-                }`}
-              >
-                Vet Care ({expenses.filter(e => e.category === 'Vet').length})
-              </button>
-              <button
-                type="button"
-                id="filter-equipment-only"
-                onClick={() => setActiveFilter('equipment')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'equipment'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
-                }`}
-              >
-                Equipment ({expenses.filter(e => e.category === 'Equipment').length})
-              </button>
-            </div>
-          )}
-
-          {mode === 'full' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 min-[1000px]:pb-0 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
-              <button
-                type="button"
-                id="filter-all-financials"
-                onClick={() => setActiveFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'all'
-                    ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700'
-                }`}
-              >
-                All Logs ({unifiedLedger.length})
-              </button>
-              <button
-                type="button"
-                id="filter-revenue-only"
-                onClick={() => setActiveFilter('revenue')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'revenue'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
-                }`}
-              >
-                Revenue ({sales.length})
-              </button>
-              <button
-                type="button"
-                id="filter-expense-only"
-                onClick={() => setActiveFilter('expense')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  activeFilter === 'expense'
-                    ? 'bg-rose-700 text-white shadow-xs'
-                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100'
-                }`}
-              >
-                Expenses ({expenses.length})
-              </button>
-            </div>
-          )}
-
-          {/* Search Box */}
-          <div className={`relative w-full ${mode === 'sales_only' ? 'sm:w-80' : 'min-[1000px]:w-64'} shrink-0`}>
-            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
-            <input
-              id="input-search-financials"
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder={
-                mode === 'sales_only'
-                  ? 'Search sales by tag, buyer, date...'
-                  : mode === 'expenses_only'
-                  ? 'Search expenses by title, receipt...'
-                  : 'Search description, buyer...'
-              }
-              className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-800 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"
+        {/* Table Filter Tabs, Period Filter and Search Bar */}
+        <div className="p-3.5 sm:p-4 border-b border-white dark:border-stone-800 bg-emerald-50/40 dark:bg-emerald-950/30 flex flex-col gap-3">
+          {mode === 'sales_only' ? (
+            <DatePeriodFilterBar
+              dateFilter={dateFilter}
+              onApplyDateFilter={setDateFilter}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder="Search sales by tag, buyer, invoice #..."
+              idPrefix="sales-filter"
             />
-          </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                {mode === 'expenses_only' && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
+                    <button
+                      type="button"
+                      id="filter-all-expenses"
+                      onClick={() => setActiveFilter('expense')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'expense'
+                          ? 'bg-[#0F6E56] text-white shadow-xs'
+                          : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
+                      }`}
+                    >
+                      All Expenses ({expenses.length})
+                    </button>
+                    <button
+                      type="button"
+                      id="filter-feed-only"
+                      onClick={() => setActiveFilter('feed')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'feed'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                      }`}
+                    >
+                      Feed ({expenses.filter(e => e.category === 'Feed').length})
+                    </button>
+                    <button
+                      type="button"
+                      id="filter-vet-only"
+                      onClick={() => setActiveFilter('vet')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'vet'
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100'
+                      }`}
+                    >
+                      Vet Care ({expenses.filter(e => e.category === 'Vet').length})
+                    </button>
+                    <button
+                      type="button"
+                      id="filter-equipment-only"
+                      onClick={() => setActiveFilter('equipment')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'equipment'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                      }`}
+                    >
+                      Equipment ({expenses.filter(e => e.category === 'Equipment').length})
+                    </button>
+                  </div>
+                )}
+
+                {mode === 'full' && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1 shrink-0 max-w-full">
+                    <button
+                      type="button"
+                      id="filter-all-financials"
+                      onClick={() => setActiveFilter('all')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'all'
+                          ? 'bg-[#0e382c] dark:bg-emerald-600 text-white shadow-xs'
+                          : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-white dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700'
+                      }`}
+                    >
+                      All Logs ({unifiedLedger.length})
+                    </button>
+                    <button
+                      type="button"
+                      id="filter-revenue-only"
+                      onClick={() => setActiveFilter('revenue')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'revenue'
+                          ? 'bg-emerald-700 text-white shadow-xs'
+                          : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
+                      }`}
+                    >
+                      Revenue ({sales.length})
+                    </button>
+                    <button
+                      type="button"
+                      id="filter-expense-only"
+                      onClick={() => setActiveFilter('expense')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        activeFilter === 'expense'
+                          ? 'bg-rose-700 text-white shadow-xs'
+                          : 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100'
+                      }`}
+                    >
+                      Expenses ({expenses.length})
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <DatePeriodFilterBar
+                dateFilter={dateFilter}
+                onApplyDateFilter={setDateFilter}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                searchPlaceholder={
+                  mode === 'expenses_only'
+                    ? 'Search expenses by title, receipt...'
+                    : 'Search description, buyer, invoice #...'
+                }
+                idPrefix={mode === 'expenses_only' ? 'expenses-filter' : 'ledger-filter'}
+              />
+            </div>
+          )}
         </div>
 
         {/* Mobile View (<768px): Stacked Cards */}
@@ -1231,9 +1318,31 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
 
                 {/* Description as Title */}
                 <div>
-                  <div className="font-semibold text-stone-900 dark:text-stone-100 text-sm leading-snug">
-                    {entry.title}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-semibold text-stone-900 dark:text-stone-100 text-sm leading-snug">
+                      {entry.title}
+                    </div>
+                    {mode === 'sales_only' && entry.type === 'revenue' && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select sale ${entry.invoiceNumber || entry.title}`}
+                        checked={selectedSaleIds.includes(entry.originalId)}
+                        onChange={e => {
+                          setSelectedSaleIds(prev =>
+                            e.target.checked
+                              ? [...prev, entry.originalId]
+                              : prev.filter(id => id !== entry.originalId)
+                          );
+                        }}
+                        className="rounded border-stone-300 text-emerald-700 focus:ring-emerald-500 mt-0.5 cursor-pointer"
+                      />
+                    )}
                   </div>
+                  {entry.invoiceNumber && (
+                    <div className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      {entry.invoiceNumber}
+                    </div>
+                  )}
                   {entry.reference && (
                     <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                       {mode === 'sales_only' ? 'Buyer: ' : 'Ref: '}
@@ -1270,6 +1379,19 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                           {(entry.profit_loss ?? 0) >= 0 ? '+' : ''}
                           {formatCurrency(entry.profit_loss ?? 0)}
                         </span>
+                        {entry.type === 'revenue' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const found = sales.find(s => s.id === entry.originalId);
+                              if (found) setInvoiceSales([found]);
+                            }}
+                            className="p-1 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                            title="Generate invoice"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         {isOwner && (
                           <button
                             type="button"
@@ -1299,6 +1421,19 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                           -{formatCurrency(entry.amount)}
                         </span>
                       )}
+                      {entry.type === 'revenue' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const found = sales.find(s => s.id === entry.originalId);
+                            if (found) setInvoiceSales([found]);
+                          }}
+                          className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                          title="Generate invoice"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {isOwner && entry.category !== 'Mortality Loss' && (
                         <button
                           type="button"
@@ -1326,6 +1461,27 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
           <table className="w-full text-left text-sm record-table-grid min-w-[700px]">
             <thead className="sticky top-0 z-20 select-none text-xs font-bold uppercase tracking-wider bg-[#0F6E56] text-white">
               <tr>
+                {mode === 'sales_only' && (
+                  <th className="px-3 py-3 w-10 text-center bg-[#0F6E56] text-white">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible sales"
+                      checked={
+                        paginatedLedger.length > 0 &&
+                        paginatedLedger.every(e => selectedSaleIds.includes(e.originalId))
+                      }
+                      onChange={e => {
+                        const pageIds = paginatedLedger.map(en => en.originalId);
+                        if (e.target.checked) {
+                          setSelectedSaleIds(prev => Array.from(new Set([...prev, ...pageIds])));
+                        } else {
+                          setSelectedSaleIds(prev => prev.filter(id => !pageIds.includes(id)));
+                        }
+                      }}
+                      className="rounded border-emerald-300 text-emerald-700 focus:ring-emerald-300 cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th className="px-4 py-3 sticky left-0 z-30 min-w-[110px] bg-[#0F6E56] text-white font-bold">Date</th>
                 {mode !== 'sales_only' && (
                   <th className="px-4 py-3 sticky left-[110px] z-30 min-w-[140px] bg-[#0F6E56] text-white font-bold">Category</th>
@@ -1352,7 +1508,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     </th>
                   </>
                 )}
-                <th className="px-4 py-3 text-center min-w-[70px] text-white font-bold">Actions</th>
+                <th className="px-4 py-3 text-center min-w-[92px] text-white font-bold">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-[#131F1A]">
@@ -1362,6 +1518,23 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                   const rowBg = isEven ? 'bg-[#F4FBF8] dark:bg-[#101B16]' : 'bg-white dark:bg-[#131F1A]';
                   return (
                   <tr key={entry.id} className={`group ${rowBg} hover:bg-stone-100/70 dark:hover:bg-stone-800/40 transition-colors`}>
+                    {mode === 'sales_only' && (
+                      <td className={`px-3 py-3.5 text-center ${rowBg} group-hover:bg-stone-100 dark:group-hover:bg-stone-800 transition-colors`}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select sale ${entry.invoiceNumber || entry.title}`}
+                          checked={selectedSaleIds.includes(entry.originalId)}
+                          onChange={e => {
+                            setSelectedSaleIds(prev =>
+                              e.target.checked
+                                ? [...prev, entry.originalId]
+                                : prev.filter(id => id !== entry.originalId)
+                            );
+                          }}
+                          className="rounded border-stone-300 text-emerald-700 focus:ring-emerald-500 cursor-pointer"
+                        />
+                      </td>
+                    )}
                     {/* Sticky Column 1: Date */}
                     <td className={`px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400 font-mono whitespace-nowrap sticky left-0 z-10 ${rowBg} group-hover:bg-stone-100 dark:group-hover:bg-stone-800 transition-colors`}>
                       {entry.date || '—'}
@@ -1373,7 +1546,12 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       </td>
                     )}
                     <td className="px-4 py-3.5 font-semibold text-stone-900 dark:text-stone-100">
-                      {entry.title}
+                      <div>{entry.title}</div>
+                      {entry.invoiceNumber && (
+                        <div className="text-[10px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                          {entry.invoiceNumber}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-stone-500 dark:text-stone-400">
                       {entry.reference || '—'}
@@ -1438,25 +1616,40 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                       </>
                     )}
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      {isOwner && entry.category !== 'Mortality Loss' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteItem(entry)}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                          title="Delete record"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      ) : (
-                        <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
-                      )}
+                      <div className="inline-flex items-center justify-center gap-1">
+                        {entry.type === 'revenue' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const found = sales.find(s => s.id === entry.originalId);
+                              if (found) setInvoiceSales([found]);
+                            }}
+                            className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                            title="Generate invoice"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {isOwner && entry.category !== 'Mortality Loss' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteItem(entry)}
+                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title="Delete record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        ) : entry.type !== 'revenue' ? (
+                          <span className="text-stone-300 dark:text-stone-600 text-xs">—</span>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={mode === 'sales_only' ? 7 : 7} className="px-5 py-8 text-center text-stone-400 text-sm">
+                  <td colSpan={mode === 'sales_only' ? 8 : 7} className="px-5 py-8 text-center text-stone-400 text-sm">
                     No financial records match the filter criteria.
                   </td>
                 </tr>
@@ -1467,7 +1660,7 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <tfoot className="bg-emerald-50/60 dark:bg-emerald-950/50 font-semibold text-xs border-t border-white dark:border-stone-800">
                 {mode === 'sales_only' ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+                    <td colSpan={4} className="px-4 py-3 text-stone-700 dark:text-stone-300 uppercase tracking-wider">
                       Total Filtered ({filteredLedger.length} sales)
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-stone-700 dark:text-stone-300">
@@ -1697,9 +1890,9 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               </button>
             </div>
 
-            <form onSubmit={handleCreateRevenue} className="space-y-3.5">
+            <form onSubmit={handleCreateRevenue} className="space-y-3">
               {revError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-start gap-2">
+                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <span>{revError}</span>
                 </div>
@@ -1708,19 +1901,21 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Select Goat from Herd to Sell *
+                    Goat / Kid *
                   </label>
-                  <span className="text-[11px] text-stone-500 font-medium">
-                    {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length} available to sell
+                  <span className="text-[11px] text-stone-500">
+                    {goats.filter(g => g.status !== 'Sold' && g.status !== 'Dead').length +
+                      nurseryKidsForSale.filter(k => k.status !== 'Sold' && k.status !== 'Dead').length}{' '}
+                    available
                   </span>
                 </div>
 
-                {goats.length === 0 ? (
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                    ⚠️ No goats currently registered in your herd. Please add goats first before recording sales.
+                {goats.length === 0 && nurseryKidsForSale.length === 0 ? (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                    No goats or kids currently registered.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <>
                     <select
                       id="input-revenue-goat-id"
                       value={revGoatId}
@@ -1735,93 +1930,103 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                           setRevBuyingPrice('');
                         }
                       }}
-                      className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
+                      className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                     >
-                      <option value="">-- Choose Goat from Herd --</option>
-                      {goats.map(g => (
-                        <option
-                          key={g.id}
-                          value={g.tag_number}
-                          disabled={g.status === 'Sold' || g.status === 'Dead'}
-                        >
-                          {g.tag_number} {g.name ? `(${g.name})` : ''} - {g.breed} {g.purchase_price ? `[Bought: ${formatCurrency(g.purchase_price)}]` : ''} [{g.status || 'Active'}]{g.status === 'Sold' ? ' — Sold' : g.status === 'Dead' ? ' — Deceased (Dead)' : ''}
-                        </option>
-                      ))}
+                      <option value="">-- Select Goat or Kid --</option>
+                      {goats.length > 0 && (
+                        <optgroup label="Goats">
+                          {goats.map(g => (
+                            <option
+                              key={`g-${g.id}`}
+                              value={g.tag_number}
+                              disabled={g.status === 'Sold' || g.status === 'Dead'}
+                            >
+                              {g.tag_number}{g.name ? ` (${g.name})` : ''} - {g.breed}{g.status === 'Sold' ? ' [Sold]' : g.status === 'Dead' ? ' [Dead]' : ''}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {nurseryKidsForSale.length > 0 && (
+                        <optgroup label="Kids">
+                          {nurseryKidsForSale.map(k => (
+                            <option
+                              key={`k-${k.id}`}
+                              value={k.kid_tag}
+                              disabled={k.status === 'Sold' || k.status === 'Dead'}
+                            >
+                              {k.kid_tag}{k.kid_name ? ` (${k.kid_name})` : ''} - {k.breed} [Kid]{k.status === 'Sold' ? ' [Sold]' : k.status === 'Dead' ? ' [Dead]' : ''}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
-
-                    <input
-                      type="text"
-                      placeholder="Or enter Goat ID or Name..."
-                      value={revGoatId}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setRevGoatId(val);
-                        setRevError(null);
-                        const trimmed = val.trim().toUpperCase();
-                        const sel = goats.find(
-                          g => g.tag_number.toUpperCase() === trimmed ||
-                               (g.name && g.name.trim().toUpperCase() === trimmed) ||
-                               g.id === val.trim()
-                        );
-                        if (sel && sel.purchase_price != null && sel.purchase_price > 0) {
-                          setRevBuyingPrice(String(sel.purchase_price));
-                        }
-                      }}
-                      className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400 font-mono"
-                    />
 
                     {revGoatId && (() => {
                       const trimmed = revGoatId.trim().toUpperCase();
-                      const sel = goats.find(
+                      const cleanNoHash = trimmed.replace(/^#+/, '');
+                      const selGoat = goats.find(
                         g => g.tag_number.toUpperCase() === trimmed ||
+                             g.tag_number.replace(/^#+/, '').toUpperCase() === cleanNoHash ||
                              (g.name && g.name.trim().toUpperCase() === trimmed) ||
                              g.id === revGoatId.trim()
                       );
-                      if (!sel) return null;
-                      const previewBuying = revBuyingPrice !== '' ? (parseFloat(revBuyingPrice) || 0) : Number(sel.purchase_price || 0);
+                      const selKid = !selGoat
+                        ? kidGrowthRecords.find(
+                            k => (k.kid_tag || '').toUpperCase() === trimmed ||
+                                 (k.kid_tag || '').replace(/^#+/, '').toUpperCase() === cleanNoHash ||
+                                 (k.kid_name && k.kid_name.trim().toUpperCase() === trimmed) ||
+                                 k.id === revGoatId.trim()
+                          )
+                        : undefined;
+                      if (!selGoat && !selKid) return null;
+                      const previewBuying = revBuyingPrice !== '' ? (parseFloat(revBuyingPrice) || 0) : Number(selGoat?.purchase_price || 0);
                       const previewSelling = parseFloat(revPrice) || 0;
                       const previewNet = previewSelling - previewBuying;
                       return (
-                        <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200/70 rounded-xl text-xs text-emerald-900 space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">
-                              {sel.tag_number} {sel.name ? `• ${sel.name}` : ''} • {sel.breed}
+                        <div className="mt-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200/70 rounded-lg text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+                          <span className="truncate font-medium">
+                            {selGoat ? `${selGoat.tag_number}${selGoat.name ? ` • ${selGoat.name}` : ''}` : `${selKid?.kid_tag}${selKid?.kid_name ? ` • ${selKid.kid_name}` : ''} (Kid)`}
+                          </span>
+                          {previewSelling > 0 && (
+                            <span className={`font-semibold shrink-0 ${previewNet >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                              Net: {previewNet >= 0 ? '+' : '-'}{formatCurrency(Math.abs(previewNet))}
                             </span>
-                            <span className="text-[11px] font-mono bg-emerald-100 px-2 py-0.5 rounded-md text-emerald-800">
-                              Status: {sel.status || 'Active'}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between text-[11px] pt-1 border-t border-emerald-200/60">
-                            <span>
-                              Buying: <strong className="font-mono">{formatCurrency(previewBuying)}</strong>
-                              {' · '}Selling: <strong className="font-mono">{formatCurrency(previewSelling)}</strong>
-                            </span>
-                            {previewSelling > 0 && (
-                              <span className={`font-mono font-bold ${previewNet >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                                Net: {previewNet >= 0 ? '+' : '-'}{formatCurrency(Math.abs(previewNet))}
-                              </span>
-                            )}
-                          </div>
+                          )}
                         </div>
                       );
                     })()}
-                  </div>
+                  </>
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Buyer Name / Client *
-                </label>
-                <input
-                  id="input-revenue-buyer"
-                  type="text"
-                  required
-                  value={revBuyer}
-                  onChange={e => setRevBuyer(e.target.value)}
-                  placeholder="e.g. David Mwangi or Rift Valley Livestock"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Buyer Name *
+                  </label>
+                  <input
+                    id="input-revenue-buyer"
+                    type="text"
+                    required
+                    value={revBuyer}
+                    onChange={e => setRevBuyer(e.target.value)}
+                    placeholder="Buyer name"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Sale Date *
+                  </label>
+                  <input
+                    id="input-revenue-date"
+                    type="date"
+                    required
+                    value={revDate}
+                    onChange={e => setRevDate(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1835,14 +2040,14 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     min="0"
                     value={revBuyingPrice}
                     onChange={e => setRevBuyingPrice(e.target.value)}
-                    placeholder="0 for farm-born"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Selling Price ({currency}) *
+                    Sale Price ({currency}) *
                   </label>
                   <input
                     id="input-revenue-price"
@@ -1851,47 +2056,53 @@ export const FinancialTrackingModule: React.FC<FinancialTrackingModuleProps> = (
                     required
                     value={revPrice}
                     onChange={e => setRevPrice(e.target.value)}
-                    placeholder="e.g. 28000"
-                    className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
+                    placeholder="0"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Sale Date *
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoOpenInvoice}
+                    onChange={e => setAutoOpenInvoice(e.target.checked)}
+                    className="rounded border-stone-300 text-emerald-700 focus:ring-emerald-500"
+                  />
+                  <span>Generate invoice</span>
                 </label>
-                <input
-                  id="input-revenue-date"
-                  type="date"
-                  required
-                  value={revDate}
-                  onChange={e => setRevDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-400"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
-                <button
-                  type="button"
-                  onClick={() => setShowAddRevenueModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  id="btn-submit-revenue"
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl shadow-xs transition-colors"
-                >
-                  {isSubmitting ? 'Saving...' : 'Save Revenue'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddRevenueModal(false)}
+                    className="px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    id="btn-submit-revenue"
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0F6E56] hover:bg-[#085041] disabled:opacity-50 rounded-lg shadow-xs transition-colors"
+                  >
+                    {isSubmitting ? 'Saving...' : 'Save Sale'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* Sales Invoice Preview & PDF Modal */}
+      <SalesInvoiceModal
+        isOpen={!!invoiceSales && invoiceSales.length > 0}
+        onClose={() => setInvoiceSales(null)}
+        sales={invoiceSales || []}
+        goats={goats}
+        kids={kidGrowthRecords}
+      />
     </div>
   );
 };
